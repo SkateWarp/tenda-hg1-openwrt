@@ -133,6 +133,9 @@ test_stock_a (test_prom_cmdline.PromTests) ... ok
 test_stock_b (test_prom_cmdline.PromTests) ... ok
 test_unaligned_table (test_prom_cmdline.PromTests) ... ok
 test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 578 fault and recovery cases passed
+GPON service ownership: MIPS fault and recovery cases passed
+ok
 test_actual_transition_with_faults (test_switch_policy.SwitchPolicy) ... PASS: actual HG1 switch transition, learning, flush selection, readbacks, timeouts and restoration; simulated MMIO
 ok
 test_hg1_check_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
@@ -149,6 +152,6 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 140 tests in 28.220s
+Ran 141 tests in 35.407s
 
 OK

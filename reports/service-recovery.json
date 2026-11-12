@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "scenarios_per_architecture": 578,
+  "architectures": [
+    "native x86_64 with address and undefined-behavior sanitizers",
+    "freestanding MIPS32 big-endian under QEMU 4Kc"
+  ],
+  "queue_geometries": [
+    "RTL9602C",
+    "RTL9603CVD",
+    "RTL9607C"
+  ],
+  "production_code": "Service include plus directly extracted driver functions; simulated hardware boundaries",
+  "fault_modes": [
+    "operation refused before effect",
+    "timeout after effect",
+    "acknowledged dropped write"
+  ],
+  "physical_hardware_tested": false,
+  "sources": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2fc49d54dacf0c4bf313007d834a9b3204c5ce33357ca7b0426a3212acfc052b",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "38a87d58a30301668ba05830c7491817b30133ff274f492080f4d93917146ebc",
+    "tools/tenda-hg1/service_pool_test.c": "6b3a54917cf5b6dde4c78b8e6f7ee8b954ad78eaeaff47e5905c291264af3307",
+    "tools/tenda-hg1/test_service_pool.py": "a7372875d542288f9ed017dcf49732f74e9750e6a1f4d86ca5786b4a99bb360c",
+    "tools/tenda-hg1/mips_test_runtime.c": "16e56a0815e042d2ba0c1e8d7ee2d091029d5a1c49d020a1b842b785c7782b3b"
+  }
+}

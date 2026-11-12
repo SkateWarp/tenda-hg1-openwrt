@@ -785,11 +785,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_datapath.h"
     },
     {
-      "bytes": 456681,
+      "bytes": 452838,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "3a614b5ca752d8736f759e82eef23762690a10f5dcdfa1d018f48e4e65518927"
+      "sha256": "2fc49d54dacf0c4bf313007d834a9b3204c5ce33357ca7b0426a3212acfc052b"
     },
     {
       "bytes": 12395,
@@ -797,6 +797,13 @@
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc",
       "sha256": "17a4702e4d388dfd716733ffaa3a7db5dfd17beb176effa144b0dd79c5ec9c02",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc"
+    },
+    {
+      "bytes": 9304,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc",
+      "sha256": "38a87d58a30301668ba05830c7491817b30133ff274f492080f4d93917146ebc",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
       "bytes": 128727,
@@ -932,11 +939,25 @@
       "source": "overlay/tools/tenda-hg1/README.md"
     },
     {
-      "bytes": 5359,
+      "bytes": 6179,
       "mode": 420,
       "path": "tools/tenda-hg1/REFERENCE-PORTS.md",
-      "sha256": "795254cfa2fd89637ec21b11949590775910cdda4577bb0fa65a362a543bca49",
+      "sha256": "5f6677a1d637c98f924dfeb7fd5e744f247ec9a7cf3eecd7f943e71f00af7181",
       "source": "overlay/tools/tenda-hg1/REFERENCE-PORTS.md"
+    },
+    {
+      "bytes": 5199,
+      "mode": 420,
+      "path": "tools/tenda-hg1/SERVICE-RECOVERY.md",
+      "sha256": "d3a25c64ce4feda97417a75cefb85e357bfb215e397b6b664dcb2fbd36ec9ec2",
+      "source": "overlay/tools/tenda-hg1/SERVICE-RECOVERY.md"
+    },
+    {
+      "bytes": 10665,
+      "mode": 420,
+      "path": "tools/tenda-hg1/STANDARDS-REVIEW.md",
+      "sha256": "2f5be5623e7989adc1a63f51546b2bbbe49dd0e5666930c0b17d24967e0c19be",
+      "source": "overlay/tools/tenda-hg1/STANDARDS-REVIEW.md"
     },
     {
       "bytes": 7283,
@@ -953,10 +974,10 @@
       "source": "overlay/tools/tenda-hg1/UPDATE-2026-11-01.md"
     },
     {
-      "bytes": 5422,
+      "bytes": 5523,
       "mode": 420,
       "path": "tools/tenda-hg1/VLAN-TRANSLATION.md",
-      "sha256": "c4bdbefa886f40490f5de007c95a2efd72c359c63c4cbbb95379716428e89451",
+      "sha256": "33a3d53b4c85969121547d3350b13c90ff5d0f60374351c264abbfd041e4f85f",
       "source": "overlay/tools/tenda-hg1/VLAN-TRANSLATION.md"
     },
     {
@@ -1296,6 +1317,13 @@
       "source": "overlay/tools/tenda-hg1/reports/stock-restoration-audit.json"
     },
     {
+      "bytes": 17012,
+      "mode": 420,
+      "path": "tools/tenda-hg1/service_pool_test.c",
+      "sha256": "6b3a54917cf5b6dde4c78b8e6f7ee8b954ad78eaeaff47e5905c291264af3307",
+      "source": "overlay/tools/tenda-hg1/service_pool_test.c"
+    },
+    {
       "bytes": 4076,
       "mode": 420,
       "path": "tools/tenda-hg1/stock_install_notes.py",
@@ -1457,6 +1485,13 @@
       "source": "overlay/tools/tenda-hg1/test_prom_cmdline.py"
     },
     {
+      "bytes": 3137,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_service_pool.py",
+      "sha256": "a7372875d542288f9ed017dcf49732f74e9750e6a1f4d86ca5786b4a99bb360c",
+      "source": "overlay/tools/tenda-hg1/test_service_pool.py"
+    },
+    {
       "bytes": 4847,
       "mode": 420,
       "path": "tools/tenda-hg1/test_switch_policy.py",
@@ -1534,9 +1569,9 @@
       ]
     },
     {
-      "bytes": 47436,
+      "bytes": 62073,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "21b3423216ecb1e7000621cca5a5c63c425543d3236e3702a1a803408596800d",
+      "sha256": "313d19880011a1992aaa404ea7543e4aa12ff7a069f50f9db1fe6e9510d64237",
       "targets": [
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",

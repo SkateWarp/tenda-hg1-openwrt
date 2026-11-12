@@ -1,0 +1,278 @@
+[    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+[    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x0000000001bfffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] On node 0, zone Normal: 1024 pages in unavailable ranges
+[    0.000000] Kernel command line: console=ttyS0,115200 mem=28M root=/dev/vda rootfstype=squashfs ro rootwait block2mtd.block2mtd=/dev/vdb,4096,rootfs_data panic=0
+[    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+[    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 7168
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] CPU frequency 200.00 MHz
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112520939 ns
+[    0.000079] sched_clock: 32 bits at 100MHz, resolution 9ns, wraps every 21474742267ns
+[    0.003029] Calibrating delay loop... 2616.52 BogoMIPS (lpj=13082624)
+[    0.061640] pid_max: default: 4096 minimum: 301
+[    0.063477] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.063769] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.085482] Memory: 21268K/28672K available (4568K kernel code, 208K rwdata, 624K rodata, 224K init, 139K bss, 7124K reserved, 0K cma-reserved)
+[    0.090598] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+[    0.090961] futex hash table entries: 16 (192 bytes on 1 NUMA nodes, total 0 KiB, linear).
+[    0.093241] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.110484] PCI host bridge to bus 0000:00
+[    0.111067] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+[    0.111546] pci_bus 0000:00: root bus resource [io  0x0000-0x1fffff]
+[    0.111961] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[    0.112969] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000 conventional PCI endpoint
+[    0.113666] pci 0000:00:00.0: [Firmware Bug]: BAR 1: invalid; can't size
+[    0.113929] pci 0000:00:00.0: [Firmware Bug]: BAR 2: invalid; can't size
+[    0.114138] pci 0000:00:00.0: [Firmware Bug]: BAR 3: invalid; can't size
+[    0.114381] pci 0000:00:00.0: [Firmware Bug]: BAR 4: invalid; can't size
+[    0.114605] pci 0000:00:00.0: [Firmware Bug]: BAR 5: invalid; can't size
+[    0.116380] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100 conventional PCI endpoint
+[    0.116980] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180 conventional PCI endpoint
+[    0.117371] pci 0000:00:0a.1: BAR 4 [io  0x0000-0x000f]
+[    0.117578] pci 0000:00:0a.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+[    0.117854] pci 0000:00:0a.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+[    0.118077] pci 0000:00:0a.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+[    0.118311] pci 0000:00:0a.1: BAR 3 [io  0x0376]: legacy IDE quirk
+[    0.118714] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300 conventional PCI endpoint
+[    0.118992] pci 0000:00:0a.2: BAR 4 [io  0x0000-0x001f]
+[    0.119573] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+[    0.120106] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+[    0.120351] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+[    0.120932] pci 0000:00:12.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.121211] pci 0000:00:12.0: BAR 0 [io  0x0000-0x007f]
+[    0.121441] pci 0000:00:12.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.121872] pci 0000:00:13.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.122484] pci 0000:00:13.0: BAR 0 [io  0x0000-0x007f]
+[    0.122761] pci 0000:00:13.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.123224] pci 0000:00:14.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    0.123500] pci 0000:00:14.0: BAR 0 [io  0x0000-0x001f]
+[    0.123680] pci 0000:00:14.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.124297] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[    0.125232] pci 0000:00:12.0: BAR 4 [mem 0x10000000-0x10003fff 64bit pref]: assigned
+[    0.125636] pci 0000:00:13.0: BAR 4 [mem 0x10004000-0x10007fff 64bit pref]: assigned
+[    0.125950] pci 0000:00:14.0: BAR 4 [mem 0x10008000-0x1000bfff 64bit pref]: assigned
+[    0.126264] pci 0000:00:12.0: BAR 0 [io  0x1080-0x10ff]: assigned
+[    0.126510] pci 0000:00:13.0: BAR 0 [io  0x1400-0x147f]: assigned
+[    0.126711] pci 0000:00:0a.2: BAR 4 [io  0x1040-0x105f]: assigned
+[    0.126910] pci 0000:00:14.0: BAR 0 [io  0x1060-0x107f]: assigned
+[    0.127110] pci 0000:00:0a.1: BAR 4 [io  0x1480-0x148f]: assigned
+[    0.129554] vgaarb: loaded
+[    0.148346] clocksource: Switched to clocksource MIPS
+[    0.154523] NET: Registered PF_INET protocol family
+[    0.156919] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.161281] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.161593] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.161872] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.162161] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.162510] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.164133] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.164417] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.165311] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.166163] PCI: CLS 0 bytes, default 16
+[    0.176962] workingset: timestamp_bits=30 max_order=13 bucket_order=0
+[    0.177390] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.177593] jffs2: version 2.2 (NAND) (SUMMARY) (ZLIB) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.183953] virtio-pci 0000:00:12.0: enabling device (0000 -> 0003)
+[    0.186148] virtio-pci 0000:00:13.0: enabling device (0000 -> 0003)
+[    0.187121] virtio-pci 0000:00:14.0: enabling device (0000 -> 0003)
+[    0.188754] Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+[    0.192149] printk: legacy console [ttyS0] disabled
+[    0.215459] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    0.215755] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.215755] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.217096] printk: legacy console [ttyS0] enabled
+[    0.217096] printk: legacy console [ttyS0] enabled
+[    0.218017] printk: legacy bootconsole [uart8250] disabled
+[    0.218017] printk: legacy bootconsole [uart8250] disabled
+[    0.250720] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    0.251017] serial8250.0: ttyS1 extra baud rates supported: 230400, 460800
+[    0.272257] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+[    0.275284] virtio_blk virtio0: 1/0/0 default/read/poll queues
+[    0.282521] virtio_blk virtio0: [vda] 7480 512-byte logical blocks (3.83 MB/3.65 MiB)
+[    0.286493] virtio_blk virtio1: 1/0/0 default/read/poll queues
+[    0.287335] virtio_blk virtio1: [vdb] 2048 512-byte logical blocks (1.05 MB/1.00 MiB)
+[    0.295255] PPP generic driver version 2.4.2
+[    0.295734] NET: Registered PF_PPPOX protocol family
+[    0.297996] GACT probability on
+[    0.298478] Mirror/redirect action on
+[    0.298861] u32 classifier
+[    0.299013]     input device check on
+[    0.299184]     Actions configured
+[    0.314755] NET: Registered PF_INET6 protocol family
+[    0.339151] Segment Routing with IPv6
+[    0.339811] In-situ OAM (IOAM) with IPv6
+[    0.340471] NET: Registered PF_PACKET protocol family
+[    0.341025] 8021q: 802.1Q VLAN Support v1.8
+[    0.354700] printk: legacy console [ttyS0] enabled
+[    0.355203] printk: legacy console [ttyS0] disabled
+[    0.354700] printk: legacy console [ttyS0] enabled
+[    0.355203] printk: legacy console [ttyS0] disabled
+[    0.358722] luna-console: ttyS0 asynchronous, 65536-byte ring
+[    0.359461] block2mtd: Using custom MTD label 'rootfs_data' for dev /dev/vdb
+[    0.370377] block2mtd: mtd0: [rootfs_data] erase_size = 4KiB [4096]
+[    0.370839] clk: Disabling unused clocks
+[    0.378762] check access for rdinit=/init failed: -2, ignoring
+[    0.393822] VFS: Mounted root (squashfs filesystem) readonly on device 254:0.
+[    0.401498] Freeing unused kernel image (initmem) memory: 224K
+[    0.401563] This architecture does not have kernel memory protection.
+[    0.401704] Run /sbin/init as init process
+[    0.711088] init: Console is alive
+[    0.976126] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[    1.000545] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.001766] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.002109] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.003255] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.003810] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.004131] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.004395] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.004850] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.005144] kmodloader: 7 modules could not be probed
+[    1.005462] kmodloader: - af_packet - 0
+[    1.005640] kmodloader: dependency not loaded ipv6
+[    1.005874] kmodloader: dependency not loaded llc
+[    1.006079] kmodloader: dependency not loaded stp
+[    1.006459] kmodloader: - bridge - 3
+[    1.006685] kmodloader: - gpio-button-hotplug - 0
+[    1.006887] kmodloader: dependency not loaded libsha1
+[    1.007040] kmodloader: - ipv6 - 1
+[    1.007232] kmodloader: - libsha1 - 0
+[    1.007427] kmodloader: - llc - 0
+[    1.007621] kmodloader: dependency not loaded llc
+[    1.008359] kmodloader: - stp - 1
+[    1.024869] init: - preinit -
+[    4.699020] random: crng init done
+[    5.221464] 8021q: adding VLAN 0 to HW filter on device eth0
+Press the [f] key and hit [enter] to enter failsafe mode
+Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+[    7.266075] jffs2: notice: (256) jffs2_build_xattr_subsystem: complete building xattr subsystem, 28 of xdatum (26 unchecked, 1 orphan) and 39 of xref (1 dead, 0 orphan) found.
+[    7.286749] mount_root: switching to jffs2 overlay
+[    7.298837] overlayfs: upper fs does not support tmpfile.
+[    7.437178] urandom-seed: Seeding with /etc/urandom.seed
+[    7.858536] procd: - early -
+[    8.673426] procd: - ubus -
+[    8.883099] procd: - init -
+Please press Enter to activate this console.
+
+login[292]: root login on 'ttyS0'
+
+
+BusyBox v1.37.0 (2026-11-12 12:12:52 UTC) built-in shell (ash)
+
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ OpenWrt SNAPSHOT, r0-17e9e83
+ -----------------------------------------------------
+
+ === WARNING! =====================================
+ There is no root password defined on this device!
+ Use the "passwd" command to set up a new password
+ in order to prevent unauthorized SSH logins.
+ --------------------------------------------------
+
+root@(none):~# ( ps; df -k /overlay; cat /proc/meminfo ); _hg1_rc=$?; printf '\n
+__HG1_34585cf158804a1ba66f9ea568c7ea24__:%s\n' "$_hg1_rc"
+  PID USER       VSZ STAT COMMAND
+    1 root      1664 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 SW   [pool_workqueue_]
+    4 root         0 IW<  [kworker/R-slub_]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-kb]
+    7 root         0 IW   [kworker/0:1]
+    8 root         0 IW   [kworker/u4:0-ev]
+    9 root         0 IW<  [kworker/R-mm_pe]
+   10 root         0 SW   [ksoftirqd/0]
+   11 root         0 IW<  [kworker/R-inet_]
+   12 root         0 SW   [oom_reaper]
+   13 root         0 IW<  [kworker/R-write]
+   14 root         0 SW   [kcompactd0]
+   15 root         0 IW<  [kworker/R-kbloc]
+   16 root         0 SW   [watchdogd]
+   17 root         0 SW   [kswapd0]
+   18 root         0 IW   [kworker/u4:1-ev]
+   21 root         0 IW   [kworker/u4:2-ev]
+  104 root         0 IW<  [kworker/R-mld]
+  105 root         0 IW<  [kworker/R-ipv6_]
+  106 root         0 SW   [luna-console]
+  139 root         0 IW   [kworker/u4:3-ev]
+  184 root         0 IW<  [kworker/0:1H]
+  257 root         0 SWN  [jffs2_gcd_mtd0]
+  291 ubus      1348 S    /sbin/ubusd
+  292 root      1676 S    -ash
+  312 root      1912 R    {S09gpon_provisi} /bin/sh /etc/rc.common /etc/rc.d/S
+  323 root      1676 S    -ash
+  324 root      1680 R    ps
+Filesystem           1K-blocks      Used Available Use% Mounted on
+/dev/mtdblock0            1024       316       708  31% /overlay
+MemTotal:          21772 kB
+MemFree:            6880 kB
+MemAvailable:      13784 kB
+Buffers:            1024 kB
+Cached:             7640 kB
+SwapCached:            0 kB
+Active:             3848 kB
+Inactive:           5456 kB
+Active(anon):         28 kB
+Inactive(anon):      620 kB
+Active(file):       3820 kB
+Inactive(file):     4836 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                 0 kB
+Writeback:             0 kB
+AnonPages:           700 kB
+Mapped:             1672 kB
+Shmem:                 8 kB
+KReclaimable:          0 kB
+Slab:               2708 kB
+SReclaimable:          0 kB
+SUnreclaim:         2708 kB
+KernelStack:         240 kB
+PageTables:          136 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       10884 kB
+Committed_AS:       1604 kB
+VmallocTotal:    1048372 kB
+VmallocUsed:         576 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+Balloon:               0 kB
+
+__HG1_34585cf158804a1ba66f9ea568c7ea24__:0
+( apk query --installed --fields version --format json luci-app-hg1 ); _hg1_rc=$?; printf '\n__HG1_c68b11ccad644077a1ab57017f4111df__:%s\n' "$_hroot@(none):~# ( apk query --installed --fields version --format json luci-app-h
+g1 ); _hg1_rc=$?; printf '\n__HG1_c68b11ccad644077a1ab57017f4111df__:%s\n' "$_hg
+1_rc"
+[
+  {
+    "version": "2"
+  }
+]
+
+__HG1_c68b11ccad644077a1ab57017f4111df__:0
+( test "$(apk query --installed --fields version --format json luci-app-hg1 | jsonfilter -e '@[0root@(none):~# ( test "$(apk query --installed --fields version --format json lu
+ci-app-hg1 | jsonfilter -e '@[0].version')" = 2 ); _hg1_rc=$?; printf '\n__HG1_1
+3fed732446b418da6bea9e17fca0d9a__:%s\n' "$_hg1_rc"
+[   11.617371] gpon_provision: factory read of 'config' failed (rc 1); a re-read says: rtk_factory: partition 'config' not in /proc/mtd
+
+__HG1_13fed732446b418da6bea9e17fca0d9a__:0

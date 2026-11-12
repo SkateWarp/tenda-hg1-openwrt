@@ -3,7 +3,7 @@
     "bank_report": {
       "bytes": 1896,
       "path": "bank-fit.json",
-      "sha256": "026192448d974f146c03880a6167a7bd2290d10fe5c47bcebbe6fe2edac61dbd"
+      "sha256": "5ed27ab619a66d286b02e068e0e2df3656ac016b55f047e31e80626ff3b9875e"
     },
     "board_report": {
       "bytes": 7262,
@@ -18,7 +18,7 @@
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "1d4249a6cacd218e9d0f21e4f96b6192cbc6673cc853f318f10c397c0dd63658"
+      "sha256": "386efab08f0f5cab0ce931956add2c30db61faf1a992a02b86ff1f2123ea1671"
     },
     "httpd": {
       "bytes": 217221,
@@ -26,9 +26,9 @@
       "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
     },
     "kernel": {
-      "bytes": 1393837,
+      "bytes": 1394572,
       "path": "unsigned-kernel.bin",
-      "sha256": "1b0f79364722397b9574073ad8068ca8c38d509c954854d6e4a5b8d016da3e18"
+      "sha256": "c3f30c88a682def1a8834b15d99f6bb08a4b6b0960a720c1cda7ade501730c0e"
     },
     "kernel_config": {
       "bytes": 57990,
@@ -46,14 +46,14 @@
       "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
     },
     "rootfs": {
-      "bytes": 3829452,
+      "bytes": 3829420,
       "path": "unsigned-rootfs.bin",
-      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
+      "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
     },
     "rootfs_report": {
       "bytes": 35323,
       "path": "rootfs-inspection.json",
-      "sha256": "cf49f0694de90827658a75b084031108c0fb02a5707e932141882005facb4c25"
+      "sha256": "2b34d28164cf6603f2e64d0ef8f9b1d90c299542820df2da351c06a124cf6385"
     },
     "rtk_factory": {
       "bytes": 49173,
@@ -63,17 +63,17 @@
     "staging_report": {
       "bytes": 74,
       "path": "staged-sources.json",
-      "sha256": "da4acad10cd7434dce7171d7755252f1d6dcc36bd35cff37b57431922620845e"
+      "sha256": "b2d955e5aae2ad6396031152ea2737267939717fefe1f7e1f538f435f4fc4b2d"
     },
     "sysupgrade": {
       "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "dd5ee47093511d4f7414a31a183b97c9e3e5a8f0a1b9b06ce02dfb9224f1f6e6"
+      "sha256": "73f66bb896568f9568f644b8ea02d666ea9288ec58372c2ec8332f6db4fa9055"
     }
   },
   "build_complete": true,
   "build_exit_code": 0,
-  "build_id": "2026-11-12T21:50:54.222692+00:00",
+  "build_id": "2026-11-12T22:13:08.381440+00:00",
   "checks": {
     "bank_structure_and_fit": true,
     "board_and_effective_kernel_config": true,
@@ -83,7 +83,7 @@
     "sources_unchanged_during_build": true
   },
   "configuration_persistence_configured": true,
-  "finished_at_utc": "2026-11-12T21:51:45.780393+00:00",
+  "finished_at_utc": "2026-11-12T22:16:47.201761+00:00",
   "firmware_layout": "hg1-stock-single-v2",
   "flash_written": false,
   "hardware_boot_tested": false,
@@ -5041,9 +5041,9 @@
       "sha256": "6bd9995fd5fabb409bd595bf8890a69a02a0588e861d5c4899905d82959b5f21"
     },
     {
-      "bytes": 456681,
+      "bytes": 452838,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "3a614b5ca752d8736f759e82eef23762690a10f5dcdfa1d018f48e4e65518927"
+      "sha256": "2fc49d54dacf0c4bf313007d834a9b3204c5ce33357ca7b0426a3212acfc052b"
     },
     {
       "bytes": 268,
@@ -5099,6 +5099,11 @@
       "bytes": 2656,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ponmac.h",
       "sha256": "5202948fa83edc054c7fd22ef3e72e0ebf367ba4c6e5f79472a8cc4d7b0046a8"
+    },
+    {
+      "bytes": 9304,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc",
+      "sha256": "38a87d58a30301668ba05830c7491817b30133ff274f492080f4d93917146ebc"
     },
     {
       "bytes": 1526,
@@ -5531,7 +5536,7 @@
       "sha256": "6804291c46c3acda39a687861ee8eefc5f1fba730621251514d828cd904de1d9"
     }
   ],
-  "started_at_utc": "2026-11-12T21:50:54.222705+00:00",
+  "started_at_utc": "2026-11-12T22:13:08.381458+00:00",
   "status": "PASS",
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
 }

@@ -1,0 +1,25 @@
+{
+  "status": "REPETITION_PASS_INITIAL_TIMEOUT_RETAINED",
+  "root_cause": "UNDETERMINED",
+  "firmware_changed_for_repetition": false,
+  "test_timeout_changed_for_repetition": false,
+  "rerun_isolated": true,
+  "initial_execution": "Concurrent with other QEMU test laboratories",
+  "initial_error": "Guest command timeout: test \"$(apk query --installed --fields version --format json luci-app-hg1 | jsonfilter -e '@[0].version')\" = 2",
+  "copied_failed_overlay_diagnostic": "PASS: the same APK version query and test command returned success",
+  "full_repetition": "PASS: three LuCI upgrades and saved settings/versions across orderly reboot",
+  "rootfs": {
+    "bytes": 3829420,
+    "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
+  },
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "evidence": {
+    "initial": "initial-attempt/qemu-packages.json",
+    "diagnostic": "overlay-diagnostic/diagnostic.json",
+    "repetition": "../qemu-packages/qemu-packages.json"
+  },
+  "scope": "The timeout did not reproduce in these two follow-ups. No causal attribution to host load, UART transport or firmware has been established. No physical flash or GPON device was tested."
+}

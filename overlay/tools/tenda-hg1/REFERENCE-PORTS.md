@@ -14,6 +14,8 @@ The [private Airoha OpenWrt repository](https://sirherobrine23.com.br/airoha/ope
 
 The original ZIP's ODI work supplied PPPoE laboratory methodology and explicit limits around identity NAPT and bidirectional offload. Its ODI base is `04e4d3f3422ca1ee3393f8c1b1006be059ceb6da`. The HG1 implements a router with NAT; the ODI half bridge is not substituted for that requirement. The new system laboratory runs the HG1 MIPS userspace itself.
 
+[blogic/omcid at `0c2eaa0b03a0261a3d12ca6f6d59f6d1926cfdab`](https://github.com/blogic/omcid/tree/0c2eaa0b03a0261a3d12ca6f6d59f6d1926cfdab) separates its GPL-2.0-only OMCI daemon from LGPL-2.1-only Linux application and OpenWrt backend libraries. Its observed-state reconciliation, allocation swaps, VEIP/UNI model and extended VLAN decoder inform the review of HG1 service recovery and future modular OMCI support. The five distribution-backend host tests pass locally. The full daemon and Linux application suites have not been executed. They require libpon and a Linux PON generic-netlink interface that this pinned Realtek target does not expose. No replacement daemon is installed in the HG1 image. [Service recovery](SERVICE-RECOVERY.md) records the concrete driver changes, tests and remaining integration work.
+
 The documentation follows the concise project introduction and separate build guidance used by [OpenWrt](https://github.com/openwrt/openwrt/blob/main/README.md), with hardware scope and test limitations made explicit as in [odi-oss](https://github.com/AndreZiviani/odi-oss/blob/main/README.md). This is an editorial reference, not an assertion that either project's support claims apply to HG1.
 
 ## Changes informed by the review

@@ -5,6 +5,9 @@
   "bootloader": "Original U-Boot executable retained; initial migration changes its boot environment only",
   "hardware_tested": false,
   "production_ready": false,
+  "standards_review": "standards-review.json",
+  "standards_conformance_claimed": false,
+  "package_test_timeout_followup": "qemu-package-timeout/followup.json",
   "optical_runtime_implemented": true,
   "configuration_persistence": "Dedicated 1 MiB JFFS2 with checked RAM fallback",
   "openwrt_version": "SNAPSHOT r0-17e9e83 (OpenXpon 17e9e834), not a numbered stable release",
@@ -18,7 +21,9 @@
   "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
   "service_associations": "Common delivered Ethernet path for VEIP and PPTP Ethernet UNI; OLT qualification pending",
   "tests": {
-    "unittests": 140,
+    "unittests": 141,
+    "gpon_service_recovery_scenarios_per_architecture": 578,
+    "blogic_openwrt_backend_tests": 5,
     "mongoose_checks": 116,
     "mongoose_checks_scope": "Unchanged optional backend from the preceding LuCI candidate; its 116-check report remains applicable to these identical backend sources",
     "optical_runtime_io_faults": 3396,
@@ -36,34 +41,99 @@
     "pppoe_with_vlan_translation_and_nat": true,
     "source_reconstruction": {
       "status": "PASS",
-      "source_files": 212,
+      "source_files": 217,
       "patches": 4,
       "standalone_packages": 3,
       "removed_files": 9,
-      "build_source_records": 1084,
-      "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+      "build_source_records": 1085,
+      "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.",
+      "documentation_synchronized_after_prepare": [
+        "tools/tenda-hg1/STANDARDS-REVIEW.md"
+      ],
+      "feed_index_warnings": [
+        {
+          "package": "feeds/packages/admin/bottom",
+          "installed": false,
+          "missing_include": "rust-package.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/pymysql",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-bcrypt",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-cryptography",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-maturin",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-orjson",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-rpds-py",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/lang/python/python-setuptools-rust",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/net/dufs",
+          "installed": false,
+          "missing_include": "rust-package.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        },
+        {
+          "package": "feeds/packages/net/pdns-recursor",
+          "installed": false,
+          "missing_include": "rust-values.mk",
+          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+        }
+      ]
     }
   },
   "artifacts": {
     "kernel": {
-      "bytes": 1393837,
+      "bytes": 1394572,
       "path": "unsigned-kernel.bin",
-      "sha256": "1b0f79364722397b9574073ad8068ca8c38d509c954854d6e4a5b8d016da3e18"
+      "sha256": "c3f30c88a682def1a8834b15d99f6bb08a4b6b0960a720c1cda7ade501730c0e"
     },
     "rootfs": {
-      "bytes": 3829452,
+      "bytes": 3829420,
       "path": "unsigned-rootfs.bin",
-      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
+      "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
     },
     "sysupgrade": {
       "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "dd5ee47093511d4f7414a31a183b97c9e3e5a8f0a1b9b06ce02dfb9224f1f6e6"
+      "sha256": "73f66bb896568f9568f644b8ea02d666ea9288ec58372c2ec8332f6db4fa9055"
     },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "1d4249a6cacd218e9d0f21e4f96b6192cbc6673cc853f318f10c397c0dd63658"
+      "sha256": "386efab08f0f5cab0ce931956add2c30db61faf1a992a02b86ff1f2123ea1671"
     }
   },
   "qemu": {
@@ -74,8 +144,8 @@
       "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
     },
     "rootfs": {
-      "bytes": 3829452,
-      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
+      "bytes": 3829420,
+      "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
     },
     "scope": "Malta big-endian MIPS32r1 with Lexra TLS handler; private VirtIO network, read-only root disk and file-backed JFFS2",
     "reports": {
