@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "initial_word": "0x0",
+      "instruction_steps": 294335,
+      "name": "stock_receiver_projection",
+      "pass": true,
+      "receiver_writes": 24
+    },
+    {
+      "initial_word": "0xffffffff",
+      "instruction_steps": 294335,
+      "name": "stock_receiver_projection",
+      "pass": true,
+      "receiver_writes": 24
+    },
+    {
+      "initial_word": "0xa5a55a5a",
+      "instruction_steps": 294335,
+      "name": "stock_receiver_projection",
+      "pass": true,
+      "receiver_writes": 24
+    },
+    {
+      "name": "reject_crc_disabled",
+      "pass": true
+    },
+    {
+      "name": "reject_neighbor_mask_widened",
+      "pass": true
+    },
+    {
+      "name": "reject_wrong_timeout",
+      "pass": true
+    },
+    {
+      "name": "reject_reordered_pti",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "V21/V22 kernel sequence not instruction-traced",
+    "physical I/O, register reset state and optical safety not tested",
+    "not complete mode/reset/inventory/upstream/AES/automatic initialization",
+    "identity and OMCI UNI inventories not inferred"
+  ],
+  "pass": true,
+  "recipe_sha256": "c3d8cb4eadd4d12d43fbf28c4c618e51f08bbf01c7c501228273aabb7950009a",
+  "schema": 1,
+  "scope": "V26 receiver projection, host compiler and instruction interpreter",
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d"
+}

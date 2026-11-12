@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+# Local qualification runs with read-only NOR and a RAM overlay.
+# Persistence requires a separately validated writable layout.
+mount_root() {
+	case "$(board_name):${1:-start}" in
+	tenda,hg1:start)
+		/sbin/mount_root ram
+		;;
+	*)
+		/sbin/mount_root "$@"
+		;;
+	esac
+}

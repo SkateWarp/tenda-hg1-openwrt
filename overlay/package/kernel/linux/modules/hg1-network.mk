@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# HG1 bank-size variant. IPv6, bridge and packet sockets remain as modules.
+# Built by the main kernel; this file does not build a second kernel tree.
+
+define KernelPackage/hg1-network
+  SUBMENU:=Network Support
+  TITLE:=Tenda HG1 modular IPv6, bridge and packet sockets
+  DEPENDS:=@TARGET_realtek_luna_taroko @IPV6
+  KCONFIG:= \
+	CONFIG_IPV6=m \
+	CONFIG_BRIDGE=m \
+	CONFIG_PACKET=m
+  FILES:= \
+	$(LINUX_DIR)/net/ipv6/ipv6.ko \
+	$(LINUX_DIR)/net/bridge/bridge.ko \
+	$(LINUX_DIR)/net/packet/af_packet.ko \
+	$(if $(filter m,$(CONFIG_CRYPTO_LIB_SHA1)),$(LINUX_DIR)/lib/crypto/libsha1.ko) \
+	$(if $(filter m,$(CONFIG_LLC)),$(LINUX_DIR)/net/llc/llc.ko) \
+	$(if $(filter m,$(CONFIG_STP)),$(LINUX_DIR)/net/802/stp.ko)
+  AUTOLOAD:=$(call AutoLoad,08,ipv6 bridge af_packet $(if $(filter m,$(CONFIG_CRYPTO_LIB_SHA1)),libsha1) $(if $(filter m,$(CONFIG_LLC)),llc) $(if $(filter m,$(CONFIG_STP)),stp),1)
+endef
+
+define KernelPackage/hg1-network/description
+ Preserve IPv6, software bridge and packet socket support while moving
+ their code from the bounded HG1 kernel partition to SquashFS. The boot
+ module loader resolves dependencies before preinit and netifd, including
+ packet sockets used by DHCP and PPPoE discovery. LLC/STP are included only
+ when the final kernel configuration builds them as modules.
+ Requires the accompanying HG1-specific KERNEL_IPV6 Kconfig adjustment.
+endef
+
+define KernelPackage/hg1-network/install
+	@test "$(CONFIG_IPV6)" = m || { echo "HG1 network: CONFIG_IPV6 must be m; check top KERNEL_IPV6 override" >&2; exit 1; }
+	@test "$(CONFIG_BRIDGE)" = m || { echo "HG1 network: CONFIG_BRIDGE must be m" >&2; exit 1; }
+	@test "$(CONFIG_PACKET)" = m || { echo "HG1 network: CONFIG_PACKET must be m; check HG1 kernel fragment" >&2; exit 1; }
+endef
+
+$(eval $(call KernelPackage,hg1-network))

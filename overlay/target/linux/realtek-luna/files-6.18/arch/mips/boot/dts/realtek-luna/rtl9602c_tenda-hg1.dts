@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include "rtl9602c.dtsi"
+
+/* Tenda HG1, 32 MiB DDR2 / 8 MiB SPI NOR. Board facts are from the archived
+ * Tenda firmware/configuration and the archived stock map, not another ONU.
+ * This local qualification image preserves flash and holds the optical transmitter off. */
+/ {
+	model = "Tenda HG1 (single-slot local qualification)";
+	firmware-layout = "hg1-stock-single-v1";
+	compatible = "tenda,hg1", "realtek,rtl9602c";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		/* Stock U-Boot bank 0 supplies root=31:5. This single-slot
+		 * layout requires a separate migration; bank 1 is not valid. */
+		bootargs = "console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0";
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x016ff000>, <0x01800000 0x006ff000>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		pbo_ds: stock-reserved@16ff000 {
+			no-map;
+			reg = <0x016ff000 0x00101000>;
+		};
+
+		pbo_us: stock-reserved@1eff000 {
+			no-map;
+			reg = <0x01eff000 0x00101000>;
+		};
+	};
+
+	/* Identical insert_europa.sh wiring in the 2021/2022/2026 dumps.
+	 * Stock also names INTR_PIN=29; this driver has no equivalent DT
+	 * binding. Do not turn that GPIO into an unrelated SoC interrupt. */
+	pon-optics {
+		realtek,i2c-bus = <1>;
+		tx-disable-gpios = <&gpio0 13 0>;
+		tx-power-gpios = <&gpio0 0 1>;
+	};
+
+	/* No borrowed /omci-uni panel, LED map or factory calibration. */
+};
+
+&nic {
+	/* Conservative allocation for 32 MiB, not a claim about stock ring
+	 * sizing. The fork's 1024-entry default consumes about 2.4 MiB. */
+	realtek,rx-ring-entries = <256>;
+};
+
+&spi_nor {
+	/* mtd-rom never provides program/erase operations, even when the
+	 * target also builds the separate realtek,luna-spi-nor driver. */
+	compatible = "mtd-rom";
+	reg = <0x14000000 0x800000>;
+
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "boot";
+			reg = <0x000000 0x040000>;
+			read-only;
+		};
+		partition@40000 {
+			label = "env";
+			reg = <0x040000 0x002000>;
+			read-only;
+		};
+		partition@42000 {
+			label = "env2";
+			reg = <0x042000 0x002000>;
+			read-only;
+		};
+		partition@44000 {
+			label = "config";
+			reg = <0x044000 0x032000>;
+			read-only;
+		};
+		partition@76000 {
+			label = "k0";
+			reg = <0x076000 0x20a000>;
+			read-only;
+		};
+		partition@280000 {
+			label = "r0";
+			reg = <0x280000 0x580000>;
+			read-only;
+		};
+	};
+};
+
+&gpon {
+	/* The GPON driver also initializes the LAN's shared switch/PBO.
+	 * Keep that infrastructure while forbidding optical transmission
+	 * at the DT level, independently of userspace provisioning. */
+	memory-region = <&pbo_us>, <&pbo_ds>;
+	realtek,laser-off;
+};

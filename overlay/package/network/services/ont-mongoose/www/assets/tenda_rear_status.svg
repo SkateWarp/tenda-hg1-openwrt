@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"
+     class="device-map-svg" role="img" aria-labelledby="device-map-title device-map-desc">
+  <title id="device-map-title">ONT rear panel status map</title>
+  <desc id="device-map-desc">Interactive callouts connect system, LAN, WAN, PON and OMCI status to the ONT ports.</desc>
+
+  <!-- Rear-panel geometry follows the supplied tenda_rear_minimal.svg. -->
+  <g class="device-chassis">
+    <rect class="device-shell" x="225" y="240" width="1150" height="405" rx="42"/>
+    <path class="device-shell" d="M295 645v28q0 14 14 14h112q14 0 14-14v-28"/>
+    <path class="device-shell" d="M1165 645v28q0 14 14 14h112q14 0 14-14v-28"/>
+
+    <g class="device-port">
+      <rect x="370" y="370" width="180" height="195" rx="18"/>
+      <circle cx="460" cy="468" r="53"/>
+      <circle class="device-port-core" cx="460" cy="468" r="15"/>
+    </g>
+
+    <g class="device-port">
+      <rect x="650" y="370" width="300" height="210" rx="18"/>
+      <path d="M705 420h40v-28h110v28h40v95h-50v30h-90v-30h-50z"/>
+      <path class="device-port-pin" d="M760 398v60m16-60v60m16-60v60m16-60v60m16-60v60m16-60v60"/>
+    </g>
+
+    <g class="device-port">
+      <rect x="1050" y="370" width="210" height="195" rx="18"/>
+      <circle cx="1155" cy="455" r="48"/>
+      <circle cx="1155" cy="455" r="27"/>
+      <path d="M1080 525h150m-102 0v28h54v-28"/>
+    </g>
+
+    <g class="device-port-labels">
+      <text x="460" y="620">PWR</text>
+      <text x="800" y="620">LAN</text>
+      <text x="1155" y="620">FIBER</text>
+    </g>
+  </g>
+
+  <g class="device-callouts device-callouts-desktop">
+    <g class="device-callout" data-callout="system" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M460 370V190H300V160"/>
+      <circle class="device-callout-anchor" cx="460" cy="370" r="10"/>
+      <rect class="device-callout-hit" x="130" y="20" width="340" height="180" rx="20"/>
+      <rect class="device-callout-box" x="170" y="50" width="260" height="110" rx="12"/>
+      <text class="device-callout-title" x="195" y="93">System</text>
+      <text class="device-callout-summary" data-summary="system" x="195" y="128">Loading...</text>
+      <path class="device-callout-toggle" d="M392 96h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="lan" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M800 370V160"/>
+      <circle class="device-callout-anchor" cx="800" cy="370" r="10"/>
+      <rect class="device-callout-hit" x="630" y="20" width="340" height="180" rx="20"/>
+      <rect class="device-callout-box" x="670" y="50" width="260" height="110" rx="12"/>
+      <text class="device-callout-title" x="695" y="93">LAN</text>
+      <text class="device-callout-summary" data-summary="lan" x="695" y="128">Loading...</text>
+      <path class="device-callout-toggle" d="M892 96h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="pon" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M1155 370V190h175V160"/>
+      <circle class="device-callout-anchor" cx="1155" cy="370" r="10"/>
+      <rect class="device-callout-hit" x="1140" y="20" width="380" height="180" rx="20"/>
+      <rect class="device-callout-box" x="1180" y="50" width="300" height="110" rx="12"/>
+      <text class="device-callout-title" x="1205" y="93">PON / Optical</text>
+      <text class="device-callout-summary" data-summary="pon" x="1205" y="128">Loading...</text>
+      <path class="device-callout-toggle" d="M1442 96h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="wan" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M800 580v110H580v50"/>
+      <circle class="device-callout-anchor" cx="800" cy="580" r="10"/>
+      <rect class="device-callout-hit" x="400" y="700" width="360" height="180" rx="20"/>
+      <rect class="device-callout-box" x="440" y="740" width="280" height="110" rx="12"/>
+      <text class="device-callout-title" x="465" y="783">WAN</text>
+      <text class="device-callout-summary" data-summary="wan" x="465" y="818">Loading...</text>
+      <path class="device-callout-toggle" d="M682 786h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="omci" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M1155 565v125h175v50"/>
+      <circle class="device-callout-anchor" cx="1155" cy="565" r="10"/>
+      <rect class="device-callout-hit" x="1140" y="700" width="380" height="180" rx="20"/>
+      <rect class="device-callout-box" x="1180" y="740" width="300" height="110" rx="12"/>
+      <text class="device-callout-title" x="1205" y="783">OMCI / OLT</text>
+      <text class="device-callout-summary" data-summary="omci" x="1205" y="818">Loading...</text>
+      <path class="device-callout-toggle" d="M1442 786h16m-8-8v16"/>
+    </g>
+  </g>
+
+  <!-- The app switches to this taller composition below 600px. -->
+  <g class="device-callouts device-callouts-mobile">
+    <g class="device-callout" data-callout="system" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M212 559V205H160V170"/>
+      <circle class="device-callout-anchor" cx="212" cy="559" r="9"/>
+      <rect class="device-callout-hit" x="5" y="5" width="310" height="190" rx="20"/>
+      <rect class="device-callout-box" x="25" y="30" width="270" height="140" rx="12"/>
+      <text class="device-callout-title" x="48" y="73">System</text>
+      <text class="device-callout-summary" data-summary-item="system" data-summary-index="0" x="48" y="108">Loading...</text>
+      <text class="device-callout-summary" data-summary-item="system" data-summary-index="1" x="48" y="139"></text>
+      <path class="device-callout-toggle" d="M257 76h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="lan" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M450 559V170"/>
+      <circle class="device-callout-anchor" cx="450" cy="559" r="9"/>
+      <rect class="device-callout-hit" x="295" y="5" width="310" height="190" rx="20"/>
+      <rect class="device-callout-box" x="315" y="30" width="270" height="140" rx="12"/>
+      <text class="device-callout-title" x="338" y="73">LAN</text>
+      <text class="device-callout-summary" data-summary-item="lan" data-summary-index="0" x="338" y="108">Loading...</text>
+      <text class="device-callout-summary" data-summary-item="lan" data-summary-index="1" x="338" y="139"></text>
+      <path class="device-callout-toggle" d="M547 76h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="pon" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M699 559V205h41V170"/>
+      <circle class="device-callout-anchor" cx="699" cy="559" r="9"/>
+      <rect class="device-callout-hit" x="585" y="5" width="310" height="190" rx="20"/>
+      <rect class="device-callout-box" x="605" y="30" width="270" height="140" rx="12"/>
+      <text class="device-callout-title" x="628" y="73">PON / Optical</text>
+      <text class="device-callout-summary" data-summary-item="pon" data-summary-index="0" x="628" y="108">Loading...</text>
+      <text class="device-callout-summary" data-summary-item="pon" data-summary-index="1" x="628" y="139"></text>
+      <path class="device-callout-toggle" d="M837 76h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="wan" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M450 706v274H270v30"/>
+      <circle class="device-callout-anchor" cx="450" cy="706" r="9"/>
+      <rect class="device-callout-hit" x="75" y="980" width="390" height="190" rx="20"/>
+      <rect class="device-callout-box" x="105" y="1010" width="330" height="140" rx="12"/>
+      <text class="device-callout-title" x="128" y="1053">WAN</text>
+      <text class="device-callout-summary" data-summary-item="wan" data-summary-index="0" x="128" y="1088">Loading...</text>
+      <text class="device-callout-summary" data-summary-item="wan" data-summary-index="1" x="128" y="1119"></text>
+      <path class="device-callout-toggle" d="M392 1056h16m-8-8v16"/>
+    </g>
+
+    <g class="device-callout" data-callout="omci" role="button" tabindex="0" aria-expanded="false">
+      <path class="device-callout-line" d="M699 696v284h-69v30"/>
+      <circle class="device-callout-anchor" cx="699" cy="696" r="9"/>
+      <rect class="device-callout-hit" x="435" y="980" width="390" height="190" rx="20"/>
+      <rect class="device-callout-box" x="465" y="1010" width="330" height="140" rx="12"/>
+      <text class="device-callout-title" x="488" y="1053">OMCI / OLT</text>
+      <text class="device-callout-summary" data-summary-item="omci" data-summary-index="0" x="488" y="1088">Loading...</text>
+      <text class="device-callout-summary" data-summary-item="omci" data-summary-index="1" x="488" y="1119"></text>
+      <path class="device-callout-toggle" d="M752 1056h16m-8-8v16"/>
+    </g>
+  </g>
+</svg>

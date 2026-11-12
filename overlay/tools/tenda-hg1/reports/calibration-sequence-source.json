@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source_project": "rtl9602c-linux",
+  "source_files": {
+    "rtl8290b-startup.c": "6763ed94728231f87f49af6d9e4bb551dc7906cf9c8ce4466bfa50c9e9354059",
+    "rtl8290b-startup.h": "42dfad94cc3877bc4eb2e867a1d3095910b5dea6659ca93e1158b51c6d6e3e02"
+  },
+  "adaptations": [
+    "renamed internal symbols to hg1_seq",
+    "replaced Linux regmap with explicit read/write owner callbacks",
+    "replaced sleeps/ticks with error-returning bounded delay callbacks; stock HZ=100",
+    "replaced Linux read_poll_timeout with elapsed callback-clock polling and iteration limit",
+    "omitted unrelated RTL9602C bandwidth capture and live file replacement",
+    "no physical bus implementation or TX release callback",
+    "initialized three successful-sample locals defensively for host/MIPS compiler diagnostics; errors still prevent publication",
+    "reject overflow in FSU thermal target addition before DAC programming, matching pure planner; valid input rounding unchanged"
+  ],
+  "vendor_binary_copied": false,
+  "per_unit_constants_embedded": false,
+  "ported_sequence_sha256": {
+    "hg1_optics_sequence.c": "fb863999364f3c4f43aea2330353b8a2af096a46c123d59fedef4c05b254a567",
+    "hg1_optics_sequence.h": "636d8ed698ebf4ec250d948c5c5caf4092050a52c783eec46ad751263a5f8068"
+  }
+}

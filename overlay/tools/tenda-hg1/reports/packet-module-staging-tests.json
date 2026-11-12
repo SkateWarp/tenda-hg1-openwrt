@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scope": "host configuration and source inspection only; no target execution or hardware",
+  "checks": [
+    {
+      "test": "HG1_fragment_overrides_generic_PACKET_y",
+      "passed": true,
+      "actual": "m"
+    },
+    {
+      "test": "package_mplus_preserves_PACKET_m",
+      "passed": true,
+      "actual": "m"
+    },
+    {
+      "test": "no_top_level_KERNEL_PACKET_override",
+      "passed": true
+    },
+    {
+      "test": "init_loads_modules_boot_before_preinit",
+      "passed": true,
+      "source": "build_dir/target-mips_mips32_musl/procd-default/procd-2026.03.25~cd7a4e5f/initd/init.c"
+    },
+    {
+      "test": "af_packet_packaged_and_boot_autoloaded",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "earlier_completed_olddefconfig_run": {
+    "command": "scripts/kconfig/conf --olddefconfig Kconfig (KCONFIG_CONFIG points to private temporary copy; ARCH=SRCARCH=mips)",
+    "exit_code": 0,
+    "source": "pass4 kernel config before build5",
+    "after_changing_only_PACKET_y_to_m": {
+      "CONFIG_PACKET": "m",
+      "CONFIG_PACKET_DIAG": "n",
+      "CONFIG_RTL9602C_ETH": "y",
+      "CONFIG_LUNA_GPON": "y",
+      "CONFIG_GPON_CORE": "y",
+      "CONFIG_VLAN_8021Q": "y",
+      "CONFIG_PPP": "m",
+      "CONFIG_PPPOE": "m"
+    },
+    "note": "Completed before build5 regenerated the kernel tree; no global make was run for this audit."
+  },
+  "prior_object_measurement": {
+    "text": 31968,
+    "data": 410,
+    "bss": 2,
+    "total": 32380,
+    "compressed_kernel_saving_not_yet_measured": true
+  },
+  "prior_symbol_review": {
+    "af_packet_global_defined_symbols": [
+      "fanout_mutex"
+    ],
+    "only_external_source_consumer": "net/packet/diag.c",
+    "PACKET_DIAG_enabled": false,
+    "GPON_ETH_PPP_direct_packet_API_references": 0
+  },
+  "limits": [
+    "Final af_packet.ko and all dependencies must pass rootfs ELF/modinfo inspection after build",
+    "Actual DHCP/PPPoE startup and memory usage require hardware qualification"
+  ]
+}

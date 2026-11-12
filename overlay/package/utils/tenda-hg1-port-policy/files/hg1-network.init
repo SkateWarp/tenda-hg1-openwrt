@@ -1,0 +1,4 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+START=18
+start() { /usr/sbin/hg1-network boot; }

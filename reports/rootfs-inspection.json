@@ -1,0 +1,904 @@
+{
+  "checks": [
+    {
+      "check": "policy_exclusion_manifest",
+      "facts": {
+        "expected_exclusions": 22
+      },
+      "passed": true
+    },
+    {
+      "check": "inherited_bench_files_absent",
+      "facts": {
+        "forbidden_paths_present": [],
+        "forbidden_service_links": []
+      },
+      "passed": true
+    },
+    {
+      "check": "unrequested_remote_management_absent",
+      "facts": {
+        "forbidden_paths_present": []
+      },
+      "passed": true
+    },
+    {
+      "check": "wifi_blobs_absent",
+      "facts": {
+        "forbidden_artifact_count": 0
+      },
+      "passed": true
+    },
+    {
+      "check": "removed_fetch_package_manager_tls_runtime_absent",
+      "facts": {
+        "forbidden_aliases": [],
+        "forbidden_runtime_paths": [],
+        "package_database_metadata_not_treated_as_executable": true
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_network_modules_and_dependencies",
+      "facts": {
+        "all_required_and_dependencies_resolved": true,
+        "audit_scope": "all_installed_modules",
+        "errors": [],
+        "inspected_modules": [
+          {
+            "bytes": 48972,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "af_packet",
+            "path": "lib/modules/6.18.63/af_packet.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 239008,
+            "class": "ELF32",
+            "depends": [
+              "ipv6",
+              "llc",
+              "stp"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "bridge",
+            "path": "lib/modules/6.18.63/bridge.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2080,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "crc_ccitt",
+            "path": "lib/modules/6.18.63/crc-ccitt.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 12444,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "gpio_button_hotplug",
+            "path": "lib/modules/6.18.63/gpio-button-hotplug.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 446728,
+            "class": "ELF32",
+            "depends": [
+              "libsha1"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "ipv6",
+            "path": "lib/modules/6.18.63/ipv6.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6336,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "libsha1",
+            "path": "lib/modules/6.18.63/libsha1.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6424,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "llc",
+            "path": "lib/modules/6.18.63/llc.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 86180,
+            "class": "ELF32",
+            "depends": [
+              "nf_defrag_ipv4",
+              "nf_defrag_ipv6"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_conntrack",
+            "path": "lib/modules/6.18.63/nf_conntrack.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6904,
+            "class": "ELF32",
+            "depends": [
+              "nf_conntrack",
+              "bridge",
+              "nf_defrag_ipv6"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_conntrack_bridge",
+            "path": "lib/modules/6.18.63/nf_conntrack_bridge.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3728,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_defrag_ipv4",
+            "path": "lib/modules/6.18.63/nf_defrag_ipv4.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 10676,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_defrag_ipv6",
+            "path": "lib/modules/6.18.63/nf_defrag_ipv6.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 38504,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_conntrack"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_flow_table",
+            "path": "lib/modules/6.18.63/nf_flow_table.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3244,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_flow_table"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_flow_table_inet",
+            "path": "lib/modules/6.18.63/nf_flow_table_inet.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 16756,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_log_syslog",
+            "path": "lib/modules/6.18.63/nf_log_syslog.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 29180,
+            "class": "ELF32",
+            "depends": [
+              "nf_conntrack"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_nat",
+            "path": "lib/modules/6.18.63/nf_nat.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6036,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_reject_ipv4",
+            "path": "lib/modules/6.18.63/nf_reject_ipv4.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6648,
+            "class": "ELF32",
+            "depends": [
+              "ipv6"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_reject_ipv6",
+            "path": "lib/modules/6.18.63/nf_reject_ipv6.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 219516,
+            "class": "ELF32",
+            "depends": [
+              "nfnetlink"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nf_tables",
+            "path": "lib/modules/6.18.63/nf_tables.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 10004,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nfnetlink",
+            "path": "lib/modules/6.18.63/nfnetlink.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3204,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_nat"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_chain_nat",
+            "path": "lib/modules/6.18.63/nft_chain_nat.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 16056,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_conntrack"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_ct",
+            "path": "lib/modules/6.18.63/nft_ct.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3292,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_fib",
+            "path": "lib/modules/6.18.63/nft_fib.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2740,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nft_fib_ipv4",
+              "nft_fib_ipv6",
+              "nft_fib"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_fib_inet",
+            "path": "lib/modules/6.18.63/nft_fib_inet.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4500,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nft_fib"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_fib_ipv4",
+            "path": "lib/modules/6.18.63/nft_fib_ipv4.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 5444,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nft_fib",
+              "ipv6"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_fib_ipv6",
+            "path": "lib/modules/6.18.63/nft_fib_ipv6.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4688,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_conntrack",
+              "nf_flow_table"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_flow_offload",
+            "path": "lib/modules/6.18.63/nft_flow_offload.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4712,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_hash",
+            "path": "lib/modules/6.18.63/nft_hash.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6088,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_limit",
+            "path": "lib/modules/6.18.63/nft_limit.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4064,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_log",
+            "path": "lib/modules/6.18.63/nft_log.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4724,
+            "class": "ELF32",
+            "depends": [
+              "nf_conntrack",
+              "nf_tables",
+              "nf_nat"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_masq",
+            "path": "lib/modules/6.18.63/nft_masq.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4968,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "bridge"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_meta_bridge",
+            "path": "lib/modules/6.18.63/nft_meta_bridge.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4948,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_conntrack",
+              "nf_nat"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_nat",
+            "path": "lib/modules/6.18.63/nft_nat.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4012,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_numgen",
+            "path": "lib/modules/6.18.63/nft_numgen.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4888,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_quota",
+            "path": "lib/modules/6.18.63/nft_quota.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 4492,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_conntrack",
+              "nf_nat"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_redir",
+            "path": "lib/modules/6.18.63/nft_redir.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2724,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_reject",
+            "path": "lib/modules/6.18.63/nft_reject.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3924,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_reject_ipv4",
+              "bridge",
+              "nf_reject_ipv6",
+              "nft_reject"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_reject_bridge",
+            "path": "lib/modules/6.18.63/nft_reject_bridge.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3076,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_reject_ipv4",
+              "nft_reject",
+              "nf_reject_ipv6"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_reject_inet",
+            "path": "lib/modules/6.18.63/nft_reject_inet.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2652,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_reject_ipv4",
+              "nft_reject"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_reject_ipv4",
+            "path": "lib/modules/6.18.63/nft_reject_ipv4.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2660,
+            "class": "ELF32",
+            "depends": [
+              "nf_tables",
+              "nf_reject_ipv6",
+              "nft_reject"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "nft_reject_ipv6",
+            "path": "lib/modules/6.18.63/nft_reject_ipv6.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 10648,
+            "class": "ELF32",
+            "depends": [
+              "crc-ccitt",
+              "ppp_generic"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "ppp_async",
+            "path": "lib/modules/6.18.63/ppp_async.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 37280,
+            "class": "ELF32",
+            "depends": [
+              "slhc"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "ppp_generic",
+            "path": "lib/modules/6.18.63/ppp_generic.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 15564,
+            "class": "ELF32",
+            "depends": [
+              "pppox",
+              "ppp_generic"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "pppoe",
+            "path": "lib/modules/6.18.63/pppoe.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3872,
+            "class": "ELF32",
+            "depends": [
+              "ppp_generic"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "pppox",
+            "path": "lib/modules/6.18.63/pppox.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 5964,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "slhc",
+            "path": "lib/modules/6.18.63/slhc.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 3160,
+            "class": "ELF32",
+            "depends": [
+              "llc"
+            ],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "stp",
+            "path": "lib/modules/6.18.63/stp.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          }
+        ],
+        "installed_module_file_count": 46,
+        "network_dependency_names": [
+          "af_packet",
+          "bridge",
+          "ipv6",
+          "libsha1",
+          "llc",
+          "nf_tables",
+          "nfnetlink",
+          "nft_meta_bridge",
+          "stp"
+        ],
+        "required_modules": [
+          "ipv6",
+          "bridge",
+          "af_packet",
+          "nft_meta_bridge"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_network_modules_boot_before_netifd",
+      "facts": {
+        "boot_entry_matches_regular": true,
+        "boot_link_resolves": true,
+        "boot_load_before_netifd_configured": true,
+        "init_contains_boot_module_loader": true,
+        "listed_modules_resolve": true,
+        "missing_files": [],
+        "module_loader_is_mips": true,
+        "modules_listed": [
+          "af_packet",
+          "bridge",
+          "ipv6",
+          "libsha1",
+          "llc",
+          "stp"
+        ],
+        "netifd_is_mips": true,
+        "netifd_start_20": true,
+        "required_modules_listed": true
+      },
+      "passed": true
+    },
+    {
+      "check": "no_embedded_credentials",
+      "facts": {
+        "account_files_inspected": 2,
+        "authorized_keys_entry_count": 0,
+        "config_files_scanned": 8,
+        "embedded_account_password_count": 0,
+        "nonempty_literal_credential_count": 0,
+        "private_key_candidate_count": 0,
+        "root_shadow_is_placeholder": true
+      },
+      "passed": true
+    },
+    {
+      "check": "required_port_files_present",
+      "facts": {
+        "missing_files": []
+      },
+      "passed": true
+    },
+    {
+      "check": "ont_httpd_mips_musl",
+      "facts": {
+        "bytes": 213125,
+        "class": "ELF32",
+        "elf_type": 2,
+        "endian": "big",
+        "executable": true,
+        "flags": 1342181381,
+        "interpreter": "/lib/ld-musl-mips-sf.so.1",
+        "interpreter_present": true,
+        "machine": "MIPS",
+        "missing_dependencies": [],
+        "needed": [
+          "libgcc_s.so.1",
+          "libc.so"
+        ],
+        "sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666"
+      },
+      "passed": true
+    },
+    {
+      "check": "ont_httpd_matches_expected_build",
+      "facts": {
+        "actual_sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666",
+        "expected_sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666"
+      },
+      "passed": true
+    },
+    {
+      "check": "no_vendor_sdk_dependencies",
+      "facts": {
+        "vendor_library_file_count": 0,
+        "vendor_needed_count": 0
+      },
+      "passed": true
+    },
+    {
+      "check": "mongoose_ui_matches_sources",
+      "facts": {
+        "differing_files": [],
+        "expected_files": 18,
+        "missing_files": []
+      },
+      "passed": true
+    },
+    {
+      "check": "mongoose_procd_enabled",
+      "facts": {
+        "procd_init_present": true,
+        "start_link_resolves": true
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_ram_overlay_hook",
+      "facts": {
+        "hook_present": true
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_isolated_defaults",
+      "facts": {
+        "defaults_present": true
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_datapath_policy_matches_sources",
+      "facts": {},
+      "passed": true
+    },
+    {
+      "check": "hg1_provision_activation_guard",
+      "facts": {
+        "guard_present": true
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_factory_adapter_mips_and_dependencies",
+      "facts": {
+        "elf": {
+          "bytes": 45077,
+          "class": "ELF32",
+          "elf_type": 2,
+          "endian": "big",
+          "flags": 1342181381,
+          "interpreter": "/lib/ld-musl-mips-sf.so.1",
+          "machine": "MIPS",
+          "needed": [
+            "libz.so.1",
+            "libgcc_s.so.1",
+            "libc.so"
+          ]
+        },
+        "missing_dependencies": []
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_factory_adapter_build_identity",
+      "facts": {
+        "bytes": 45077,
+        "sha256": "00493e1200c86f0dfa84efff99954c1694aeebb71c9d8e4a4aeab3619f80af7a"
+      },
+      "passed": true
+    }
+  ],
+  "credentials_policy": "counts only; no credential contents, account password hashes, private keys or raw tool output",
+  "expected_httpd_comparison_requested": true,
+  "host_extractor": "unsquashfs4",
+  "inspection_completed": true,
+  "limitations": [
+    "No boot, Ethernet, GPON or hardware qualification",
+    "No kernel/DT inspection; optical boot flags are checked separately",
+    "Credential scan covers account fields, known config literals, named host keys and PEM key blocks"
+  ],
+  "passed": true,
+  "rootfs_bytes": 2828338,
+  "rootfs_entries": 748,
+  "rootfs_sha256": "e5a8d12392d83c85317f96eb51c3c63037ef9183b3e34aaadf7cfe97b64fe4d1",
+  "schema_version": 1,
+  "scope": "offline SquashFS extraction and static ELF/filesystem inspection; no target execution, hardware or flash",
+  "special_entries_not_extracted": [
+    {
+      "kind": "character_device",
+      "path": "dev/console"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Apply the HG1 router or transparent bridge as a single managed policy.
+# No credentials in logs, no direct register access, no flash writes.
+set -eu
+fail() { echo "hg1-network: $*" >&2; exit 1; }
+action=${1:-status}
+case "$action" in status|plan|apply|boot) ;; *) fail 'use status, plan, apply or boot';; esac
+mode=$(uci -q get hg1.main.mode) || fail 'missing datapath mode'
+accel=$(uci -q get hg1.main.acceleration) || fail 'missing acceleration policy'
+case "$mode" in router|passthrough) ;; *) fail 'invalid datapath mode';; esac
+case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
+param=/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough
+want=0; [ "$mode" != passthrough ] || want=1
+sw=0; hw=0
+if [ "$mode" = router ]; then
+    [ "$accel" = off ] || sw=1
+    [ "$accel" != hardware ] || hw=1
+fi
+if [ "$action" = status ]; then
+    actual=unavailable
+    [ ! -r "$param" ] || actual=$(cat "$param")
+    printf 'mode=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nhardware_qualified=false\n' "$mode" "$accel" "$sw" "$hw" "$actual"
+    exit 0
+fi
+plan() {
+    cat <<EOF
+set network.hg1_bridge=device
+set network.hg1_bridge.name=br-lan
+set network.hg1_bridge.type=bridge
+set network.hg1_bridge.ports=eth0
+set network.hg1_bridge.vlan_filtering=0
+set network.hg1_bridge.multicast_snooping=0
+set network.hg1_bridge.stp=0
+set network.lan.device=br-lan
+set firewall.@defaults[0].flow_offloading=$sw
+set firewall.@defaults[0].flow_offloading_hw=$hw
+EOF
+    if [ "$mode" = passthrough ]; then
+        cat <<EOF
+add_list network.hg1_bridge.ports=gpon0
+set network.wan.auto=0
+set network.wan6.auto=0
+set network.wan.ipv6=0
+set dhcp.lan.ignore=1
+set dhcp.lan.ra=disabled
+set dhcp.lan.dhcpv6=disabled
+set dhcp.lan.ndp=disabled
+EOF
+    else
+        proto=$(uci -q get network.wan.proto || echo none)
+        ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
+        case "$ipv6" in auto|0) ;; *) fail 'invalid IPv6 policy';; esac
+        auto=1; [ "$proto" != none ] || auto=0
+        wan6=0; ra=disabled
+        if [ "$ipv6" = auto ]; then
+            ra=server
+            # PPP creates wan_6 itself; IPoE uses the explicit DHCPv6 interface.
+            [ "$proto" != dhcp ] || wan6=1
+        fi
+        cat <<EOF
+set network.wan.auto=$auto
+set network.wan6.auto=$wan6
+set network.wan.ipv6=$ipv6
+set dhcp.lan.ignore=0
+set dhcp.lan.ra=$ra
+set dhcp.lan.dhcpv6=$ra
+set dhcp.lan.ndp=disabled
+EOF
+    fi
+    printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp'
+}
+if [ "$action" = plan ]; then plan; exit 0; fi
+[ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
+[ -w "$param" ] || fail 'kernel has no HG1 transparent policy control'
+mkdir -p /var/lock
+exec 9>/var/lock/hg1-network.lock
+flock -n 9 || fail 'another network change is running'
+current=$(cat "$param")
+change=0
+case "$current:$want" in N:0|0:0|Y:1|1:1) ;; *) change=1;; esac
+backup=$(mktemp -d /tmp/hg1-network.XXXXXX)
+for pkg in network firewall dhcp; do cp "/etc/config/$pkg" "$backup/$pkg"; done
+# Validate and render the entire request before interrupting the network.
+if ! plan > "$backup/policy"; then rm -rf "$backup"; exit 1; fi
+old_guard=0
+if nft list table bridge hg1_guard > "$backup/guard" 2>/dev/null; then old_guard=1; fi
+rollback() {
+    rc=$?
+    trap - EXIT HUP INT TERM
+    if [ "$rc" -ne 0 ]; then
+        # A failure can happen after netifd has started with the new policy.
+        # Keep links down until the previous driver mode and guard are restored.
+        set +e
+        restored=1
+        [ "$action" != apply ] || /etc/init.d/network stop || restored=0
+        for pkg in network firewall dhcp; do
+            uci -q revert "$pkg"
+            cp "$backup/$pkg" "/etc/config/$pkg" || restored=0
+        done
+        printf '%s\n' "$current" > "$param" || restored=0
+        {
+            if nft list table bridge hg1_guard >/dev/null 2>&1; then
+                printf '%s\n' 'delete table bridge hg1_guard'
+            fi
+            [ "$old_guard" = 0 ] || cat "$backup/guard"
+        } > "$backup/restore-guard"
+        nft -f "$backup/restore-guard" || restored=0
+        if [ "$action" = apply ] && [ "$restored" = 1 ]; then
+            /etc/init.d/firewall reload || restored=0
+            if [ "$restored" = 1 ]; then
+                /etc/init.d/network start || restored=0
+                /etc/init.d/dnsmasq restart || restored=0
+                /etc/init.d/odhcpd restart || restored=0
+            fi
+        fi
+        if [ "$restored" = 1 ]; then
+            logger -t hg1-network 'Network policy failed; previous active configuration restored'
+        else
+            /etc/init.d/network stop
+            logger -t hg1-network 'Network policy failed; restore incomplete, network kept stopped'
+        fi
+    fi
+    rm -rf "$backup"
+    exit "$rc"
+}
+trap rollback EXIT
+trap 'exit 1' HUP INT TERM
+# At boot netifd has not started. A live change always stops it so configuration,
+# driver mode and management protection cannot be observed half-applied.
+if [ "$action" = apply ]; then /etc/init.d/network stop; fi
+if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
+uci -q batch < "$backup/policy"
+if [ "$mode" = passthrough ]; then
+    # Only traffic delivered locally is blocked. Bridged frames, including
+    # tagged multicast/broadcast, continue through the forwarding hook.
+    nft -f - <<'EOF'
+add table bridge hg1_guard
+flush table bridge hg1_guard
+add chain bridge hg1_guard input { type filter hook input priority -300; policy accept; }
+add rule bridge hg1_guard input iifname "gpon0" counter drop
+EOF
+fi
+if [ "$action" = apply ]; then
+    /etc/init.d/network start
+    /etc/init.d/firewall reload
+    /etc/init.d/dnsmasq restart
+    /etc/init.d/odhcpd restart
+fi
+if [ "$mode" = router ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
+    nft delete table bridge hg1_guard
+fi
+logger -t hg1-network "Applied mode=$mode software_offload=$sw hardware_offload=$hw (hardware unqualified)" || true

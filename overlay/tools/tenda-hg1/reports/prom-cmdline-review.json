@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "scope": "Offline host parser tests and isolated MIPS object compilation; no kernel relink, compression, hardware access or boot proof.",
+  "tests": {
+    "command": "python3 tools/tenda-hg1/test_prom_cmdline.py",
+    "passed": 18,
+    "failed": 0,
+    "sanitizer": "undefined (nonrecovering)",
+    "inputs": "Synthetic argv tables only; stock reserved-null argv[0] contract is from the locally captured B1 audit."
+  },
+  "object_compilation": {
+    "previous": {
+      "source_sha256": "f67acb51c66f67e061c69caa9be96b54f2550265efd2e997108bbbc04216d87e",
+      "text_bytes": 672,
+      "data_bytes": 0,
+      "bss_bytes": 0
+    },
+    "fixed": {
+      "source_sha256": "79dc9aff2a3df8fd6e8d053f031bf40344a7c80f74174f17547ae41a22b199cd",
+      "text_bytes": 588,
+      "data_bytes": 0,
+      "bss_bytes": 0
+    }
+  },
+  "text_delta_bytes": -84,
+  "notes": [
+    "No RAM size or ownership is inferred from arbitrary nonzero bootloader pointers.",
+    "The parser preserves physical, KSEG0 and KSEG1 pointer aliases and non-null argv[0].",
+    "Final compressed bank fit must be measured after a complete rebuild."
+  ]
+}

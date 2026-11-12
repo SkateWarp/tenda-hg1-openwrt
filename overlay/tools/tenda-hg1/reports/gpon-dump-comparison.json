@@ -1,0 +1,660 @@
+{
+  "checks": [
+    {
+      "name": "identical_all_three:etc/scripts/insert_europa.sh",
+      "pass": true
+    },
+    {
+      "name": "identical_all_three:etc/insdrv.sh",
+      "pass": true
+    },
+    {
+      "name": "identical_all_three:etc/init.d/rc2",
+      "pass": true
+    },
+    {
+      "name": "identical_all_three:etc/omci_mib.cfg",
+      "pass": true
+    },
+    {
+      "name": "identical_all_three:etc/omci_custom_opt.conf",
+      "pass": true
+    },
+    {
+      "name": "identical_all_three:etc/config_default_hs.xml",
+      "pass": true
+    },
+    {
+      "name": "runomci_v21_v22_identical",
+      "pass": true
+    },
+    {
+      "name": "runomci_v26_only_restart_and_whitespace_delta",
+      "pass": true
+    },
+    {
+      "name": "identity_dynamic_mib_all_three",
+      "pass": true
+    },
+    {
+      "name": "europa_wiring_all_three",
+      "pass": true
+    },
+    {
+      "name": "public_gpon_defaults_all_three",
+      "pass": true
+    },
+    {
+      "name": "conflicting_default_device_type_all_three",
+      "pass": true
+    },
+    {
+      "name": "priority_queue_overrides_identical_not_uni_inventory",
+      "pass": true
+    },
+    {
+      "name": "rg_present_rtk_absent_all_three",
+      "pass": true
+    },
+    {
+      "name": "binary_fingerprints_differ_all_three:bin/omci_app",
+      "pass": true
+    },
+    {
+      "name": "binary_fingerprints_differ_all_three:lib/modules/omcidrv.ko",
+      "pass": true
+    },
+    {
+      "name": "binary_fingerprints_differ_all_three:lib/modules/pf_rg.ko",
+      "pass": true
+    },
+    {
+      "name": "pondetect_judge_only_v26",
+      "pass": true
+    }
+  ],
+  "firmware": {
+    "2021": {
+      "europa_module_parameters": {
+        "I2C_PORT": [
+          1
+        ],
+        "INTR_PIN": [
+          29
+        ],
+        "TXDIS_PIN": [
+          13
+        ],
+        "TXPWR_PIN": [
+          0
+        ]
+      },
+      "files": {
+        "bin/omci_app": {
+          "bytes": 126056,
+          "present": true,
+          "sha256": "bc12f114a9f190d31c2080496ef9506e1e4ad03fdce8f1d90562cfd811305e6e"
+        },
+        "etc/config_default.xml": {
+          "bytes": 1085,
+          "present": true,
+          "sha256": "7e50af8b03ad2afd6537d3b8d4579df3b7313772956aab60e0a39790f8f0e80d"
+        },
+        "etc/config_default_hs.xml": {
+          "bytes": 103,
+          "present": true,
+          "sha256": "7418b68c7c98a21463359eeec372ae151fc0ab82bb5c49e3e45f3dae7c4b082e"
+        },
+        "etc/factory_default.xml": {
+          "bytes": 3356,
+          "present": true,
+          "sha256": "9c94519910bb3ac27607aa4a1d75ef31b9b4e723643fe0b950893f19d5d673ef"
+        },
+        "etc/init.d/rc2": {
+          "bytes": 567,
+          "present": true,
+          "sha256": "132362813816ddfe2604eb4b3e1de921a3921a5a926914be95a2428adbf36798"
+        },
+        "etc/init.d/rc3": {
+          "bytes": 197,
+          "present": true,
+          "sha256": "126ff51f45147c115fc02fb73903f814edc91ff3e4784882aa68960735877bcc"
+        },
+        "etc/insdrv.sh": {
+          "bytes": 888,
+          "present": true,
+          "sha256": "5bdb5d704bc95f4058c12fe10e4ac343fbf630a4fdc07614bdfe1aca6ff1236f"
+        },
+        "etc/omci_custom_opt.conf": {
+          "bytes": 444,
+          "present": true,
+          "sha256": "cade7fdac1ac8b87590559f3ef266b6d15447c3ea2a99b9e694ad4ebedfbcd30"
+        },
+        "etc/omci_mib.cfg": {
+          "bytes": 7920,
+          "present": true,
+          "sha256": "3d4dd812f6db024f0d6658c138e6898addac7e70421b736b7b9758610c47326c"
+        },
+        "etc/pondetect_judge.sh": {
+          "present": false
+        },
+        "etc/runomci.sh": {
+          "bytes": 6488,
+          "present": true,
+          "sha256": "4395a9ffb2746f49dfbf6e3a74ddde6e05356f378025c43c906ac18c5a838c7a"
+        },
+        "etc/runsdk.sh": {
+          "bytes": 708,
+          "present": true,
+          "sha256": "3d27c90f6a6415a12bd73df8e567d495f00d1f9dde771aa718db808630387f53"
+        },
+        "etc/scripts/insert_europa.sh": {
+          "bytes": 1010,
+          "present": true,
+          "sha256": "b452bc0f9f83c39eab1d7d8ff82c6de8fe13e5a4d0ccdb0e5d80894c265e0609"
+        },
+        "lib/modules/omcidrv.ko": {
+          "bytes": 105340,
+          "present": true,
+          "sha256": "abbb581af5c6540286e3154af2800e373b46a0087a3c6a58fffa8dfee9676ebe"
+        },
+        "lib/modules/pf_rg.ko": {
+          "bytes": 156578,
+          "present": true,
+          "sha256": "f5debeb64e893a73028204ad282071fe2a3b0d72cad4953af1f2d750c5b089de"
+        },
+        "lib/modules/pf_rtk.ko": {
+          "present": false
+        }
+      },
+      "identity_mib_fields": [
+        "GPON_SN",
+        "GPON_PLOAM_PASSWD",
+        "LOID",
+        "LOID_OLD",
+        "LOID_PASSWD",
+        "LOID_PASSWD_OLD"
+      ],
+      "omci_priority_queue_overrides": {
+        "count": 64,
+        "instance_ids": [
+          65280,
+          65281,
+          65282,
+          65283,
+          65284,
+          65285,
+          65286,
+          65287,
+          65288,
+          65289,
+          65290,
+          65291,
+          65292,
+          65293,
+          65294,
+          65295,
+          65296,
+          65297,
+          65298,
+          65299,
+          65300,
+          65301,
+          65302,
+          65303,
+          65304,
+          65305,
+          65306,
+          65307,
+          65308,
+          65309,
+          65310,
+          65311,
+          65312,
+          65313,
+          65314,
+          65315,
+          65316,
+          65317,
+          65318,
+          65319,
+          65320,
+          65321,
+          65322,
+          65323,
+          65324,
+          65325,
+          65326,
+          65327,
+          65328,
+          65329,
+          65330,
+          65331,
+          65332,
+          65333,
+          65334,
+          65335,
+          65336,
+          65337,
+          65338,
+          65339,
+          65340,
+          65341,
+          65342,
+          65343
+        ],
+        "physical_uni_inventory_proven": false
+      },
+      "omci_restart_wait_seconds": null,
+      "public_xml": {
+        "etc/config_default.xml": {
+          "DEVICE_TYPE": 0,
+          "DUAL_MGMT_MODE": 1,
+          "OMCI_CUSTOM_BDP": 136,
+          "OMCI_CUSTOM_ME": 524288
+        },
+        "etc/config_default_hs.xml": {
+          "PON_MODE": 1
+        },
+        "etc/factory_default.xml": {
+          "DEVICE_TYPE": 1,
+          "OMCI_CUSTOM_BDP": 136
+        }
+      },
+      "restarts_omci_app": false,
+      "root": "/home/anyelo/Firmware Work/FW tenda 2021"
+    },
+    "2022": {
+      "europa_module_parameters": {
+        "I2C_PORT": [
+          1
+        ],
+        "INTR_PIN": [
+          29
+        ],
+        "TXDIS_PIN": [
+          13
+        ],
+        "TXPWR_PIN": [
+          0
+        ]
+      },
+      "files": {
+        "bin/omci_app": {
+          "bytes": 126232,
+          "present": true,
+          "sha256": "8131bdf4477588d5f9e34e129efd2e5c944ba187b66c8da965a281eeecdf33eb"
+        },
+        "etc/config_default.xml": {
+          "bytes": 1085,
+          "present": true,
+          "sha256": "7e50af8b03ad2afd6537d3b8d4579df3b7313772956aab60e0a39790f8f0e80d"
+        },
+        "etc/config_default_hs.xml": {
+          "bytes": 103,
+          "present": true,
+          "sha256": "7418b68c7c98a21463359eeec372ae151fc0ab82bb5c49e3e45f3dae7c4b082e"
+        },
+        "etc/factory_default.xml": {
+          "bytes": 3356,
+          "present": true,
+          "sha256": "9c94519910bb3ac27607aa4a1d75ef31b9b4e723643fe0b950893f19d5d673ef"
+        },
+        "etc/init.d/rc2": {
+          "bytes": 567,
+          "present": true,
+          "sha256": "132362813816ddfe2604eb4b3e1de921a3921a5a926914be95a2428adbf36798"
+        },
+        "etc/init.d/rc3": {
+          "bytes": 197,
+          "present": true,
+          "sha256": "126ff51f45147c115fc02fb73903f814edc91ff3e4784882aa68960735877bcc"
+        },
+        "etc/insdrv.sh": {
+          "bytes": 888,
+          "present": true,
+          "sha256": "5bdb5d704bc95f4058c12fe10e4ac343fbf630a4fdc07614bdfe1aca6ff1236f"
+        },
+        "etc/omci_custom_opt.conf": {
+          "bytes": 444,
+          "present": true,
+          "sha256": "cade7fdac1ac8b87590559f3ef266b6d15447c3ea2a99b9e694ad4ebedfbcd30"
+        },
+        "etc/omci_mib.cfg": {
+          "bytes": 7920,
+          "present": true,
+          "sha256": "3d4dd812f6db024f0d6658c138e6898addac7e70421b736b7b9758610c47326c"
+        },
+        "etc/pondetect_judge.sh": {
+          "present": false
+        },
+        "etc/runomci.sh": {
+          "bytes": 6488,
+          "present": true,
+          "sha256": "4395a9ffb2746f49dfbf6e3a74ddde6e05356f378025c43c906ac18c5a838c7a"
+        },
+        "etc/runsdk.sh": {
+          "bytes": 708,
+          "present": true,
+          "sha256": "3d27c90f6a6415a12bd73df8e567d495f00d1f9dde771aa718db808630387f53"
+        },
+        "etc/scripts/insert_europa.sh": {
+          "bytes": 1010,
+          "present": true,
+          "sha256": "b452bc0f9f83c39eab1d7d8ff82c6de8fe13e5a4d0ccdb0e5d80894c265e0609"
+        },
+        "lib/modules/omcidrv.ko": {
+          "bytes": 105340,
+          "present": true,
+          "sha256": "24f1095720ab3627dfb1fe18f32691ca7e3e54afbf3aaee8c071fcaaedc8295f"
+        },
+        "lib/modules/pf_rg.ko": {
+          "bytes": 157426,
+          "present": true,
+          "sha256": "52a4738530fad5d612cf97e22e82779859aaf68b54b6774d3433d2d814511fcc"
+        },
+        "lib/modules/pf_rtk.ko": {
+          "present": false
+        }
+      },
+      "identity_mib_fields": [
+        "GPON_SN",
+        "GPON_PLOAM_PASSWD",
+        "LOID",
+        "LOID_OLD",
+        "LOID_PASSWD",
+        "LOID_PASSWD_OLD"
+      ],
+      "omci_priority_queue_overrides": {
+        "count": 64,
+        "instance_ids": [
+          65280,
+          65281,
+          65282,
+          65283,
+          65284,
+          65285,
+          65286,
+          65287,
+          65288,
+          65289,
+          65290,
+          65291,
+          65292,
+          65293,
+          65294,
+          65295,
+          65296,
+          65297,
+          65298,
+          65299,
+          65300,
+          65301,
+          65302,
+          65303,
+          65304,
+          65305,
+          65306,
+          65307,
+          65308,
+          65309,
+          65310,
+          65311,
+          65312,
+          65313,
+          65314,
+          65315,
+          65316,
+          65317,
+          65318,
+          65319,
+          65320,
+          65321,
+          65322,
+          65323,
+          65324,
+          65325,
+          65326,
+          65327,
+          65328,
+          65329,
+          65330,
+          65331,
+          65332,
+          65333,
+          65334,
+          65335,
+          65336,
+          65337,
+          65338,
+          65339,
+          65340,
+          65341,
+          65342,
+          65343
+        ],
+        "physical_uni_inventory_proven": false
+      },
+      "omci_restart_wait_seconds": null,
+      "public_xml": {
+        "etc/config_default.xml": {
+          "DEVICE_TYPE": 0,
+          "DUAL_MGMT_MODE": 1,
+          "OMCI_CUSTOM_BDP": 136,
+          "OMCI_CUSTOM_ME": 524288
+        },
+        "etc/config_default_hs.xml": {
+          "PON_MODE": 1
+        },
+        "etc/factory_default.xml": {
+          "DEVICE_TYPE": 1,
+          "OMCI_CUSTOM_BDP": 136
+        }
+      },
+      "restarts_omci_app": false,
+      "root": "/tmp/ont-tenda-fw2022-stock-rootfs"
+    },
+    "2026": {
+      "europa_module_parameters": {
+        "I2C_PORT": [
+          1
+        ],
+        "INTR_PIN": [
+          29
+        ],
+        "TXDIS_PIN": [
+          13
+        ],
+        "TXPWR_PIN": [
+          0
+        ]
+      },
+      "files": {
+        "bin/omci_app": {
+          "bytes": 151396,
+          "present": true,
+          "sha256": "e44bd4c2b2258eb61de865163ed7e540cde7b69cd8d5c84aba5d7545860f82c1"
+        },
+        "etc/config_default.xml": {
+          "bytes": 1807,
+          "present": true,
+          "sha256": "460bbac3e1b97cbf9749ab2e03fb54fdc63fff820a901f6c0ec747d35f5c5189"
+        },
+        "etc/config_default_hs.xml": {
+          "bytes": 103,
+          "present": true,
+          "sha256": "7418b68c7c98a21463359eeec372ae151fc0ab82bb5c49e3e45f3dae7c4b082e"
+        },
+        "etc/factory_default.xml": {
+          "bytes": 3438,
+          "present": true,
+          "sha256": "1ba0138df848f9b75b2c6185f05723fe272a2bf5d59d07b7b49cc08f82fa736f"
+        },
+        "etc/init.d/rc2": {
+          "bytes": 567,
+          "present": true,
+          "sha256": "132362813816ddfe2604eb4b3e1de921a3921a5a926914be95a2428adbf36798"
+        },
+        "etc/init.d/rc3": {
+          "bytes": 414,
+          "present": true,
+          "sha256": "d94d3d03c32a75855648c3be0099ea028f8a3a2a94eec1350113a6ed1eb3db23"
+        },
+        "etc/insdrv.sh": {
+          "bytes": 888,
+          "present": true,
+          "sha256": "5bdb5d704bc95f4058c12fe10e4ac343fbf630a4fdc07614bdfe1aca6ff1236f"
+        },
+        "etc/omci_custom_opt.conf": {
+          "bytes": 444,
+          "present": true,
+          "sha256": "cade7fdac1ac8b87590559f3ef266b6d15447c3ea2a99b9e694ad4ebedfbcd30"
+        },
+        "etc/omci_mib.cfg": {
+          "bytes": 7920,
+          "present": true,
+          "sha256": "3d4dd812f6db024f0d6658c138e6898addac7e70421b736b7b9758610c47326c"
+        },
+        "etc/pondetect_judge.sh": {
+          "bytes": 1219,
+          "present": true,
+          "sha256": "471e165aa9294a48bf9c8e6fb182bdbadf8ffdf505b7bfe160813b91342ca2cc"
+        },
+        "etc/runomci.sh": {
+          "bytes": 6515,
+          "present": true,
+          "sha256": "dacaab455447573cc500b3fcc6be7be34b472ca8cb32cc67e166142a8171d01c"
+        },
+        "etc/runsdk.sh": {
+          "bytes": 2611,
+          "present": true,
+          "sha256": "a77db87348731cade2919c6dc075a0f060c410a15ae842536552f2dc461bcabd"
+        },
+        "etc/scripts/insert_europa.sh": {
+          "bytes": 1010,
+          "present": true,
+          "sha256": "b452bc0f9f83c39eab1d7d8ff82c6de8fe13e5a4d0ccdb0e5d80894c265e0609"
+        },
+        "lib/modules/omcidrv.ko": {
+          "bytes": 105779,
+          "present": true,
+          "sha256": "8100a3c7e4bac3a133d3fad8e2096f1f28fed89070597f49c84e9361da85b8f3"
+        },
+        "lib/modules/pf_rg.ko": {
+          "bytes": 158979,
+          "present": true,
+          "sha256": "9599af9a0e33997fc5a111a88ef759be087b22a8f0d506704a9aabaac093a44f"
+        },
+        "lib/modules/pf_rtk.ko": {
+          "present": false
+        }
+      },
+      "identity_mib_fields": [
+        "GPON_SN",
+        "GPON_PLOAM_PASSWD",
+        "LOID",
+        "LOID_OLD",
+        "LOID_PASSWD",
+        "LOID_PASSWD_OLD"
+      ],
+      "omci_priority_queue_overrides": {
+        "count": 64,
+        "instance_ids": [
+          65280,
+          65281,
+          65282,
+          65283,
+          65284,
+          65285,
+          65286,
+          65287,
+          65288,
+          65289,
+          65290,
+          65291,
+          65292,
+          65293,
+          65294,
+          65295,
+          65296,
+          65297,
+          65298,
+          65299,
+          65300,
+          65301,
+          65302,
+          65303,
+          65304,
+          65305,
+          65306,
+          65307,
+          65308,
+          65309,
+          65310,
+          65311,
+          65312,
+          65313,
+          65314,
+          65315,
+          65316,
+          65317,
+          65318,
+          65319,
+          65320,
+          65321,
+          65322,
+          65323,
+          65324,
+          65325,
+          65326,
+          65327,
+          65328,
+          65329,
+          65330,
+          65331,
+          65332,
+          65333,
+          65334,
+          65335,
+          65336,
+          65337,
+          65338,
+          65339,
+          65340,
+          65341,
+          65342,
+          65343
+        ],
+        "physical_uni_inventory_proven": false
+      },
+      "omci_restart_wait_seconds": 1,
+      "public_xml": {
+        "etc/config_default.xml": {
+          "DEVICE_TYPE": 0,
+          "DUAL_MGMT_MODE": 1,
+          "OMCI_CUSTOM_BDP": 136,
+          "OMCI_CUSTOM_ME": 524288
+        },
+        "etc/config_default_hs.xml": {
+          "PON_MODE": 1
+        },
+        "etc/factory_default.xml": {
+          "DEVICE_TYPE": 1,
+          "OMCI_CUSTOM_BDP": 136
+        }
+      },
+      "restarts_omci_app": true,
+      "root": "/tmp/ont-tenda-fw2026-stock-rootfs"
+    }
+  },
+  "limits": [
+    "matching scripts do not establish kernel or OMCI binary equivalence",
+    "default XML does not prove per-unit effective bridge/router mode",
+    "MIB queue overrides do not prove a physical UNI inventory",
+    "V21/V22 cold constructor has not been instruction-traced here",
+    "no identity values, calibration blobs, or private firmware copied"
+  ],
+  "pass": true,
+  "schema": 1,
+  "scope": "offline extracted userspace evidence; no target execution"
+}

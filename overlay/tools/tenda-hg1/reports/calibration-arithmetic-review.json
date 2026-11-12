@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "Host arithmetic, UBSan, output preservation, and comparison with native RE; synthetic inputs only",
+  "hardware_access": false,
+  "firmware_dump_access": false,
+  "runtime_sources_modified": false,
+  "reproduce_from": "OpenWrt repository root",
+  "commands": [
+    "cc -std=c99 -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -I package/utils/gpon-provision/src tools/tenda-hg1/test_optics_arithmetic.c -o /tmp/hg1-optics-arithmetic",
+    "/tmp/hg1-optics-arithmetic",
+    "python3 tools/tenda-hg1/test_hg1_optics.py --re-source /home/anyelo/rtl9602c-linux"
+  ],
+  "synthetic_arithmetic": {
+    "calls": 350000,
+    "error_outputs_preserved": 92845,
+    "undefined_behavior_sanitizer": "PASS",
+    "synthetic_inputs_only": true
+  },
+  "gain_table": {
+    "table_entries": 256,
+    "native_table_equal": true,
+    "decimal_formula_equal": true,
+    "nonzero_divisors": true,
+    "maximum": 6263
+  },
+  "native_comparison": {
+    "archived": null,
+    "checks": [
+      {
+        "check": "synthetic_format",
+        "passed": true
+      },
+      {
+        "cases": 1566,
+        "check": "all_truncated_sizes_rejected_without_output",
+        "passed": true
+      },
+      {
+        "cases": 256,
+        "check": "A4_extent_fail_closed",
+        "passed": true
+      },
+      {
+        "cases": 517,
+        "check": "initial_register_mapping_and_A4_count_skip",
+        "passed": true
+      },
+      {
+        "cases": 400,
+        "check": "APC_explicit_LUT_all_modes_matches_native",
+        "passed": true
+      },
+      {
+        "cases": 400,
+        "check": "temperature_trimmed_clamped_sampling",
+        "passed": true
+      },
+      {
+        "cases": 400,
+        "check": "FSU_status_defaults_temperature_rounding_matches_native",
+        "passed": true
+      },
+      {
+        "cases": 400,
+        "check": "RX_trimmed_calibration_matches_native",
+        "passed": true
+      }
+    ],
+    "credentials_policy": "No unit values, raw calibration, passwords, identities or calibration hashes",
+    "passed": true,
+    "schema_version": 1,
+    "scope": "host native code and simulated memory bus; no vendor execution or hardware"
+  },
+  "sources": [
+    {
+      "path": "tools/tenda-hg1/test_optics_arithmetic.c",
+      "sha256": "2b206ec96ad52a5c22016d7ee83f8c5c0d0aa34de08555c76b4f1e3818042c75"
+    },
+    {
+      "path": "package/utils/gpon-provision/src/hg1_optics.c",
+      "sha256": "facaaa0034f9b914610b65b645df90903018426f5afd26399db900d04eddeb00"
+    },
+    {
+      "path": "package/utils/gpon-provision/src/hg1_optics.h",
+      "sha256": "5e134ae101299da7be42dbd259b7739532c36e611354ab6855e0025cba1953d6"
+    },
+    {
+      "path": "package/utils/gpon-provision/src/hg1_optics_gain.h",
+      "sha256": "6cd498b9aefacc6ed1bc0267ebf43b23dac2562adcdaeea898cfc432550c37d0"
+    }
+  ],
+  "limits": [
+    "Generator uses the implementation field limits; it is not an independent format oracle.",
+    "UBSan host execution and these cases do not prove all possible inputs or MIPS execution.",
+    "No physical register, ADC, optical calibration or OLT behavior is validated."
+  ]
+}

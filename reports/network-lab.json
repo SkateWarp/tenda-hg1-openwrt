@@ -1,0 +1,71 @@
+{
+  "scope": "isolated host Linux networking; not HG1 ASIC or target firmware",
+  "kernel": "6.18.54.1-microsoft-standard-WSL2",
+  "checks": [
+    {
+      "name": "PPPoE session on VLAN 20, address 198.51.100.42",
+      "pass": true
+    },
+    {
+      "name": "LAN obtains private DHCP lease and default gateway",
+      "pass": true
+    },
+    {
+      "name": "LAN ICMP routes through PPPoE",
+      "pass": true
+    },
+    {
+      "name": "1492-byte IP packet crosses PPPoE",
+      "pass": true
+    },
+    {
+      "name": "UDP reply proves NAT source is PPP address",
+      "pass": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way with NAT and PPPoE MTU",
+      "pass": true
+    },
+    {
+      "name": "Unsolicited WAN to LAN is blocked",
+      "pass": true
+    },
+    {
+      "name": "PPPoE session on VLAN 20, address 198.51.100.43",
+      "pass": true
+    },
+    {
+      "name": "PPPoE reconnect uses new NAT address",
+      "pass": true
+    },
+    {
+      "name": "Management guard control: GPON side can reach local IP before guard",
+      "pass": true
+    },
+    {
+      "name": "GPON to Ethernet: all 4094 VIDs, PCP, DEI, VID0, QinQ and untagged bytes preserved",
+      "pass": true
+    },
+    {
+      "name": "Ethernet to GPON: all 4094 VIDs, PCP, DEI, VID0, QinQ and untagged bytes preserved",
+      "pass": true
+    }
+  ],
+  "not_tested": [
+    "Local kernel lacks NF_TABLES_BRIDGE: actual management guard needs a kernel with bridge nftables (included in HG1 image)."
+  ],
+  "vlan_cases": [
+    {
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0
+    }
+  ]
+}

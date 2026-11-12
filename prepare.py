@@ -15,13 +15,17 @@ dest=args.destination.resolve()
 if dest.exists():parser.error('destination must not exist; existing work is never overwritten')
 lock=json.loads((root/'upstream.lock.json').read_text())
 manifest=json.loads((root/'source-manifest.json').read_text())
+if manifest.get('upstream_commit') != lock['commit']:
+    raise ValueError('overlay and lock disagree on upstream commit')
 def relative(value):
     p=Path(value)
     if p.is_absolute() or '..' in p.parts or not p.parts:raise ValueError('unsafe source path')
     return p
 for entry in manifest['files']:
     p=root/'overlay'/relative(entry['path'])
-    if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest()!=entry['sha256']:
+    if (p.is_symlink() or p.stat().st_size != entry['bytes']
+        or entry['mode'] not in (0o644, 0o755)
+        or hashlib.sha256(p.read_bytes()).hexdigest()!=entry['sha256']):
         raise ValueError('source hash mismatch: '+entry['path'])
 subprocess.run(['git','init',str(dest)],check=True)
 subprocess.run(['git','-C',str(dest),'remote','add','origin',lock['repository']],check=True)

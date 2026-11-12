@@ -1,0 +1,153 @@
+# HG1 routing, transparent VLANs and acceleration
+
+This increment targets the Tenda HG1, using OpenXpon revision
+`17e9e8348e529798e09430a290796ec37ebb1290` and Linux 6.18.63.
+It is a local qualification build. The optical transmitter is still held:
+compiling these features does not establish a working physical GPON link.
+
+## Router policy
+
+`hg1.main.mode=router` uses the normal OpenWrt network stack: a private LAN,
+dnsmasq, PPPoE or IPoE on `gpon0` / `gpon0.<VID>`, firewall4, masquerading,
+and automatic IPv6 prefix delegation when selected. PPPoE has MTU 1492,
+120 seconds of LCP tolerance, persistence and a 5-second retry holdoff.
+Selecting a WAN protocol in the web UI now enables that WAN; previously
+the qualification profile's `auto=0` could remain in effect.
+
+`hg1.main.acceleration` selects `off`, `software` or `hardware`.
+The default is `off`. `hardware` asks firewall4 for software flow offload
+with hardware offload; unsupported flows remain on the CPU. It does not
+promise that a flow actually reached the ASIC.
+
+The RTL9602C implementation currently accelerates IPv4 TCP/UDP NAPT with
+one WAN next hop, including a PPPoE session and one service VLAN. IPv6,
+ICMP, unsupported encapsulations, exhausted hash buckets and other declined
+flow shapes use software. Half bridge and identity-NAPT are not implemented
+as an HG1 product mode in this increment.
+
+## Hardware changes
+
+- Include the RTL9602C L34/TC backend and its diagnostics in the HG1 kernel.
+  Restore the reference port's performance optimization for networking now
+  that the single-slot kernel allocation is larger.
+- Preserve the upstream PPPoE session-ID lifecycle and WAN `/32` CPU route.
+  Carry the live WAN MTU into NETIF rather than always programming 1500.
+- Disable offload if the address notifier cannot register. Retire flows when
+  either the WAN or LAN address disappears. A mode change requires both NICs
+  down, flushes the common flow owner and disables L34 lookup with readback.
+- Wait for the documented table-reset bits to clear, with a 2 ms bound.
+  Do not enable lookup over a reset that did not complete.
+- Revoke the NETIF claim even when the first table write reports failure:
+  a timed-out write can already have reached hardware.
+- Replace unrestricted full-cone NAPTR entries with the remote IP/port
+  discriminator and `VALID=2` endpoint-restricted entries.
+
+The remote discriminator is a 16-bit hardware hash, not an exact five-tuple.
+Its collisions, reverse PPPoE decapsulation, firewall interaction under load,
+and hardware/software fallback still need on-device qualification. This is
+why hardware mode is explicitly experimental, not the shipping default.
+No throughput number is inferred from emulation or table packing tests.
+
+## Reverse-engineering evidence
+
+The archived HG1 V26 kernel `/home/anyelo/kmod-build/vmlinux.bin` has SHA-256
+`0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d`.
+Its exported remote-endpoint hash resolves to `0x80356a18`. Five instructions
+perform `srl 16`, XOR with the port, XOR with the address, return, and mask
+to 16 bits in the delay slot. The implementation and exhaustive port tests
+use that hardware fact; no SDK function body is distributed here.
+
+The prior HG1 register audit and the ODI reference independently identify
+physical port isolation at `0x27000 + 4*(port/2)`, two 11-bit fields per word.
+The four physical ports are 0/1 copper, 2 PON, 3 CPU. Bits 10:4 are CPU
+extension ports. The existing reference comment describing a 5-bit index at
+this address is inconsistent with those two sources; the HG1 helper uses
+the recovered field layout and preserves the ten upper reserved bits.
+
+VLAN controls are at `0x13008`: filter bit 0, preserve CFI/DEI bit 2,
+classify priority VID0 as tagged bit 3, VID4095 selector bit 4. General tag
+format at `0x2a000 + 4*port` is two bits, value 1 means keep format.
+IPv4/IPv6 multicast egress at `0x2a010` / `0x2a014` uses value 3 to follow
+the general mode. These are offsets within the RTL9602C switch window,
+not portable register addresses for Airoha or Galachip hardware.
+
+## Transparent VLAN policy
+
+`hg1.main.mode=passthrough` bridges `eth0` and `gpon0` with VLAN filtering
+and multicast snooping disabled. It disables the HG1's WAN session and
+DHCP/RA services. The downstream router is responsible for PPPoE/DHCP.
+The HG1 management address remains on the bridge; a dedicated nftables
+bridge input chain blocks local management access arriving from GPON.
+That chain does not reject frames forwarded from GPON to Ethernet.
+
+The driver admits every VID, including the internal VID1/VID4025 cases;
+uses keep-format egress; retains PCP/DEI; bypasses the normal multicast
+untagging helper; and routes ordinary PON/copper lookup traffic through the
+CPU bridge using port isolation. There is no per-VLAN interface list and
+no configured tag translation. QinQ is transported as Ethernet payload.
+The mode refuses L34 NAT installation. HG1 router mode also isolates PON
+from ordinary LAN L2 forwarding so a service VID1 frame cannot bypass NAT.
+The interaction of that isolation with L34 routed egress needs physical tests.
+
+Transparent mode disables learning, makes unknown unicast from copper/PON
+trap to CPU, and flushes old static/dynamic unicast addresses on all four
+ports. Port isolation without this flush can drop a learned destination
+instead of passing it to the Linux bridge. The original learning, source
+and limit actions and flush selectors are saved and restored when leaving
+passthrough. Automatic link-down flushing is disabled during passthrough.
+Controlled fields are read back and each flush has a 20 ms completion bound;
+these checks do not prove packet forwarding or purge multicast table entries.
+The actual transition is tested with ignored writes and stuck completion in
+a host MMIO model. VLAN-table errors at VID0 are distinct from success.
+
+The V26 evidence lock identifies flush control at `0x8012bc70` (292 bytes),
+completion at `0x8012dcfc` (256 bytes), and the configured unicast flush at
+`0x8012def8` (636 bytes). The control is switch `0x17024`, port mode bits2:1=0,
+dynamic/static bits4:3=3; trigger bits0..3 at `0x17028` select physical ports.
+Learning limits are two eleven-bit fields at `0x17008` / `0x1700c`.
+
+Switching modes stops the network
+before the kernel policy change, then restarts it.
+
+This carries the Ethernet services the OLT delivers to this ONU's allocated
+GEM ports. It does not obtain VLANs or GEM ports assigned to other ONUs.
+Linux's reserved link-local bridge control handling still applies; this
+feature is service-VLAN passthrough, not an optical bitstream repeater.
+Switch ingress/egress, maximum tagged-frame size, multicast and GEM mapping
+must be checked physically before advertising full ASIC transparency.
+
+## Local validation
+
+`test_datapath.py` builds actual flowcore source with host sanitizers and
+as big-endian MIPS under QEMU using a minimal syscall harness. Standard
+QEMU does not implement the target musl's Lexra LXC0 TLS instruction, so the
+emulated test deliberately omits libc/TLS and does not claim to test their ABI. It covers all 65,536 remote ports for four
+addresses, all nonzero PPPoE session IDs, NAPTR type/fields, WAN CPU self-route,
+MTU, ambiguous-write cleanup and port-isolation packing. It does not emulate
+the hardware tables or optics.
+
+`network_lab.py` creates new mount, PID and network namespaces and verifies
+their identity before modifying networking. Its PPPoE access concentrator
+negotiates over VLAN20. Tests cover DHCP, private LAN routing/NAT, UDP, TCP
+with a 128 KiB echo, MTU 1492, unsolicited WAN traffic and reconnection to a
+new address. The bridge test compares 4,107 complete Ethernet frames per
+direction: VID1–4094, PCP, DEI, priority VID0, QinQ and untagged frames.
+
+The host WSL kernel lacks `CONFIG_NF_TABLES_BRIDGE`, so the actual management
+guard test is reported as not run there. The target image includes the nft
+bridge module. A missing host facility is not counted as a passing test.
+All lab results describe the host Linux stack, not the target firmware.
+
+## Outstanding qualification
+
+The HG1's physical RTL8290B adapter and independently effective optical
+transmit inhibit remain unresolved. The cold optical sequence can disable
+TXDIS pin control; GPIO readback is insufficient proof. There is no optical
+activation switch in the web interface and no claim of O5/OMCI or Internet
+access on this device. Flash stays read-only and settings use a RAM overlay.
+
+Hardware tests must subsequently compare CPU forwarding, software offload
+and L34 forwarding using actual LAN/WAN endpoints, packet captures and
+`/proc/flowdump` hit deltas; test PPP redial and both traffic directions;
+probe remote-hash collisions, stale sessions and table exhaustion; and
+repeat all tag cases on the physical Ethernet and GPON interfaces.

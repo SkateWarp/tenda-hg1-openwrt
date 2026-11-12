@@ -1,0 +1,59 @@
+{
+  "archived": {
+    "apc_contract_matches": true,
+    "calibration_values_suppressed": true,
+    "fsu_stock_defaults_required": true,
+    "hardware_qualified": false,
+    "parser_valid": true,
+    "provenance_verified": true
+  },
+  "checks": [
+    {
+      "check": "synthetic_format",
+      "passed": true
+    },
+    {
+      "cases": 1566,
+      "check": "all_truncated_sizes_rejected_without_output",
+      "passed": true
+    },
+    {
+      "cases": 256,
+      "check": "A4_extent_fail_closed",
+      "passed": true
+    },
+    {
+      "cases": 517,
+      "check": "initial_register_mapping_and_A4_count_skip",
+      "passed": true
+    },
+    {
+      "cases": 400,
+      "check": "APC_explicit_LUT_all_modes_matches_native",
+      "passed": true
+    },
+    {
+      "cases": 400,
+      "check": "temperature_trimmed_clamped_sampling",
+      "passed": true
+    },
+    {
+      "cases": 400,
+      "check": "FSU_status_defaults_temperature_rounding_matches_native",
+      "passed": true
+    },
+    {
+      "cases": 400,
+      "check": "RX_trimmed_calibration_matches_native",
+      "passed": true
+    },
+    {
+      "check": "archived_verified_parameters_parse_and_APC_match",
+      "passed": true
+    }
+  ],
+  "credentials_policy": "No unit values, raw calibration, passwords, identities or calibration hashes",
+  "passed": true,
+  "schema_version": 1,
+  "scope": "host native code and simulated memory bus; no vendor execution or hardware"
+}

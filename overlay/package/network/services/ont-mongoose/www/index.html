@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZRV1</title>
+  <link rel="stylesheet" href="/style.css?v=127">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="off">
+    <div class="login-head">
+      <div class="brand"><span class="dot"></span><span class="brand-name">ZRV1</span></div>
+      <div class="entry-head-actions">
+        <div id="login-language" data-locale-menu></div>
+        <button id="login-theme-toggle" class="icon-btn theme-toggle" type="button" title="Use dark theme" aria-label="Use dark theme" aria-pressed="false">◐</button>
+      </div>
+    </div>
+    <label>Username<input id="u" name="u" type="text" required autocomplete="username"></label>
+    <label>Password<input id="p" name="p" type="password" required autocomplete="current-password"></label>
+    <button type="submit">Sign in</button>
+    <p id="login-err" class="err" role="alert" hidden></p>
+    <p id="login-meta" class="login-meta" aria-live="polite"></p>
+  </form>
+</section>
+
+<!-- PRE-AUTH LOS DIAGNOSTICS -->
+<section id="los-page" class="los-page" hidden aria-labelledby="los-title">
+  <article class="los-panel">
+    <header class="los-head">
+      <div class="brand"><span class="dot"></span><span class="brand-name">ZRV1</span></div>
+      <div class="los-head-actions">
+        <span class="los-badge"><span class="los-badge-dot"></span>LOS active</span>
+        <div id="los-language" data-locale-menu></div>
+        <button id="los-theme-toggle" class="icon-btn theme-toggle" type="button" title="Use dark theme" aria-label="Use dark theme" aria-pressed="false">◐</button>
+      </div>
+    </header>
+    <div class="los-body">
+      <div class="los-intro">
+        <p class="los-eyebrow">Optical diagnostics</p>
+        <h1 id="los-title">Optical signal lost</h1>
+        <p>The ONT is not receiving a usable downstream optical signal. Registration and WAN service remain unavailable until the optical path recovers.</p>
+      </div>
+
+      <div class="los-primary" aria-label="Optical power readings">
+        <div class="los-metric">
+          <span class="los-label">Receive power</span>
+          <strong id="los-rx" class="los-reading mono">Reading...</strong>
+          <span class="los-unit">RX / 1490 nm</span>
+        </div>
+        <div class="los-metric">
+          <span class="los-label">Transmit power</span>
+          <strong id="los-tx" class="los-reading mono">Reading...</strong>
+          <span class="los-unit">TX / 1310 nm</span>
+        </div>
+      </div>
+
+      <dl class="los-details">
+        <div><dt>PON state</dt><dd id="los-state" class="mono">-</dd></div>
+        <div><dt>Operating mode</dt><dd id="los-mode">-</dd></div>
+        <div><dt>Temperature</dt><dd id="los-temp" class="mono">-</dd></div>
+        <div><dt>Laser bias</dt><dd id="los-bias" class="mono">-</dd></div>
+        <div><dt>Supply voltage</dt><dd id="los-volt" class="mono">-</dd></div>
+        <div><dt>Transceiver</dt><dd id="los-vendor">-</dd></div>
+      </dl>
+
+      <details class="los-reference signal-disclosure signal-reference">
+        <summary><span>Reference ranges</span><span class="signal-summary-hint">Compare current readings with expected operation</span></summary>
+        <p class="note">Typical GPON operating references. Module-specific alarm thresholds take precedence when available.</p>
+        <div class="table-wrap">
+          <table class="signal-reference-table">
+            <thead><tr><th>Measurement</th><th>Current value</th><th>Reference range</th></tr></thead>
+            <tbody id="los-reference-body"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <section class="los-guidance" aria-labelledby="los-checks-title">
+        <h2 id="los-checks-title">What to check</h2>
+        <ol>
+          <li>Confirm the fiber connector is fully seated at the ONT and upstream equipment.</li>
+          <li>Inspect the patch cord for tight bends, damage, or a dirty connector end.</li>
+          <li>Check the splitter, OLT port, and upstream transmit path if other endpoints are also down.</li>
+        </ol>
+        <p>Do not look directly into an optical connector.</p>
+      </section>
+
+      <p id="los-status" class="los-status" role="status" aria-live="polite">Monitoring the optical link...</p>
+      <div class="los-actions">
+        <button id="los-refresh" class="ghost" type="button">Check signal</button>
+        <button id="los-login" type="button">Continue to login</button>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- FACTORY-RESET FIRST RUN (rendered by app.js for SUSER sessions only) -->
+<section id="onboarding" class="setup-page" hidden aria-label="Initial setup"></section>
+
+<!-- APP SHELL — everything below is built by app.js from the descriptors in pages.js -->
+<main id="app" hidden>
+  <header class="bar">
+    <div class="title"><span class="dot"></span><span class="brand-name">ZRV1</span></div>
+    <div class="bar-meta">
+      <button id="reboot-pending" class="reboot-pending-chip" type="button" hidden>Reboot pending</button>
+      <button id="refresh-status" class="refresh-status ghost small" type="button" title="Pause automatic refresh" aria-pressed="false">
+        <span id="refresh-prefix">Refreshing in</span><span id="refresh-count" class="mono">--</span>
+      </button>
+      <div id="app-language" data-locale-menu></div>
+      <span id="dev-role" class="pill role">—</span>
+      <button id="theme-toggle" class="icon-btn theme-toggle" type="button" title="Use dark theme" aria-label="Use dark theme" aria-pressed="false">◐</button>
+      <button id="logout" class="ghost small">Logout</button>
+    </div>
+  </header>
+
+  <!-- top category nav -->
+  <nav id="nav" class="nav" role="tablist"></nav>
+
+  <!-- left subnav (pages of the active category) + content -->
+  <div class="layout">
+    <aside id="subnav" class="subnav"></aside>
+    <div id="content" class="content"></div>
+    <!-- live-status rail: rendered by app.js, shown only when the viewport is wide enough (CSS) -->
+    <aside id="statusrail" class="statusrail"></aside>
+  </div>
+</main>
+
+<!-- branding.js = ONE place to set your logo, app name and accent colors.
+     pages.js  = the declarative registry you edit to add/modify pages.
+     app.js    = the generic engine that renders + wires those descriptors. -->
+<script src="/i18n.js?v=3"></script>
+<script src="/branding.js?v=107"></script>
+<script src="/pages.js?v=106"></script>
+<!-- one file per top-menu: edit www/menu/<category>.js to mod that menu -->
+<script src="/menu/status.js?v=109"></script>
+<script src="/menu/wan.js?v=106"></script>
+<script src="/menu/lan.js?v=106"></script>
+<script src="/menu/services.js?v=108"></script>
+<script src="/menu/ipv6.js?v=106"></script>
+<script src="/menu/firewall.js?v=107"></script>
+<script src="/menu/diagnostics.js?v=106"></script>
+<script src="/menu/admin.js?v=110"></script>
+<script src="/menu/about.js?v=124"></script>
+  <script src="/openwrt-port.js?v=1"></script>
+  <script src="/app.js?v=134"></script>
+</body>
+</html>

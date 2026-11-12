@@ -1,0 +1,530 @@
+{
+  "checks": [
+    {
+      "name": "mtd0_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd1_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd1_environment_crc",
+      "pass": true
+    },
+    {
+      "name": "mtd2_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd2_environment_crc",
+      "pass": true
+    },
+    {
+      "name": "mtd3_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd4_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd4_uimage_crc",
+      "pass": true
+    },
+    {
+      "name": "mtd5_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd6_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "mtd6_uimage_crc",
+      "pass": true
+    },
+    {
+      "name": "mtd7_size_and_preflight",
+      "pass": true
+    },
+    {
+      "name": "stock_boot_manifest_preloader",
+      "pass": true
+    },
+    {
+      "name": "stock_boot_manifest_prefix",
+      "pass": true
+    },
+    {
+      "name": "stock_boot_manifest_stage2",
+      "pass": true
+    },
+    {
+      "name": "stock_boot_manifest_tail",
+      "pass": true
+    },
+    {
+      "name": "stock_boot_uimage_crc",
+      "pass": true
+    },
+    {
+      "name": "stock_uboot_matches_pinned_vendor_payload",
+      "pass": true
+    },
+    {
+      "name": "installed_boot_matches_manifest",
+      "pass": true
+    },
+    {
+      "name": "installed_preloader_unchanged",
+      "pass": true
+    },
+    {
+      "name": "bank_a_rootfs_exact_stock2022_copy",
+      "pass": true
+    },
+    {
+      "name": "stock2026_five_md5_members_match",
+      "pass": true
+    },
+    {
+      "name": "stock2026_kernel_uimage_crc",
+      "pass": true
+    },
+    {
+      "name": "stock2026_pair_fits_banks",
+      "pass": true
+    },
+    {
+      "name": "bank_b_kernel_matches_padded_stock2026",
+      "pass": true
+    },
+    {
+      "name": "bank_b_rootfs_is_different_from_stock2026",
+      "pass": true
+    }
+  ],
+  "existing_routes": {
+    "external_spi_boot_restore": "documented fallback selecting only boot region; requires actual flash identification, repeated identical fresh reads, power isolation and verified readback",
+    "legacy_mode": "keeps mtd0 read-only and arms full config factory reset; unsuitable for preservation-first stock restoration",
+    "spi_restore_builder": "offline assembly of exact 8 MiB image from mtdN.bin inputs; no current restore image generated",
+    "vendor_preloader_xmodem": "documented destructive defect; not a qualified recovery route",
+    "zrvboot_install_tool": "forward-only pinned stock-to-ZRVBoot migration; not an uninstall tool",
+    "zrvboot_recovery": "signed kernel/rootfs banks only; cannot restore mtd0"
+  },
+  "hardware_accessed": false,
+  "historical_config_exports": [
+    {
+      "bytes": 14417,
+      "format": "text configuration export, not a raw config partition",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/stock-config.bin",
+      "public_fields": {
+        "DEVICE_TYPE": "2",
+        "HARD_VERSION": "v2.0"
+      },
+      "sha256": "ad28df9b5a41b05a4df3f49ed4c71a09507d2b6db3d52f6b978ebbbca08a3274"
+    },
+    {
+      "bytes": 14417,
+      "format": "text configuration export, not a raw config partition",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/stock-hs-config.bin",
+      "public_fields": {
+        "DEVICE_TYPE": "2",
+        "HARD_VERSION": "v2.0"
+      },
+      "sha256": "e2d6cebdc749896076ed57a12a267662b1189fb1d4e084167f6bb2367bb1e9fc"
+    }
+  ],
+  "historical_partition_backups": [
+    {
+      "bytes": 262144,
+      "expected_bytes": 262144,
+      "matches_historical_preflight": true,
+      "mtd": 0,
+      "name": "boot",
+      "offset": "0x0",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd0-boot-before.bin",
+      "sha256": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85"
+    },
+    {
+      "bytes": 8192,
+      "environment": {
+        "boot_selection": {
+          "sw_active": "1",
+          "sw_commit": "1",
+          "sw_tryactive": "2",
+          "sw_version0": "v1.0.0",
+          "sw_version1": "v1.0.4"
+        },
+        "crc_valid": true,
+        "factory_reset_in_bootargs": false,
+        "has_legacy_ticket": false,
+        "redundancy_flag": 1,
+        "zrv_variable_names": [
+          "zrv_device_name",
+          "zrv_good_bank",
+          "zrv_good_build",
+          "zrv_good_generation"
+        ]
+      },
+      "expected_bytes": 8192,
+      "matches_historical_preflight": true,
+      "mtd": 1,
+      "name": "env",
+      "offset": "0x40000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd1-env-before.bin",
+      "sha256": "852d00d68f8264c9abff78aaa4ffde4dea76cc2a977eb35a19e471ca2eb25c02"
+    },
+    {
+      "bytes": 8192,
+      "environment": {
+        "boot_selection": {
+          "sw_active": "1",
+          "sw_commit": "1",
+          "sw_tryactive": "2",
+          "sw_version0": "v1.0.0",
+          "sw_version1": "v1.0.4"
+        },
+        "crc_valid": true,
+        "factory_reset_in_bootargs": false,
+        "has_legacy_ticket": false,
+        "redundancy_flag": 0,
+        "zrv_variable_names": [
+          "zrv_device_name",
+          "zrv_good_bank",
+          "zrv_good_build",
+          "zrv_good_generation"
+        ]
+      },
+      "expected_bytes": 8192,
+      "matches_historical_preflight": true,
+      "mtd": 2,
+      "name": "env2",
+      "offset": "0x42000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd2-env2-before.bin",
+      "sha256": "d951ca7580b2af16ecf7411f04f29d6c9eae2a12734e5bc04df445d0da3addca"
+    },
+    {
+      "bytes": 204800,
+      "expected_bytes": 204800,
+      "matches_historical_preflight": true,
+      "mtd": 3,
+      "name": "config",
+      "offset": "0x44000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd3-config-before.bin",
+      "sha256": "1666b3f33de06ec93029c24e9e435017e2d886c5bf06d79478db2cb84324cf9f"
+    },
+    {
+      "bytes": 1310720,
+      "expected_bytes": 1310720,
+      "matches_historical_preflight": true,
+      "mtd": 4,
+      "name": "k0",
+      "offset": "0x76000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd4-k0-before.bin",
+      "sha256": "f6fc8ded55d49a2549b65888a402c9544d742c1b1c773f665a455150b5bce5a5",
+      "uimage": {
+        "arch": 5,
+        "compression": 3,
+        "entry": "0x80000000",
+        "header_crc_ok": true,
+        "image_bytes": 1282932,
+        "load": "0x80000000",
+        "name": "Linux Kernel Image",
+        "os": 5,
+        "payload_bytes": 1282868,
+        "payload_crc_ok": true,
+        "timestamp_epoch": 1653039121,
+        "trailing_bytes_erased": true,
+        "type": 2
+      }
+    },
+    {
+      "bytes": 2641920,
+      "expected_bytes": 2641920,
+      "matches_historical_preflight": true,
+      "mtd": 5,
+      "name": "r0",
+      "offset": "0x1b6000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd5-r0-before.bin",
+      "sha256": "a688de0e1134792253e8a24c0c4baca1b321739f53b3360323f5ab76ae678952",
+      "squashfs": {
+        "bytes_used": 2610879,
+        "last_4k_erased": true,
+        "version": {
+          "etc/hardversion": "v2.0",
+          "etc/softversion": "v1.0.0",
+          "etc/version": "V1.9.0-220520 --  Fri 20 May 2022 05:31:35 PM CST"
+        },
+        "zrv1_descriptor_magic": false
+      }
+    },
+    {
+      "bytes": 1310720,
+      "expected_bytes": 1310720,
+      "matches_historical_preflight": true,
+      "mtd": 6,
+      "name": "k1",
+      "offset": "0x43b000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd6-k1-before.bin",
+      "sha256": "8a9e12e599bfa33c8d86d7f12852d349ca8bac21805422c3a89b97cdd8240e5d",
+      "uimage": {
+        "arch": 5,
+        "compression": 3,
+        "entry": "0x80000000",
+        "header_crc_ok": true,
+        "image_bytes": 1283030,
+        "load": "0x80000000",
+        "name": "Linux Kernel Image",
+        "os": 5,
+        "payload_bytes": 1282966,
+        "payload_crc_ok": true,
+        "timestamp_epoch": 1773733534,
+        "trailing_bytes_erased": true,
+        "type": 2
+      }
+    },
+    {
+      "bytes": 2641920,
+      "expected_bytes": 2641920,
+      "matches_historical_preflight": true,
+      "mtd": 7,
+      "name": "r1",
+      "offset": "0x57b000",
+      "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd7-r1-before.bin",
+      "sha256": "33ae54dd48af504a65bf1bb814375da24e7f5c626a3f8ff80b690cfb90508381",
+      "squashfs": {
+        "bytes_used": 2566294,
+        "last_4k_erased": false,
+        "version": {
+          "etc/hardversion": "v3.0",
+          "etc/softversion": "v1.0.4",
+          "etc/version": "1.9.0-ZRV1 \u2014 DO"
+        },
+        "zrv1_descriptor_magic": true
+      }
+    }
+  ],
+  "installed_boot_reference": {
+    "bytes": 262144,
+    "changed_4k_blocks": [
+      "0x16000",
+      "0x17000",
+      "0x18000",
+      "0x19000",
+      "0x1a000",
+      "0x1b000",
+      "0x1c000",
+      "0x1d000",
+      "0x1e000",
+      "0x1f000",
+      "0x20000",
+      "0x21000",
+      "0x22000",
+      "0x23000",
+      "0x24000",
+      "0x25000",
+      "0x26000",
+      "0x27000",
+      "0x28000",
+      "0x29000",
+      "0x2a000",
+      "0x2b000",
+      "0x2c000",
+      "0x2d000",
+      "0x2f000",
+      "0x30000",
+      "0x31000",
+      "0x32000",
+      "0x33000",
+      "0x34000",
+      "0x35000",
+      "0x36000",
+      "0x37000",
+      "0x38000",
+      "0x39000",
+      "0x3a000",
+      "0x3f000"
+    ],
+    "note": "historical approved ZRVBoot 1.3.1 readback; does not establish current flash contents",
+    "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd0-boot-installed.bin",
+    "sha256": "3a222e5265900c013c2176bbc62bf20a7205e744de7050c9358d8d816c0ff902"
+  },
+  "offline_audit_pass": true,
+  "preservation": {
+    "config_exports_are_raw_flash_backups": false,
+    "historical_backups_replace_fresh_reads": false,
+    "historical_environments_are_pristine_stock": false,
+    "note": "historical env selects bank B and already contains zrv variables; mtd3 was captured after ZRV1 configuration migration. Preserve fresh full config and both env before considering only explicit boot-policy changes.",
+    "preserve_current_config_mtd3": true,
+    "preserve_identity_and_calibration": true
+  },
+  "private_data_policy": "No unit credential, serial, MAC, raw configuration or optical calibration value exported; source files unchanged.",
+  "ready_to_rewrite_boot": false,
+  "requirements_before_boot_rewrite": [
+    "Confirm actual board/flash identity and current running bootloader against approved historical references.",
+    "Capture fresh complete raw mtd0..mtd7 and redundant env/config copies; verify repeat reads and preserve private copies outside the source tree.",
+    "Check current config provenance and all optical/identity files separately; never replace them with generic stock defaults or another unit data.",
+    "Choose and validate a complete stock kernel/rootfs pair for the exact revision; prepare both bank partition images and their hashes before altering boot policy.",
+    "Review current environment bootargs, selection, redundant flags/CRC, reset flags and ZRV variables; preserve unrelated per-unit settings and avoid blind historical-env restoration.",
+    "Have a qualified route to write and recover the single-copy boot region; existing software installers do not provide stock uninstall.",
+    "Confirm full readback equality for modified regions and preserved env/config before first reboot; then validate stock version and retained identity without optical activation."
+  ],
+  "restoration_executed": false,
+  "schema": 1,
+  "scope": "local regular files, host SquashFS reader; no target or network operations",
+  "stock2021_evidence": {
+    "available": "extracted userspace tree",
+    "complete_kernel_rootfs_pair_found": false,
+    "root": "/home/anyelo/Firmware Work/FW tenda 2021",
+    "version": {
+      "etc/hardversion": "v2.0",
+      "etc/softversion": "v1.0.0",
+      "etc/version": "V1.9.0-211230 --  Thu 30 Dec 2021 02:09:06 PM CST"
+    }
+  },
+  "stock2022_candidate": {
+    "assessment": "bank A pair has valid kernel CRC and rootfs identical to separately archived 2022 original; may populate either physical bank only after reviewed restore planning",
+    "complete_pair_available": true,
+    "kernel_backup_mtd": 4,
+    "rootfs_backup_mtd": 5,
+    "rootfs_reference": {
+      "bytes": 2641920,
+      "path": "/home/anyelo/Firmware Work/FW tenda 2022/rootfs_original.bin",
+      "sha256": "a688de0e1134792253e8a24c0c4baca1b321739f53b3360323f5ab76ae678952"
+    },
+    "two_stock_banks_archived": false
+  },
+  "stock2026_package": {
+    "assessment": "complete update pair; package name V3.1re, rootfs v3.0 and compatibility token HG1V2 require revision reconciliation; MD5 is integrity evidence, not vendor authenticity",
+    "bytes": 3891200,
+    "contains_boot_env_or_config": false,
+    "firmware_version": "v1.0.4",
+    "kernel_uimage": {
+      "arch": 5,
+      "compression": 3,
+      "entry": "0x80000000",
+      "header_crc_ok": true,
+      "image_bytes": 1283030,
+      "load": "0x80000000",
+      "name": "Linux Kernel Image",
+      "os": 5,
+      "payload_bytes": 1282966,
+      "payload_crc_ok": true,
+      "timestamp_epoch": 1773733534,
+      "trailing_bytes_erased": true,
+      "type": 2
+    },
+    "members": {
+      "check_version.txt": {
+        "bytes": 18,
+        "listed_in_md5": true,
+        "md5_matches": true,
+        "sha256": "a0f64a2812b9ec22eb22a30b5f181a445bb2d26b29d05c223ffc4d855fe21543"
+      },
+      "fwu.sh": {
+        "bytes": 2027,
+        "listed_in_md5": true,
+        "md5_matches": true,
+        "sha256": "20c01490d2a525fd727104c50dfdd24012a81d29ac036c0381546615965fb99c"
+      },
+      "fwu_ver": {
+        "bytes": 8,
+        "listed_in_md5": true,
+        "md5_matches": true,
+        "sha256": "8ecf97d13fa215c365a6285cb03b2e8adda2107737fa1be1f47c6efbd6432f7d"
+      },
+      "md5.txt": {
+        "bytes": 217,
+        "listed_in_md5": false,
+        "md5_matches": null,
+        "sha256": "b8f40b3a1b1f3dcd1baab11af8252489e430e4be468c38ab3e7a52efbdf881ec"
+      },
+      "rootfs": {
+        "bytes": 2592768,
+        "listed_in_md5": true,
+        "md5_matches": true,
+        "sha256": "5372e423c6d649f29b147d2ed5dec86b8fb693249ea7ba1b8912d0797b3f1629"
+      },
+      "uImage": {
+        "bytes": 1283030,
+        "listed_in_md5": true,
+        "md5_matches": true,
+        "sha256": "5d61f386d14ac8450e6169e9dd6d51bf360b7d44f8d3a627e0c3c940ad00de46"
+      }
+    },
+    "package_compatibility_token": "TD_HG1V2_X_TDE_ISP",
+    "padded_partition_sha256": {
+      "rootfs": "a7e4d234bf927d09d9ac272b79683b83320ab2077f7648973fef4f39d9b4be37",
+      "uImage": "8a9e12e599bfa33c8d86d7f12852d349ca8bac21805422c3a89b97cdd8240e5d"
+    },
+    "path": "/home/anyelo/Firmware Work/FW Tenda 2026/US_HG1V3.1re_300003069_en_TDE01_xpon.tar",
+    "rootfs": {
+      "bytes_used": 2591961,
+      "last_4k_erased": false,
+      "version": {
+        "etc/hardversion": "v3.0",
+        "etc/softversion": "v1.0.4",
+        "etc/version": "V1.9.0-260317 --  2026\u5e74 03\u6708 17\u65e5 \u661f\u671f\u4e8c 15:45:18 CST"
+      },
+      "zrv1_descriptor_magic": false
+    },
+    "sha256": "0e377fbf28d444fddfb428573151b3937f0a6b61b04c47cf6880e1bb611451ce"
+  },
+  "stock_boot_candidate": {
+    "bytes": 262144,
+    "decompressed_vendor_uboot": {
+      "bytes": 183404,
+      "sha256": "5e71e8219cec7a1d837b09467b30db4f747d901137d6e819a6ba2bef54dc435a"
+    },
+    "path": "/home/anyelo/ont-migrate-20260830-c83a353f2388/zrvboot/mtd0-boot-before.bin",
+    "provenance": "same-device pre-ZRVBoot-install backup, matching pinned installer regions and vendor payload; no vendor digital signature verified",
+    "regions": {
+      "prefix": {
+        "bytes_changed_in_installed": 69117,
+        "end_exclusive": "0x28000",
+        "matches_manifest": true,
+        "sha256": "af9b9699807f78176ca3cc63b5448cccfc09ac673514d3202f2446553c7d44c3",
+        "start": "0x0"
+      },
+      "preloader": {
+        "bytes_changed_in_installed": 0,
+        "end_exclusive": "0x16050",
+        "matches_manifest": true,
+        "sha256": "e13e289bf38ef4507e2153a5368ca2f16231d6de04128b66de27bf732ab9aa8f",
+        "start": "0x0"
+      },
+      "stage2": {
+        "bytes_changed_in_installed": 69117,
+        "end_exclusive": "0x28000",
+        "matches_manifest": true,
+        "sha256": "632d991f20fda0d5799e044b2161c5a8f7449554a4b0d0111040be08b62fe5e5",
+        "start": "0x16050"
+      },
+      "tail": {
+        "bytes_changed_in_installed": 68526,
+        "end_exclusive": "0x40000",
+        "matches_manifest": true,
+        "sha256": "1bffa7ef9c11319de313a60f5ae2cbcc486e5e40ebb3e25f31b550ca8aa916b0",
+        "start": "0x28000"
+      }
+    },
+    "sha256": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+    "stage2_uimage": {
+      "arch": 5,
+      "compression": 3,
+      "entry": "0x81c00000",
+      "header_crc_ok": true,
+      "image_bytes": 69824,
+      "load": "0x81c00000",
+      "name": "U-Boot 2011.12.NA-svn198 for rtl",
+      "os": 17,
+      "payload_bytes": 69760,
+      "payload_crc_ok": true,
+      "timestamp_epoch": 1622192512,
+      "trailing_bytes_erased": true,
+      "type": 5
+    }
+  }
+}
