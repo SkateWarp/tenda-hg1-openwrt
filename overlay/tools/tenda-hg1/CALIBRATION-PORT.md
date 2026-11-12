@@ -1,3 +1,6 @@
+> Historical offline audit. The later hardware-owner integration is documented in
+> [OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md); these earlier guards/results are retained for provenance.
+
 # Adaptación de calibración HG1
 
 La implementación usa el contrato RTL8290B revisado del firmware V26 y acepta

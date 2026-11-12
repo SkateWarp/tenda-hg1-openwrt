@@ -1,0 +1,294 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* HG1 RTL8290B owner. Included after the Luna activation/GPIO helpers.
+ * bosa_lock owns every byte, sample, capture and lifecycle transition.
+ * The GPON FSM never takes this lock and remains schedulable during ADC waits.
+ * No borrowed calibration, analog defaults, raw userspace register endpoint or
+ * automatic retry after a partially applied optical transaction is provided.
+ * Stock GPIO levels are reproduced; optical silence requires board validation.
+ */
+#ifdef CONFIG_LUNA_HG1_OPTICS
+#include "hg1/hg1_optics_sequence.h"
+
+static struct {
+	struct hg1_optics_map map;
+	struct hg1_seq_startup sequence;
+	u8 parameters[HG1_OPTICS_PARAMETER_BYTES];
+	struct hg1_seq_ddmi_result sample;
+	unsigned long sampled[HG1_OPTICS_CHANNELS];
+	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
+	u64 deadline;
+	bool attempted, running;
+	int error;
+	u32 event_cycles, bandwidth_cycles, ddm_cycles;
+} hg1_opt;
+static struct proc_dir_entry *hg1_optics_proc;
+
+static int hg1_optics_budget(void)
+{
+	lockdep_assert_held(&bosa_lock);
+	return luna_stopping ? -ESHUTDOWN :
+		ktime_get_ns() >= hg1_opt.deadline ? -ETIMEDOUT : 0;
+}
+static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
+{
+	int ret = hg1_optics_budget();
+	if (ret) return ret;
+	ret = bosa_read_reg(reg);
+	if (ret < 0) return ret;
+	*value = ret;
+	return hg1_optics_budget();
+}
+static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
+{
+	int ret = hg1_optics_budget();
+	if (ret) return ret;
+	ret = bosa_write_reg(reg, value);
+	return ret ? ret : hg1_optics_budget();
+}
+static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+{
+	int ret = hg1_optics_budget();
+	if (ret) return ret;
+	if (!low || high < low || high > 1000000) return -EINVAL;
+	usleep_range(low, high + (low == high ? 100 : 0));
+	return hg1_optics_budget();
+}
+static u64 hg1_optics_time(void *ctx)
+{
+	return div_u64(ktime_get_ns(), 1000);
+}
+/* Exactly the SDK GPON capture window, translated into the existing mapping.
+ * All generic capture writers are excluded for HG1, including diagnostic mode.
+ */
+static int hg1_optics_capture_read(void *ctx, unsigned reg, unsigned *value)
+{
+	int ret = hg1_optics_budget();
+	if (ret) return ret;
+	if (reg != 0x702010 && (reg < 0x702400 || reg > 0x7024fc || (reg & 3)))
+		return -EINVAL;
+	*value = gpon_rd(reg - 0x700000);
+	return 0;
+}
+static int hg1_optics_capture_write(void *ctx, unsigned reg, unsigned value)
+{
+	int ret = hg1_optics_budget();
+	if (ret) return ret;
+	if (reg != 0x70200c || (value != 0 && value != 0x4020 && value != 0x8020))
+		return -EINVAL;
+	gpon_wr(GPON_BWMAP_CTRL, value);
+	return 0;
+}
+
+static void hg1_optics_stop_locked(int error)
+{
+	int inhibit, power;
+	lockdep_assert_held(&bosa_lock);
+	hg1_opt.running = false;
+	luna_hg1_optics_ready = false;
+	gpon_hold = laser_off = skip_bosa = true;
+	/* Stop timer/IRQ consumers before changing the FSM configuration. */
+	inhibit = luna_quiesce_locked();
+	luna_ploam_cfg_live.hold = true;
+	power = luna_gpio_drive(laser_tx_pwr, true, "HG1 TX power off");
+	bosa_laser_up = 0;
+	memset(&hg1_opt.sample, 0, sizeof(hg1_opt.sample));
+	memset(&luna_optic_last, 0, sizeof(luna_optic_last));
+	if (!hg1_opt.error)
+		hg1_opt.error = error ? error : inhibit ? inhibit : power;
+	luna_optical_init_error = bosa_cal_error = hg1_opt.error;
+	if (inhibit || power)
+		pr_err("luna-gpon: HG1 optical stop GPIO failure (%d, %d)\n", inhibit, power);
+}
+
+static int hg1_optics_start_locked(void)
+{
+	const struct firmware *fw;
+	const struct hg1_seq_startup_timeouts timeout = {2000000, 2000000, 2000000};
+	unsigned ignored;
+	int ret;
+
+	lockdep_assert_held(&bosa_lock);
+	if (!luna_hg1 || !luna_driver_ready || luna_stopping) return -ENODEV;
+	if (hg1_opt.running) return 0; /* Idempotent service reload, no cold replay. */
+	if (hg1_opt.attempted) return hg1_opt.error ? hg1_opt.error : -EALREADY;
+	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
+	ret = request_firmware_direct(&fw, "hg1-rtl8290b.bin", NULL);
+	if (ret) return ret; /* Missing file caused no hardware access. */
+	ret = fw->size != sizeof(hg1_opt.parameters) ? -EINVAL :
+		hg1_seq_startup_validate(fw->data, fw->size, 0);
+	if (!ret) memcpy(hg1_opt.parameters, fw->data, sizeof(hg1_opt.parameters));
+	release_firmware(fw);
+	if (ret) return ret;
+	hg1_opt.attempted = true;
+	hg1_opt.map.bus.read = hg1_optics_read;
+	hg1_opt.map.bus.write = hg1_optics_write;
+	hg1_opt.map.bus.delay_us = hg1_optics_delay;
+	hg1_opt.map.bus.time_us = hg1_optics_time;
+	hg1_opt.sequence.map = &hg1_opt.map;
+	hg1_opt.sequence.mode = 0;
+	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+	ret = luna_quiesce_locked();
+	if (!ret) ret = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+					 sizeof(hg1_opt.parameters), &timeout);
+	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+					      sizeof(hg1_opt.parameters));
+	/* Stock's B-chip status setup. Service the latched events by polling,
+	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
+	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
+	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+	if (ret) goto fail;
+	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
+	 * FSU is then checked at the file's cadence and bounded during O5. */
+	luna_hg1_optics_ready = true;
+	bosa_laser_up = 1;
+	gpon_hold = laser_off = skip_bosa = false;
+	luna_ploam_cfg_live.hold = false;
+	ret = luna_activate_locked(false);
+	if (ret) goto fail;
+	hg1_opt.running = true;
+	hg1_opt.next_fsu = hg1_opt.next_ddm = hg1_opt.next_event = jiffies;
+	hg1_opt.next_bandwidth = jiffies + msecs_to_jiffies(5000);
+	luna_resume_poll();
+	return 0;
+fail:
+	hg1_optics_stop_locked(ret);
+	return ret;
+}
+
+static void hg1_optics_cache(const struct hg1_seq_ddmi_result *v)
+{
+	unsigned i;
+	if (v->channels & BIT(RTL8290B_DDMI_TEMPERATURE)) hg1_opt.sample.temperature = v->temperature;
+	if (v->channels & BIT(RTL8290B_DDMI_VCC)) hg1_opt.sample.vcc = v->vcc;
+	if (v->channels & BIT(RTL8290B_DDMI_BIAS)) hg1_opt.sample.bias = v->bias;
+	if (v->channels & BIT(RTL8290B_DDMI_TX_POWER)) hg1_opt.sample.tx_power = v->tx_power;
+	if (v->channels & BIT(RTL8290B_DDMI_RX_POWER)) hg1_opt.sample.rx_power = v->rx_power;
+	for (i = 0; i < HG1_OPTICS_CHANNELS; i++)
+		if (v->channels & BIT(i)) hg1_opt.sampled[i] = jiffies;
+	hg1_opt.sample.channels |= v->channels;
+	hg1_opt.ddm_cycles++;
+}
+static unsigned hg1_optics_valid(void)
+{
+	unsigned i, mask = hg1_opt.running && !hg1_opt.error ? hg1_opt.sample.channels : 0;
+	for (i = 0; i < HG1_OPTICS_CHANNELS; i++)
+		if (time_after(jiffies, hg1_opt.sampled[i] + msecs_to_jiffies(15000))) mask &= ~BIT(i);
+	return mask;
+}
+static void hg1_optics_publish(void)
+{
+	unsigned mask = hg1_optics_valid();
+	struct gpon_optic_reading v = {};
+	if (mask & BIT(RTL8290B_DDMI_TEMPERATURE)) { v.have |= GPON_OPTIC_TEMP; v.temp_256 = hg1_opt.sample.temperature; }
+	if (mask & BIT(RTL8290B_DDMI_VCC)) { v.have |= GPON_OPTIC_VCC; v.vcc_100uv = hg1_opt.sample.vcc; }
+	if (mask & BIT(RTL8290B_DDMI_BIAS)) { v.have |= GPON_OPTIC_BIAS; v.bias_2ua = hg1_opt.sample.bias; }
+	if ((mask & BIT(RTL8290B_DDMI_TX_POWER)) && hg1_opt.sample.tx_power) {
+		v.have |= GPON_OPTIC_TX; v.tx_cdbm = gpon_ddm_uw10_to_cdbm(hg1_opt.sample.tx_power);
+	}
+	if ((mask & BIT(RTL8290B_DDMI_RX_POWER)) && hg1_opt.sample.rx_power) {
+		v.have |= GPON_OPTIC_RX; v.rx_cdbm = gpon_ddm_uw10_to_cdbm(hg1_opt.sample.rx_power);
+	}
+	luna_optic_last = v;
+	luna_optic_last_at = jiffies ?: 1;
+	if ((v.have & (GPON_OPTIC_RX | GPON_OPTIC_TX)) == (GPON_OPTIC_RX | GPON_OPTIC_TX))
+		rtl9602c_eth_omci_set_optical(v.rx_cdbm, v.tx_cdbm);
+}
+static void hg1_optics_service_locked(void)
+{
+	struct hg1_seq_irq_result event;
+	struct hg1_seq_ddmi_result sample;
+	struct hg1_seq_bandwidth_result bandwidth;
+	struct hg1_seq_bandwidth_source capture = {
+		.read = hg1_optics_capture_read, .write = hg1_optics_capture_write,
+		.pon_mode = 1, .ploam_state = READ_ONCE(gpon_fsm_state),
+	};
+	int ret;
+
+	lockdep_assert_held(&bosa_lock);
+	if (!hg1_opt.running) return;
+	hg1_opt.deadline = ktime_get_ns() + 8000000000ULL;
+	if (capture.ploam_state != 5) hg1_opt.o5_since = 0;
+	else if (!hg1_opt.o5_since) hg1_opt.o5_since = jiffies ?: 1;
+	if (time_after_eq(jiffies, hg1_opt.next_event)) {
+		ret = hg1_seq_irq_service(&hg1_opt.sequence, hg1_opt.parameters,
+					 sizeof(hg1_opt.parameters), false, &event);
+		if (ret) goto fail;
+		hg1_opt.event_cycles++;
+		hg1_opt.next_event = jiffies + msecs_to_jiffies(100);
+	}
+	if (hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_fsu)) {
+		ret = hg1_seq_fsu_check(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters));
+		if (ret && ret != -EAGAIN) goto fail;
+		if (ret && hg1_opt.o5_since && time_after(jiffies, hg1_opt.o5_since + msecs_to_jiffies(30000))) {
+			ret = -ETIMEDOUT; goto fail;
+		}
+		hg1_opt.next_fsu = jiffies + msecs_to_jiffies(10 * hg1_opt.sequence.fsu_interval_stock_ticks);
+	}
+	if (!hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_bandwidth)) {
+		ret = hg1_seq_bandwidth_service(&hg1_opt.sequence, hg1_opt.parameters,
+				 sizeof(hg1_opt.parameters), &capture, &bandwidth);
+		/* Empty/overflowed captures are incomplete measurements, not bus faults. */
+		if (ret && ret != -ENODATA && ret != -ERANGE && ret != -EOVERFLOW) goto fail;
+		if (hg1_opt.sequence.error) { ret = hg1_opt.sequence.error; goto fail; }
+		if (!ret && bandwidth.captured) hg1_opt.bandwidth_cycles++;
+		hg1_opt.next_bandwidth = jiffies + msecs_to_jiffies(5000);
+	}
+	if (!hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_ddm)) {
+		ret = hg1_seq_ddmi_cycle(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters), &sample);
+		if (ret && ret != -EAGAIN) goto fail;
+		if (!ret) hg1_optics_cache(&sample);
+		hg1_opt.next_ddm = jiffies + msecs_to_jiffies(3000);
+	}
+	hg1_optics_publish();
+	return;
+fail:
+	hg1_optics_stop_locked(ret);
+	pr_err("luna-gpon: HG1 optical supervision stopped: %d; reboot required\n", ret);
+}
+static int hg1_optics_show(struct seq_file *s, void *unused)
+{
+	unsigned i, valid;
+	mutex_lock(&bosa_lock);
+	valid = hg1_optics_valid();
+	seq_printf(s, "{\"schema\":1,\"attempted\":%u,\"running\":%u,\"error\":%d,"
+		"\"cold_configured\":%u,\"post_cold_configured\":%u,\"fsu_pending\":%u,"
+		"\"supervision\":\"polled\",\"valid_channels\":%u,\"temperature_q8\":%d,"
+		"\"vcc_100uv\":%d,\"bias_2ua\":%d,\"tx_power_01uw\":%u,\"rx_power_01uw\":%u,"
+		"\"tx_cdbm\":%d,\"rx_cdbm\":%d,\"event_cycles\":%u,\"bandwidth_cycles\":%u,\"ddm_cycles\":%u,\"age_ms\":[",
+		hg1_opt.attempted, hg1_opt.running, hg1_opt.error,
+		hg1_opt.sequence.cold_configured, hg1_opt.sequence.post_cold_configured,
+		hg1_opt.sequence.fsu_pending, valid, hg1_opt.sample.temperature,
+		hg1_opt.sample.vcc, hg1_opt.sample.bias, hg1_opt.sample.tx_power, hg1_opt.sample.rx_power,
+		hg1_opt.sample.tx_power ? gpon_ddm_uw10_to_cdbm(hg1_opt.sample.tx_power) : 0,
+		hg1_opt.sample.rx_power ? gpon_ddm_uw10_to_cdbm(hg1_opt.sample.rx_power) : 0,
+		hg1_opt.event_cycles, hg1_opt.bandwidth_cycles, hg1_opt.ddm_cycles);
+	for (i = 0; i < HG1_OPTICS_CHANNELS; i++) {
+		if (i) seq_putc(s, ',');
+		if (valid & BIT(i)) seq_printf(s, "%u", jiffies_to_msecs(jiffies - hg1_opt.sampled[i]));
+		else seq_puts(s, "null");
+	}
+	seq_puts(s, "]}\n");
+	mutex_unlock(&bosa_lock);
+	return 0;
+}
+static int hg1_optics_set(const char *value, const struct kernel_param *kp)
+{
+	int ret;
+	if (!sysfs_streq(value, "start") && !sysfs_streq(value, "stop")) return -EINVAL;
+	mutex_lock(&bosa_lock);
+	if (!luna_hg1 || !luna_driver_ready || luna_stopping) ret = -ENODEV;
+	else if (sysfs_streq(value, "start")) ret = hg1_optics_start_locked();
+	else { hg1_optics_stop_locked(0); ret = hg1_opt.error; }
+	mutex_unlock(&bosa_lock);
+	return ret;
+}
+static const struct kernel_param_ops hg1_optics_ops = { .set = hg1_optics_set };
+module_param_cb(hg1_optics, &hg1_optics_ops, NULL, 0200);
+MODULE_PARM_DESC(hg1_optics, "HG1 per-unit optical owner: start or stop; failure requires reboot");
+#endif

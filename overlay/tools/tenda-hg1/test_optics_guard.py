@@ -47,7 +47,7 @@ optics_backend() { printf 'self-managed\n'; }
 laser_from_unit() { printf 'laser_from_unit\n'; }
 set_password() { printf 'set_password\n'; }
 set_omci_identity() { printf 'set_omci_identity\n'; }
-hg1_stage_identity() { printf 'hg1_stage_identity\n'; }
+hg1_start_optics() { printf 'hg1_stage_identity\n'; }
 '''
             result = subprocess.run(['/bin/sh', '-c', harness + '\n' + command,
                                      'guard-test', td], capture_output=True, text=True)
@@ -57,7 +57,7 @@ hg1_stage_identity() { printf 'hg1_stage_identity\n'; }
         result, serial = self.run_script('tenda,hg1\n', b'', 'start_service')
         self.assertEqual(result.returncode, 0)
         self.assertEqual(serial, 'untouched')
-        self.assertIn('optical activation blocked', result.stdout)
+        self.assertIn('hg1_stage_identity', result.stdout)
         self.assertIn('provision\n', result.stdout)
         self.assertNotIn('config_load', result.stdout)
         self.assertNotIn('laser_from_unit', result.stdout)
@@ -68,7 +68,7 @@ hg1_stage_identity() { printf 'hg1_stage_identity\n'; }
         result, serial = self.run_script('', b'tenda,hg1\0realtek,rtl9601d\0', 'try_identity')
         self.assertEqual(result.returncode, 0)
         self.assertEqual(serial, 'untouched')
-        self.assertIn('optical activation blocked', result.stdout)
+        self.assertIn('hg1_stage_identity', result.stdout)
 
     def test_reload_finishes_without_omci_activation(self):
         result, serial = self.run_script('tenda,hg1\n', b'', 'reload_service')

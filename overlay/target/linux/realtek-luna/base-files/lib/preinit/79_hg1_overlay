@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# The v2 HG1 layout supplies a dedicated rootfs_data JFFS2 volume.
+# Use fstools first-boot initialization and its normal persistence path.
+# Its RAM fallback remains available if the NOR cannot be written/mounted.
+mount_root() {
+	/sbin/mount_root "$@"
+}

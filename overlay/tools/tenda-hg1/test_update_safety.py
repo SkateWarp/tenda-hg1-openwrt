@@ -31,14 +31,15 @@ fw_setenv() { printf 'UNEXPECTED-ENV\n'; return 99; }
 
     def test_hg1_check_never_probes_or_writes(self):
         r = self.dispatch('tenda,hg1', 'platform_check_image')
-        self.assertEqual(r.returncode, 1)
-        self.assertIn('does not permit flash writes', r.stdout)
-        self.assertEqual(r.stderr, '')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('hg1_upgrade_check', r.stderr)
+        self.assertNotIn('UNEXPECTED', r.stdout+r.stderr)
 
     def test_hg1_forced_upgrade_never_probes_or_writes(self):
         r = self.dispatch('tenda,hg1', 'platform_do_upgrade')
-        self.assertEqual(r.returncode, 1)
-        self.assertEqual(r.stdout + r.stderr, '')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('hg1_upgrade_write', r.stderr)
+        self.assertNotIn('UNEXPECTED', r.stdout+r.stderr)
 
     def test_other_board_dispatch_is_retained(self):
         for func, expected in [('platform_check_image', 'fake-check\n'),

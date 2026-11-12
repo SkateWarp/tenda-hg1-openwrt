@@ -1,0 +1,95 @@
+test_changed_payload_rejected_before_validators (test_build_manifest.ManifestTests) ... ok
+test_changed_source_rejected (test_build_manifest.ManifestTests) ... ok
+test_configure_failure_invalidates_old_success (test_build_manifest.ManifestTests) ... ok
+test_current_config_does_not_replace_saved_config (test_build_manifest.ManifestTests) ... ok
+test_failed_validator_prevents_recheck_pass (test_build_manifest.ManifestTests) ... ok
+test_in_progress_build_cannot_reuse_previous_artifacts (test_build_manifest.ManifestTests) ... ok
+test_matching_success_manifest_rechecks (test_build_manifest.ManifestTests) ... ok
+test_missing_manifest_is_not_an_unproven_success (test_build_manifest.ManifestTests) ... ok
+test_nonzero_build_cannot_be_promoted_to_pass (test_build_manifest.ManifestTests) ... ok
+test_staging_comparison_rejects_old_compiler_inputs (test_build_manifest.ManifestTests) ... ok
+test_corrupt_payload_crc (test_check_image.Limits) ... ok
+test_decompressed_size_is_bounded (test_check_image.Limits) ... ok
+test_exact_single_slot_limits (test_check_image.Limits) ... ok
+test_expected_dtb_is_bound_to_kernel_payload (test_check_image.Limits) ... ok
+test_header_crc_cannot_make_non_lzma_valid (test_check_image.Limits) ... ok
+test_kernel_one_byte_over (test_check_image.Limits) ... ok
+test_rootfs_cannot_exceed_flash_end (test_check_image.Limits) ... ok
+test_trailing_data_rejected (test_check_image.Limits) ... ok
+test_truncated_files (test_check_image.Limits) ... ok
+test_truncated_lzma_stream (test_check_image.Limits) ... ok
+test_truncated_squashfs (test_check_image.Limits) ... ok
+test_actual_driver_logic_on_two_architectures (test_datapath.DatapathTests) ... PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
+PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
+ok
+test_each_guard_required_before_identity (test_hg1_provision.ProvisionTests) ... ok
+test_failed_parameter_stops_before_serial (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_calibration_never_stages_identity (test_hg1_provision.ProvisionTests) ... ok
+test_missing_password_never_inherits_default (test_hg1_provision.ProvisionTests) ... ok
+test_receiver_profile_must_have_passed_readback (test_hg1_provision.ProvisionTests) ... ok
+test_staging_requires_kernel_acknowledgement (test_hg1_provision.ProvisionTests) ... ok
+test_valid_unit_stages_identity_and_never_laser_values (test_hg1_provision.ProvisionTests) ... ok
+test_bad_readback_stops_before_kernel (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_corrupt_payload_rejected_before_flash (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_duplicate_archive_member_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_each_partition_geometry_and_protection_is_checked (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_good_image_preflight_has_no_writes (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_old_layout_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_package_preserves_entire_protected_region_by_exclusion (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_reset_erases_only_overlay_after_image_verification (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_unsafe_archive_member_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_upgrade_keeps_overlay_and_all_boot_factory_bytes (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_write_failure_does_not_touch_kernel_or_overlay (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_writes_refused_outside_ram_stage (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_boot_does_not_start_services (test_network_policy.PolicyTransaction) ... ok
+test_early_and_late_failures_restore_all_active_state (test_network_policy.PolicyTransaction) ... ok
+test_failed_rollback_leaves_network_stopped (test_network_policy.PolicyTransaction) ... ok
+test_failed_router_change_restores_previous_guard (test_network_policy.PolicyTransaction) ... ok
+test_invalid_policy_cannot_interrupt_active_network (test_network_policy.PolicyTransaction) ... ok
+test_ipoe_ipv6_and_explicit_disable (test_network_policy.PolicyTransaction) ... ok
+test_passthrough_applies_guard_before_network_and_disables_routing (test_network_policy.PolicyTransaction) ... ok
+test_plan_has_no_mutations (test_network_policy.PolicyTransaction) ... ok
+test_router_removes_guard_and_can_enable_software (test_network_policy.PolicyTransaction) ... ok
+test_actual_driver_logic_on_two_architectures (test_nor.NorTests) ... PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, injected I/O and interrupted operations; simulated chip
+PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, injected I/O and interrupted operations; simulated chip
+ok
+test_actual_transport (test_nor_transport.NorTransportTests) ... PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.
+ok
+test_device_tree_fallback_blocks_without_sysinfo (test_optics_guard.OpticsGuardTests) ... ok
+test_hg1_board_blocks_activation_and_retries (test_optics_guard.OpticsGuardTests) ... ok
+test_other_board_still_provisions_fake_endpoint (test_optics_guard.OpticsGuardTests) ... ok
+test_prefix_does_not_match_another_board (test_optics_guard.OpticsGuardTests) ... ok
+test_reload_finishes_without_omci_activation (test_optics_guard.OpticsGuardTests) ... ok
+test_lifecycle_and_failures (test_optics_runtime.OpticsRuntimeTests) ... Optical runtime: PASS; 3396 injected I/O failures; lifecycle, cache age, FSU timeout, capture, and refusal tests. Simulated boundaries only.
+/home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_udivdi3.o): warning: linking abicalls files with non-abicalls files
+Optical runtime on big-endian MIPS: PASS; simulated hardware boundaries; target libc/CP0 not emulated.
+ok
+test_bounded_no_nul (test_prom_cmdline.PromTests) ... ok
+test_embedded_null (test_prom_cmdline.PromTests) ... ok
+test_empty_argument (test_prom_cmdline.PromTests) ... ok
+test_excessive_argc (test_prom_cmdline.PromTests) ... ok
+test_full_cmdline (test_prom_cmdline.PromTests) ... ok
+test_kseg0 (test_prom_cmdline.PromTests) ... ok
+test_maximum_argc (test_prom_cmdline.PromTests) ... ok
+test_negative_argc (test_prom_cmdline.PromTests) ... ok
+test_null_table (test_prom_cmdline.PromTests) ... ok
+test_one_byte_left (test_prom_cmdline.PromTests) ... ok
+test_only_null (test_prom_cmdline.PromTests) ... ok
+test_ordinary_argv0 (test_prom_cmdline.PromTests) ... ok
+test_physical (test_prom_cmdline.PromTests) ... ok
+test_preserve_existing (test_prom_cmdline.PromTests) ... ok
+test_stock_a (test_prom_cmdline.PromTests) ... ok
+test_stock_b (test_prom_cmdline.PromTests) ... ok
+test_unaligned_table (test_prom_cmdline.PromTests) ... ok
+test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_actual_transition_with_faults (test_switch_policy.SwitchPolicy) ... PASS: actual HG1 switch transition, learning, flush selection, readbacks, timeouts and restoration; simulated MMIO
+ok
+test_hg1_check_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
+test_hg1_forced_upgrade_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
+test_other_board_dispatch_is_retained (test_update_safety.UpgradeTests) ... ok
+test_policy_removes_services_only_inside_staging_root (test_update_safety.UpgradeTests) ... ok
+
+----------------------------------------------------------------------
+Ran 81 tests in 13.521s
+
+OK

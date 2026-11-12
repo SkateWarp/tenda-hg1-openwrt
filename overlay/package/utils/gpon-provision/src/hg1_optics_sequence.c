@@ -2,7 +2,8 @@
 /* RTL8290B parameter loading and optical startup phases.
  * Portable adaptation of the independently maintained rtl9602c-linux native
  * implementation. Polling/delays use bounded owner callbacks. No Linux worker,
- * IRQ registration, SDK bandwidth capture or live config reload is included.
+ * IRQ registration or live config reload is included. The owner supplies
+ * exclusive SDK bandwidth capture callbacks.
  * See tools/tenda-hg1/reports/calibration-sequence-source.json for provenance.
  */
 
@@ -140,7 +141,7 @@ int hg1_seq_startup_validate(const u8 *data, size_t size, unsigned int mode)
 	const u8 *p;
 
 	/* Accept both the complete 1566-byte default and longer unit files. */
-	if (!data || size < RTL8290B_FILE_MIN_SIZE || mode > 2)
+	if (!data || size < RTL8290B_FILE_MIN_SIZE || mode > 2 || data[512] != 133)
 		return -EINVAL;
 	p = data + RTL8290B_ANALOG_OFFSET;
 	if (!hg1_seq_fields_valid(hg1_seq_tx_front, ARRAY_SIZE(hg1_seq_tx_front), p) ||
@@ -191,7 +192,7 @@ static int hg1_seq_startup_write(struct hg1_seq_startup *start,
 				unsigned int reg, unsigned int value)
 {
 	if (!start->error)
-		start->error = regmap_write(start->map, reg, value);
+		start->error = hg1_map_write(start->map, reg, value);
 	return start->error;
 }
 
@@ -200,7 +201,7 @@ static int hg1_seq_startup_bits(struct hg1_seq_startup *start,
 {
 	/* Force each write, even if unchanged: preserve the stock latch sequence. */
 	if (!start->error)
-		start->error = regmap_write_bits(start->map, reg, mask, value);
+		start->error = hg1_map_write_bits(start->map, reg, mask, value);
 	return start->error;
 }
 
@@ -210,7 +211,7 @@ static void hg1_seq_startup_read(struct hg1_seq_startup *start, unsigned int reg
 
 	/* Preserve the two stock diagnostic reads; their side effects are unknown. */
 	if (!start->error)
-		start->error = regmap_read(start->map, reg, &value);
+		start->error = hg1_map_read(start->map, reg, &value);
 }
 
 static void hg1_seq_fields_apply(struct hg1_seq_startup *start,
@@ -335,7 +336,7 @@ static int hg1_seq_read_value(struct hg1_seq_startup *start,
 			      unsigned int reg, unsigned int *value)
 {
 	if (!start->error)
-		start->error = regmap_read(start->map, reg, value);
+		start->error = hg1_map_read(start->map, reg, value);
 	return start->error;
 }
 
@@ -695,6 +696,84 @@ static int hg1_seq_fsu_adjust(struct hg1_seq_startup *start, const u8 *data,
 	if (!start->error)
 		*adjusted = true;
 	return start->error;
+}
+
+int hg1_seq_bandwidth_service(struct hg1_seq_startup *start,
+			      const u8 *data, size_t size,
+			      const struct hg1_seq_bandwidth_source *source,
+			      struct hg1_seq_bandwidth_result *result)
+{
+	struct hg1_seq_bandwidth_result sample = {};
+	unsigned int status, header, range, first, last, id, i;
+	u32 length = 0, previous_end = 0, previous_id = 0;
+	int ret;
+
+	ret = hg1_seq_startup_check(start, data, size);
+	if (ret)
+		return ret;
+	if (!source || !source->read || !source->write || !result ||
+	    !start->cold_configured || !start->post_cold_configured)
+		return -EINVAL;
+	if (!hg1_seq_file_word(data + 1354) ||
+	    (data[1560] != 0 && data[1560] != 3) ||
+	    source->pon_mode != 1 || source->ploam_state != 5) {
+		*result = sample;
+		return 0;
+	}
+	if (source->calibrating)
+		return -EBUSY;
+
+	start->error = source->write(source->context, 0x70200c, 0);
+	if (!start->error)
+		start->error = source->write(source->context, 0x70200c, 0x4020);
+	if (!start->error)
+		start->error = source->write(source->context, 0x70200c, 0x8020);
+	if (start->error)
+		return start->error;
+	hg1_delay(start, 10000, 11000);
+	if (start->error)
+		return start->error;
+	start->error = source->read(source->context, 0x702010, &status);
+	if (start->error)
+		return start->error;
+	if (status & BIT(8))
+		return -EOVERFLOW;
+	for (i = 0; i < 32; i++) {
+		start->error = source->read(source->context, 0x702400 + 8 * i, &header);
+		if (start->error)
+			return start->error;
+		start->error = source->read(source->context, 0x702404 + 8 * i, &range);
+		if (start->error)
+			return start->error;
+		if (!(header & BIT(23)))
+			continue;
+		first = range & 0xffff;
+		last = range >> 16;
+		if (last < first)
+			return -ERANGE;
+		id = (header >> 24) & 0xf;
+		if (sample.valid_entries && id == previous_id && first == previous_end + 1) {
+			length += last + 1 - first;
+		} else {
+			length = last + 1 - first;
+			sample.groups++;
+		}
+		sample.valid_entries++;
+		sample.max_group_length = max(sample.max_group_length, length);
+		previous_end = last;
+		previous_id = id;
+	}
+	if (!sample.valid_entries)
+		return -ENODATA;
+	sample.captured = true;
+	if (sample.max_group_length < 125) {
+		sample.adjustment_requested = true;
+		ret = hg1_seq_fsu_adjust(start, data, &sample.adjusted);
+		if (ret)
+			return ret;
+	}
+	*result = sample;
+	return 0;
 }
 
 int hg1_seq_fsu_check(struct hg1_seq_startup *start, const u8 *data, size_t size)

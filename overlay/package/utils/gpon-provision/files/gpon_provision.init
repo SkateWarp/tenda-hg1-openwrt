@@ -26,6 +26,8 @@ BOARD_NAME_PATH=/tmp/sysinfo/board_name
 BOARD_COMPATIBLE_PATH=/sys/firmware/devicetree/base/compatible
 HG1_STATUS=/var/run/hg1-optics-status.json
 HG1_PLAN=/var/run/hg1-optics-plan.json
+HG1_CAL=/var/run/hg1-rtl8290b.bin
+HG1_RUNTIME=/proc/hg1_optics
 OMCI_ID_DIR=/sys/module/luna_gpon/parameters
 # HG1 stages a fixed, reviewed subset. The generic field discovery uses the
 # optional /proc/gpon dump, which this small qualification image omits.
@@ -41,8 +43,7 @@ log() {
 	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
 }
 
-# HG1 has a separate APC/FSU parser and a digital identity staging path. Optical
-# application/activation remains blocked until the physical owner is qualified.
+# HG1 has a separate per-unit APC/FSU owner and digital identity staging path.
 hg1_optics_blocked() {
 	[ "$(cat "$BOARD_NAME_PATH" 2>/dev/null)" = "tenda,hg1" ] && return 0
 	[ -r "$BOARD_COMPATIBLE_PATH" ] || return 1
@@ -140,6 +141,27 @@ hg1_stage_identity() {
 	fi
 	hg1_status driver-rejected driver-rejected true false
 	return 1
+}
+
+hg1_start_optics() {
+	local part enabled
+	# Do not restage identity or replay cold initialization on service reload.
+	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null && return 0
+	config_load gpon
+	config_get enabled optical enabled 1
+	[ "$enabled" = 1 ] || { log "HG1 optical startup disabled by configuration"; return 0; }
+	hg1_stage_identity || return 1
+	config_get part storage config_part config
+	if ! "$RTK" -p "$part" hg1_optics_export "$HG1_CAL" 2>/dev/null; then
+		log "HG1 unit calibration export failed"
+		return 1
+	fi
+	if ! printf 'start\n' > "$LASER_PARAM_DIR/hg1_optics"; then
+		log "HG1 optical startup failed; inspect /proc/hg1_optics before rebooting"
+		return 1
+	fi
+	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null || return 1
+	log "HG1 per-unit optical configuration applied; ranging and supervision started"
 }
 
 # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
@@ -480,9 +502,8 @@ try_identity() {
 	local part source sn p backend
 
 	if hg1_optics_blocked; then
-		hg1_stage_identity || log "HG1 staging incomplete; inspect the calibration status"
-		log "HG1 optical activation blocked: hardware startup remains unqualified"
-		# Do not spawn an activation retry worker for a staged offline port.
+		hg1_start_optics || log "HG1 optics unavailable; inspect calibration/runtime status"
+		# No automatic retry after a partially applied analog sequence.
 		return 0
 	fi
 

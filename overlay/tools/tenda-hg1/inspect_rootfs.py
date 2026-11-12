@@ -449,7 +449,7 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
                                           'private_key_candidate_count',
                                           'authorized_keys_entry_count')), **private)
     required = ('usr/sbin/ont-httpd', 'etc/init.d/ont-mongoose',
-                'lib/preinit/79_hg1_ram_overlay', 'etc/uci-defaults/10-hg1-validation',
+                'lib/preinit/79_hg1_overlay', 'etc/uci-defaults/10-hg1-validation',
                 'etc/init.d/gpon_provision', 'usr/sbin/rtk_factory')
     missing_required = [name for name in required if name not in files]
     check('required_port_files_present', not missing_required,
@@ -514,9 +514,10 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
           and 'procd_set_param command /usr/sbin/ont-httpd' in init and enabled
           and bool(files['etc/init.d/ont-mongoose'].st_mode & 0o111),
           procd_init_present=True, start_link_resolves=enabled)
-    overlay = root_read(root, 'lib/preinit/79_hg1_ram_overlay').decode('utf-8')
-    check('hg1_ram_overlay_hook', all(s in overlay for s in (
-          'mount_root()', 'tenda,hg1:start)', '/sbin/mount_root ram')),
+    overlay = root_read(root, 'lib/preinit/79_hg1_overlay').decode('utf-8')
+    check('hg1_persistent_overlay_hook', all(s in overlay for s in (
+          'mount_root()', 'rootfs_data', '/sbin/mount_root "$@"'))
+          and '/sbin/mount_root ram' not in overlay and 'lib/preinit/79_hg1_ram_overlay' not in files,
           hook_present=True)
     defaults = root_read(root, 'etc/uci-defaults/10-hg1-validation').decode('utf-8')
     check('hg1_isolated_defaults', all(s in defaults for s in (
@@ -533,11 +534,14 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
         for name, source in datapath_files.items())
     check('hg1_datapath_policy_matches_sources', datapath_match)
     provision = root_read(root, 'etc/init.d/gpon_provision').decode('utf-8')
-    check('hg1_provision_activation_guard', all(s in provision for s in (
-          'hg1_optics_blocked()', 'if hg1_optics_blocked;', 'HG1 optical activation blocked',
+    check('hg1_per_unit_optical_provisioning', all(s in provision for s in (
+          'hg1_optics_blocked()', 'if hg1_optics_blocked;', 'hg1_start_optics', 'hg1_optics_export', 'HG1_RUNTIME',
           'hg1_stage_identity', 'hg1_guards_set', 'hg1_optics_plan'))
           and provision == (ROOT / 'package/utils/gpon-provision/files/gpon_provision.init').read_text(),
           guard_present=True)
+    check('hg1_update_helpers_match_sources',
+          root_read(root, 'lib/upgrade/hg1.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh').read_bytes()
+          and root_read(root, 'lib/upgrade/platform.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/platform.sh').read_bytes())
     factory = root_read(root, 'usr/sbin/rtk_factory')
     factory_meta = elf_metadata(factory)
     factory_missing = []

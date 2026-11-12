@@ -3,67 +3,77 @@
     "bank_report": {
       "bytes": 1897,
       "path": "bank-fit.json",
-      "sha256": "2b3646ac27164b321fe5b0e8e6baa69bcffb74548f0143f5009662d867e29496"
+      "sha256": "e7ecd060303be3bece7702358e6a346c5ecc777bb6784d2a445dfca48d617f2d"
     },
     "board_report": {
-      "bytes": 6941,
+      "bytes": 7261,
       "path": "board-kernel-check.json",
-      "sha256": "4e03a4374d70323b5702875b1185029a8df35c75bd7ad9d3e0a71a143ad7376d"
+      "sha256": "5d2360c03035a57ce3df6607821df1ade5a2a73ec5a07d577beef83e3f16e7a6"
     },
     "dtb": {
-      "bytes": 3645,
+      "bytes": 3729,
       "path": "board.dtb",
-      "sha256": "a2a26d2158ca8d097ad07ce608eadb13cce2a85eea206e85a39a07cf2f78816e"
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "40bfde9fc5d96042e9f3a0f40bf98abe36aeab792d0f63f11664c2d9090d0557"
     },
     "httpd": {
-      "bytes": 213125,
+      "bytes": 217221,
       "path": "ont-httpd",
-      "sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666"
+      "sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0"
     },
     "kernel": {
-      "bytes": 1323741,
+      "bytes": 1377110,
       "path": "unsigned-kernel.bin",
-      "sha256": "8858118f6e6a9ae7897bbbec6a380560229fcba7054dfee694f86e6de3609448"
+      "sha256": "9c524b5760e6f471ea486caf53af76f935a7e5809669316c9372f777cccf1c52"
     },
     "kernel_config": {
-      "bytes": 56581,
+      "bytes": 57095,
       "path": "kernel.config",
-      "sha256": "b66764cf43874be9a28bfda48e1b0807f2c5efba6c83fbd36229aea3647cac62"
+      "sha256": "f1103fc0548f245865c3677032cf3451a2559fdf7b7a4fd2f8214070625006de"
     },
     "openwrt_config": {
-      "bytes": 165141,
+      "bytes": 165165,
       "path": "openwrt.config",
-      "sha256": "461815937373f3bb5cb8147e33206c39bc6b7ea9a95d238615fca3141a9bd9d1"
+      "sha256": "f2ecd2573f74c105234e9ef59300b0c5734a78fde59f547cc8837a2a2dadb6b6"
     },
     "preinit": {
-      "bytes": 308,
-      "path": "79_hg1_ram_overlay",
-      "sha256": "140b744883261409650661a76cfc65ffe664dbaf5abdb93f74d7a724e2869752"
+      "bytes": 295,
+      "path": "79_hg1_overlay",
+      "sha256": "7adf5e40fc62c3c148bbcc8b1b5b454a0ddfbb7602a882bfece6a5a4c282a889"
     },
     "rootfs": {
-      "bytes": 2828338,
+      "bytes": 2831674,
       "path": "unsigned-rootfs.bin",
-      "sha256": "e5a8d12392d83c85317f96eb51c3c63037ef9183b3e34aaadf7cfe97b64fe4d1"
+      "sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e"
     },
     "rootfs_report": {
-      "bytes": 26643,
+      "bytes": 26757,
       "path": "rootfs-inspection.json",
-      "sha256": "9a1c540e756ceb42324830eee59d484d6ce3780e7365afde27fbcfea07c79dc9"
+      "sha256": "04007efaf8a44de42d6629d49fb5b48e6a5db5f0a1009892a4872924b2497644"
     },
     "rtk_factory": {
-      "bytes": 45077,
+      "bytes": 49173,
       "path": "rtk_factory",
-      "sha256": "00493e1200c86f0dfa84efff99954c1694aeebb71c9d8e4a4aeab3619f80af7a"
+      "sha256": "aec8cda19616e6669e0d5f25f0da8777ae3d5af42e7147b7f1465a88a397000e"
     },
     "staging_report": {
       "bytes": 74,
       "path": "staged-sources.json",
-      "sha256": "86190fceb377706019d44fadd42dbe1b6373c6c4e4f36e6a935805a8062f79b8"
+      "sha256": "da4acad10cd7434dce7171d7755252f1d6dcc36bd35cff37b57431922620845e"
+    },
+    "sysupgrade": {
+      "bytes": 4219135,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "6e42047cdf180e878905838ff9545db3cc42e73c7b38bc248135671810c502d7"
     }
   },
   "build_complete": true,
   "build_exit_code": 0,
-  "build_id": "2026-11-12T18:34:12.984116+00:00",
+  "build_id": "2026-11-12T19:18:31.546745+00:00",
   "checks": {
     "bank_structure_and_fit": true,
     "board_and_effective_kernel_config": true,
@@ -72,22 +82,26 @@
     "rootfs_contents_and_expected_httpd": true,
     "sources_unchanged_during_build": true
   },
-  "configuration_persistent": false,
-  "finished_at_utc": "2026-11-12T18:34:46.336520+00:00",
-  "firmware_layout": "hg1-stock-single-v1",
+  "configuration_persistence_configured": true,
+  "finished_at_utc": "2026-11-12T19:21:07.185068+00:00",
+  "firmware_layout": "hg1-stock-single-v2",
   "flash_written": false,
   "hardware_boot_tested": false,
-  "optical_activation_supported": false,
+  "optical_activation_hardware_tested": false,
+  "optical_activation_implemented": true,
   "payload_origins": {
     "dtb": "build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/image-rtl9602c_tenda-hg1.dtb",
+    "factory": "generated from audited kernel/rootfs; flash offset 0x76000",
     "httpd": "build_dir/target-mips_mips32_musl/ont-mongoose-2026.11.12/ipkg-mips_mips32/ont-mongoose/usr/sbin/ont-httpd",
     "kernel": "build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/hg1-audit/unsigned-kernel.bin",
     "kernel_config": "build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/.config",
     "openwrt_config": ".config",
-    "preinit": "target/linux/realtek-luna/base-files/lib/preinit/79_hg1_ram_overlay",
+    "preinit": "target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay",
     "rootfs": "build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/hg1-audit/unsigned-rootfs.bin",
-    "rtk_factory": "build_dir/target-mips_mips32_musl/gpon-provision-1/ipkg-mips_mips32/gpon-provision/usr/sbin/rtk_factory"
+    "rtk_factory": "build_dir/target-mips_mips32_musl/gpon-provision-1/ipkg-mips_mips32/gpon-provision/usr/sbin/rtk_factory",
+    "sysupgrade": "bin/targets/realtek-luna/taroko/openwrt-realtek-luna-taroko-tenda_hg1-squashfs-sysupgrade.bin"
   },
+  "persistence_hardware_tested": false,
   "production_ready": false,
   "schema_version": 1,
   "scope": "Offline completed build, payload identity, structure, bank fit, rootfs and board checks; no hardware qualification",
@@ -98,14 +112,14 @@
       "sha256": "65a388b7b6910bb29d34eafcd4cb2eae21ad2939fe1a779ed5a4dd6df0d5e12b"
     },
     {
-      "bytes": 4614,
+      "bytes": 4751,
       "path": "configs/tenda-hg1-kernel.config",
-      "sha256": "6e544038d62ca7487af25356d3886820bf901b2dfeb55f2872b9589fc976bcbb"
+      "sha256": "d68306f80e6596675ad5e9f04799b66603f96a06101043637712de10d2ac3b1f"
     },
     {
-      "bytes": 3646,
+      "bytes": 3624,
       "path": "configs/tenda-hg1.config",
-      "sha256": "d926a06a455a571845224c10d5af6e08250465ce05fb8b67d69395855c49fb5f"
+      "sha256": "b59e947e8d918a03b77ae0233af704281bacea9588d3683601829e267f3076c7"
     },
     {
       "bytes": 1843,
@@ -143,14 +157,14 @@
       "sha256": "bbb5070819103cb10702acd9e3f554e4b39dc63b50c6bcb95ee6184e39f21405"
     },
     {
-      "bytes": 23694,
+      "bytes": 24334,
       "path": "package/network/services/ont-mongoose/src/apmib_openwrt.c",
-      "sha256": "0f468484a4c487a0814c54e059276319fc94de05c1b6d2286c46e88ce705d20f"
+      "sha256": "43e1c783dc1baa0f710a8fca9e3de0e1045dd6dd53e31bef7edef1e2f349e16c"
     },
     {
-      "bytes": 4875,
+      "bytes": 5190,
       "path": "package/network/services/ont-mongoose/src/calibration_status.inc",
-      "sha256": "f7561f1a4b588dbb0eb7979831dba70a524b3f72dd218d4b566fa6c0ba70ed1d"
+      "sha256": "652fa949ba9e93e0267e22dac208909762d4ebe18506b6329ba7572d9f543f8a"
     },
     {
       "bytes": 6503,
@@ -181,6 +195,11 @@
       "bytes": 1028,
       "path": "package/network/services/ont-mongoose/src/netvalidate.h",
       "sha256": "101b814fa3d30e9751621c421851e81ccab606aa8d7a383422be993ae38d2ebc"
+    },
+    {
+      "bytes": 2881,
+      "path": "package/network/services/ont-mongoose/src/optics_status.inc",
+      "sha256": "21f2732eb7cd94cc8e750c21981c0202630721f1ed89047fa19de8b642650a1b"
     },
     {
       "bytes": 25675,
@@ -263,9 +282,9 @@
       "sha256": "69c749120ea713ec0b67f5ac91a8154af0834bd38d8b6b91b07ed5a4f6bf85ed"
     },
     {
-      "bytes": 4362,
+      "bytes": 4589,
       "path": "package/network/services/ont-mongoose/www/openwrt-port.js",
-      "sha256": "839e424ef13d3e73b164ed9ff6d349610396d1c852be8c3521b6947db708aa5c"
+      "sha256": "5e3c7d556a4867e7275777fd883169f240fad917931b5b073063afb5b6d5598d"
     },
     {
       "bytes": 660,
@@ -278,9 +297,9 @@
       "sha256": "566e978a40693db5d0012ce36d4ab27005507d7aac6250de080cdb7cdaf48a1c"
     },
     {
-      "bytes": 2523,
+      "bytes": 2626,
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "c7d74e70e794d6204823fb50f9aec691fc2ca3666e7f6f4f4a2099b1a56c464a"
+      "sha256": "8733bfc7e3abbdab276346d7877c69ecff7b84c068c1dc9c2219e559cb83626e"
     },
     {
       "bytes": 2123,
@@ -318,9 +337,9 @@
       "sha256": "e0f1769cfc286be6967f0b06ecbe9de5a89442ccefd4d8a29d1710fb2330f9f4"
     },
     {
-      "bytes": 23857,
+      "bytes": 24590,
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
-      "sha256": "32299b9460a9ac76d73bfbe4dc7849d95408ba440b863369eeec094aad3989f1"
+      "sha256": "d4e9a16f6bde10c7bec630e41ad1042b28ce0c93cb0375940149f6e682653261"
     },
     {
       "bytes": 461,
@@ -343,24 +362,24 @@
       "sha256": "facaaa0034f9b914610b65b645df90903018426f5afd26399db900d04eddeb00"
     },
     {
-      "bytes": 5175,
+      "bytes": 5231,
       "path": "package/utils/gpon-provision/src/hg1_optics.h",
-      "sha256": "5e134ae101299da7be42dbd259b7739532c36e611354ab6855e0025cba1953d6"
+      "sha256": "732d51fb55c32575027efefc03783f743083c5414634e004ff85ba7e642eaf54"
     },
     {
-      "bytes": 6670,
+      "bytes": 5608,
       "path": "package/utils/gpon-provision/src/hg1_optics_backend.c",
-      "sha256": "9afb74066cf1da893665c5387c461a5d2dbfdcacc3dd78924bd5b40131683d59"
+      "sha256": "9181dd9c53007aa0039b646836fee26697932dcc75eac0f69c80dc1e23bde21d"
     },
     {
-      "bytes": 2992,
+      "bytes": 3062,
       "path": "package/utils/gpon-provision/src/hg1_optics_backend.h",
-      "sha256": "1023f18f764e3c8868b4c7a4fd87e28c86aa0858f2ceb7a4f467f6438f7a6804"
+      "sha256": "6984f050688e5f08eda4d3e7a676be50ebbbe51e7352c6dbfa34c9958167582f"
     },
     {
-      "bytes": 1039,
+      "bytes": 1127,
       "path": "package/utils/gpon-provision/src/hg1_optics_backend_compat.h",
-      "sha256": "575e984777b0b0b9ffb0f39672651e26525102abdabe4d21a0003d8037dc70a1"
+      "sha256": "fb49daa78267a9cc44998d01b978248bf4121b9f591d7e7f01a32644f50146f0"
     },
     {
       "bytes": 1374,
@@ -368,24 +387,29 @@
       "sha256": "6cd498b9aefacc6ed1bc0267ebf43b23dac2562adcdaeea898cfc432550c37d0"
     },
     {
+      "bytes": 1198,
+      "path": "package/utils/gpon-provision/src/hg1_optics_io.c",
+      "sha256": "dd3a4db200330f392e2b937b38d4ca59fe0c0a96b00b995d5d501a7bb857ca79"
+    },
+    {
       "bytes": 5319,
       "path": "package/utils/gpon-provision/src/hg1_optics_replay.c",
       "sha256": "526899d341ec77dd42facdf4e74b57408cd08ba79ec7b57965475a0618a05373"
     },
     {
-      "bytes": 53252,
+      "bytes": 55635,
       "path": "package/utils/gpon-provision/src/hg1_optics_sequence.c",
-      "sha256": "fb863999364f3c4f43aea2330353b8a2af096a46c123d59fedef4c05b254a567"
+      "sha256": "a30d926beb8485d8f764024f10ae0559d2f02dc8c7bb6cfe30c8a8b6ebf5b722"
     },
     {
-      "bytes": 13503,
+      "bytes": 13574,
       "path": "package/utils/gpon-provision/src/hg1_optics_sequence.h",
-      "sha256": "636d8ed698ebf4ec250d948c5c5caf4092050a52c783eec46ad751263a5f8068"
+      "sha256": "50b2b67af0edb56b3f6d75bb7957a2de8f5921120042f5dea6deff52f0164dfc"
     },
     {
-      "bytes": 41457,
+      "bytes": 41847,
       "path": "package/utils/gpon-provision/src/rtk_factory.c",
-      "sha256": "c5a2c27631c8cb58619e2974c891312f2cc6521c0f28e3252aa34094f13bb702"
+      "sha256": "1bfc0dad37d4b4e85bac4051d941dc8a16e6aa2aff68b8ecf7d328a7bec0fd90"
     },
     {
       "bytes": 2457,
@@ -2693,14 +2717,19 @@
       "sha256": "5efde37634cacda1330a1151f305e61d82957170e32b2f8c0ebe100dc94d8d23"
     },
     {
-      "bytes": 308,
-      "path": "target/linux/realtek-luna/base-files/lib/preinit/79_hg1_ram_overlay",
-      "sha256": "140b744883261409650661a76cfc65ffe664dbaf5abdb93f74d7a724e2869752"
+      "bytes": 295,
+      "path": "target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay",
+      "sha256": "7adf5e40fc62c3c148bbcc8b1b5b454a0ddfbb7602a882bfece6a5a4c282a889"
     },
     {
-      "bytes": 4178,
+      "bytes": 4345,
+      "path": "target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh",
+      "sha256": "b32be57bcedd347a981ebc81a4198d3cf2d86a1e36e557562bda9238c2cd59cd"
+    },
+    {
+      "bytes": 4198,
       "path": "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh",
-      "sha256": "d90163cfa7dcbe25161b2ce5c8ce761e5ed0801edfdd3264fbad707d0536cf69"
+      "sha256": "528eec5598401757462f8eb70bc4e450c369b0503a0ef3fc2201340c2e98bf58"
     },
     {
       "bytes": 1600,
@@ -2733,9 +2762,9 @@
       "sha256": "14b9ef30b94414f7083ca43ed04e17ac2d2d0d9ac619eff8f08c501b55bf71a9"
     },
     {
-      "bytes": 2887,
+      "bytes": 2949,
       "path": "target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts",
-      "sha256": "3f131191853e7fb2cf7fc2bad4156334c7f924e567bd1038ebee27ab783f85f8"
+      "sha256": "d505bda8c2823c851f331baf1aaa46e7cc62e3703c9c856783ba95e33d11f24c"
     },
     {
       "bytes": 1297,
@@ -2898,14 +2927,24 @@
       "sha256": "73bda507a7f68a5f31f483b7c7201cde6f4075838f51e37d6058d10224fc8ee9"
     },
     {
-      "bytes": 893,
+      "bytes": 933,
       "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile",
-      "sha256": "74c580446199b5d898ae7fc5ecf3300d3d21a09d2e0991d199063e5f81ade738"
+      "sha256": "7ea46cd1149755dfea1db8867ae4a886dd9988ad4c46eee2547a41da49f69c17"
     },
     {
-      "bytes": 9343,
+      "bytes": 12330,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.c",
+      "sha256": "edf7f4e47dee3259d4665da8c1afc0fd7be9595a4caabaacbc91b07f9b1bb7bf"
+    },
+    {
+      "bytes": 3008,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.h",
+      "sha256": "93726fbbee6f134efea327e5a51a2dda066c1adf02b84c55c1a951a4d1623a75"
+    },
+    {
+      "bytes": 14465,
       "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c",
-      "sha256": "44b51d92877581829209ccc0a3d6cf6a2c0947858782eecd80c898108f0d2749"
+      "sha256": "056ca8a97aca9c3158ed1f20a37233597c22b4fdc8c1dd0d6711fd2fe3680c15"
     },
     {
       "bytes": 9401,
@@ -2933,14 +2972,44 @@
       "sha256": "a640a6c5ce944cdb33c5238e397205a065a0c8f4632f5d88890ccd4eca12cf4a"
     },
     {
-      "bytes": 11314,
+      "bytes": 11423,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
-      "sha256": "1267c1e82831dbfcacb063edb0de4dea575ca3e808d92e1d7a5e5fb5d4ccf6b8"
+      "sha256": "571a747684ea4dc0edde8f1edabcdb64a88a58a45cf33041a75cdb370a74c2ca"
     },
     {
-      "bytes": 4513,
+      "bytes": 4593,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
-      "sha256": "5b682bdec2477a79cdb030172117fda0a480988a57f9aab1d662a0a44815cf8c"
+      "sha256": "c066641e787489a66e5a9ffce65e4612fc9d55deb820aaf6976e1428f003f6d0"
+    },
+    {
+      "bytes": 5231,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics.h",
+      "sha256": "732d51fb55c32575027efefc03783f743083c5414634e004ff85ba7e642eaf54"
+    },
+    {
+      "bytes": 3062,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics_backend.h",
+      "sha256": "6984f050688e5f08eda4d3e7a676be50ebbbe51e7352c6dbfa34c9958167582f"
+    },
+    {
+      "bytes": 1127,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics_backend_compat.h",
+      "sha256": "fb49daa78267a9cc44998d01b978248bf4121b9f591d7e7f01a32644f50146f0"
+    },
+    {
+      "bytes": 1198,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics_io.c",
+      "sha256": "dd3a4db200330f392e2b937b38d4ca59fe0c0a96b00b995d5d501a7bb857ca79"
+    },
+    {
+      "bytes": 55635,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics_sequence.c",
+      "sha256": "a30d926beb8485d8f764024f10ae0559d2f02dc8c7bb6cfe30c8a8b6ebf5b722"
+    },
+    {
+      "bytes": 13574,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1/hg1_optics_sequence.h",
+      "sha256": "50b2b67af0edb56b3f6d75bb7957a2de8f5921120042f5dea6deff52f0164dfc"
     },
     {
       "bytes": 969,
@@ -2993,9 +3062,9 @@
       "sha256": "6bd9995fd5fabb409bd595bf8890a69a02a0588e861d5c4899905d82959b5f21"
     },
     {
-      "bytes": 455844,
+      "bytes": 456681,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "5b1ee82af3b79611a7481853990451d7100578bfff1e8e96082b467b7eb80c81"
+      "sha256": "3a614b5ca752d8736f759e82eef23762690a10f5dcdfa1d018f48e4e65518927"
     },
     {
       "bytes": 268,
@@ -3011,6 +3080,11 @@
       "bytes": 66801,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_regs.h",
       "sha256": "4265660714760a7cf4cd9cf56e230f1ceaf44142f813087539e0e40fde009d79"
+    },
+    {
+      "bytes": 12395,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc",
+      "sha256": "17a4702e4d388dfd716733ffaa3a7db5dfd17beb176effa144b0dd79c5ec9c02"
     },
     {
       "bytes": 2434,
@@ -3408,9 +3482,9 @@
       "sha256": "c68f8113acf8be60dcfc76205f897dafb045192c6b1551407ac31fd1d2b1161c"
     },
     {
-      "bytes": 6618,
+      "bytes": 6863,
       "path": "target/linux/realtek-luna/image/taroko.mk",
-      "sha256": "2e2f15dca41dcdc9a3a937bb2ae31d19e6a22db1f84abdbd6418d5451f1ec2b0"
+      "sha256": "6519dc21a9b9adde28898ffae5fb208ceba34cfc00f210840ecafbf9f36e2825"
     },
     {
       "bytes": 2345,
@@ -3438,27 +3512,37 @@
       "sha256": "0191d1da7b6e53d55dd0ad180c170d112c27e2938a45bc4a4eeff288ff1e2fad"
     },
     {
-      "bytes": 17970,
+      "bytes": 18797,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "2ad0f9390ddc9642e0a7e6bf7d2c47222bc4a5a533fa77c6b81f04fee00d3e86"
+      "sha256": "50669053126704a6aac950ca7449b5df4c8b690c018d3e0c327700b282bd803b"
     },
     {
-      "bytes": 14212,
+      "bytes": 14490,
       "path": "tools/tenda-hg1/check_board_kernel.py",
-      "sha256": "c7fdb05dc180a36b8fa0fd6db38fad1e317314e685a97fd2ae3cecfe7746f079"
+      "sha256": "970e33122c38b2d8f55773467a727be236ca293073c70524048807c19ab29c60"
     },
     {
       "bytes": 5264,
       "path": "tools/tenda-hg1/check_image.py",
-      "sha256": "b840fc09cc6b01b2c0292f2915c4b59462c9817364b5e31cd2e2e5bc036b30dc"
+      "sha256": "8585362e708f761e1c1b6c886048410f39d4cdb904ca29c4edb9febef7ea9584"
     },
     {
-      "bytes": 32286,
+      "bytes": 32731,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "20b3ab866cc0f81965be15d48bc6990728fd360b137fbea652a5dfa7c8c6d638"
+      "sha256": "3f6ad86877ed4a9cda6bf41dfe7b9b319cf4c03f1a081ca06a224d3848a393b4"
+    },
+    {
+      "bytes": 2011,
+      "path": "tools/tenda-hg1/package_image.py",
+      "sha256": "5be1977717a1203a62ffa74a28770bf5c0341e5d3e0f0e44b0be8746798212c5"
+    },
+    {
+      "bytes": 1038,
+      "path": "tools/tenda-hg1/sync_optics.py",
+      "sha256": "6804291c46c3acda39a687861ee8eefc5f1fba730621251514d828cd904de1d9"
     }
   ],
-  "started_at_utc": "2026-11-12T18:34:12.984128+00:00",
+  "started_at_utc": "2026-11-12T19:18:31.546762+00:00",
   "status": "PASS",
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
 }

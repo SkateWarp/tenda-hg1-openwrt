@@ -67,6 +67,7 @@ static const char *calibration_bool_json(int v){return v<0?"null":v?"true":"fals
 static int calibration_json(char *out,size_t n){
   char report[1024],state[16]="null",error[16]="null";struct calibration c={0};
   struct health h;int health_known=!get_health(&h);
+  struct optics_runtime runtime={0};int runtime_known=!optics_runtime_read(&runtime);
   int available=!read_status(ONT_ROOT "/var/run/hg1-optics-status.json",report,sizeof report);
   int missing=!available&&errno==ENOENT;
   int valid=available&&!calibration_parse(report,&c);
@@ -80,13 +81,16 @@ static int calibration_json(char *out,size_t n){
   }
   mg_snprintf(out,n,"{\"schema\":1,\"adapter\":\"rtl8290b-hg1-v1\","
     "\"summary_available\":%s,\"plan_valid\":%s,\"digital_profile_staged\":%s,\"stage\":%m,\"reason\":%m,"
-    "\"hardware_qualified\":false,\"optical_calibration_applied\":false,\"activation_supported\":false,"
-    "\"activation_blocker\":\"physical-tx-veto-unqualified\","
+    "\"hardware_qualified\":false,\"optical_calibration_applied\":%s,\"activation_supported\":true,"
+    "\"activation_blocker\":%m,"
     "\"gpon_hold\":%s,\"laser_off\":%s,\"skip_bosa\":%s,\"guards_requested\":%s,"
-    "\"driver_ready\":%s,\"activation_ready\":%s,\"init_error\":%s,\"state_raw\":%s,\"los\":%s,\"ddm_available\":false}",
+    "\"driver_ready\":%s,\"activation_ready\":%s,\"init_error\":%s,\"state_raw\":%s,\"los\":%s,\"ddm_available\":%s}",
     valid?"true":"false",calibration_bool_json(valid?c.valid:-1),calibration_bool_json(valid?c.staged:-1),
-    MG_ESC(stage),MG_ESC(reason),calibration_bool_json(hold),calibration_bool_json(off),calibration_bool_json(skip),
+    MG_ESC(stage),MG_ESC(reason),
+    calibration_bool_json(runtime_known?runtime.cold&&runtime.post&&!runtime.error:-1),
+    MG_ESC(!runtime_known?"runtime-unavailable":runtime.error?"optical-fault":runtime.running?"none":"not-started"),
+    calibration_bool_json(hold),calibration_bool_json(off),calibration_bool_json(skip),
     calibration_bool_json(guarded),calibration_bool_json(health_known?h.ready:-1),
-    calibration_bool_json(health_known?h.activation:-1),error,state,calibration_bool_json(health_known?h.los:-1));
+    calibration_bool_json(health_known?h.activation:-1),error,state,calibration_bool_json(health_known?h.los:-1),calibration_bool_json(runtime_known?runtime.mask!=0:-1));
   return 0;
 }

@@ -293,3 +293,8 @@ config RTASE
 	  will be called rtase. This is recommended.
 
 endif # NET_VENDOR_REALTEK
+
+config LUNA_HG1_OPTICS
+	bool "Tenda HG1 per-unit RTL8290B optical owner"
+	depends on LUNA_GPON=y
+	default n

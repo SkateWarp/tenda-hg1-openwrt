@@ -1,0 +1,32 @@
+{
+  "scope": "Source provenance only; no hardware qualification or per-unit calibration values.",
+  "references": [
+    {
+      "file": "/home/anyelo/rtl9602c-linux/src/drivers/mfd/rtl8290b-startup.c",
+      "sha256": "6763ed94728231f87f49af6d9e4bb551dc7906cf9c8ce4466bfa50c9e9354059"
+    },
+    {
+      "file": "/home/anyelo/zrvboot-repo/boot/independent/nor.c",
+      "sha256": "61e758f27b1e18fb04aee9e6d488102597aff06f09c186d5ca4bde26b0ac6c33"
+    },
+    {
+      "file": "/home/anyelo/zrvboot-repo/boot/independent/nor.h",
+      "sha256": "a7dd12b7ef62b4de9f66e67a1a38a8b65a2f5b2914824d66eae913f6033d2d69"
+    },
+    {
+      "file": "/home/anyelo/zrvboot-repo/docs/independent/SPI_CONTRACT.md",
+      "sha256": "9035f94796c9e168c7a1c951a2408966722928fe6903cbfc0551a80a48b4a123"
+    },
+    {
+      "file": "/home/anyelo/zrvboot-repo/docs/independent/SAVEENV_CONTRACT.md",
+      "sha256": "fcddccd6cbd0ac185a51c2709bdfc70b5f11673b569643f44531f87b009d21b1"
+    }
+  ],
+  "adaptations": [
+    "GPL NOR command core with HG1 protected floor 0x76000 and AS/ES SFDP selection",
+    "Existing Luna PIO transport with bounded deadlines and Lexra prediction bracket",
+    "Same portable RTL8290B sequence in Linux owner and userspace replay",
+    "Native bandwidth routine with owner-provided 32-bit capture callbacks",
+    "HG1 single-slot v2 with independent JFFS2 rootfs_data; stock bootloader retained"
+  ]
+}

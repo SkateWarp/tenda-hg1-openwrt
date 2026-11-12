@@ -9,7 +9,7 @@
       "pass": true
     },
     {
-      "name": "flash_is_8MiB_rom",
+      "name": "flash_is_8MiB_checked_nor",
       "pass": true
     },
     {
@@ -54,7 +54,7 @@
         {
           "label": "k0",
           "mtd_index": 4,
-          "read_only": true,
+          "read_only": false,
           "reg": [
             483328,
             2138112
@@ -63,17 +63,26 @@
         {
           "label": "r0",
           "mtd_index": 5,
-          "read_only": true,
+          "read_only": false,
           "reg": [
             2621440,
-            5767168
+            4718592
+          ]
+        },
+        {
+          "label": "rootfs_data",
+          "mtd_index": 6,
+          "read_only": false,
+          "reg": [
+            7340032,
+            1048576
           ]
         }
       ],
       "pass": true
     },
     {
-      "name": "every_partition_read_only",
+      "name": "boot_env_factory_read_only_firmware_and_overlay_writable",
       "pass": true
     },
     {
@@ -135,16 +144,18 @@
         "GPIO_LUNA": "y",
         "GPON_CORE": "y",
         "INET": "y",
+        "JFFS2_FS": "y",
+        "JFFS2_ZLIB": "y",
         "LUNA_ETH_MIB": "y",
         "LUNA_GPON": "y",
+        "LUNA_HG1_OPTICS": "y",
         "MIPS_CMDLINE_DTB_EXTEND": "y",
         "MIPS_RAW_APPENDED_DTB": "y",
         "MTD": "y",
         "MTD_BLOCK": "y",
+        "MTD_LUNA_NOR": "y",
+        "MTD_LUNA_NOR_WRITE": "y",
         "MTD_OF_PARTS": "y",
-        "MTD_PHYSMAP": "y",
-        "MTD_PHYSMAP_OF": "y",
-        "MTD_ROM": "y",
         "NET": "y",
         "OF": "y",
         "OF_RESERVED_MEM": "y",
@@ -164,7 +175,7 @@
       "pass": true
     },
     {
-      "name": "excluded_writers_and_bank_overrides",
+      "name": "excluded_other_writers_and_bank_overrides",
       "observed": {
         "CMDLINE_BOOL": "n",
         "CMDLINE_OVERRIDE": "n",
@@ -178,13 +189,14 @@
         "MTD_CFI": "n",
         "MTD_CMDLINE_PARTS": "n",
         "MTD_JEDECPROBE": "n",
-        "MTD_LUNA_NOR": "n",
         "MTD_MTDRAM": "n",
         "MTD_ONU_CRASHLOG": "n",
         "MTD_PARTITIONED_MASTER": "n",
         "MTD_PHRAM": "n",
+        "MTD_PHYSMAP": "n",
         "MTD_RAM": "n",
         "MTD_RAW_NAND": "n",
+        "MTD_ROM": "n",
         "MTD_SLRAM": "n",
         "MTD_UBI": "n",
         "SQUASHFS_DECOMP_MULTI": "n",
@@ -201,7 +213,7 @@
       "pass": true
     },
     {
-      "name": "volatile_overlay_dispatch",
+      "name": "persistent_overlay_dispatch",
       "observed": [
         {
           "arguments": [],
@@ -254,11 +266,11 @@
       },
       "B": null,
       "rootfs_descriptor_reserved_bytes": 0,
-      "rootfs_payload_max_bytes": 5767168,
+      "rootfs_payload_max_bytes": 4718592,
       "uimage_max_bytes": 2138112
     },
     "layout": [
-      "hg1-stock-single-v1"
+      "hg1-stock-single-v2"
     ],
     "optional_size_settings": {
       "BLK_DEV_INITRD": "n",
@@ -287,16 +299,16 @@
   },
   "inputs": {
     "dtb": {
-      "bytes": 3645,
-      "sha256": "a2a26d2158ca8d097ad07ce608eadb13cce2a85eea206e85a39a07cf2f78816e"
+      "bytes": 3729,
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
     },
     "kernel_config": {
-      "bytes": 56581,
-      "sha256": "b66764cf43874be9a28bfda48e1b0807f2c5efba6c83fbd36229aea3647cac62"
+      "bytes": 57095,
+      "sha256": "f1103fc0548f245865c3677032cf3451a2559fdf7b7a4fd2f8214070625006de"
     },
     "preinit": {
-      "bytes": 308,
-      "sha256": "140b744883261409650661a76cfc65ffe664dbaf5abdb93f74d7a724e2869752"
+      "bytes": 295,
+      "sha256": "7adf5e40fc62c3c148bbcc8b1b5b454a0ddfbb7602a882bfece6a5a4c282a889"
     }
   },
   "not_established": [

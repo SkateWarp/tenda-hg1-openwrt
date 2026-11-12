@@ -1,55 +1,70 @@
 {
-  "schema": 1,
-  "build_id": "2026-11-12T18:34:12.984116+00:00",
-  "local_build_status": "PASS",
-  "build_exit_code": 0,
-  "kernel_version": "6.18.63",
-  "layout": "hg1-stock-single-v1",
-  "payloads": {
+  "status": "PASS_LOCAL_CHECKS",
+  "firmware_layout": "hg1-stock-single-v2",
+  "kernel": "6.18.63",
+  "bootloader": "original U-Boot retained; no bootloader in supplied payloads",
+  "optical_runtime_implemented": true,
+  "optical_supervision": "polled events, FSU, DDMI and upstream bandwidth",
+  "configuration_persistence": "dedicated 1 MiB JFFS2 with visible RAM fallback",
+  "upgrade": "checked sysupgrade for v2; original-U-Boot console migration from A/B",
+  "hardware_tested": false,
+  "production_ready": false,
+  "hardware_validation_outstanding": [
+    "cold boot and RAM margin",
+    "GPIO/TX power/optical timing",
+    "GPON O5 and OMCI",
+    "PPPoE routing/NAT and all-service-VLAN passthrough",
+    "L34 performance and connection recovery",
+    "persistence after reset and power interruption",
+    "stock U-Boot migration on the actual device"
+  ],
+  "tests": {
+    "unittests": 81,
+    "mongoose_checks": 116,
+    "optical_runtime_io_faults": 3396,
+    "optical_runtime_architectures": [
+      "native ASan/UBSan",
+      "big-endian MIPS QEMU with freestanding syscall harness"
+    ],
+    "nor_protocol_architectures": [
+      "native ASan/UBSan",
+      "big-endian MIPS QEMU"
+    ],
+    "reference_firmware_years": [
+      2021,
+      2022,
+      2026
+    ],
+    "network_lab": "Previous v1 report retained, not rerun; no datapath changes in this revision"
+  },
+  "artifacts": {
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "40bfde9fc5d96042e9f3a0f40bf98abe36aeab792d0f63f11664c2d9090d0557"
+    },
     "kernel": {
-      "bytes": 1323741,
+      "bytes": 1377110,
       "path": "unsigned-kernel.bin",
-      "sha256": "8858118f6e6a9ae7897bbbec6a380560229fcba7054dfee694f86e6de3609448"
+      "sha256": "9c524b5760e6f471ea486caf53af76f935a7e5809669316c9372f777cccf1c52"
     },
     "rootfs": {
-      "bytes": 2828338,
+      "bytes": 2831674,
       "path": "unsigned-rootfs.bin",
-      "sha256": "e5a8d12392d83c85317f96eb51c3c63037ef9183b3e34aaadf7cfe97b64fe4d1"
+      "sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e"
     },
-    "dtb": {
-      "bytes": 3645,
-      "path": "board.dtb",
-      "sha256": "a2a26d2158ca8d097ad07ce608eadb13cce2a85eea206e85a39a07cf2f78816e"
+    "sysupgrade": {
+      "bytes": 4219135,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "6e42047cdf180e878905838ff9545db3cc42e73c7b38bc248135671810c502d7"
     }
   },
-  "validation": {
-    "image_structure_checks": 15,
-    "rootfs_checks": 20,
-    "board_and_config_checks": 23,
-    "staged_source_files": 210,
-    "port_unittest_cases_passed": 66,
-    "manifest_cases_rechecked_after_packaging_fixes": 10,
-    "mongoose_checks_passed": 100,
-    "host_network_checks_passed": 12,
-    "host_vlan_frames_per_direction": 4107,
-    "host_vlan_missing_or_modified": 0,
-    "fresh_reconstruction": "PASS",
-    "overlay_files": 147,
-    "build_source_records": 673
-  },
-  "not_tested": [
-    "Physical HG1 boot and runtime RAM margin",
-    "GPON O5, OMCI and RTL8290B optics",
-    "Real PPPoE Internet on HG1",
-    "ASIC forwarding, PPPoE decapsulation, NAT fallback and throughput",
-    "Physical VLAN transparency, multicast and tagged-frame limits",
-    "Bridge management guard in the host lab: WSL lacks NF_TABLES_BRIDGE",
-    "Stock A/B to single-slot migration and bootloader acceptance",
-    "Target musl Lexra TLS ABI under stock QEMU"
-  ],
-  "production_ready": false,
-  "optical_activation_supported": false,
-  "configuration_persistent": false,
-  "flash_written": false,
-  "hardware_acceleration_default": "off"
+  "qemu_firmware": {
+    "attempted": true,
+    "full_boot_verified": false,
+    "exact_cpu_or_board_model_available": false,
+    "kernel_result": "MIPSsim reaches prom_init, then missing RTL9602C MMIO 0x18001300 causes data bus exception; Malta PROM overlaps ELF",
+    "userspace_result": "BusyBox SIGILL on Lexra TLS instruction 0x40634000",
+    "report": "qemu/qemu-firmware.json"
+  }
 }

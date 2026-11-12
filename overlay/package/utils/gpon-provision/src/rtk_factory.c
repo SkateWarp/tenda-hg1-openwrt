@@ -641,8 +641,8 @@ static int emit_file(const char *out, const uint8_t *data, size_t len)
 	ssize_t w;
 	int fd;
 
-	snprintf(tmp, sizeof tmp, "%s.new", out);
-	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (snprintf(tmp, sizeof tmp, "%s.XXXXXX", out) >= (int)sizeof tmp) return 1;
+	fd = mkstemp(tmp);
 	if (fd < 0) { perror(tmp); return 1; }
 	w = write(fd, data, len);
 	if (close(fd) || w != (ssize_t)len) {
@@ -742,7 +742,7 @@ static int do_bosa_cal(const char *part, const char *out)
 /* HG1's APC DAC fields and FSU targets are distinct. This verb validates this
  * unit's current JFFS2 file without using the X111W laser_cal conversion or
  * publishing calibration/identity values. It performs no bus/register I/O. */
-static int do_hg1_optics_plan(const char *part, int replay)
+static int do_hg1_optics_plan(const char *part, int replay, const char *export)
 {
 	struct hg1_optics_plan plan;
 	char devpath[256];
@@ -756,6 +756,10 @@ static int do_hg1_optics_plan(const char *part, int replay)
 		fprintf(stderr, "rtk_factory: HG1 optical plan unavailable or invalid\n");
 		return 1;
 	}
+	/* Only the validated, consumed prefix of THIS unit's factory file. The
+	 * caller puts it in volatile storage; factory flash is never modified. */
+	if (export)
+		return emit_file(export, filebuf, HG1_OPTICS_PARAMETER_BYTES);
 	if (replay) {
 		struct hg1_optics_replay_summary r;
 		int ret = hg1_optics_cold_replay(filebuf, (size_t)flen, 0, &r);
@@ -990,9 +994,13 @@ int main(int argc, char **argv)
 	if (!strcmp(verb, "all"))
 		return do_all(part);
 	if (!strcmp(verb, "hg1_optics_plan"))
-		return do_hg1_optics_plan(part, 0);
+		return do_hg1_optics_plan(part, 0, NULL);
 	if (!strcmp(verb, "hg1_optics_replay"))
-		return do_hg1_optics_plan(part, 1);
+		return do_hg1_optics_plan(part, 1, NULL);
+	if (!strcmp(verb, "hg1_optics_export")) {
+		if (a + 2 != argc) return 2;
+		return do_hg1_optics_plan(part, 0, argv[a + 1]);
+	}
 	if (!strcmp(verb, "optical_cal"))
 		return do_optical_cal(part);
 	if (!strcmp(verb, "laser_cal"))

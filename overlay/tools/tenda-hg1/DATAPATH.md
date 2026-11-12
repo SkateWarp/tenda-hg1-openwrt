@@ -1,3 +1,8 @@
+> Update, 2026-11-12: the v2 image now includes the per-unit optical runtime and
+> persistent configuration described in [OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md).
+> The optical hold statements below describe the earlier v1 qualification build.
+> Hardware throughput, optical operation and all-VLAN behavior remain untested on HG1.
+
 # HG1 routing, transparent VLANs and acceleration
 
 This increment targets the Tenda HG1, using OpenXpon revision

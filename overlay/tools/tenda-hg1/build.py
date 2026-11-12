@@ -19,8 +19,9 @@ CORE_ARTIFACTS = {
     'kernel': 'unsigned-kernel.bin', 'rootfs': 'unsigned-rootfs.bin',
     'dtb': 'board.dtb', 'kernel_config': 'kernel.config',
     'openwrt_config': 'openwrt.config', 'httpd': 'ont-httpd',
-    'preinit': '79_hg1_ram_overlay',
+    'preinit': '79_hg1_overlay',
     'rtk_factory': 'rtk_factory',
+    'sysupgrade': 'hg1-sysupgrade.bin', 'factory': 'hg1-stock-migration.bin',
 }
 
 
@@ -57,7 +58,7 @@ def source_records():
         'target/linux/realtek-luna/base-files/lib/upgrade/platform.sh',
         'target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c.dtsi',
         'target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr',
-        'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_ram_overlay',
+        'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay',
         'target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts',
         'target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c',
         'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig',
@@ -68,6 +69,8 @@ def source_records():
         'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c',
         'target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile',
         'tools/tenda-hg1/build.py', 'tools/tenda-hg1/check_image.py',
+        'tools/tenda-hg1/package_image.py', 'tools/tenda-hg1/sync_optics.py',
+        'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh',
         'tools/tenda-hg1/inspect_rootfs.py', 'tools/tenda-hg1/check_board_kernel.py',
     ]
     package = ROOT / 'package/network/services/ont-mongoose'
@@ -116,9 +119,13 @@ def run(argv, name):
 
 
 def configure():
+    from sync_optics import sync
+    sync(check=True)
     (ROOT / 'env').mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / 'configs/tenda-hg1.config', ROOT / '.config')
-    shutil.copyfile(ROOT / 'configs/tenda-hg1-kernel.config', ROOT / 'env/kernel-config')
+    for source, target in (('configs/tenda-hg1.config', '.config'), ('configs/tenda-hg1-kernel.config', 'env/kernel-config')):
+        src, dst = ROOT / source, ROOT / target
+        if not dst.exists() or src.read_bytes() != dst.read_bytes():
+            shutil.copyfile(src, dst)
     code = run(['make', 'defconfig'], 'defconfig.log')
     if code:
         return code
@@ -131,7 +138,7 @@ def configure():
                      'CONFIG_KERNEL_IPV6=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)
-    for excluded in ('CONFIG_KERNEL_MTD_LUNA_NOR', 'CONFIG_PACKAGE_onu-cwmp'):
+    for excluded in ('CONFIG_PACKAGE_onu-cwmp',):
         if any(line.startswith(excluded + '=') for line in config):
             raise RuntimeError('Expanded HG1 configuration unexpectedly enables ' + excluded)
     return 0
@@ -155,12 +162,13 @@ def collect():
         rootfs = unique(audit.parent.glob('root.squashfs*'), 'fallback SquashFS')
     sources = {
         'kernel': audit / 'unsigned-kernel.bin', 'rootfs': rootfs,
+        'sysupgrade': unique((ROOT / 'bin/targets/realtek-luna/taroko').glob('*tenda_hg1*sysupgrade.bin'), 'HG1 sysupgrade package'),
         'dtb': audit.parent / 'image-rtl9602c_tenda-hg1.dtb',
         'kernel_config': unique(audit.parent.glob('linux-*/.config'), 'effective kernel configuration'),
         'openwrt_config': ROOT / '.config',
         'httpd': unique((ROOT / 'build_dir').glob('target-*/ont-mongoose-*/ipkg-*/ont-mongoose/usr/sbin/ont-httpd'),
                         'packaged Mongoose executable'),
-        'preinit': ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_ram_overlay',
+        'preinit': ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay',
         'rtk_factory': unique((ROOT / 'build_dir').glob('target-*/gpon-provision-*/ipkg-*/gpon-provision/usr/sbin/rtk_factory'),
                               'packaged factory/optical adapter'),
     }
@@ -169,6 +177,9 @@ def collect():
         file_record(source, ROOT)
         shutil.copyfile(source, OUT / CORE_ARTIFACTS[key])
         origins[key] = source.relative_to(ROOT).as_posix()
+    from package_image import factory_image
+    factory_image(sources['kernel'], sources['rootfs'], OUT / CORE_ARTIFACTS['factory'])
+    origins['factory'] = 'generated from audited kernel/rootfs; flash offset 0x76000'
     return origins
 
 
@@ -210,7 +221,7 @@ def staged_sources():
     for family in ('realtek-luna', 'gpon-common', 'generic'):
         overlay = ROOT / 'target/linux' / family / 'files-6.18'
         for p in overlay.rglob('*'):
-            if p.is_file() and p.suffix in ('.c', '.h'):
+            if p.is_file() and p.suffix in ('.c', '.h', '.inc'):
                 pairs.append((p, kernel / p.relative_to(overlay)))
     for name, marker in (('gpon-provision', 'rtk_factory.c'), ('ont-mongoose', 'mongoose.c')):
         package = ROOT / 'package' / ('utils' if name == 'gpon-provision' else 'network/services') / name
@@ -278,8 +289,9 @@ def build(jobs):
                 'build_exit_code': None, 'build_id': now(), 'started_at_utc': now(),
                 'scope': 'Offline completed build, payload identity, structure, bank fit, rootfs and board checks; no hardware qualification',
                 'hardware_boot_tested': False, 'flash_written': False,
-                'firmware_layout': 'hg1-stock-single-v1', 'production_ready': False,
-                'optical_activation_supported': False, 'configuration_persistent': False}
+                'firmware_layout': 'hg1-stock-single-v2', 'production_ready': False,
+                'optical_activation_implemented': True, 'optical_activation_hardware_tested': False,
+                'configuration_persistence_configured': True, 'persistence_hardware_tested': False}
     write_json(OUT / MANIFEST, manifest)  # Invalidate an older PASS before configure can fail.
     try:
         code = configure()

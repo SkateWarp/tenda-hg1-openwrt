@@ -2,8 +2,12 @@
 #ifndef HG1_OPTICS_H
 #define HG1_OPTICS_H
 
+#ifdef __KERNEL__
+#include <linux/types.h>
+#else
 #include <stddef.h>
 #include <stdint.h>
+#endif
 
 #define HG1_OPTICS_PARAMETER_BYTES 1566U
 #define HG1_OPTICS_TEMPERATURE_SAMPLES 14U

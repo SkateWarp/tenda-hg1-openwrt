@@ -42,6 +42,8 @@ define Build/Compile
 endef
 
 define Package/gpon-provision/install
+	$(INSTALL_DIR) $(1)/lib/firmware
+	ln -sf /var/run/hg1-rtl8290b.bin $(1)/lib/firmware/hg1-rtl8290b.bin
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/rtk_factory $(1)/usr/sbin/rtk_factory
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/gpon-capture $(1)/usr/sbin/gpon-capture

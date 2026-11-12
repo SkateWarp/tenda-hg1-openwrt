@@ -3,7 +3,7 @@
 # same k0 and r0, the configuration kept. The build already refuses an image too big for them.
 
 REQUIRE_IMAGE_METADATA=1
-RAMFS_COPY_BIN="ubirename sha256sum head"
+RAMFS_COPY_BIN="ubirename sha256sum head tr"
 
 # A UBI-bank ONU (RTL9607C UNKNOWN): U-Boot boots bank 1 from the volume ubi_k1, the native firmware
 # stays in bank 0. The image goes to the spare slot ubi_k1_b, is read back, and the two names swap in
@@ -83,8 +83,8 @@ onu_mtd() {
 platform_check_image() {
 	local img="$1" kernel root part dev size
 	[ "$(board_name)" != "tenda,hg1" ] || {
-		echo "HG1 qualification firmware does not permit flash writes."
-		return 1
+		hg1_upgrade_check "$img"
+		return $?
 	}
 
 	[ -n "$(onu_ubi_vol ubi_k1)" ] && {
@@ -126,7 +126,10 @@ platform_check_image() {
 
 platform_do_upgrade() {
 	local kernel root
-	[ "$(board_name)" != "tenda,hg1" ] || return 1
+	[ "$(board_name)" != "tenda,hg1" ] || {
+		hg1_upgrade_write "$1" || hg1_upgrade_rescue
+		return $?
+	}
 
 	[ -n "$(onu_ubi_vol ubi_k1)" ] && {
 		onu_ubi_upgrade "$1"

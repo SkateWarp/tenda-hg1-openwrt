@@ -189,6 +189,11 @@ static char *onu_sn = "";
 static DEFINE_MUTEX(bosa_lock);
 static bool luna_driver_ready, luna_activation_ready, luna_stopping;
 static bool luna_hg1, luna_hg1_rx_staged, luna_hg1_identity_staged;
+static bool luna_hg1_optics_ready;
+#ifdef CONFIG_LUNA_HG1_OPTICS
+static void hg1_optics_service_locked(void);
+static void hg1_optics_stop_locked(int error);
+#endif
 static bool bosa_gn_identified, bosa_ux_identified, bosa_cal_ready;
 static int bosa_cal_error;
 static int luna_optical_init_error;
@@ -330,6 +335,10 @@ static int onu_sn_set(const char *val, const struct kernel_param *kp)
 	changed = gpon_sn_differs(val);
 	if (luna_stopping) {
 		ret = -ESHUTDOWN;
+		goto out;
+	}
+	if (luna_hg1 && luna_hg1_optics_ready && changed) {
+		ret = -EBUSY; /* Stop/reboot before replacing an active optical identity. */
 		goto out;
 	}
 	if (changed && luna_driver_ready) {
@@ -9082,6 +9091,7 @@ static unsigned int luna_bwcap_raw_n;
 
 static void luna_bwcap_arm(void)
 {
+	if (luna_hg1) return;
 	gpon_wr(GPON_BWMAP_CTRL, 0);
 	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_CLR | LUNA_BWCAP_FRAMES);
 	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_EN | LUNA_BWCAP_FRAMES);
@@ -9101,6 +9111,8 @@ static void luna_o5_window_sample(void)
 {
 	unsigned int i, n = 0, pl = 0;
 	u32 first0 = 0, first1 = 0;
+
+	if (luna_hg1) return;
 
 	for (i = 0; i < GPON_BWMAP_ENTRIES; i++) {
 		u32 w0 = gpon_rd(BWMAP_DATA(2 * i));
@@ -9166,7 +9178,7 @@ static void luna_bwcap_harvest(void)
 /* Called once per FSM poll, before the DS-PLOAM drain. */
 static void luna_bwcap_poll(void)
 {
-	if (!IS_ENABLED(CONFIG_GPON_PLOAM_DIAG))
+	if (luna_hg1 || !IS_ENABLED(CONFIG_GPON_PLOAM_DIAG))
 		return;
 	if (gpon_fsm_state >= 5) {
 		luna_bwcap_armed = false;	/* re-armed (with CLR) on the next activation */
@@ -9184,7 +9196,7 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
 	char line[256];
 	u32 cpu, auto_;
 
-	if (!IS_ENABLED(CONFIG_GPON_PLOAM_DIAG))
+	if (luna_hg1 || !IS_ENABLED(CONFIG_GPON_PLOAM_DIAG))
 		return;
 	d.valid      = GPON_PDIAG_HAS_ALL;
 	d.ploam_acpt = gpon_rd(GPON_GTC_DS_MISC_CNTR_PLOAM_ACPT);
@@ -9834,7 +9846,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
 	}
 	mutex_lock(&bosa_lock);
 	if (luna_driver_ready && !luna_stopping) {
-		if (bosa_regs_live() && !laser_off && !skip_bosa) {
+		if (!luna_hg1 && bosa_regs_live() && !laser_off && !skip_bosa) {
 			if (bosa_laser_up && xchg(&luna_laser_restrobe_owed, 0) &&
 			    (laser_bias || laser_mod))
 				luna_laser_dac_apply();
@@ -9863,9 +9875,12 @@ static void gpon_optical_work_fn(struct work_struct *w)
 				rtl9602c_eth_omci_set_optical(anig_rx_level, anig_tx_level);
 			optical_next = jiffies + msecs_to_jiffies(60000);
 		}
+		#ifdef CONFIG_LUNA_HG1_OPTICS
+		if (luna_hg1) hg1_optics_service_locked();
+		#endif
 		if (luna_selftest_owed()) {
-			if (!luna_optic_last_at ||
-			    time_after(jiffies, luna_optic_last_at + msecs_to_jiffies(60000)))
+			if (!luna_hg1 && (!luna_optic_last_at ||
+			    time_after(jiffies, luna_optic_last_at + msecs_to_jiffies(60000))))
 				luna_optic_read_now();
 			luna_selftest_hand_over(&luna_optic_last);
 		}
@@ -9978,7 +9993,7 @@ static int luna_activate_locked(bool identity_changed)
 		.identity_defined = gpon_sn_is_set(gpon_sn_bytes),
 		.identity_changed = identity_changed,
 		.ranging_now = luna_activation_ready,
-		.activation_wanted = !gpon_hold && !luna_hg1,
+		.activation_wanted = !gpon_hold && (!luna_hg1 || luna_hg1_optics_ready),
 		.laser_wanted = !laser_off && !skip_bosa,
 	};
 	struct gpon_range_action action;
@@ -10043,6 +10058,8 @@ fail:
 		pr_err("luna-gpon: optical activation failed and TX inhibit readback failed\n");
 	return ret;
 }
+
+#include "luna_hg1_optics.inc"
 
 static int __init rtl9602c_gpon_init(void)
 {
@@ -10666,6 +10683,9 @@ skip_bosa_init:
 	mutex_unlock(&bosa_lock);
 	luna_gpon_irq_request();
 	luna_health_proc = proc_create_single("gpon_health", 0444, NULL, luna_health_show);
+#ifdef CONFIG_LUNA_HG1_OPTICS
+	if (luna_hg1) hg1_optics_proc = proc_create_single("hg1_optics", 0444, NULL, hg1_optics_show);
+#endif
 	if (!luna_health_proc)
 		pr_warn("luna-gpon: cannot expose cached health status\n");
 	schedule_delayed_work(&gpon_optical_work, msecs_to_jiffies(50));
@@ -10690,6 +10710,9 @@ static void __exit rtl9602c_gpon_exit(void)
 	gpon_led_sysfs_exit();
 	mutex_lock(&bosa_lock);
 	luna_stopping = true;
+#ifdef CONFIG_LUNA_HG1_OPTICS
+	if (luna_hg1) hg1_optics_stop_locked(0);
+#endif
 	if (luna_quiesce_locked())
 		pr_err("luna-gpon: TX inhibit failed during unload\n");
 	luna_driver_ready = false;
@@ -10710,6 +10733,9 @@ static void __exit rtl9602c_gpon_exit(void)
 	 * mutex for its whole apply, so cancelling under it would deadlock. */
 	cancel_delayed_work_sync(&luna_uni_apply_work);
 	cancel_delayed_work_sync(&o5loss_work);
+	#ifdef CONFIG_LUNA_HG1_OPTICS
+	proc_remove(hg1_optics_proc);
+	#endif
 	proc_remove(luna_health_proc);
 	luna_health_proc = NULL;
 	remove_proc_entry("gpon_vlan", NULL);

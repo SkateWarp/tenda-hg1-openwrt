@@ -13,46 +13,13 @@ _Static_assert((int)HG1_OPTICS_TEMPERATURE == (int)RTL8290B_DDMI_TEMPERATURE &&
                "DDMI channel masks must match the sequencer");
 
 struct hg1_optics_backend {
-    struct regmap map;
+    struct hg1_optics_map map;
     struct hg1_seq_startup start;
     uint8_t parameters[HG1_OPTICS_PARAMETER_BYTES];
     struct hg1_optics_sample sample;
 };
 
-static int failure(struct regmap *map, int error)
-{
-    if (error && !map->error) map->error = error < 0 ? error : -EIO;
-    return map->error;
-}
-
-int hg1_regmap_read(struct regmap *map, unsigned reg, unsigned *out)
-{
-    uint8_t value;
-    int err;
-    if (map->error) return map->error;
-    if (!out || reg > 1023) return failure(map, -EINVAL);
-    err = map->bus.read(map->bus.context, reg, &value);
-    if (err) return failure(map, err);
-    *out = value;
-    return 0;
-}
-
-int hg1_regmap_write(struct regmap *map, unsigned reg, unsigned value)
-{
-    if (map->error) return map->error;
-    if (reg > 1023 || value > 255) return failure(map, -EINVAL);
-    return failure(map, map->bus.write(map->bus.context, reg, (uint8_t)value));
-}
-
-int hg1_regmap_write_bits(struct regmap *map, unsigned reg, unsigned mask, unsigned value)
-{
-    unsigned old;
-    int err;
-    if (map->error) return map->error;
-    if (!mask || mask > 255 || (value & ~mask)) return failure(map, -EINVAL);
-    err = hg1_regmap_read(map, reg, &old);
-    return err ? err : hg1_regmap_write(map, reg, (old & ~mask) | value);
-}
+#include "hg1_optics_io.c"
 
 static int enter(struct hg1_optics_backend *b)
 {

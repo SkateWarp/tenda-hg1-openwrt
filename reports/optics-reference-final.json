@@ -1,0 +1,172 @@
+{
+  "calibration_qualified": false,
+  "evidence_locks_sha256": {
+    "parameters": "867416e5012b9a1abbd5109f9e2a5325f512cbd7abe808955cef2c2987deae10",
+    "startup": "fb33d4761fe7951db583d7f31c84a9c5497a60b9cb3700dc8d0589d9192b9938"
+  },
+  "factory_backup_bytes": 204800,
+  "factory_backup_matches_pinned_historical_unit": true,
+  "fork_current_assumption_checks": {
+    "offset_0x606_below_minimum_dac": true,
+    "offset_0x606_exceeds_or_equals_50000": false,
+    "offset_0x60a_below_minimum_dac": true,
+    "offset_0x60a_exceeds_or_equals_50000": false
+  },
+  "format_findings": {
+    "initial_apc": "temperature-selected table at 1024 when file[1501] == 1; otherwise 12-bit codes at 1420..1423",
+    "insufficient_contract": "rtk_factory CAL_IBIAS/CAL_IMOD direct-current interpretation does not reproduce HG1 APC/FSU startup",
+    "offset_1546": "GPON FSU target; it is transformed by runtime temperature and adjustment logic before DAC programming",
+    "offset_1554": "FSU target used for stock internal modes 1 and 2"
+  },
+  "optical_activation_performed_by_audit": false,
+  "optical_file_bytes": 4096,
+  "optical_file_provenance_and_jffs2_crcs_verified": true,
+  "parser_queries": [
+    {
+      "returncode": 0,
+      "verb": "mac"
+    },
+    {
+      "returncode": 0,
+      "verb": "sn"
+    },
+    {
+      "returncode": 0,
+      "verb": "vendor_id"
+    },
+    {
+      "returncode": 0,
+      "verb": "model"
+    },
+    {
+      "returncode": 0,
+      "verb": "hw_ver"
+    },
+    {
+      "returncode": 0,
+      "verb": "loid"
+    },
+    {
+      "returncode": 0,
+      "verb": "loid_passwd"
+    },
+    {
+      "returncode": 0,
+      "verb": "ploam_passwd"
+    },
+    {
+      "emitted_values": true,
+      "returncode": 0,
+      "verb": "optical_cal"
+    },
+    {
+      "emitted_values": false,
+      "error_class": "outside_dac_range",
+      "returncode": 1,
+      "verb": "laser_cal"
+    },
+    {
+      "hardware_qualified": false,
+      "initial_register_count": 517,
+      "plan_valid": true,
+      "returncode": 0,
+      "verb": "hg1_optics_plan"
+    },
+    {
+      "cold_configured": true,
+      "ddm_cycle_completed": true,
+      "ddm_scope": "simulated-first-cycle-tx-rx-bias-temperature",
+      "fsu_pending": false,
+      "hardware_access": false,
+      "post_cold_configured": true,
+      "returncode": 0,
+      "simulated": true,
+      "transmission_enabled": false,
+      "verb": "hg1_optics_replay"
+    },
+    {
+      "matches_independent_extractor": true,
+      "prefix_bytes": 1566,
+      "private_file_mode": true,
+      "returncode": 0,
+      "verb": "hg1_optics_export"
+    }
+  ],
+  "port_policy": "HG1 per-unit runtime is implemented separately; this audit exercises only host extraction and simulated replay",
+  "rtk_factory_source_sha256": "1bfc0dad37d4b4e85bac4051d941dc8a16e6aa2aff68b8ecf7d328a7bec0fd90",
+  "schema_version": 1,
+  "scope": "offline archived regular files; no vendor execution, network, device, signing, or flashing",
+  "stock_2021_and_2022_modules_identical": true,
+  "stock_initial_apc_uses_temperature_table": false,
+  "stock_modules": {
+    "2021": {
+      "bytes": 213107,
+      "sections": {
+        ".text.rtl8290b_apc_init": {
+          "bytes": 2704,
+          "offset": 30132,
+          "sha256": "610d5bd66f624da0ee58fa99df9b313f3a51637dddb2a953d3bb01e2654548c6"
+        },
+        ".text.rtl8290b_fsuDoneFlag_check": {
+          "bytes": 184,
+          "offset": 29948,
+          "sha256": "98b2f88ba22ca8a4a79935fd2b8747ad84eda23d326c8a07888561c63fa884ca"
+        },
+        ".text.rtl8290b_user_parameter_init": {
+          "bytes": 1024,
+          "offset": 12044,
+          "sha256": "2013a7220f1fd636739f7db9bb45bb1aa9327de8fb11aa6fa017a7957e1e9766"
+        }
+      },
+      "sha256": "8f815bb24ecfb6443819b9647e7ab88dcf8ec799731ce1bb9fcc49f43068633a"
+    },
+    "2022": {
+      "bytes": 213107,
+      "sections": {
+        ".text.rtl8290b_apc_init": {
+          "bytes": 2704,
+          "offset": 30132,
+          "sha256": "610d5bd66f624da0ee58fa99df9b313f3a51637dddb2a953d3bb01e2654548c6"
+        },
+        ".text.rtl8290b_fsuDoneFlag_check": {
+          "bytes": 184,
+          "offset": 29948,
+          "sha256": "98b2f88ba22ca8a4a79935fd2b8747ad84eda23d326c8a07888561c63fa884ca"
+        },
+        ".text.rtl8290b_user_parameter_init": {
+          "bytes": 1024,
+          "offset": 12044,
+          "sha256": "2013a7220f1fd636739f7db9bb45bb1aa9327de8fb11aa6fa017a7957e1e9766"
+        }
+      },
+      "sha256": "8f815bb24ecfb6443819b9647e7ab88dcf8ec799731ce1bb9fcc49f43068633a"
+    },
+    "2026": {
+      "bytes": 219922,
+      "sections": {
+        ".text.rtl8290b_apc_init": {
+          "bytes": 2712,
+          "offset": 24152,
+          "sha256": "f4047d0aaaa5171ebe64a241b17912e18d89846b0c67a676c89aca5c9b8e0a01"
+        },
+        ".text.rtl8290b_fsuDoneFlag_check": {
+          "bytes": 384,
+          "offset": 23768,
+          "sha256": "b05b13974d57505828128118b769618188fb33dabc658d0bc1415f29a67cdc28"
+        },
+        ".text.rtl8290b_tx_mod_bias_set": {
+          "bytes": 164,
+          "offset": 19880,
+          "sha256": "8290e312cb011d9e6275e1947b509020ef66a6abc20f93517ca975b5e2ba801c"
+        },
+        ".text.rtl8290b_user_parameter_init": {
+          "bytes": 1184,
+          "offset": 12560,
+          "sha256": "a169b0d03605a1c2dcffd7a0be437baac49b62f6ba844c8d324c730f106f06f5"
+        }
+      },
+      "sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b"
+    }
+  },
+  "value_policy": "unit identifiers, passwords, optical values and raw vendor output suppressed"
+}

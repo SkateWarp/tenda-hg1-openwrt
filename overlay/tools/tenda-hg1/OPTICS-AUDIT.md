@@ -1,3 +1,6 @@
+> Historical offline audit. The later hardware-owner integration is documented in
+> [OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md); these earlier guards/results are retained for provenance.
+
 # HG1 optical calibration compatibility
 
 The HG1 profile keeps GPON activation disabled while admitting validated

@@ -9,7 +9,7 @@ import struct
 import zlib
 
 KERNEL_LIMIT = 0x20a000
-ROOTFS_PARTITION = 0x580000
+ROOTFS_PARTITION = 0x480000
 RECORD_RESERVED = 0
 ROOTFS_LIMIT = ROOTFS_PARTITION - RECORD_RESERVED
 MAX_KERNEL_DECOMPRESSED = 32 * 1024 * 1024
@@ -77,7 +77,7 @@ def inspect(kernel, rootfs, expected_dtb=None):
                    'headroom': KERNEL_LIMIT-len(k), 'sha256': hashlib.sha256(k).hexdigest()},
         'rootfs': {'path': str(rootfs.resolve()), 'bytes': len(r), 'limit': ROOTFS_LIMIT,
                    'headroom': ROOTFS_LIMIT-len(r), 'sha256': hashlib.sha256(r).hexdigest()},
-        'layout': 'hg1-stock-single-v1', 'signed_record_reserved_bytes': RECORD_RESERVED, 'checks': checks, **details,
+        'layout': 'hg1-stock-single-v2', 'signed_record_reserved_bytes': RECORD_RESERVED, 'checks': checks, **details,
     }
 
 

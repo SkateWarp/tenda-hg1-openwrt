@@ -148,6 +148,13 @@ def audit(args):
             if verb.startswith('hg1_optics_') and result.returncode:
                 raise ValueError('HG1 archived adapter/replay test failed')
             queries.append(item)
+        exported = td / 'unit-parameters.bin'
+        result = subprocess.run([str(exe), '-p', str(copy), 'hg1_optics_export', str(exported)],
+                                capture_output=True, timeout=15)
+        if result.returncode or exported.read_bytes() != optical[:1566] or exported.stat().st_mode & 0o077:
+            raise ValueError('Private per-unit export differs from the independently reconstructed file')
+        queries.append({'verb':'hg1_optics_export','returncode':0,'prefix_bytes':1566,
+                        'matches_independent_extractor':True,'private_file_mode':True})
     bias, modulation = struct.unpack_from('>II', optical, 0x606)
     under_minimum = lambda value: value * 4096 // 50000 < 16
     return {
@@ -177,8 +184,8 @@ def audit(args):
             'insufficient_contract': 'rtk_factory CAL_IBIAS/CAL_IMOD direct-current interpretation does not reproduce HG1 APC/FSU startup',
         },
         'calibration_qualified': False,
-        'optical_activation_supported': False,
-        'port_policy': 'HG1 uses its own APC/FSU adapter and guarded identity staging; no optical register application or activation',
+        'optical_activation_performed_by_audit': False,
+        'port_policy': 'HG1 per-unit runtime is implemented separately; this audit exercises only host extraction and simulated replay',
     }
 
 

@@ -116,6 +116,14 @@ with tempfile.TemporaryDirectory(prefix='ont-mongoose-') as tmp:
             check(body['state_raw'] is None and body['driver_ready'] is None and body['init_error'] is None,
                   'malformed GPON health remains unknown: '+repr(bad_health[:24]))
         (root/'proc/gpon_health').write_text(health)
+        mounts=root/'proc/mounts'
+        mounts.write_text('/dev/mtdblock6 /overlay jffs2 rw,noatime 0 0\n')
+        check(req('/api/status/system')[1]['configuration_persistent'] is True,'writable JFFS2 persistence is reported')
+        for line in ['/dev/mtdblock6 /overlay jffs2 ro 0 0\n','tmpfs /overlay tmpfs rw 0 0\n','']:
+            mounts.write_text(line)
+            check(req('/api/status/system')[1]['configuration_persistent'] is False,'fallback or read-only storage is not persistent')
+        mounts.unlink()
+        check(req('/api/status/system')[1]['configuration_persistent'] is None,'missing storage status remains unknown')
         status_file=root/'var/run/hg1-optics-status.json'
         body=req('/api/status/calibration')[1]
         check(body['summary_available'] is False and body['plan_valid'] is None and body['digital_profile_staged'] is None,
@@ -130,14 +138,35 @@ with tempfile.TemporaryDirectory(prefix='ont-mongoose-') as tmp:
         check(body['summary_available'] and body['plan_valid'] and body['digital_profile_staged'] is False,
               'valid factory plan is distinguished from digital staging')
         check(body['guards_requested'] and body['activation_ready'] is False and body['hardware_qualified'] is False
-              and body['optical_calibration_applied'] is False and body['activation_supported'] is False
-              and body['ddm_available'] is False and body['los'] is None,'plan validity never implies optical activation or measurement')
-        check(body['activation_blocker']=='physical-tx-veto-unqualified',
-              'unqualified physical TX veto is reported independently of valid calibration data')
+              and body['optical_calibration_applied'] is None and body['activation_supported'] is True
+              and body['ddm_available'] is None and body['los'] is None,'plan validity never implies optical activation or measurement')
+        check(body['activation_blocker']=='runtime-unavailable',
+              'missing runtime is distinct from a validated factory plan')
         staged=dict(plan,stage='staged',reason='staged-guarded',digital_profile_staged=True)
         status_file.write_text(json.dumps(staged));body=req('/api/status/calibration')[1]
-        check(body['digital_profile_staged'] and body['optical_calibration_applied'] is False,
+        check(body['digital_profile_staged'] and body['optical_calibration_applied'] is None,
               'digital staging never claims optical calibration applied')
+        runtime_path=root/'proc/hg1_optics'
+        runtime={'schema':1,'running':1,'error':0,'cold_configured':1,'post_cold_configured':1,
+                 'fsu_pending':0,'valid_channels':31,'temperature_q8':6400,'vcc_100uv':33000,
+                 'bias_2ua':6000,'tx_power_01uw':15000,'rx_power_01uw':100,'tx_cdbm':176,'rx_cdbm':-2000,
+                 'age_ms':[4000,1000,4000,1000,1000]}
+        runtime_path.write_text(json.dumps(runtime));body=req('/api/status/optical')[1]
+        check(body['available'] and body['temp_c']==25 and body['volt']==3.3 and body['bias_ma']==12
+              and body['tx_dbm']==1.76 and body['rx_dbm']==-20,'cached optical channel units')
+        body=req('/api/status/calibration')[1]
+        check(body['optical_calibration_applied'] and body['ddm_available'] and body['activation_blocker']=='none',
+              'kernel runtime reports applied calibration independently of plan')
+        runtime_path.write_text(json.dumps(dict(runtime,age_ms=[16000,1000,16000,1000,16000])))
+        body=req('/api/status/optical')[1]
+        check(body['temp_c'] is None and body['bias_ma'] is None and body['rx_dbm'] is None and body['volt']==3.3,
+              'each expired channel is withheld independently')
+        for mutation in [dict(error=-5),dict(running=0),dict(cold_configured=0),dict(post_cold_configured=0),
+                         dict(schema=2),dict(valid_channels=32),dict(tx_power_01uw=-1),dict(age_ms=[None]*5)]:
+            runtime_path.write_text(json.dumps(dict(runtime,**mutation)));body=req('/api/status/optical')[1]
+            check(not body['available'] and all(body[k] is None for k in ('rx_dbm','tx_dbm','temp_c','volt','bias_ma')),
+                  'invalid or failed optical runtime withholds measurements: '+str(mutation))
+        runtime_path.unlink()
         (root/'proc/gpon_health').write_text(health.replace('activation_ready: 0','activation_ready: 1'))
         (root/'sys/module/luna_gpon/parameters/laser_off').write_text('N\n')
         body=req('/api/status/calibration')[1]

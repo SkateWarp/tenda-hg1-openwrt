@@ -4,7 +4,7 @@
 
 #include "hg1_optics_backend_compat.h"
 
-struct regmap;
+struct hg1_optics_map;
 
 /* Positive elapsed-time budgets in microseconds, supplied by the owner. */
 struct hg1_seq_startup_timeouts {
@@ -32,7 +32,7 @@ struct hg1_seq_startup_fault {
  * Neither rearming nor recovery by replay is provided here.
  */
 struct hg1_seq_startup {
-	struct regmap *map;
+	struct hg1_optics_map *map;
 	int error;
 	unsigned int mode; /* Stock optical mode 0, 1 or 2; fixed for this attempt. */
 	bool apc_configured;
@@ -64,7 +64,9 @@ int hg1_seq_apc_init(struct hg1_seq_startup *start, const u8 *data, size_t size)
 int hg1_seq_fsu_check(struct hg1_seq_startup *start, const u8 *data, size_t size);
 
 struct hg1_seq_bandwidth_source {
-	struct regmap *map; /* Owned RTL9602C SDK-offset map, uncached 32-bit words. */
+	void *context;
+	int (*read)(void *, unsigned, unsigned *);
+	int (*write)(void *, unsigned, unsigned); /* SDK offsets, 32-bit words. */
 	u32 ploam_state;
 	u8 pon_mode; /* Stock PON_MODE, distinct from startup's optical mode. */
 	bool calibrating;

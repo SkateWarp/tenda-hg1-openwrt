@@ -2,9 +2,12 @@
 #ifndef HG1_OPTICS_BACKEND_H
 #define HG1_OPTICS_BACKEND_H
 #include "hg1_optics.h"
+#ifndef __KERNEL__
 #include <stdbool.h>
+#endif
 
-/* No production hardware implementation is shipped. The owner must supply
+/* Memory-replay backend contract. The kernel runtime has its own lifecycle.
+ * For this backend the owner must supply
  * exclusive, bounded direct-byte operations and retain TX inhibition through
  * destruction. No callback releases TX. Call APIs serially, never reentrantly.
  * Physical inhibition must survive reset and cold writes that disable TXDIS

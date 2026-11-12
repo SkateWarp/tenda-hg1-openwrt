@@ -36,6 +36,18 @@ void *memcpy(void *dst, const void *src, size_t n)
     return dst;
 }
 
+int memcmp(const void *a, const void *b, size_t n)
+{
+    const volatile unsigned char *p=a, *q=b;
+    for(size_t i=0;i<n;i++) if(p[i]!=q[i]) return (int)p[i]-(int)q[i];
+    return 0;
+}
+
+int abs(int value) { return value < 0 ? -value : value; }
+size_t strlen(const char *s) { size_t n=0; while(s[n]) n++; return n; }
+int strcmp(const char *a, const char *b) { while(*a && *a==*b){a++;b++;} return (unsigned char)*a-(unsigned char)*b; }
+int strncmp(const char *a, const char *b, size_t n) { while(n && *a && *a==*b){a++;b++;n--;} return n?(unsigned char)*a-(unsigned char)*b:0; }
+
 int puts(const char *s)
 {
     size_t n=0;

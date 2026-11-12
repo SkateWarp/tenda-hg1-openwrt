@@ -17,16 +17,17 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 KDIR = ROOT / 'build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko'
-PREINIT = ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_ram_overlay'
+PREINIT = ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay'
 EXPECTED_PARTS = (
     ('boot', 0x000000, 0x040000), ('env', 0x040000, 0x002000),
     ('env2', 0x042000, 0x002000), ('config', 0x044000, 0x032000),
-    ('k0', 0x076000, 0x20a000), ('r0', 0x280000, 0x580000),
+    ('k0', 0x076000, 0x20a000), ('r0', 0x280000, 0x480000),
+    ('rootfs_data', 0x700000, 0x100000),
 )
 REQUIRED = (
     'REALTEK_LUNA', 'CPU_BIG_ENDIAN', 'CPU_MIPS32_R1', 'OF', 'OF_RESERVED_MEM',
-    'MIPS_RAW_APPENDED_DTB', 'MIPS_CMDLINE_DTB_EXTEND', 'MTD', 'MTD_ROM',
-    'MTD_PHYSMAP', 'MTD_PHYSMAP_OF', 'MTD_OF_PARTS', 'MTD_BLOCK', 'BLOCK',
+    'MIPS_RAW_APPENDED_DTB', 'MIPS_CMDLINE_DTB_EXTEND', 'MTD', 'MTD_LUNA_NOR',
+    'MTD_LUNA_NOR_WRITE', 'LUNA_HG1_OPTICS', 'JFFS2_FS', 'JFFS2_ZLIB', 'MTD_OF_PARTS', 'MTD_BLOCK', 'BLOCK',
     'SQUASHFS', 'SQUASHFS_XZ', 'SQUASHFS_COMPILE_DECOMP_SINGLE',
     'SQUASHFS_DECOMP_SINGLE', 'TMPFS', 'TMPFS_XATTR', 'OVERLAY_FS',
     'RTL9602C_ETH', 'LUNA_GPON', 'GPON_CORE', 'LUNA_ETH_MIB', 'NET', 'INET',
@@ -34,7 +35,7 @@ REQUIRED = (
 )
 FORBIDDEN = (
     'MTD_CMDLINE_PARTS', 'MTD_PARTITIONED_MASTER', 'MTD_CFI', 'MTD_JEDECPROBE',
-    'MTD_LUNA_NOR', 'MTD_ONU_CRASHLOG', 'MTD_PHRAM', 'MTD_RAM', 'MTD_SLRAM',
+    'MTD_ROM', 'MTD_PHYSMAP', 'MTD_ONU_CRASHLOG', 'MTD_PHRAM', 'MTD_RAM', 'MTD_SLRAM',
     'MTD_MTDRAM', 'MTD_BLOCK2MTD', 'MTD_RAW_NAND', 'MTD_UBI',
     'MIPS_CMDLINE_FROM_DTB', 'MIPS_CMDLINE_FROM_BOOTLOADER',
     'CMDLINE_BOOL', 'CMDLINE_OVERRIDE',
@@ -130,7 +131,7 @@ def overlay_dispatch(source):
     script += 'fake_mount_root() { printf "%s\\n" "$*"; }\n'
     outcomes = []
     for board, args, expected in (
-        ('tenda,hg1', [], 'ram'), ('tenda,hg1', ['start'], 'ram'),
+        ('tenda,hg1', [], ''), ('tenda,hg1', ['start'], 'start'),
         ('tenda,hg1', ['done'], 'done'), ('test,other', [], ''),
         ('test,other', ['start'], 'start'),
     ):
@@ -163,8 +164,9 @@ def inspect(tree, config, overlay_source):
     partition_path = flash + '/partitions'
     check('single_fixed_partition_table', [p for p in tree
           if 'fixed-partitions' in strings(prop(p, 'compatible'))] == [partition_path])
-    check('flash_is_8MiB_rom', strings(prop(flash, 'compatible')) == ['mtd-rom']
-          and cells(prop(flash, 'reg')) == [0x14000000, 0x800000])
+    check('flash_is_8MiB_checked_nor', strings(prop(flash, 'compatible')) == ['realtek,luna-spi-nor']
+          and cells(prop(flash, 'reg')) == [0x14000000, 0x800000, 0x18001200, 0x10]
+          and cells(prop(flash, 'erase-size')) == [0x1000])
     parts = []
     for index, path in enumerate(children(partition_path)):
         label = strings(prop(path, 'label'))
@@ -173,7 +175,8 @@ def inspect(tree, config, overlay_source):
                       'reg': span, 'read_only': 'read-only' in tree[path]})
     check('exact_single_slot_mtd_order', [(p['label'], *p['reg']) for p in parts]
           == list(EXPECTED_PARTS), parts)
-    check('every_partition_read_only', len(parts) == 6 and all(p['read_only'] for p in parts))
+    check('boot_env_factory_read_only_firmware_and_overlay_writable', len(parts) == 7
+          and [p['read_only'] for p in parts] == [True, True, True, True, False, False, False])
     check('no_dt_subpartitions', not any(children(p) for p in children(partition_path)))
     root_tokens = ('rootfs', config.get('MTD_SPLIT_FIRMWARE_NAME', '"firmware"').strip('"'))
     check('no_rootfs_autoselection_or_split_trigger', not any(
@@ -224,18 +227,18 @@ def inspect(tree, config, overlay_source):
     check('nic_256_entry_ring', cells(prop('/ethernet@18012000', 'realtek,rx-ring-entries')) == [256])
     check('required_built_in_kernel_features', all(config.get(k) == 'y' for k in REQUIRED),
           {k: config.get(k, 'n') for k in REQUIRED})
-    check('excluded_writers_and_bank_overrides', all(config.get(k, 'n') == 'n' for k in FORBIDDEN),
+    check('excluded_other_writers_and_bank_overrides', all(config.get(k, 'n') == 'n' for k in FORBIDDEN),
           {k: config.get(k, 'n') for k in FORBIDDEN})
     check('bridge_and_ipv6_available', all(config.get(k) in ('y', 'm') for k in ('BRIDGE', 'IPV6'))
           and (config.get('MODULES') == 'y' or not any(config.get(k) == 'm' for k in ('BRIDGE', 'IPV6'))))
     check('bridge_nft_management_guard_available', config.get('NF_TABLES_BRIDGE') in ('y', 'm'))
     outcomes = overlay_dispatch(overlay_source)
-    check('volatile_overlay_dispatch', all(o['pass'] for o in outcomes), outcomes)
+    check('persistent_overlay_dispatch', all(o['pass'] for o in outcomes), outcomes)
     facts['layout'] = strings(prop('/', 'firmware-layout'))
-    check('explicit_single_slot_layout', facts['layout'] == ['hg1-stock-single-v1'])
+    check('explicit_single_slot_layout', facts['layout'] == ['hg1-stock-single-v2'])
     facts['bank_boot_contract'] = {'A': {'bootloader_root': '31:5', 'rootfs_label': 'r0'},
                                    'B': None,
-                                   'rootfs_payload_max_bytes': 0x580000,
+                                   'rootfs_payload_max_bytes': 0x480000,
                                    'rootfs_descriptor_reserved_bytes': 0,
                                    'uimage_max_bytes': 0x20a000}
     facts['optional_size_settings'] = {k: config.get(k, 'n') for k in (

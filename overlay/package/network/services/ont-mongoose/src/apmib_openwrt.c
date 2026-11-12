@@ -284,16 +284,13 @@ static int get_health(struct health*h){
      parsed.state<0||parsed.state>7||parsed.los<-1||parsed.los>1)return -1;
   *h=parsed;return 0;
 }
+#include "optics_status.inc"
 #include "calibration_status.inc"
 int ont_pon_state_raw(unsigned int*state){struct health h;if(!state||get_health(&h)||!h.ready||h.state<1||h.state>7)return -1;*state=(unsigned)h.state;return 0;}
 static int omci_json(char*out,size_t n){
   struct health h;int known=!get_health(&h),valid=known&&h.ready&&h.state>=1&&h.state<=7;
   char state[8]="O?",raw[16]="null",error[16]="null";if(known)snprintf(error,sizeof error,"%d",h.error);if(valid){snprintf(state,sizeof state,"O%d",h.state);snprintf(raw,sizeof raw,"%d",h.state);}
   mg_snprintf(out,n,"{\"enabled\":%s,\"state\":%m,\"state_raw\":%s,\"los\":%s,\"los_known\":%s,\"onu_id\":null,\"mib_sync\":null,\"reprovision\":\"unsupported\",\"driver_ready\":%s,\"activation_ready\":%s,\"init_error\":%s,\"optics_backend\":%m}",known&&h.ready?"true":"false",MG_ESC(state),raw,known&&h.los>=0?(h.los?"true":"false"):"null",known&&h.los>=0?"true":"false",known?(h.ready?"true":"false"):"null",known?(h.activation?"true":"false"):"null",error,MG_ESC(known?h.optics:"unknown"));return 0;
-}
-static int optical_json(char*out,size_t n){
-  /* Never reinterpret raw ADC codes or consume the driver's PM counters. */
-  mg_snprintf(out,n,"{\"rx_dbm\":null,\"tx_dbm\":null,\"temp_c\":null,\"volt\":null,\"bias_ma\":null,\"vendor\":null,\"available\":false,\"reason\":\"Safe cached DDM interface not available in this driver\"}");return 0;
 }
 int ont_status_cached(const char*g,char*out,size_t n){
   /* Each implemented source is either a cached kernel value or ordinary
@@ -306,7 +303,8 @@ static const char *active_bank(void) {
   static const char *const labels[]={"boot","env","env2","config","k0","r0","k1","r1"};
   static const unsigned sizes[]={0x40000,0x2000,0x2000,0x32000,0x140000,0x285000,0x140000,0x285000};
   static const unsigned single_sizes[]={0x40000,0x2000,0x2000,0x32000,0x20a000,0x580000};
-  char board[64],line[160],cmdline[1024];unsigned valid=0,single=0,seen=0,count=0;int bad=0;
+  static const unsigned persistent_sizes[]={0x40000,0x2000,0x2000,0x32000,0x20a000,0x480000,0x100000};
+  char board[64],line[160],cmdline[1024];unsigned valid=0,single=0,persistent=0,seen=0,count=0;int bad=0;
   if(read_text(ONT_ROOT "/tmp/sysinfo/board_name",board,sizeof board)||strcmp(board,"tenda,hg1"))return "unknown";
   FILE*f=fopen(ONT_ROOT "/proc/mtd","r");if(!f)return "unknown";
   while(fgets(line,sizeof line,f)){
@@ -317,10 +315,11 @@ static const char *active_bank(void) {
       if(seen&(1u<<i))bad=1;seen|=1u<<i;
       if(size==sizes[i]&&!strcmp(label,labels[i]))valid|=1u<<i;
       if(i<6&&size==single_sizes[i]&&!strcmp(label,labels[i]))single|=1u<<i;
+      if(i<7&&size==persistent_sizes[i]&&!strcmp(label,i==6?"rootfs_data":labels[i]))persistent|=1u<<i;
     }
   }
   fclose(f);
-  int is_single=count==6&&single==63;
+  int is_single=(count==6&&single==63)||(count==7&&persistent==127);
   if(bad||(!is_single&&(count!=8||valid!=255))||read_text(ONT_ROOT "/proc/cmdline",cmdline,sizeof cmdline))return "unknown";
   char*save,*tok=strtok_r(cmdline," \t",&save);
   while(tok){
@@ -329,6 +328,18 @@ static const char *active_bank(void) {
     tok=strtok_r(NULL," \t",&save);
   }
   return "unknown";
+}
+static int configuration_persistent(void){
+  FILE *file=fopen(ONT_ROOT "/proc/mounts","r");char line[512],device[96],mountpoint[96],fs[32],options[192];
+  int persistent=0;
+  if(!file)return -1;
+  while(fgets(line,sizeof line,file)){
+    if(sscanf(line,"%95s %95s %31s %191s",device,mountpoint,fs,options)!=4)continue;
+    if(strcmp(device,"/dev/mtdblock6")||strcmp(mountpoint,"/overlay")||strcmp(fs,"jffs2"))continue;
+    char *save,*opt=strtok_r(options,",",&save);
+    while(opt){if(!strcmp(opt,"rw"))persistent=1;opt=strtok_r(NULL,",",&save);}
+  }
+  fclose(file);return persistent;
 }
 static int system_json(char*out,size_t n){
   char host[128]="",version[96]="",upstr[64]="",ip[64]="",mask[64]="",mac[32]="",carrier[16]="";
@@ -339,11 +350,11 @@ static int system_json(char*out,size_t n){
   long free_kb=-1;FILE*f=fopen(ONT_ROOT "/proc/meminfo","r");char line[128];long kb;
   if(f){while(fgets(line,sizeof line,f)){if(sscanf(line,"MemAvailable: %ld kB",&kb)==1){free_kb=kb;break;}if(free_kb<0&&sscanf(line,"MemFree: %ld kB",&kb)==1)free_kb=kb;}fclose(f);}
   char free_json[24]="null",uptime_json[24]="null";if(free_kb>=0)snprintf(free_json,sizeof free_json,"%ld",free_kb);if(isdigit((unsigned char)upstr[0]))snprintf(uptime_json,sizeof uptime_json,"%ld",atol(upstr));
-  mg_snprintf(out,n,"{\"mode\":\"OpenWrt HG1 experimental\",\"model\":%m,\"fw\":%m,\"bank\":%m,\"uptime_s\":%s,\"mem_free_kb\":%s,\"cpu_pct\":null,\"lan_ip\":%m,\"lan_mask\":%m,\"lan_mac\":%m,\"lan_link\":%m,\"dns\":null}",MG_ESC(host),MG_ESC(version),MG_ESC(bank),uptime_json,free_json,MG_ESC(ip),MG_ESC(mask),MG_ESC(mac),MG_ESC(!strcmp(carrier,"1")?"up":!strcmp(carrier,"0")?"down":"unknown"));return 0;
+  mg_snprintf(out,n,"{\"mode\":\"OpenWrt HG1 experimental\",\"configuration_persistent\":%s,\"model\":%m,\"fw\":%m,\"bank\":%m,\"uptime_s\":%s,\"mem_free_kb\":%s,\"cpu_pct\":null,\"lan_ip\":%m,\"lan_mask\":%m,\"lan_mac\":%m,\"lan_link\":%m,\"dns\":null}",calibration_bool_json(configuration_persistent()),MG_ESC(host),MG_ESC(version),MG_ESC(bank),uptime_json,free_json,MG_ESC(ip),MG_ESC(mask),MG_ESC(mac),MG_ESC(!strcmp(carrier,"1")?"up":!strcmp(carrier,"0")?"down":"unknown"));return 0;
 }
 int ont_status_json(const char*g,char*out,size_t n){
   if(!g||!out||n<2)return -1;
-  if(!strcmp(g,"capabilities")){snprintf(out,n,"{\"backend\":\"openwrt-hg1\",\"experimental\":true,\"firmware_upgrade\":false,\"factory_reset\":false,\"boot_policy\":false,\"identity_write\":false,\"gpon_health\":true,\"calibration_status\":true,\"optical_activation\":false,\"optical_ddm\":false,\"network_uci\":true,\"telemetry\":true,\"auth\":\"OpenWrt shadow; root/admin aliases\",\"tls\":\"built-in, requires device certificate\"}");return 0;}
+  if(!strcmp(g,"capabilities")){snprintf(out,n,"{\"backend\":\"openwrt-hg1\",\"experimental\":true,\"firmware_upgrade\":false,\"factory_reset\":false,\"boot_policy\":false,\"identity_write\":false,\"gpon_health\":true,\"calibration_status\":true,\"optical_activation\":true,\"optical_ddm\":true,\"configuration_persistence\":true,\"network_uci\":true,\"telemetry\":true,\"auth\":\"OpenWrt shadow; root/admin aliases\",\"tls\":\"built-in, requires device certificate\"}");return 0;}
   if(!strcmp(g,"gpon_diag")){
     struct health h;int known=!get_health(&h),valid=known&&h.ready&&h.state>=1&&h.state<=7;
     char state[16]="null",los[8]="null";

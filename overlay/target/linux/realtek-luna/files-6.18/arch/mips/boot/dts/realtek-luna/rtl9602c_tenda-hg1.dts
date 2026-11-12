@@ -5,10 +5,10 @@
 
 /* Tenda HG1, 32 MiB DDR2 / 8 MiB SPI NOR. Board facts are from the archived
  * Tenda firmware/configuration and the archived stock map, not another ONU.
- * This local qualification image preserves flash and holds the optical transmitter off. */
+ * Boot starts inhibited; per-unit optical provisioning owns later activation. */
 / {
-	model = "Tenda HG1 (single-slot local qualification)";
-	firmware-layout = "hg1-stock-single-v1";
+	model = "Tenda HG1 (stock bootloader, persistent configuration)";
+	firmware-layout = "hg1-stock-single-v2";
 	compatible = "tenda,hg1", "realtek,rtl9602c";
 
 	aliases {
@@ -62,10 +62,10 @@
 };
 
 &spi_nor {
-	/* mtd-rom never provides program/erase operations, even when the
-	 * target also builds the separate realtek,luna-spi-nor driver. */
-	compatible = "mtd-rom";
-	reg = <0x14000000 0x800000>;
+	/* Checked 4-KiB NOR operations; boot/env/factory stay immutable. */
+	compatible = "realtek,luna-spi-nor";
+	reg = <0x14000000 0x800000>, <0x18001200 0x10>;
+	erase-size = <0x1000>;
 
 	partitions {
 		compatible = "fixed-partitions";
@@ -95,20 +95,22 @@
 		partition@76000 {
 			label = "k0";
 			reg = <0x076000 0x20a000>;
-			read-only;
 		};
 		partition@280000 {
 			label = "r0";
-			reg = <0x280000 0x580000>;
-			read-only;
+			reg = <0x280000 0x480000>;
+		};
+		partition@700000 {
+			label = "rootfs_data";
+			reg = <0x700000 0x100000>;
 		};
 	};
 };
 
 &gpon {
 	/* The GPON driver also initializes the LAN's shared switch/PBO.
-	 * Keep that infrastructure while forbidding optical transmission
-	 * at the DT level, independently of userspace provisioning. */
+	 * Keep shared infrastructure and start with transmission inhibited.
+	 * Only the checked per-unit optical owner can release this initial hold. */
 	memory-region = <&pbo_us>, <&pbo_ds>;
 	realtek,laser-off;
 };

@@ -5,12 +5,12 @@ Base fijada: OpenXpon (`alphaonex86/openwrt`), commit
 target `realtek-luna/taroko`, MIPS big endian con las correcciones RLX.
 El HG1 tiene 32 MiB de RAM y NOR de 8 MiB. Se conserva el bootloader original.
 
-Esta entrega prepara y comprueba componentes localmente. El equipo no está
-conectado. No acredita arranque, O5/OMCI, acceso a Internet, transparencia
-física de VLAN ni rendimiento del ASIC. La activación óptica sigue inhibida:
-el adaptador físico RTL8290B y el control independiente del transmisor
-requieren validación. El análisis del firmware encontró que la secuencia
-óptica puede desactivar el control TXDIS; leer un GPIO no demuestra inhibición.
+Esta revisión prepara una imagen candidata con calibración óptica por unidad,
+supervisión RTL8290B, configuración persistente y paquetes de instalación.
+El equipo no está conectado: faltan arranque, O5/OMCI, pruebas de potencia,
+reinicio/corte eléctrico y rendimiento físico. El bootloader original se conserva.
+[OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md) describe el nuevo controlador,
+la instalación, las pruebas y los límites conocidos.
 
 ## Funciones integradas
 
@@ -31,24 +31,26 @@ pruebas y límites, incluido el discriminador remoto de 16 bits del ASIC.
 Los VLAN transportables son los servicios que la OLT entrega a los GEM de
 esta ONU. Half bridge no es un modo de producto implementado en esta entrega.
 
-La imagen mantiene flash de solo lectura (`mtd-rom`) y configuración en RAM.
-Las credenciales se establecen localmente y se pierden al reiniciar. No se
-incluyen contraseñas, claves GPON, calibración individual, dumps ni claves
-privadas. Mongoose exige una contraseña válida de `/etc/shadow`.
+La configuración usa un overlay JFFS2 de 1 MiB. La interfaz muestra si está
+realmente montado y escribible; si falla el montaje, OpenWrt conserva el modo
+temporal en RAM. No se incluyen contraseñas, claves GPON, calibración de otra
+unidad, dumps ni claves privadas. Mongoose autentica contra `/etc/shadow`.
 
 ## Diseño de una sola imagen
 
 | Partición | Inicio | Capacidad |
 |---|---:|---:|
 | Kernel `k0` | `0x076000` | `0x20a000` = 2.138.112 B |
-| Rootfs `r0` | `0x280000` | `0x580000` = 5.767.168 B |
+| Rootfs `r0` | `0x280000` | `0x480000` = 4.718.592 B |
+| Configuración `rootfs_data` | `0x700000` | `0x100000` = 1.048.576 B |
 
-El final es `0x800000`. Bootloader, entornos y configuración de fábrica
-conservan sus posiciones. **Este diseño no coincide con el A/B original y
-su migración aún no está validada.** No se genera un sysupgrade instalable ni
-un paquete firmado para el bootloader. No escribir estos componentes sobre
-el mapa A/B. Las firmas verificadas de los commits Git son independientes
-de cualquier firma que pueda exigir un bootloader.
+El mapa `hg1-stock-single-v2` termina en `0x800000`. Bootloader, entornos e
+identidad/calibración conservan posiciones y son de solo lectura en Linux.
+La primera instalación migra desde el mapa A/B mediante el U-Boot original;
+no se debe usar el actualizador web Tenda. El paquete `hg1-sysupgrade.bin`
+solo sirve después de esa migración. `hg1-stock-migration.bin` empieza en
+el offset de flash `0x76000`, NO en cero, y no contiene el bootloader.
+Las firmas verificadas de Git no son firmas de firmware del bootloader.
 
 ## Reconstrucción y comprobación
 
@@ -57,6 +59,7 @@ Desde la raíz del checkout dedicado y con los prerrequisitos de OpenWrt:
 ```sh
 python3 tools/tenda-hg1/build.py build --jobs 12
 python3 tools/tenda-hg1/build.py check
+python3 tools/tenda-hg1/check_package.py
 ```
 
 `build.py` reemplaza intencionadamente `.config` y `env/kernel-config` con

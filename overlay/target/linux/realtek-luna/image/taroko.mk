@@ -95,6 +95,10 @@ define Build/hg1-audit-copy
 	cp "$@" "$(KDIR)/hg1-audit/unsigned-$(1).bin"
 endef
 
+define Build/hg1-sysupgrade
+	$(STAGING_DIR_HOST)/bin/python3 $(TOPDIR)/tools/tenda-hg1/package_image.py --kernel $(IMAGE_KERNEL) --rootfs $(IMAGE_ROOTFS) --output $@
+endef
+
 define Device/tenda_hg1
   DEVICE_VENDOR := Tenda
   DEVICE_MODEL := HG1
@@ -104,16 +108,17 @@ define Device/tenda_hg1
   # Single slot: stock k0 start retained, r0 remains MTD index 5.
   # Boot/env/config are outside these components. No ZRVBoot signature.
   KERNEL_SIZE := 2088k
-  IMAGE_SIZE := 5632k
+  IMAGE_SIZE := 4608k
   # A bank root is SquashFS; do not run the same audit/output recipes for
   # optional archive filesystems (which could overwrite the audit payload).
   FILESYSTEMS := squashfs
   # Device/Build/kernel runs its automatic KERNEL_SIZE guard before any
   # IMAGE/kernel.bin pipeline, so preserve the completed uImage here.
   KERNEL := kernel-bin | append-dtb | lzma | uImage lzma | hg1-audit-copy kernel
-  IMAGES := kernel.bin rootfs.bin
+  IMAGES := kernel.bin rootfs.bin sysupgrade.bin
+  IMAGE/sysupgrade.bin := hg1-sysupgrade | append-metadata
   IMAGE/kernel.bin := append-kernel | check-size $$(KERNEL_SIZE)
-  # No JFFS2 padding/overlay: the single slot and factory data are read-only.
+  # Dedicated 1-MiB rootfs_data: firmware updates do not erase the overlay.
   # These are local qualification components; migration is not automatic.
   IMAGE/rootfs.bin := append-rootfs | hg1-audit-copy rootfs | check-size
   DEVICE_PACKAGES := -iw -uboot-envtools -apk-mbedtls -uclient-fetch -libustream-mbedtls -onu-cwmp \

@@ -2,6 +2,15 @@
 #ifndef HG1_OPTICS_BACKEND_COMPAT_H
 #define HG1_OPTICS_BACKEND_COMPAT_H
 #include "hg1_optics_backend.h"
+#ifdef __KERNEL__
+#include <linux/errno.h>
+#include <linux/kernel.h>
+#include <linux/math64.h>
+#include <linux/string.h>
+#ifndef UINT32_MAX
+#define UINT32_MAX U32_MAX
+#endif
+#else
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,11 +26,9 @@ typedef uint64_t u64;
 #define __ffs(x) __builtin_ctz((unsigned)(x))
 static inline u64 div_u64(u64 numerator, u32 denominator)
 { return numerator / denominator; }
-struct regmap { struct hg1_optics_bus bus; int error; };
-int hg1_regmap_read(struct regmap *, unsigned, unsigned *);
-int hg1_regmap_write(struct regmap *, unsigned, unsigned);
-int hg1_regmap_write_bits(struct regmap *, unsigned, unsigned, unsigned);
-#define regmap_read hg1_regmap_read
-#define regmap_write hg1_regmap_write
-#define regmap_write_bits hg1_regmap_write_bits
+#endif
+struct hg1_optics_map { struct hg1_optics_bus bus; int error; };
+int hg1_map_read(struct hg1_optics_map *, unsigned, unsigned *);
+int hg1_map_write(struct hg1_optics_map *, unsigned, unsigned);
+int hg1_map_write_bits(struct hg1_optics_map *, unsigned, unsigned, unsigned);
 #endif

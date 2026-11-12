@@ -773,7 +773,7 @@
     {
       "check": "ont_httpd_mips_musl",
       "facts": {
-        "bytes": 213125,
+        "bytes": 217221,
         "class": "ELF32",
         "elf_type": 2,
         "endian": "big",
@@ -787,15 +787,15 @@
           "libgcc_s.so.1",
           "libc.so"
         ],
-        "sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666"
+        "sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0"
       },
       "passed": true
     },
     {
       "check": "ont_httpd_matches_expected_build",
       "facts": {
-        "actual_sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666",
-        "expected_sha256": "eb45ae6f908872605d64794b6d9742fb999187c4e5b59578aa3923fbb32e1666"
+        "actual_sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0",
+        "expected_sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0"
       },
       "passed": true
     },
@@ -825,7 +825,7 @@
       "passed": true
     },
     {
-      "check": "hg1_ram_overlay_hook",
+      "check": "hg1_persistent_overlay_hook",
       "facts": {
         "hook_present": true
       },
@@ -844,17 +844,22 @@
       "passed": true
     },
     {
-      "check": "hg1_provision_activation_guard",
+      "check": "hg1_per_unit_optical_provisioning",
       "facts": {
         "guard_present": true
       },
       "passed": true
     },
     {
+      "check": "hg1_update_helpers_match_sources",
+      "facts": {},
+      "passed": true
+    },
+    {
       "check": "hg1_factory_adapter_mips_and_dependencies",
       "facts": {
         "elf": {
-          "bytes": 45077,
+          "bytes": 49173,
           "class": "ELF32",
           "elf_type": 2,
           "endian": "big",
@@ -874,8 +879,8 @@
     {
       "check": "hg1_factory_adapter_build_identity",
       "facts": {
-        "bytes": 45077,
-        "sha256": "00493e1200c86f0dfa84efff99954c1694aeebb71c9d8e4a4aeab3619f80af7a"
+        "bytes": 49173,
+        "sha256": "aec8cda19616e6669e0d5f25f0da8777ae3d5af42e7147b7f1465a88a397000e"
       },
       "passed": true
     }
@@ -890,9 +895,9 @@
     "Credential scan covers account fields, known config literals, named host keys and PEM key blocks"
   ],
   "passed": true,
-  "rootfs_bytes": 2828338,
-  "rootfs_entries": 748,
-  "rootfs_sha256": "e5a8d12392d83c85317f96eb51c3c63037ef9183b3e34aaadf7cfe97b64fe4d1",
+  "rootfs_bytes": 2831674,
+  "rootfs_entries": 750,
+  "rootfs_sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e",
   "schema_version": 1,
   "scope": "offline SquashFS extraction and static ELF/filesystem inspection; no target execution, hardware or flash",
   "special_entries_not_extracted": [

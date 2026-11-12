@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Execute the actual optical kernel lifecycle with simulated hardware boundaries."""
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+import unittest
+ROOT=Path(__file__).resolve().parents[2]
+SRC=ROOT/'package/utils/gpon-provision/src'
+ETH=ROOT/'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+class OpticsRuntimeTests(unittest.TestCase):
+    def test_lifecycle_and_failures(self):
+        with tempfile.TemporaryDirectory(prefix='hg1-runtime-') as name:
+            out=Path(name)/'test'
+            flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
+                   '-Wl,--gc-sections','-I'+str(SRC),'-I'+str(ETH)]
+            sources=[str(ROOT/'tools/tenda-hg1/optics_runtime_test.c'),str(SRC/'hg1_optics_sequence.c')]
+            # Backend supplies the same checked byte-map functions; its unused
+            # replay API is removed by --gc-sections.
+            sources += [str(SRC/'hg1_optics_io.c')]
+            subprocess.run(['cc','-no-pie','-fsanitize=address,undefined',*flags,*sources,'-o',str(out)],check=True)
+            subprocess.run([str(out)],check=True,timeout=60)
+            cc=ROOT/'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'
+            subprocess.run([str(cc),'-DHG1_RUNTIME_MIPS','-static','-nostdlib','-ffreestanding',
+                '-fno-builtin','-fno-stack-protector','-fno-pic','-mno-abicalls','-G0','-Wl,-e,_start',
+                '-msoft-float','-mips32','-mfix-rlx','-mno-branch-likely','-fno-schedule-insns2',
+                *flags,*sources,str(ROOT/'tools/tenda-hg1/mips_test_runtime.c'),'-lgcc','-o',str(out)],
+                check=True,env=dict(os.environ,STAGING_DIR=str(ROOT/'staging_dir/target-mips_mips32_musl')))
+            subprocess.run(['qemu-mips','-cpu','4Kc',str(out)],check=True,timeout=60)
+if __name__=='__main__': unittest.main()
