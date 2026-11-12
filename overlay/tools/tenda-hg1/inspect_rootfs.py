@@ -437,17 +437,17 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
     wifi = [name for name in files if name.startswith('lib/firmware/rtlwifi/')
             or re.search(r'(^|/)(?:rtl8192|rtl8188)[^/]*\.(?:ko|bin)$', name)]
     check('wifi_blobs_absent', not wifi, forbidden_artifact_count=len(wifi))
-    removed_runtime = [name for name in files if
-                       re.fullmatch(r'(?:usr/)?(?:s?bin)/(?:apk|apk\.static|uclient-fetch)', name)
-                       or re.search(r'(^|/)libuclient\.so(?:\.[^/]*)?$', name)]
-    removed_aliases = []
-    for name, info in files.items():
-        if stat.S_ISLNK(info.st_mode) and name.startswith(('bin/', 'sbin/', 'usr/bin/', 'usr/sbin/')):
-            if PurePosixPath(os.readlink(root / name)).name in ('apk', 'apk.static', 'uclient-fetch'):
-                removed_aliases.append(name)
-    check('removed_fetch_and_package_manager_runtime_absent', not removed_runtime and not removed_aliases,
-          forbidden_runtime_paths=removed_runtime, forbidden_aliases=removed_aliases,
-          package_database_metadata_not_treated_as_executable=True)
+    package_runtime = ('usr/bin/apk', 'bin/uclient-fetch',
+                       'usr/libexec/package-manager-call',
+                       'www/luci-static/resources/view/package-manager.js')
+    missing_package_runtime = [name for name in package_runtime if name not in files]
+    keys = [name for name in files if name.startswith('etc/apk/keys/')
+            and stat.S_ISREG(files[name].st_mode)]
+    feeds = root_read(root, 'etc/apk/repositories.d/distfeeds.list').decode('utf-8')
+    active_feeds = [line for line in feeds.splitlines() if line.strip() and not line.lstrip().startswith('#')]
+    check('signed_package_installation_available', not missing_package_runtime and bool(keys) and not active_feeds,
+          missing_files=missing_package_runtime, trusted_public_key_count=len(keys),
+          active_rolling_feeds=active_feeds, matching_local_packages_supported=True)
     modules = network_module_facts(root, files)
     check('hg1_network_modules_and_dependencies', modules['all_required_and_dependencies_resolved'], **modules)
     boot = network_boot_facts(root, files, modules)

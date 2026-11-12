@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a prepared tree against the overlay and a recorded firmware build."""
+"""Check reconstructed sources against their manifest and a recorded build."""
 import argparse
 import hashlib
 import importlib.util
@@ -37,7 +37,10 @@ expected = {item['path']: item for item in build['sources']}
 actual = {item['path']: item for item in module.source_records()}
 if actual != expected:
     changed = sorted(k for k in set(actual) | set(expected) if actual.get(k) != expected.get(k))
-    raise ValueError('Recorded build sources differ: '+', '.join(changed))
-print(json.dumps({'status': 'PASS', 'overlay_files': len(overlay['files']),
+    raise ValueError('Recorded build sources differ (%d inputs; first 12): %s' %
+                     (len(changed), ', '.join(changed[:12])))
+print(json.dumps({'status': 'PASS', 'source_files': len(overlay['files']),
+                  'patches': len(overlay.get('patches', [])),
+                  'standalone_packages': len(overlay.get('package_paths', {})),
                   'removed_files': len(overlay['removed']), 'build_source_records': len(actual),
-                  'scope': 'Pinned upstream plus overlay and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.'}, indent=2))
+                  'scope': 'Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.'}, indent=2))

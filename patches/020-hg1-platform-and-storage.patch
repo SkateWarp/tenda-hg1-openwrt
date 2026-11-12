@@ -1,0 +1,507 @@
+diff --git a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
+index 4d53328b4791aa4422d6fbfdff836affd7bd93ba..ea8389fdf22ef54e90d8a80fdf9f13bada39d6ae 100755
+--- a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
++++ b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
+@@ -45,6 +45,18 @@ board=""
+ [ -r /tmp/sysinfo/board_name ] && board=$(cat /tmp/sysinfo/board_name)
+ 
+ case "$board" in
++tenda,hg1)
++	# Retain the HG1 management address used by its Mongoose firmware.
++	# The first port has read-only flash and a RAM-backed configuration.
++	uci -q set network.lan.proto='static'
++	uci -q set network.lan.ipaddr='192.168.1.1'
++	uci -q set network.lan.netmask='255.255.255.0'
++	# Optical calibration and HG1 OMCI compatibility are not qualified.
++	uci -q set network.wan.auto='0'
++	uci -q set network.wan6.auto='0'
++	uci -q commit network
++	logger -t luna-lan-addr "board_name=$board -> lan 192.168.1.1; WAN held for port validation"
++	;;
+ hsgq,x111w)
+ 	# bench onu2. Declared ONU_LAN_IP = 192.168.1.12.
+ 	#
+diff --git a/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh b/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
+index 046dcc37dea4b4c44b47310daa2a2e14c0ca4e42..a1956c5bcbfc04df5de9e36fe5bb06e48a9047dd 100644
+--- a/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
++++ b/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
+@@ -3,7 +3,7 @@
+ # same k0 and r0, the configuration kept. The build already refuses an image too big for them.
+ 
+ REQUIRE_IMAGE_METADATA=1
+-RAMFS_COPY_BIN="ubirename sha256sum head"
++RAMFS_COPY_BIN="ubirename sha256sum head tr"
+ 
+ # A UBI-bank ONU (RTL9607C UNKNOWN): U-Boot boots bank 1 from the volume ubi_k1, the native firmware
+ # stays in bank 0. The image goes to the spare slot ubi_k1_b, is read back, and the two names swap in
+@@ -82,6 +82,10 @@ onu_mtd() {
+ 
+ platform_check_image() {
+ 	local img="$1" kernel root part dev size
++	[ "$(board_name)" != "tenda,hg1" ] || {
++		hg1_upgrade_check "$img"
++		return $?
++	}
+ 
+ 	[ -n "$(onu_ubi_vol ubi_k1)" ] && {
+ 		onu_ubi_check_image "$img"
+@@ -122,6 +126,10 @@ platform_check_image() {
+ 
+ platform_do_upgrade() {
+ 	local kernel root
++	[ "$(board_name)" != "tenda,hg1" ] || {
++		hg1_upgrade_write "$1" || hg1_upgrade_rescue
++		return $?
++	}
+ 
+ 	[ -n "$(onu_ubi_vol ubi_k1)" ] && {
+ 		onu_ubi_upgrade "$1"
+diff --git a/target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c b/target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c
+index 4762439354e162c4151ed1d6024d7c65e17f4741..6743a7432602fce6faf012f9039720495765b2b9 100644
+--- a/target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c
++++ b/target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c
+@@ -51,20 +51,30 @@ void luna_mark(char c)
+ static void __init prom_init_cmdline(void)
+ {
+ 	int argc = (int)fw_arg0;
+-	char **argv = (char **)CKSEG1ADDR(fw_arg1);
++	char **argv;
++	size_t len = strlen(arcs_cmdline);
+ 	int i;
+ 
+-	if (!argc || !argv)
++	/* Stock B1 reserves argv[0] as NULL in a 0x400-byte table.  Check
++	 * raw pointers first: CKSEG1ADDR(0) is 0xa0000000, not NULL.
++	 */
++	if (argc <= 0 || argc > 256 || !fw_arg1 || (fw_arg1 & 3))
+ 		return;
++	argv = (char **)CKSEG1ADDR(fw_arg1);
+ 
+-	for (i = 0; i < argc; i++) {
+-		char *arg = (char *)CKSEG1ADDR((unsigned long)argv[i]);
++	for (i = 0; i < argc && len < sizeof(arcs_cmdline) - 1; i++) {
++		char *arg;
+ 
+-		if (!arg || !*arg)
++		if (!argv[i])
+ 			continue;
+-		if (arcs_cmdline[0])
+-			strlcat(arcs_cmdline, " ", sizeof(arcs_cmdline));
+-		strlcat(arcs_cmdline, arg, sizeof(arcs_cmdline));
++		arg = (char *)CKSEG1ADDR((unsigned long)argv[i]);
++		if (!*arg)
++			continue;
++		if (len)
++			arcs_cmdline[len++] = ' ';
++		while (len < sizeof(arcs_cmdline) - 1 && *arg)
++			arcs_cmdline[len++] = *arg++;
++		arcs_cmdline[len] = '\0';
+ 	}
+ }
+ 
+diff --git a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile
+index a6ae7161cfd0dca402aa7b53a6b6619a07a8e58e..ad47bd5f0db572ffbbfba3a92602db9ad8dd3ed7 100644
+--- a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile
++++ b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile
+@@ -19,7 +19,8 @@ obj-$(CONFIG_MTD_BCM47XXSFLASH)	+= bcm47xxsflash.o
+ obj-$(CONFIG_MTD_ST_SPI_FSM)    += st_spi_fsm.o
+ obj-$(CONFIG_MTD_POWERNV_FLASH)	+= powernv_flash.o
+ obj-$(CONFIG_MTD_INTEL_DG)	+= mtd_intel_dg.o
+-obj-$(CONFIG_MTD_LUNA_NOR)	+= luna_nor.o
++obj-$(CONFIG_MTD_LUNA_NOR)	+= luna-nor.o
++luna-nor-y := luna_nor.o hg1_nor_core.o
+ obj-$(CONFIG_MTD_ONU_CRASHLOG)	+= onu_crashlog.o onu_crashlog_core.o
+ 
+ 
+diff --git a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
+index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc6629acfd 100644
+--- a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
+@@ -16,6 +16,9 @@
+ #include <linux/mutex.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
++#include <linux/irqflags.h>
++#include <linux/ktime.h>
++#include "hg1_nor_core.h"
+ 
+ #define SFCSR			0x08
+ #define SFCSR_CSB0		BIT(31)		/* chip select 0, active low */
+@@ -45,8 +48,40 @@ struct luna_nor {
+ 	void __iomem *regs;
+ 	struct mutex lock;
+ 	u8 erase_op;
++	bool hg1;
++	bool transport_fault;
++	u64 transaction_deadline;
++	u64 operation_deadline;
++	struct hg1_nor checked;
+ };
+ 
++/* The captured HG1 loader brackets PIO with Lexra BPCTL.RSOn clear/restore.
++ * Linux, its exception handlers and buffers reside in RAM. The MTD mutex
++ * excludes aperture readers; IRQ exclusion covers only an individual command,
++ * never the flash's sleeping program/erase completion wait. */
++static u32 luna_prediction_enter(void)
++{
++	u32 saved = 0;
++
++#ifdef CONFIG_CPU_R3K_TLB
++	asm volatile(".set push\n.set noreorder\n"
++		     ".word 0x40622000\nnop\nnop\nnop\n"
++		     "move %0, $2\naddiu $8, $0, -17\nand $8, $2, $8\n"
++		     ".word 0x40e82000\nnop\nnop\nnop\n.set pop\n"
++		     : "=r" (saved) : : "$2", "$8", "memory");
++#endif
++	return saved;
++}
++
++static void luna_prediction_leave(u32 saved)
++{
++#ifdef CONFIG_CPU_R3K_TLB
++	asm volatile(".set push\n.set noreorder\nmove $4, %0\n"
++		     ".word 0x40e42000\nnop\nnop\nnop\n.set pop\n"
++		     : : "r" (saved) : "$4", "memory");
++#endif
++}
++
+ /* readl/writel are native-endian on Luna (luna_wdt relies on it too); ioread32be swaps. */
+ static u32 sfcsr_read(struct luna_nor *nor)
+ {
+@@ -61,8 +96,12 @@ static void sfcsr_write(struct luna_nor *nor, u32 v)
+ static int wait_bits(struct luna_nor *nor, u32 bits)
+ {
+ 	u32 v;
++	int ret;
+ 
+-	return readx_poll_timeout_atomic(sfcsr_read, nor, v, (v & bits) == bits, 0, 20000);
++	ret = readx_poll_timeout_atomic(sfcsr_read, nor, v,
++		(v & bits) == bits || ktime_get_ns() >= nor->transaction_deadline,
++		0, 20000);
++	return ret ? ret : (v & bits) == bits ? 0 : -ETIMEDOUT;
+ }
+ 
+ /* End any cycle, including a memory-mapped read still holding CS low. */
+@@ -72,7 +111,7 @@ static int cs_release(struct luna_nor *nor)
+ 
+ 	sfcsr_write(nor, v & ~(SFCSR_CSB0 | SFCSR_CSB1));
+ 	ndelay(200);
+-	sfcsr_write(nor, v | SFCSR_CSB0 | SFCSR_CSB1);
++	sfcsr_write(nor, sfcsr_read(nor) | SFCSR_CSB0 | SFCSR_CSB1);
+ 	ndelay(200);
+ 	return wait_bits(nor, SFCSR_CSB0_STS | SFCSR_CSB1_STS | SFCSR_RDY | SFCSR_IDLE);
+ }
+@@ -84,17 +123,20 @@ static int put(struct luna_nor *nor, u32 word)
+ }
+ 
+ /* One command: opcode, optional 3-byte address, then len bytes out or in. */
+-static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in, size_t len)
++static int nor_cmd_inner(struct luna_nor *nor, u8 op, s64 addr, unsigned dummy,
++			 const u8 *out, u8 *in, size_t len)
+ {
+ 	u32 sel, v;
+ 	size_t i;
+-	int ret;
++	int ret, released;
+ 
+ 	ret = wait_bits(nor, SFCSR_RDY | SFCSR_IDLE);
+ 	if (!ret)
+ 		ret = cs_release(nor);
+-	if (ret)
++	if (ret) {
++		nor->transport_fault = true;
+ 		return ret;
++	}
+ 
+ 	sel = sfcsr_read(nor) & ~(SFCSR_CSB0 | SFCSR_LEN | SFCSR_IO_WIDTH);
+ 	sfcsr_write(nor, sel);
+@@ -108,7 +150,13 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+ 		ret = put(nor, (u32)addr << 8);
+ 		sfcsr_write(nor, sel);
+ 	}
++	while (!ret && dummy--)
++		ret = put(nor, 0);
+ 	for (i = 0; !ret && i < len; i++) {
++		if (ktime_get_ns() >= nor->transaction_deadline) {
++			ret = -ETIMEDOUT;
++			break;
++		}
+ 		if (out) {
+ 			ret = put(nor, (u32)out[i] << 24);
+ 		} else {
+@@ -116,13 +164,72 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+ 			ret = wait_bits(nor, SFCSR_RDY | SFCSR_IDLE);
+ 		}
+ 	}
++	/* A timed-out transfer still gets one bounded CS release attempt. */
++	nor->transaction_deadline = ktime_get_ns() + 20000ULL * NSEC_PER_USEC;
++	released = cs_release(nor);
++	if (released)
++		nor->transport_fault = true;
+ 	if (!ret)
+-		ret = cs_release(nor);
+-	else
+-		cs_release(nor);
++		ret = released;
++	return ret;
++}
++
++static int nor_cmd_xfer(struct luna_nor *nor, u8 op, s64 addr, unsigned dummy,
++			const u8 *out, u8 *in, size_t len)
++{
++	unsigned long flags;
++	u32 prediction;
++	int ret;
++
++	if (nor->transport_fault)
++		return -EIO;
++	local_irq_save(flags);
++	prediction = luna_prediction_enter();
++	nor->transaction_deadline = ktime_get_ns() + 20000ULL * NSEC_PER_USEC;
++	ret = nor_cmd_inner(nor, op, addr, dummy, out, in, len);
++	luna_prediction_leave(prediction);
++	local_irq_restore(flags);
++	return ret;
++}
++
++static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr,
++		   const u8 *out, u8 *in, size_t len)
++{
++	return nor_cmd_xfer(nor, op, addr, 0, out, in, len);
++}
++
++static int hg1_transfer(void *context, u8 op, unsigned address_bytes,
++			unsigned dummy, u32 address, const u8 *out, u8 *in, size_t len)
++{
++	struct luna_nor *nor = context;
++	int ret;
++
++	if (ktime_get_ns() >= nor->operation_deadline)
++		return -ETIMEDOUT;
++	if ((address_bytes != 0 && address_bytes != 3) || dummy > 1 || len > NOR_PAGE)
++		return -EINVAL;
++	ret = nor_cmd_xfer(nor, op, address_bytes ? address : -1LL, dummy, out, in, len);
++	if (!ret && op == OP_RDSR && in && len == 1 && (in[0] & SR_WIP))
++		usleep_range(50, 100);
++	if (!ret && ktime_get_ns() >= nor->operation_deadline)
++		ret = -ETIMEDOUT;
+ 	return ret;
+ }
+ 
++static int hg1_error(enum hg1_nor_error error)
++{
++	switch (error) {
++	case HG1_NOR_OK: return 0;
++	case HG1_NOR_PROTECTED: return -EROFS;
++	case HG1_NOR_BOUNDS:
++	case HG1_NOR_ALIGNMENT:
++	case HG1_NOR_ARGUMENT: return -EINVAL;
++	case HG1_NOR_TIMEOUT: return -ETIMEDOUT;
++	case HG1_NOR_ID: return -ENODEV;
++	default: return -EIO;
++	}
++}
++
+ static int read_sr(struct luna_nor *nor, u8 *sr)
+ {
+ 	return nor_cmd(nor, OP_RDSR, -1, NULL, sr, 1);
+@@ -161,15 +268,25 @@ static int wait_idle_atomic(struct luna_nor *nor, unsigned int timeout_us)
+ }
+ 
+ static int luna_nor_read(struct mtd_info *mtd, loff_t from, size_t len,
+-			 size_t *retlen, u_char *buf)
++                         size_t *retlen, u_char *buf)
+ {
+-	struct luna_nor *nor = mtd->priv;
+-
+-	mutex_lock(&nor->lock);
+-	memcpy_fromio(buf, nor->window + from, len);
+-	mutex_unlock(&nor->lock);
+-	*retlen = len;
+-	return 0;
++    struct luna_nor *nor = mtd->priv;
++    int ret = 0;
++
++    *retlen = 0;
++    if (from < 0 || from > mtd->size || len > mtd->size - from)
++        return -EINVAL;
++    mutex_lock(&nor->lock);
++    /* A timed-out PIO command can leave the aperture unavailable. Do not
++     * issue a mapped load into that controller after losing transport state. */
++    if (nor->transport_fault)
++        ret = -EIO;
++    else {
++        memcpy_fromio(buf, nor->window + from, len);
++        *retlen = len;
++    }
++    mutex_unlock(&nor->lock);
++    return ret;
+ }
+ 
+ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
+@@ -180,17 +297,26 @@ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
+ 	while (len && !ret) {
+ 		size_t chunk = min_t(size_t, len, NOR_PAGE - (to & (NOR_PAGE - 1)));
+ 
+-		ret = nor_cmd(nor, OP_WREN, -1, NULL, NULL, 0);
+-		if (!ret)
+-			ret = nor_cmd(nor, OP_PP, to, buf, NULL, chunk);
+-		if (!ret)
+-			ret = in_panic ? wait_idle_atomic(nor, 20000) : wait_idle(nor, 20);
++		if (nor->hg1) {
++			if (in_panic)
++				return -EOPNOTSUPP;
++			nor->operation_deadline = ktime_get_ns() + 100 * NSEC_PER_MSEC;
++			ret = hg1_error(hg1_nor_program_page(&nor->checked, to, buf, chunk));
++		} else {
++			ret = nor_cmd(nor, OP_WREN, -1, NULL, NULL, 0);
++			if (!ret)
++				ret = nor_cmd(nor, OP_PP, to, buf, NULL, chunk);
++			if (!ret)
++				ret = in_panic ? wait_idle_atomic(nor, 20000) : wait_idle(nor, 20);
++		}
+ 		if (!ret) {
+ 			to += chunk;
+ 			buf += chunk;
+ 			len -= chunk;
+ 			*retlen += chunk;
+ 		}
++		if (!in_panic)
++			cond_resched();
+ 	}
+ 	return ret;
+ }
+@@ -201,6 +327,10 @@ static int luna_nor_write(struct mtd_info *mtd, loff_t to, size_t len,
+ 	struct luna_nor *nor = mtd->priv;
+ 	int ret;
+ 
++	*retlen = 0;
++	if (to < 0 || to > mtd->size || len > mtd->size - to ||
++	    (nor->hg1 && to < HG1_NOR_BOOT_END))
++		return -EINVAL;
+ 	mutex_lock(&nor->lock);
+ 	ret = program(nor, to, len, retlen, buf, false);
+ 	mutex_unlock(&nor->lock);
+@@ -228,13 +358,24 @@ static int luna_nor_erase(struct mtd_info *mtd, struct erase_info *instr)
+ 	loff_t end = instr->addr + instr->len;
+ 	int ret = 0;
+ 
++	if (instr->addr > mtd->size || instr->len > mtd->size - instr->addr ||
++	    !IS_ALIGNED(instr->addr, mtd->erasesize) ||
++	    !IS_ALIGNED(instr->len, mtd->erasesize) ||
++	    (nor->hg1 && instr->addr < HG1_NOR_BOOT_END))
++		return -EINVAL;
+ 	mutex_lock(&nor->lock);
+ 	for (; addr < end && !ret; addr += mtd->erasesize) {
+-		ret = nor_cmd(nor, OP_WREN, -1, NULL, NULL, 0);
+-		if (!ret)
+-			ret = nor_cmd(nor, nor->erase_op, addr, NULL, NULL, 0);
+-		if (!ret)
+-			ret = wait_idle(nor, 3000);
++		if (nor->hg1) {
++			nor->operation_deadline = ktime_get_ns() + 3000ULL * NSEC_PER_MSEC;
++			ret = hg1_error(hg1_nor_erase(&nor->checked, addr, mtd->erasesize));
++		} else {
++			ret = nor_cmd(nor, OP_WREN, -1, NULL, NULL, 0);
++			if (!ret)
++				ret = nor_cmd(nor, nor->erase_op, addr, NULL, NULL, 0);
++			if (!ret)
++				ret = wait_idle(nor, 3000);
++		}
++		cond_resched();
+ 	}
+ 	mutex_unlock(&nor->lock);
+ 	if (ret) {
+@@ -256,6 +397,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+ 	struct luna_nor *nor;
+ 	u8 sr;
+ 	int ret;
++	struct hg1_nor_bus bus;
+ 
+ 	nor = devm_kzalloc(&pdev->dev, sizeof(*nor), GFP_KERNEL);
+ 	if (!nor)
+@@ -267,6 +409,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+ 	if (IS_ERR(nor->regs))
+ 		return PTR_ERR(nor->regs);
+ 	mutex_init(&nor->lock);
++	nor->hg1 = of_machine_is_compatible("tenda,hg1");
+ 
+ 	/* The rootfs lives on this flash: whatever the controller says, register it. */
+ 	ret = read_sr(nor, &sr);
+@@ -289,11 +432,27 @@ static int luna_nor_probe(struct platform_device *pdev)
+ 	nor->mtd.priv = nor;
+ 	nor->mtd.dev.parent = &pdev->dev;
+ 	nor->mtd._read = luna_nor_read;
+-	if (IS_ENABLED(CONFIG_MTD_LUNA_NOR_WRITE) && !ret && !(sr & SR_BP)) {
++	if (nor->hg1) {
++		bus.transfer = hg1_transfer;
++		bus.context = nor;
++		nor->operation_deadline = ktime_get_ns() + 1000ULL * NSEC_PER_MSEC;
++		if (nor->mtd.size != HG1_NOR_SIZE || nor->mtd.erasesize != HG1_NOR_SECTOR)
++			ret = -EINVAL;
++		else
++			ret = hg1_error(hg1_nor_probe(&nor->checked, &bus,
++				HG1_NOR_BY25Q64_SFDP, HG1_NOR_BOOT_END, HG1_NOR_SIZE, 65536));
++		if (ret)
++			dev_warn(&pdev->dev, "HG1 NOR identity/SFDP check failed (%d): read-only\n", ret);
++		else
++			dev_info(&pdev->dev, "HG1 BY25Q64%s; boot/env/factory write exclusion enforced\n",
++				nor->checked.profile == HG1_NOR_BY25Q64AS ? "AS" : "ES");
++	}
++	if (IS_ENABLED(CONFIG_MTD_LUNA_NOR_WRITE) && !ret && (nor->hg1 || !(sr & SR_BP))) {
+ 		nor->mtd.type = MTD_NORFLASH;
+ 		nor->mtd.flags = MTD_CAP_NORFLASH;
+ 		nor->mtd._write = luna_nor_write;
+-		nor->mtd._panic_write = luna_nor_panic_write;
++		if (!nor->hg1)
++			nor->mtd._panic_write = luna_nor_panic_write;
+ 		nor->mtd._erase = luna_nor_erase;
+ 	} else {
+ 		nor->mtd.type = MTD_ROM;
+diff --git a/target/linux/realtek-luna/image/taroko.mk b/target/linux/realtek-luna/image/taroko.mk
+index 7b3a86620d23fb030d765a02a5a445d269696399..02c49f121ef78f07e118edfa63bab168e6479460 100644
+--- a/target/linux/realtek-luna/image/taroko.mk
++++ b/target/linux/realtek-luna/image/taroko.mk
+@@ -86,3 +86,42 @@ define Device/hsgq_x100dg
+   DEVICE_PACKAGES := -iw gpon-provision
+ endef
+ TARGET_DEVICES += hsgq_x100dg
++
++# Preserve unsigned components for an offline size report. OpenWrt's normal
++# check-size removes an oversized output and does not itself return failure.
++# Only the HG1 profile uses this step; these files are never install targets.
++define Build/hg1-audit-copy
++	mkdir -p "$(KDIR)/hg1-audit"
++	cp "$@" "$(KDIR)/hg1-audit/unsigned-$(1).bin"
++endef
++
++define Build/hg1-sysupgrade
++	$(STAGING_DIR_HOST)/bin/python3 $(TOPDIR)/tools/tenda-hg1/package_image.py --kernel $(IMAGE_KERNEL) --rootfs $(IMAGE_ROOTFS) --output $@
++endef
++
++define Device/tenda_hg1
++  DEVICE_VENDOR := Tenda
++  DEVICE_MODEL := HG1
++  DEVICE_DTS := rtl9602c_tenda-hg1
++  DEVICE_DTS_DIR := $(DTS_DIR)/realtek-luna
++  SOC := rtl9602c
++  # Single slot: stock k0 start retained, r0 remains MTD index 5.
++  # Boot/env/config are outside these components. No ZRVBoot signature.
++  KERNEL_SIZE := 2088k
++  IMAGE_SIZE := 4608k
++  # A bank root is SquashFS; do not run the same audit/output recipes for
++  # optional archive filesystems (which could overwrite the audit payload).
++  FILESYSTEMS := squashfs
++  # Device/Build/kernel runs its automatic KERNEL_SIZE guard before any
++  # IMAGE/kernel.bin pipeline, so preserve the completed uImage here.
++  KERNEL := kernel-bin | append-dtb | lzma | uImage lzma | hg1-audit-copy kernel
++  IMAGES := kernel.bin rootfs.bin sysupgrade.bin
++  IMAGE/sysupgrade.bin := hg1-sysupgrade | append-metadata
++  IMAGE/kernel.bin := append-kernel | check-size $$(KERNEL_SIZE)
++  # Dedicated 1-MiB rootfs_data: firmware updates do not erase the overlay.
++  # These are local qualification components; migration is not automatic.
++  IMAGE/rootfs.bin := append-rootfs | hg1-audit-copy rootfs | check-size
++  DEVICE_PACKAGES := -iw -uboot-envtools -apk-mbedtls -uclient-fetch -libustream-mbedtls -onu-cwmp \
++	gpon-provision ont-mongoose tenda-hg1-port-policy kmod-hg1-network
++endef
++TARGET_DEVICES += tenda_hg1

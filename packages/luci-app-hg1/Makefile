@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-only
+include $(TOPDIR)/rules.mk
+PKG_NAME:=luci-app-hg1
+PKG_RELEASE:=2
+PKG_LICENSE:=GPL-2.0-only
+include $(INCLUDE_DIR)/package.mk
+
+define Package/luci-app-hg1
+  SECTION:=luci
+  CATEGORY:=LuCI
+  SUBMENU:=3. Applications
+  TITLE:=Tenda HG1 network and optical configuration
+  DEPENDS:=+luci-base +luci-mod-network +luci-mod-system +luci-app-firewall +gpon-provision +tenda-hg1-port-policy +rpcd-mod-ucode
+  PKGARCH:=all
+endef
+
+define Build/Compile
+endef
+
+define Package/luci-app-hg1/install
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/hg1
+	$(INSTALL_DATA) ./htdocs/*.js ./htdocs/*.css $(1)/www/luci-static/resources/view/hg1/
+	$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode $(1)/usr/share/rpcd/acl.d $(1)/usr/share/luci/menu.d $(1)/etc/uci-defaults
+	$(INSTALL_DATA) ./root/hg1.uc $(1)/usr/share/rpcd/ucode/hg1
+	$(INSTALL_DATA) ./root/acl.json $(1)/usr/share/rpcd/acl.d/luci-app-hg1.json
+	$(INSTALL_DATA) ./root/menu.json $(1)/usr/share/luci/menu.d/luci-app-hg1.json
+	$(INSTALL_BIN) ./root/95-hg1-luci $(1)/etc/uci-defaults/95-hg1-luci
+endef
+
+$(eval $(call BuildPackage,luci-app-hg1))

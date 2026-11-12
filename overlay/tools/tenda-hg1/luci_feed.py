@@ -46,7 +46,7 @@ def prepare():
             raise ValueError(name + ' must match the clean pinned revision; existing changes are never overwritten')
         subprocess.run(['./scripts/feeds', 'update', '-i', name], cwd=ROOT, check=True)
     subprocess.run(['./scripts/feeds', 'install', 'cgi-io', 'luasrcdiet'], cwd=ROOT, check=True)
-    subprocess.run(['./scripts/feeds', 'install', 'luci-light'], cwd=ROOT, check=True)
+    subprocess.run(['./scripts/feeds', 'install', 'luci-light', 'luci-app-package-manager'], cwd=ROOT, check=True)
     return lock
 
 

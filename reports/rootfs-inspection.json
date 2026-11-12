@@ -30,11 +30,12 @@
       "passed": true
     },
     {
-      "check": "removed_fetch_and_package_manager_runtime_absent",
+      "check": "signed_package_installation_available",
       "facts": {
-        "forbidden_aliases": [],
-        "forbidden_runtime_paths": [],
-        "package_database_metadata_not_treated_as_executable": true
+        "active_rolling_feeds": [],
+        "matching_local_packages_supported": true,
+        "missing_files": [],
+        "trusted_public_key_count": 2
       },
       "passed": true
     },
@@ -1181,9 +1182,9 @@
     "Credential scan covers account fields, known config literals, named host keys and PEM key blocks"
   ],
   "passed": true,
-  "rootfs_bytes": 3713304,
-  "rootfs_entries": 1098,
-  "rootfs_sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8",
+  "rootfs_bytes": 3829452,
+  "rootfs_entries": 1118,
+  "rootfs_sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7",
   "schema_version": 1,
   "scope": "offline SquashFS extraction and static ELF/filesystem inspection; no target execution, hardware or flash",
   "special_entries_not_extracted": [

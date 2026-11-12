@@ -1,9 +1,9 @@
 {
   "artifacts": {
     "bank_report": {
-      "bytes": 1897,
+      "bytes": 1896,
       "path": "bank-fit.json",
-      "sha256": "41fdf503033e4048b1afa2cd3d71253d5931abc54d809cb4ff406678437428fb"
+      "sha256": "026192448d974f146c03880a6167a7bd2290d10fe5c47bcebbe6fe2edac61dbd"
     },
     "board_report": {
       "bytes": 7262,
@@ -18,7 +18,7 @@
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "041e13e2175bbdc0cc30af4c8eed0bef36648687fdae11c363aa2a0d074e7ec9"
+      "sha256": "1d4249a6cacd218e9d0f21e4f96b6192cbc6673cc853f318f10c397c0dd63658"
     },
     "httpd": {
       "bytes": 217221,
@@ -36,9 +36,9 @@
       "sha256": "27d760c8d49961b4791e16151df9875fdc678e5d350f570e2d89e43f3ad35a9a"
     },
     "openwrt_config": {
-      "bytes": 174383,
+      "bytes": 176625,
       "path": "openwrt.config",
-      "sha256": "f665aa34c8169a3489512bf9520fd3188556c39cc5f36a0c138dca70bf8f1283"
+      "sha256": "b1df2a0390015d6bd683c1a9959df5a6874ecd0492ebc3b14ffb8141aa679f0d"
     },
     "preinit": {
       "bytes": 1016,
@@ -46,14 +46,14 @@
       "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
     },
     "rootfs": {
-      "bytes": 3713304,
+      "bytes": 3829452,
       "path": "unsigned-rootfs.bin",
-      "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
+      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
     },
     "rootfs_report": {
-      "bytes": 35320,
+      "bytes": 35323,
       "path": "rootfs-inspection.json",
-      "sha256": "8cfef27c63457c6a97888c4be9b600321dddda76cbdfa4a8689928931b819a71"
+      "sha256": "cf49f0694de90827658a75b084031108c0fb02a5707e932141882005facb4c25"
     },
     "rtk_factory": {
       "bytes": 49173,
@@ -66,14 +66,14 @@
       "sha256": "da4acad10cd7434dce7171d7755252f1d6dcc36bd35cff37b57431922620845e"
     },
     "sysupgrade": {
-      "bytes": 5120255,
+      "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "d0ea4090784d0623970102f95f59557aebb0f0fececaacd616d078a91a65b237"
+      "sha256": "dd5ee47093511d4f7414a31a183b97c9e3e5a8f0a1b9b06ce02dfb9224f1f6e6"
     }
   },
   "build_complete": true,
   "build_exit_code": 0,
-  "build_id": "2026-11-12T21:14:02.665029+00:00",
+  "build_id": "2026-11-12T21:50:54.222692+00:00",
   "checks": {
     "bank_structure_and_fit": true,
     "board_and_effective_kernel_config": true,
@@ -83,7 +83,7 @@
     "sources_unchanged_during_build": true
   },
   "configuration_persistence_configured": true,
-  "finished_at_utc": "2026-11-12T21:15:03.740024+00:00",
+  "finished_at_utc": "2026-11-12T21:51:45.780393+00:00",
   "firmware_layout": "hg1-stock-single-v2",
   "flash_written": false,
   "hardware_boot_tested": false,
@@ -117,9 +117,9 @@
       "sha256": "d68306f80e6596675ad5e9f04799b66603f96a06101043637712de10d2ac3b1f"
     },
     {
-      "bytes": 3759,
+      "bytes": 3779,
       "path": "configs/tenda-hg1.config",
-      "sha256": "e30e6cd081e355427301298d5332cf2ff1c35dccb112c89c6b4e374afa83f51d"
+      "sha256": "e87f633a637b8e0a9b0f826b8b9ab7a1d504a339f6ca85248355135c218fdb3e"
     },
     {
       "bytes": 11356,
@@ -430,6 +430,256 @@
       "bytes": 105,
       "path": "feeds/luci/applications/luci-app-firewall/root/usr/share/ucitrack/luci-app-firewall.json",
       "sha256": "8e28fdba88654a75c180774b616d79efa04d98f4697a9e07935f681d519c2e93"
+    },
+    {
+      "bytes": 401,
+      "path": "feeds/luci/applications/luci-app-package-manager/Makefile",
+      "sha256": "234561b56808263cc060896e0576d15b22a624c9be288cd118e00b784d571e58"
+    },
+    {
+      "bytes": 38704,
+      "path": "feeds/luci/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js",
+      "sha256": "f649b0d43283b3ac9c7b3ac0c2bea362dc07d122ce0642cc81468d6e6d035f23"
+    },
+    {
+      "bytes": 19690,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ar/package-manager.po",
+      "sha256": "3898c3ed188fc316fc258b1d9b137d5981fe1dc54e8398da4477f1d72bab0373"
+    },
+    {
+      "bytes": 19532,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ast/package-manager.po",
+      "sha256": "75add09c3afa35a9ff16f59cacdad64ee4ac23f17cc3767ede64cb9ef6e94302"
+    },
+    {
+      "bytes": 16026,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/az/package-manager.po",
+      "sha256": "04fb9549ef0f8a7e7bef7394f4a69cf5d8fcac6cd40709bea311425ad2cbb5db"
+    },
+    {
+      "bytes": 16103,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/be/package-manager.po",
+      "sha256": "73945407670de19476feeede47b944043705c55bdd5aa411d2216d42ea3e1c97"
+    },
+    {
+      "bytes": 19577,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/bg/package-manager.po",
+      "sha256": "cf200fb6167b0765bb623407c5d706e542b5893b72581b071eb2074062b06b0b"
+    },
+    {
+      "bytes": 16518,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/bn_BD/package-manager.po",
+      "sha256": "48cf7b4d21e77a52b9e1d781bd30c2e50f1d85348b09590ae32173134fa9d2e8"
+    },
+    {
+      "bytes": 18359,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ca/package-manager.po",
+      "sha256": "eb0bb3f9121a107484da5bc260a8a0b335afd4e33797eb54f70c6c024b2583c8"
+    },
+    {
+      "bytes": 19567,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/cs/package-manager.po",
+      "sha256": "93ed908297a4735ef916e65ab9532aa3aa18ff4d6077acf2178aad22959dc4a0"
+    },
+    {
+      "bytes": 19133,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/da/package-manager.po",
+      "sha256": "4078eb333b787c7b014aa507420d3d1e2886af15632e0e2beedce2802961f09d"
+    },
+    {
+      "bytes": 19683,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/de/package-manager.po",
+      "sha256": "526a254ff0b68a651c69ec19b5a79cb02a109c0db96ba9df06faf5433b4918fe"
+    },
+    {
+      "bytes": 17170,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/el/package-manager.po",
+      "sha256": "de562d0a7a79a7554c3a9affdd091164e5c0815f3a13bbd1fa5137a76cf240f4"
+    },
+    {
+      "bytes": 19552,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/es/package-manager.po",
+      "sha256": "1fc9abb48365b993b83f5d88a25e3a4cef5bf965665b6b84ab958e0fc3c7b8c9"
+    },
+    {
+      "bytes": 16026,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/et/package-manager.po",
+      "sha256": "51fdf220995e10830b3880d1a39f66de5d3bc592e69c70e58efefb7c71df4d2e"
+    },
+    {
+      "bytes": 20576,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/fa/package-manager.po",
+      "sha256": "e2c7ad61669cc9afbcbf1d3d7a82ae7ce41ee69d8a70e6fbbdbc983b258f16ff"
+    },
+    {
+      "bytes": 19271,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/fi/package-manager.po",
+      "sha256": "0a27e9c052d1e96632fb610ac038871addd8a1cec75511cd3a5daba068225ffb"
+    },
+    {
+      "bytes": 19217,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/fr/package-manager.po",
+      "sha256": "0a65fe4c3229979723be6fc2d30c0c3242d2b5f391f5425c5766a64e391ae8b0"
+    },
+    {
+      "bytes": 19454,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ga/package-manager.po",
+      "sha256": "632cfae1bc563aa45aad07269f460e3e0d80cfc475d028b8e3f1b5269b0dced2"
+    },
+    {
+      "bytes": 17148,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/he/package-manager.po",
+      "sha256": "67607ad34dc6ad9686309ad97f06b81f17eea5bc034d5473bae6300c7822e847"
+    },
+    {
+      "bytes": 16364,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/hi/package-manager.po",
+      "sha256": "5ff8d856f843eb4019911da535dbacc5dcd9e722a697276c57956906a05c2e58"
+    },
+    {
+      "bytes": 19699,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/hu/package-manager.po",
+      "sha256": "66547341b34868e40959cdf08df38c83b1556dad0b2ab3bfbd0cc61a4c425f2c"
+    },
+    {
+      "bytes": 19500,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/it/package-manager.po",
+      "sha256": "dffc4cdca7f65e02f558fd9422dd244ee27468f86a52e8eb15ab06553b9e0f87"
+    },
+    {
+      "bytes": 20280,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ja/package-manager.po",
+      "sha256": "0c79eb05894779b04de20d4926403286171e3073a1f764099c2ac0da55e5a300"
+    },
+    {
+      "bytes": 19596,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ko/package-manager.po",
+      "sha256": "012d5ec9a954d13a4d7ed4022b2416f3d6a480da8a8a58f69a85a9d12e16459e"
+    },
+    {
+      "bytes": 22605,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/lo/package-manager.po",
+      "sha256": "4408edf436f690f8e55ec088805ecd7c7fed31e2d1f59952d6e6e3bdfd9b9e7c"
+    },
+    {
+      "bytes": 19986,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/lt/package-manager.po",
+      "sha256": "fd3dad5d3c19c3b4906fdc76cc0b18124b8795bb00aa0d5206a7dfacfeeec256"
+    },
+    {
+      "bytes": 16438,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/mr/package-manager.po",
+      "sha256": "e1123c46e2547c5c5450b6df61151852ba19fa8bed01a85165a1e67a8e6fdca1"
+    },
+    {
+      "bytes": 16692,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ms/package-manager.po",
+      "sha256": "ab6cf4df0b7dccc962633adf41ba274e488be92992334cf36ca9e7861cf9f1a8"
+    },
+    {
+      "bytes": 17966,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/nb_NO/package-manager.po",
+      "sha256": "9264a4dd48a7d54a806b96f36c1b420405140cabc69bdedfc2d7383d7ee240e5"
+    },
+    {
+      "bytes": 16488,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/nl/package-manager.po",
+      "sha256": "4294d6c1ad19a0e7226493d69c846ec1e1349eaf93edad8918cb7f89f4533487"
+    },
+    {
+      "bytes": 19507,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/pl/package-manager.po",
+      "sha256": "cdb32aac8caabaae64cdc78d36a5e7cc5887f455d5842a2f67154475530f8383"
+    },
+    {
+      "bytes": 19561,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/pt/package-manager.po",
+      "sha256": "fc26ecde014117515d390f6b1447e578a9c4e39c563f5b9a842390e5b479cd38"
+    },
+    {
+      "bytes": 19511,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/pt_BR/package-manager.po",
+      "sha256": "b28954e638945a0714a4cf243d87ad984f61e50d5a3c163b9cb6d3b2ae8c0af8"
+    },
+    {
+      "bytes": 19074,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ro/package-manager.po",
+      "sha256": "e75c988dc81fcc99f38d29d61b1e75aa3cadb3614612cc47660e336e3a186dc5"
+    },
+    {
+      "bytes": 21875,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ru/package-manager.po",
+      "sha256": "1975768eca0be230832cd76ea6ce74bf8aa1f391d75966a839367b776bb977ce"
+    },
+    {
+      "bytes": 19445,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/sk/package-manager.po",
+      "sha256": "3091f10fb9730bbff36ab869d0092b5a6ccb40fff0dacb66be58062b06a40f48"
+    },
+    {
+      "bytes": 19209,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/sv/package-manager.po",
+      "sha256": "6e48f11627e660ef1721bf06db7af7c0729cebb880fd7212af6a5af8f3d125a6"
+    },
+    {
+      "bytes": 23836,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ta/package-manager.po",
+      "sha256": "8402b7257ff38bc2e13417efacec13972e2d0059a369fa24a58db95635f908b3"
+    },
+    {
+      "bytes": 15854,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/templates/package-manager.pot",
+      "sha256": "f1470e1ea231a6c8d3ec182bd6b94bbb8f1433a6f293d25f87bb0d69c17f1505"
+    },
+    {
+      "bytes": 19383,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/tr/package-manager.po",
+      "sha256": "3f8d328ee5cd10821a0469f1e2694595c1cb0119fa6f41d7be3077bcd1a7a065"
+    },
+    {
+      "bytes": 21415,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/uk/package-manager.po",
+      "sha256": "8673a6526a51dd0610474c492e84b6a07995d5f41a2a5e2dab142cc1ccdbae5e"
+    },
+    {
+      "bytes": 19074,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/ur/package-manager.po",
+      "sha256": "bd8213cd4069bc6dab3bfe8bc9ea15503ba2d6724d42d515ff3582740ebaa93d"
+    },
+    {
+      "bytes": 19151,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/vi/package-manager.po",
+      "sha256": "b6dded52349b5f3445c5c6d7c6a622a37322bf7762c37b6ccc37e006c4c98887"
+    },
+    {
+      "bytes": 18896,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/yua/package-manager.po",
+      "sha256": "52bf84da7c47fa38ede57562a5c1cdf23a593036cdf974a99c8b7c5436ae404a"
+    },
+    {
+      "bytes": 18753,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/zh_Hans/package-manager.po",
+      "sha256": "bd680d2f407a417a0003276b1aa97092c1e5d0ae4f811be20a1df8eb32646269"
+    },
+    {
+      "bytes": 18611,
+      "path": "feeds/luci/applications/luci-app-package-manager/po/zh_Hant/package-manager.po",
+      "sha256": "023be037f46cea9de59d78009300bcb7b968fc6772e7c3c2b000fb1de8fd5e58"
+    },
+    {
+      "bytes": 2542,
+      "path": "feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call",
+      "sha256": "3cb9f991ce4ca92ef4c394ae663e513e3154ac9984806118cc061c735c2eb1f5"
+    },
+    {
+      "bytes": 207,
+      "path": "feeds/luci/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json",
+      "sha256": "d87f62c135949edd80f4e5ff5b76416132dedef6c8058260737d3a3b62135241"
+    },
+    {
+      "bytes": 1279,
+      "path": "feeds/luci/applications/luci-app-package-manager/root/usr/share/rpcd/acl.d/luci-app-package-manager.json",
+      "sha256": "f9fe60400cecbbaa92430183e5b1505a523de0ccf17960022b6c298d4b44ea49"
     },
     {
       "bytes": 644,
@@ -1961,9 +2211,9 @@
       "sha256": "21deb3300e252ad3f5b79419f19d2fc30d11263bfc96111b8bd3e1686d2f6ce3"
     },
     {
-      "bytes": 2626,
+      "bytes": 2880,
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "8733bfc7e3abbdab276346d7877c69ecff7b84c068c1dc9c2219e559cb83626e"
+      "sha256": "555c187f9f7c07fb6a2476a910a3895becddd438227e43b099f0645635b71760"
     },
     {
       "bytes": 2123,
@@ -2078,7 +2328,7 @@
     {
       "bytes": 1119,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "b2910d3624f8d2dd6d339a726d0ddbdaf34bb14497194f96d9a06406e6c9d900"
+      "sha256": "f48005d4ded421be3192656adc30a850e791082f2b5e7433f934f26275c5f098"
     },
     {
       "bytes": 4569,
@@ -2111,9 +2361,9 @@
       "sha256": "59f1d8d7f2edd3e24bc94d584ff2f1871f2dae8cb11d2184217de199d1f32da5"
     },
     {
-      "bytes": 693,
+      "bytes": 1012,
       "path": "package/utils/luci-app-hg1/root/95-hg1-luci",
-      "sha256": "d2b8a6c222d9f04e027127354b7764891a3a02a9b593d0b9cf73f50222478aa3"
+      "sha256": "3ad3c7645c7d3e9098ef8ac720e122a9b6567c073e15b2c8c0e852fe907bcadd"
     },
     {
       "bytes": 689,
@@ -2131,14 +2381,14 @@
       "sha256": "825e732b4e0c3cdd9f54c411e635329d315e5f73a37c8fab7ebc09493d675895"
     },
     {
-      "bytes": 2671,
+      "bytes": 3204,
       "path": "package/utils/tenda-hg1-port-policy/Makefile",
-      "sha256": "4421e71337f9aa4ef941622329a513e45b7ad5ef16a1e86f45fc252f493af557"
+      "sha256": "ec5c56d6cb2911a567bfa306e9481966e87dbe47ba9343daad8a9fd3c7979353"
     },
     {
-      "bytes": 1366,
+      "bytes": 1839,
       "path": "package/utils/tenda-hg1-port-policy/files/10-hg1-validation",
-      "sha256": "413bf3ce17e8c1cc4b912d21e6e8d732ad96dc6c8673aa26cbc4cc7f5359435e"
+      "sha256": "d2ffd22b5c9f0fac891454f2740d3abb520f60504f880d678fe2f36458cbc2f8"
     },
     {
       "bytes": 11781,
@@ -5256,9 +5506,9 @@
       "sha256": "8585362e708f761e1c1b6c886048410f39d4cdb904ca29c4edb9febef7ea9584"
     },
     {
-      "bytes": 35720,
+      "bytes": 35802,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "edb4917c46e873ea95e301fe3ff38698d228c75765c5684e00c1ed940a770982"
+      "sha256": "16b08ecbe15d13cc25f55baeffcaaebf3857fa57bfeacebe91dc618988967906"
     },
     {
       "bytes": 299,
@@ -5266,9 +5516,9 @@
       "sha256": "8086ce1ebdf2ada4513930a752bdca58dfc65100cf7351d824e12f594e6a70a3"
     },
     {
-      "bytes": 3035,
+      "bytes": 3063,
       "path": "tools/tenda-hg1/luci_feed.py",
-      "sha256": "f86614f8dc7ac3f031473c206ffde0aae08d173febd98f6077f2964ea0a05aaa"
+      "sha256": "85b87363b0a66d9d5b1ee1e1ffe32bc34fa12e957d74013f2cb741afc366708c"
     },
     {
       "bytes": 2011,
@@ -5281,7 +5531,7 @@
       "sha256": "6804291c46c3acda39a687861ee8eefc5f1fba730621251514d828cd904de1d9"
     }
   ],
-  "started_at_utc": "2026-11-12T21:14:02.665041+00:00",
+  "started_at_utc": "2026-11-12T21:50:54.222705+00:00",
   "status": "PASS",
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
 }

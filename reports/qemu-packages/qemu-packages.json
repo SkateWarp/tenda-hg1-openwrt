@@ -1,0 +1,72 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3829452,
+    "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "packages": {
+    "luci-app-hg1-1.apk": {
+      "bytes": 15810,
+      "sha256": "96a0b80dcc1c8ab3385354435b64156373a98b917da443194ebec2314e631ff9"
+    },
+    "gpon-provision-1-r2.apk": {
+      "bytes": 47708,
+      "sha256": "7cd5708f82dc9277876b83e3199a4006959156a16b4e6329d6337d4418905dcf"
+    },
+    "unsigned.apk": {
+      "bytes": 1509,
+      "sha256": "49c857bda7747e9b3a3d1cdc9b929f061d13944fc54dfa36f432e6522345eb98"
+    },
+    "gpon-provision-1-r3.apk": {
+      "bytes": 44288,
+      "sha256": "6ab68530c9978421c0159bfba9060ec7011aa6a1bf5f250a5c79815438e252cb"
+    },
+    "luci-app-hg1-2.apk": {
+      "bytes": 15936,
+      "sha256": "b9a597129f1dd3eb1da53d9a20da840328eff04e0decc225ee21fc07044fe134"
+    },
+    "tenda-hg1-port-policy-1.apk": {
+      "bytes": 7700,
+      "sha256": "02bfe5d8c0c66a865f09d13eb901645820912ee3cb2554dfb1cb407bc8016a4e"
+    },
+    "tenda-hg1-port-policy-2.apk": {
+      "bytes": 8321,
+      "sha256": "4cfb4548c2325406dd3ba13e2ef872b9e64ad9ddb44913a81511266f426dd9ac"
+    }
+  },
+  "unsigned_package_rejected": true,
+  "browser": {
+    "status": "PASS",
+    "uploads": [
+      {
+        "file": "luci-app-hg1-2.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading luci-app-hg1 (1 -> 2)\n  Executing luci-app-hg1-2.post-upgrade\nOK: 12.5 MiB in 115 packages\nDismiss"
+      },
+      {
+        "file": "tenda-hg1-port-policy-2.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading tenda-hg1-port-policy (1 -> 2)\n  Installing file to etc/config/hg1.apk-new\n  Executing tenda-hg1-port-policy-2.post-upgrade\nOK: 12.5 MiB in 115 packages\nErrors\n  * hg1-network: kernel has no HG1 transparent policy control\nDismiss"
+      },
+      {
+        "file": "gpon-provision-1-r3.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading gpon-provision (1-r2 -> 1-r3)\n  Installing file to etc/config/gpon.apk-new\n  Executing gpon-provision-1-r3.post-upgrade\nOK: 12.5 MiB in 115 packages\nDismiss"
+      }
+    ],
+    "javascript_errors": []
+  },
+  "legacy_services_not_reintroduced": true,
+  "upgraded_packages_preserve_configuration": true,
+  "packages_and_settings_survive_reboot": true
+}

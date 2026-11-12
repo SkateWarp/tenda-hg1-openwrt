@@ -60,6 +60,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             ['admin/network/firewall/forwards', 'Port Forwards', 'port-forwards'],
             ['admin/network/firewall/rules', 'Traffic Rules', 'firewall-rules'],
             ['admin/system/system', 'System', 'system'],
+            ['admin/system/package-manager', 'Upload Package', 'software'],
             ['admin/system/admin/password', 'Confirmation', 'password'],
             ['admin/system/flash', 'Backup', 'backup-upgrade'],
             ['admin/services/hg1_telemetry', 'HG1 telemetry service', 'telemetry']

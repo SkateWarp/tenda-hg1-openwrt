@@ -7,28 +7,41 @@
   "production_ready": false,
   "optical_runtime_implemented": true,
   "configuration_persistence": "Dedicated 1 MiB JFFS2 with checked RAM fallback",
+  "openwrt_version": "SNAPSHOT r0-17e9e83 (OpenXpon 17e9e834), not a numbered stable release",
+  "modularity": {
+    "standalone_package_recipes": 3,
+    "patch_groups": 4,
+    "matching_signed_apks": 115,
+    "package_installation": "APK and LuCI System / Software"
+  },
   "luci": "Official pinned LuCI with native HG1 overview, network, optics, VLAN and telemetry pages",
   "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
   "service_associations": "Common delivered Ethernet path for VEIP and PPTP Ethernet UNI; OLT qualification pending",
   "tests": {
-    "unittests": 138,
+    "unittests": 140,
     "mongoose_checks": 116,
-    "mongoose_checks_scope": "Backend rerun for the current LuCI image sources",
+    "mongoose_checks_scope": "Unchanged optional backend from the preceding LuCI candidate; its 116-check report remains applicable to these identical backend sources",
     "optical_runtime_io_faults": 3396,
     "optical_runtime_scope": "Unchanged optical runtime, native sanitizers and freestanding big-endian MIPS component tests from the preceding optical candidate",
     "qemu_smoke_checks": 6,
     "qemu_network_checks": 21,
-    "luci_browser_checks": 28,
+    "luci_browser_checks": 29,
     "luci_configuration_survives_reboot": true,
+    "signed_apk_upgrades_via_luci": 3,
+    "unsigned_apk_rejected": true,
+    "packages_and_configuration_survive_reboot": true,
+    "legacy_gpon_services_not_reintroduced": true,
     "passthrough_frames_per_direction": 4107,
     "translation_frames_per_direction": 1354,
     "pppoe_with_vlan_translation_and_nat": true,
     "source_reconstruction": {
       "status": "PASS",
-      "overlay_files": 207,
+      "source_files": 212,
+      "patches": 4,
+      "standalone_packages": 3,
       "removed_files": 9,
-      "build_source_records": 1034,
-      "scope": "Pinned upstream plus overlay and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+      "build_source_records": 1084,
+      "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
     }
   },
   "artifacts": {
@@ -38,19 +51,19 @@
       "sha256": "1b0f79364722397b9574073ad8068ca8c38d509c954854d6e4a5b8d016da3e18"
     },
     "rootfs": {
-      "bytes": 3713304,
+      "bytes": 3829452,
       "path": "unsigned-rootfs.bin",
-      "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
+      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
     },
     "sysupgrade": {
-      "bytes": 5120255,
+      "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "d0ea4090784d0623970102f95f59557aebb0f0fececaacd616d078a91a65b237"
+      "sha256": "dd5ee47093511d4f7414a31a183b97c9e3e5a8f0a1b9b06ce02dfb9224f1f6e6"
     },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "041e13e2175bbdc0cc30af4c8eed0bef36648687fdae11c363aa2a0d074e7ec9"
+      "sha256": "1d4249a6cacd218e9d0f21e4f96b6192cbc6673cc853f318f10c397c0dd63658"
     }
   },
   "qemu": {
@@ -61,14 +74,15 @@
       "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
     },
     "rootfs": {
-      "bytes": 3713304,
-      "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
+      "bytes": 3829452,
+      "sha256": "0ed89a2abba5261380299b3af2eb7d1778fa7bfc79eaeabdd366b10cc4d1d4c7"
     },
     "scope": "Malta big-endian MIPS32r1 with Lexra TLS handler; private VirtIO network, read-only root disk and file-backed JFFS2",
     "reports": {
       "qemu-control": "qemu-control/qemu-control.json",
       "qemu-network": "qemu-network/qemu-network.json",
-      "qemu-luci": "qemu-luci/qemu-luci.json"
+      "qemu-luci": "qemu-luci/qemu-luci.json",
+      "qemu-packages": "qemu-packages/qemu-packages.json"
     }
   },
   "hardware_validation_outstanding": [

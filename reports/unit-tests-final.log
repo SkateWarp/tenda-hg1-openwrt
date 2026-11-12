@@ -104,6 +104,8 @@ test_lifecycle_and_failures (test_optics_runtime.OpticsRuntimeTests) ... Optical
 /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_udivdi3.o): warning: linking abicalls files with non-abicalls files
 Optical runtime on big-endian MIPS: PASS; simulated hardware boundaries; target libc/CP0 not emulated.
 ok
+test_luci_upgrade_preserves_deleted_optical_section (test_package_defaults.PackageDefaults) ... ok
+test_network_upgrade_preserves_removed_or_renamed_bridge (test_package_defaults.PackageDefaults) ... ok
 test_default_command_and_options_survive (test_preinit.PreinitTests) ... ok
 test_done_stop_and_ram_do_not_trigger_recovery (test_preinit.PreinitTests) ... ok
 test_explicit_mount_failure_uses_ram (test_preinit.PreinitTests) ... ok
@@ -147,6 +149,6 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 138 tests in 32.006s
+Ran 140 tests in 28.220s
 
 OK

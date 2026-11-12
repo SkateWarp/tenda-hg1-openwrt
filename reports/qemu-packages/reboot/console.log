@@ -1,0 +1,504 @@
+[    0.000000] Linux version 6.18.63 (hg1-control@qemu) (mips-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r0-17e9e83) 14.3.0, GNU ld (GNU Binutils) 2.44) #1 Thu Nov 12 00:00:00 UTC 2026
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] printk: legacy bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00018000 (MIPS 4Kc)
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] User-defined physical RAM map overwrite
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+[    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x0000000001bfffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] On node 0, zone Normal: 1024 pages in unavailable ranges
+[    0.000000] Kernel command line: console=ttyS0,115200 mem=28M root=/dev/vda rootfstype=squashfs ro rootwait block2mtd.block2mtd=/dev/vdb,4096,rootfs_data panic=0
+[    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+[    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 7168
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] CPU frequency 200.00 MHz
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112578859 ns
+[    0.000084] sched_clock: 32 bits at 100MHz, resolution 9ns, wraps every 21474807803ns
+[    0.003122] Calibrating delay loop... 2616.52 BogoMIPS (lpj=13082624)
+[    0.061566] pid_max: default: 4096 minimum: 301
+[    0.063462] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.063718] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.085822] Memory: 21268K/28672K available (4568K kernel code, 208K rwdata, 624K rodata, 224K init, 139K bss, 7124K reserved, 0K cma-reserved)
+[    0.092017] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+[    0.092413] futex hash table entries: 16 (192 bytes on 1 NUMA nodes, total 0 KiB, linear).
+[    0.094858] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.111892] PCI host bridge to bus 0000:00
+[    0.112311] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+[    0.112803] pci_bus 0000:00: root bus resource [io  0x0000-0x1fffff]
+[    0.113066] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[    0.114070] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000 conventional PCI endpoint
+[    0.114806] pci 0000:00:00.0: [Firmware Bug]: BAR 1: invalid; can't size
+[    0.115049] pci 0000:00:00.0: [Firmware Bug]: BAR 2: invalid; can't size
+[    0.115262] pci 0000:00:00.0: [Firmware Bug]: BAR 3: invalid; can't size
+[    0.115472] pci 0000:00:00.0: [Firmware Bug]: BAR 4: invalid; can't size
+[    0.115704] pci 0000:00:00.0: [Firmware Bug]: BAR 5: invalid; can't size
+[    0.117519] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100 conventional PCI endpoint
+[    0.118185] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180 conventional PCI endpoint
+[    0.118633] pci 0000:00:0a.1: BAR 4 [io  0x0000-0x000f]
+[    0.118864] pci 0000:00:0a.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+[    0.119197] pci 0000:00:0a.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+[    0.119423] pci 0000:00:0a.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+[    0.119669] pci 0000:00:0a.1: BAR 3 [io  0x0376]: legacy IDE quirk
+[    0.120100] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300 conventional PCI endpoint
+[    0.120390] pci 0000:00:0a.2: BAR 4 [io  0x0000-0x001f]
+[    0.120919] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+[    0.121424] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+[    0.121677] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+[    0.122502] pci 0000:00:12.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.122789] pci 0000:00:12.0: BAR 0 [io  0x0000-0x007f]
+[    0.123072] pci 0000:00:12.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.123487] pci 0000:00:13.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.123763] pci 0000:00:13.0: BAR 0 [io  0x0000-0x007f]
+[    0.123942] pci 0000:00:13.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.124324] pci 0000:00:14.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    0.124601] pci 0000:00:14.0: BAR 0 [io  0x0000-0x001f]
+[    0.124781] pci 0000:00:14.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.125378] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[    0.126312] pci 0000:00:12.0: BAR 4 [mem 0x10000000-0x10003fff 64bit pref]: assigned
+[    0.126718] pci 0000:00:13.0: BAR 4 [mem 0x10004000-0x10007fff 64bit pref]: assigned
+[    0.127020] pci 0000:00:14.0: BAR 4 [mem 0x10008000-0x1000bfff 64bit pref]: assigned
+[    0.127316] pci 0000:00:12.0: BAR 0 [io  0x1080-0x10ff]: assigned
+[    0.127575] pci 0000:00:13.0: BAR 0 [io  0x1400-0x147f]: assigned
+[    0.127781] pci 0000:00:0a.2: BAR 4 [io  0x1040-0x105f]: assigned
+[    0.127982] pci 0000:00:14.0: BAR 0 [io  0x1060-0x107f]: assigned
+[    0.128184] pci 0000:00:0a.1: BAR 4 [io  0x1480-0x148f]: assigned
+[    0.130603] vgaarb: loaded
+[    0.149414] clocksource: Switched to clocksource MIPS
+[    0.156019] NET: Registered PF_INET protocol family
+[    0.157779] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.162071] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.162386] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.162664] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.162987] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.163343] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.165013] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.165339] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.166212] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.167127] PCI: CLS 0 bytes, default 16
+[    0.177817] workingset: timestamp_bits=30 max_order=13 bucket_order=0
+[    0.178227] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.178428] jffs2: version 2.2 (NAND) (SUMMARY) (ZLIB) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.185144] virtio-pci 0000:00:12.0: enabling device (0000 -> 0003)
+[    0.187470] virtio-pci 0000:00:13.0: enabling device (0000 -> 0003)
+[    0.188547] virtio-pci 0000:00:14.0: enabling device (0000 -> 0003)
+[    0.190120] Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+[    0.193564] printk: legacy console [ttyS0] disabled
+[    0.216932] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    0.217236] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.217236] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.218611] printk: legacy console [ttyS0] enabled
+[    0.218611] printk: legacy console [ttyS0] enabled
+[    0.219729] printk: legacy bootconsole [uart8250] disabled
+[    0.219729] printk: legacy bootconsole [uart8250] disabled
+[    0.251575] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    0.251872] serial8250.0: ttyS1 extra baud rates supported: 230400, 460800
+[    0.273119] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+[    0.276180] virtio_blk virtio0: 1/0/0 default/read/poll queues
+[    0.283949] virtio_blk virtio0: [vda] 7480 512-byte logical blocks (3.83 MB/3.65 MiB)
+[    0.287968] virtio_blk virtio1: 1/0/0 default/read/poll queues
+[    0.288896] virtio_blk virtio1: [vdb] 2048 512-byte logical blocks (1.05 MB/1.00 MiB)
+[    0.296808] PPP generic driver version 2.4.2
+[    0.297329] NET: Registered PF_PPPOX protocol family
+[    0.299739] GACT probability on
+[    0.300047] Mirror/redirect action on
+[    0.300746] u32 classifier
+[    0.300929]     input device check on
+[    0.301140]     Actions configured
+[    0.322574] NET: Registered PF_INET6 protocol family
+[    0.347322] Segment Routing with IPv6
+[    0.348028] In-situ OAM (IOAM) with IPv6
+[    0.348896] NET: Registered PF_PACKET protocol family
+[    0.349566] 8021q: 802.1Q VLAN Support v1.8
+[    0.363499] printk: legacy console [ttyS0] enabled
+[    0.364013] printk: legacy console [ttyS0] disabled
+[    0.363499] printk: legacy console [ttyS0] enabled
+[    0.364013] printk: legacy console [ttyS0] disabled
+[    0.369781] luna-console: ttyS0 asynchronous, 65536-byte ring
+[    0.370688] block2mtd: Using custom MTD label 'rootfs_data' for dev /dev/vdb
+[    0.381748] block2mtd: mtd0: [rootfs_data] erase_size = 4KiB [4096]
+[    0.382171] clk: Disabling unused clocks
+[    0.389228] check access for rdinit=/init failed: -2, ignoring
+[    0.406375] VFS: Mounted root (squashfs filesystem) readonly on device 254:0.
+[    0.413792] Freeing unused kernel image (initmem) memory: 224K
+[    0.413842] This architecture does not have kernel memory protection.
+[    0.413969] Run /sbin/init as init process
+[    0.724661] init: Console is alive
+[    1.024951] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[    1.050624] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.051960] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.052351] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.053568] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.054157] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.054501] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.055054] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.055330] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.055606] kmodloader: 7 modules could not be probed
+[    1.055950] kmodloader: - af_packet - 0
+[    1.056255] kmodloader: dependency not loaded ipv6
+[    1.056695] kmodloader: dependency not loaded llc
+[    1.056918] kmodloader: dependency not loaded stp
+[    1.057111] kmodloader: - bridge - 3
+[    1.057297] kmodloader: - gpio-button-hotplug - 0
+[    1.057442] kmodloader: dependency not loaded libsha1
+[    1.057623] kmodloader: - ipv6 - 1
+[    1.058054] kmodloader: - libsha1 - 0
+[    1.058498] kmodloader: - llc - 0
+[    1.058748] kmodloader: dependency not loaded llc
+[    1.058913] kmodloader: - stp - 1
+[    1.075101] init: - preinit -
+[    4.769897] random: crng init done
+[    5.350124] 8021q: adding VLAN 0 to HW filter on device eth0
+Press the [f] key and hit [enter] to enter failsafe mode
+Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+[    7.525151] jffs2: notice: (256) jffs2_build_xattr_subsystem: complete building xattr subsystem, 27 of xdatum (27 unchecked, 0 orphan) and 38 of xref (0 dead, 0 orphan) found.
+[    7.539379] mount_root: switching to jffs2 overlay
+[    7.551263] overlayfs: upper fs does not support tmpfile.
+[    7.682177] urandom-seed: Seeding with /etc/urandom.seed
+[    8.185520] procd: - early -
+[    8.958482] procd: - ubus -
+[    9.178323] procd: - init -
+Please press Enter to activate this console.
+
+login[292]: root login on 'ttyS0'
+
+
+BusyBox v1.37.0 (2026-11-12 12:12:52 UTC) built-in shell (ash)
+
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ OpenWrt SNAPSHOT, r0-17e9e83
+ -----------------------------------------------------
+
+ === WARNING! =====================================
+ There is no root password defined on this device!
+ Use the "passwd" command to set up a new password
+ in order to prevent unauthorized SSH logins.
+ --------------------------------------------------
+
+root@(none):~# ( for i in $(seq 1 100); do pidof uhttpd >/dev/null && pidof rpcd
+ >/dev/null && break; sleep 1; done; pidof uhttpd >/dev/null && pidof rpcd >/dev
+/null ); _hg1_rc=$?; printf '\n__HG1_c307b889128b4f0aa0b577841d025c2e__:%s\n' "$
+_hg1_rc"
+[   11.413996] gpon_provision: factory read of 'config' failed (rc 1); a re-read says: rtk_factory: partition 'config' not in /proc/mtd
+[   11.684020] gpon_provision: NO factory MAC on 'config' and no mac= boot parameter - no MAC is invented; PROVISIONING MISSING on this unit
+[   11.824101] gpon_provision: provisioned: MAC= SN=? (source=factory)
+[   11.864984] gpon_provision: no Luna GPON serial parameter: this board's identity is its family service's
+[   13.714725] kmodloader: loading kernel modules from /etc/modules.d/*
+[   13.720641] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.722160] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.722623] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.723357] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.786065] module act_gact: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.798044] module act_mirred: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.799158] module act_skbedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.800423] module cls_basic: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.801473] module cls_flow: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.802429] module cls_fw: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.802956] module cls_matchall: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.803349] module cls_route: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.803970] module cls_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.804644] module em_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.804994] module sch_hfsc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.805446] module sch_htb: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.805945] module sch_ingress: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.806678] module sch_tbf: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.818936] module act_pedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.820081] module act_vlan: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.820564] module cls_flower: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.820966] module crc_ccitt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.821542] module nf_defrag_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.821825] module nf_defrag_ipv6: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.822221] module nf_log_syslog: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.822564] module nf_reject_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.823148] module nfnetlink: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.823517] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.823873] module act_gact: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.824171] module act_mirred: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.824467] module act_pedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.825280] module act_skbedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.825583] module act_vlan: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.826023] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.826700] module cls_basic: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.827103] module cls_flow: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.827507] module cls_flower: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.827820] module cls_fw: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.828387] module cls_matchall: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.828844] module cls_route: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.829162] module cls_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.829603] module crc_ccitt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.830101] module em_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.830359] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.830664] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.830995] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.831295] module nf_defrag_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.831863] module nf_defrag_ipv6: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.832201] module nf_log_syslog: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.832537] module nf_reject_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.832909] module nfnetlink: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.833526] module sch_hfsc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.833899] module sch_htb: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.834204] module sch_ingress: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.834550] module sch_tbf: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.834832] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.836975] kmodloader: 63 modules could not be probed
+[   13.837772] kmodloader: - act_gact - 0
+[   13.838026] kmodloader: - act_mirred - 0
+[   13.838197] kmodloader: - act_pedit - 0
+[   13.838393] kmodloader: - act_skbedit - 0
+[   13.838628] kmodloader: - act_vlan - 0
+[   13.839138] kmodloader: - af_packet - 0
+[   13.839476] kmodloader: dependency not loaded ipv6
+[   13.839688] kmodloader: dependency not loaded llc
+[   13.839908] kmodloader: dependency not loaded stp
+[   13.840105] kmodloader: - bridge - 3
+[   13.840323] kmodloader: - cls_basic - 0
+[   13.840516] kmodloader: - cls_flow - 0
+[   13.841188] kmodloader: - cls_flower - 0
+[   13.841524] kmodloader: - cls_fw - 0
+[   13.841740] kmodloader: - cls_matchall - 0
+[   13.842039] kmodloader: - cls_route - 0
+[   13.842258] kmodloader: - cls_u32 - 0
+[   13.842721] kmodloader: - crc-ccitt - 0
+[   13.842985] kmodloader: - em_u32 - 0
+[   13.843159] kmodloader: - gpio-button-hotplug - 0
+[   13.843363] kmodloader: dependency not loaded libsha1
+[   13.843574] kmodloader: - ipv6 - 1
+[   13.843732] kmodloader: - libsha1 - 0
+[   13.843962] kmodloader: - llc - 0
+[   13.844455] kmodloader: dependency not loaded nf_defrag_ipv4
+[   13.844632] kmodloader: dependency not loaded nf_defrag_ipv6
+[   13.844832] kmodloader: - nf_conntrack - 2
+[   13.845045] kmodloader: dependency not loaded nf_conntrack
+[   13.845207] kmodloader: dependency not loaded bridge
+[   13.845402] kmodloader: dependency not loaded nf_defrag_ipv6
+[   13.845605] kmodloader: - nf_conntrack_bridge - 3
+[   13.845805] kmodloader: - nf_defrag_ipv4 - 0
+[   13.846311] kmodloader: - nf_defrag_ipv6 - 0
+[   13.846592] kmodloader: dependency not loaded nf_tables
+[   13.846761] kmodloader: dependency not loaded nf_conntrack
+[   13.846991] kmodloader: - nf_flow_table - 2
+[   13.847206] kmodloader: dependency not loaded nf_tables
+[   13.847417] kmodloader: dependency not loaded nf_flow_table
+[   13.847582] kmodloader: - nf_flow_table_inet - 2
+[   13.847976] kmodloader: - nf_log_syslog - 0
+[   13.848187] kmodloader: dependency not loaded nf_conntrack
+[   13.848449] kmodloader: - nf_nat - 1
+[   13.848664] kmodloader: - nf_reject_ipv4 - 0
+[   13.848865] kmodloader: dependency not loaded ipv6
+[   13.849057] kmodloader: - nf_reject_ipv6 - 1
+[   13.849520] kmodloader: dependency not loaded nfnetlink
+[   13.849749] kmodloader: - nf_tables - 1
+[   13.849952] kmodloader: - nfnetlink - 0
+[   13.850428] kmodloader: dependency not loaded nf_tables
+[   13.850651] kmodloader: dependency not loaded nf_nat
+[   13.850814] kmodloader: - nft_chain_nat - 2
+[   13.851076] kmodloader: dependency not loaded nf_tables
+[   13.851284] kmodloader: dependency not loaded nf_conntrack
+[   13.851482] kmodloader: - nft_ct - 2
+[   13.851691] kmodloader: dependency not loaded nf_tables
+[   13.852127] kmodloader: - nft_fib - 1
+[   13.852366] kmodloader: dependency not loaded nf_tables
+[   13.852594] kmodloader: dependency not loaded nft_fib_ipv4
+[   13.852833] kmodloader: dependency not loaded nft_fib_ipv6
+[   13.853004] kmodloader: dependency not loaded nft_fib
+[   13.853228] kmodloader: - nft_fib_inet - 4
+[   13.853441] kmodloader: dependency not loaded nf_tables
+[   13.853950] kmodloader: dependency not loaded nft_fib
+[   13.854164] kmodloader: - nft_fib_ipv4 - 2
+[   13.854397] kmodloader: dependency not loaded nf_tables
+[   13.854626] kmodloader: dependency not loaded nft_fib
+[   13.854836] kmodloader: dependency not loaded ipv6
+[   13.855109] kmodloader: - nft_fib_ipv6 - 3
+[   13.855518] kmodloader: dependency not loaded nf_tables
+[   13.855737] kmodloader: dependency not loaded nf_conntrack
+[   13.855951] kmodloader: dependency not loaded nf_flow_table
+[   13.856154] kmodloader: - nft_flow_offload - 3
+[   13.856406] kmodloader: dependency not loaded nf_tables
+[   13.856593] kmodloader: - nft_hash - 1
+[   13.856796] kmodloader: dependency not loaded nf_tables
+[   13.857029] kmodloader: - nft_limit - 1
+[   13.857439] kmodloader: dependency not loaded nf_tables
+[   13.857566] kmodloader: - nft_log - 1
+[   13.857642] kmodloader: dependency not loaded nf_conntrack
+[   13.857733] kmodloader: dependency not loaded nf_tables
+[   13.857803] kmodloader: dependency not loaded nf_nat
+[   13.857868] kmodloader: - nft_masq - 3
+[   13.857933] kmodloader: dependency not loaded nf_tables
+[   13.857999] kmodloader: dependency not loaded bridge
+[   13.858064] kmodloader: - nft_meta_bridge - 2
+[   13.858129] kmodloader: dependency not loaded nf_tables
+[   13.858194] kmodloader: dependency not loaded nf_conntrack
+[   13.858260] kmodloader: dependency not loaded nf_nat
+[   13.858324] kmodloader: - nft_nat - 3
+[   13.858420] kmodloader: dependency not loaded nf_tables
+[   13.858526] kmodloader: - nft_numgen - 1
+[   13.858614] kmodloader: dependency not loaded nf_tables
+[   13.858684] kmodloader: - nft_quota - 1
+[   13.859037] kmodloader: dependency not loaded nf_tables
+[   13.859123] kmodloader: dependency not loaded nf_conntrack
+[   13.859195] kmodloader: dependency not loaded nf_nat
+[   13.859344] kmodloader: - nft_redir - 3
+[   13.859434] kmodloader: dependency not loaded nf_tables
+[   13.859504] kmodloader: - nft_reject - 1
+[   13.859572] kmodloader: dependency not loaded nf_tables
+[   13.859640] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.859708] kmodloader: dependency not loaded bridge
+[   13.859775] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.859844] kmodloader: dependency not loaded nft_reject
+[   13.859911] kmodloader: - nft_reject_bridge - 5
+[   13.859978] kmodloader: dependency not loaded nf_tables
+[   13.860046] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.860115] kmodloader: dependency not loaded nft_reject
+[   13.860183] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.860251] kmodloader: - nft_reject_inet - 4
+[   13.860318] kmodloader: dependency not loaded nf_tables
+[   13.860415] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.860718] kmodloader: dependency not loaded nft_reject
+[   13.860809] kmodloader: - nft_reject_ipv4 - 3
+[   13.860883] kmodloader: dependency not loaded nf_tables
+[   13.860955] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.861026] kmodloader: dependency not loaded nft_reject
+[   13.861094] kmodloader: - nft_reject_ipv6 - 3
+[   13.861164] kmodloader: dependency not loaded crc-ccitt
+[   13.861234] kmodloader: dependency not loaded ppp_generic
+[   13.861304] kmodloader: - ppp_async - 2
+[   13.861374] kmodloader: dependency not loaded slhc
+[   13.861443] kmodloader: - ppp_generic - 1
+[   13.861513] kmodloader: dependency not loaded pppox
+[   13.861587] kmodloader: dependency not loaded ppp_generic
+[   13.861667] kmodloader: - pppoe - 2
+[   13.861742] kmodloader: dependency not loaded ppp_generic
+[   13.861815] kmodloader: - pppox - 1
+[   13.861888] kmodloader: - sch_hfsc - 0
+[   13.861959] kmodloader: - sch_htb - 0
+[   13.862031] kmodloader: - sch_ingress - 0
+[   13.862102] kmodloader: - sch_tbf - 0
+[   13.862588] kmodloader: - slhc - 0
+[   13.862726] kmodloader: dependency not loaded llc
+[   13.862807] kmodloader: - stp - 1
+[   43.806381] 8021q: adding VLAN 0 to HW filter on device eth0
+[   43.874537] br-lan: port 1(eth0) entered blocking state
+[   43.876662] br-lan: port 1(eth0) entered disabled state
+[   43.878031] virtio_net virtio2 eth0: entered allmulticast mode
+[   43.883607] virtio_net virtio2 eth0: entered promiscuous mode
+[   44.565108] br-lan: port 1(eth0) entered blocking state
+[   44.567415] br-lan: port 1(eth0) entered forwarding state
+
+__HG1_c307b889128b4f0aa0b577841d025c2e__:0
+( : > /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg1_rc=$?; printf '\n__HG1_13a26b3cbfe94c19a2529793365bae0f__:%s\n' "$_hg1_rc"
+root@OpenWrt:~# ( : > /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _
+hg1_rc=$?; printf '\n__HG1_13a26b3cbfe94c19a2529793365bae0f__:%s\n' "$_hg1_rc"
+
+__HG1_13a26b3cbfe94c19a2529793365bae0f__:0
+( printf '%s' 'test "$(uci get network.lan.ipaddr)" = 192.168.1.12 &&
+ test "$(' >> /tmp/qemu-coroot@OpenWrt:~# ( printf '%s' 'test "$(uci get network.lan.ipaddr)" = 192.168.1.
+12 &&
+>  test "$(' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg1_rc
+=$?; printf '\n__HG1_c44addd22fa84eeb96f34ea11ced3172__:%s\n' "$_hg1_rc"
+
+__HG1_c44addd22fa84eeb96f34ea11ced3172__:0
+( printf '%s' 'uci get network.wan.proto)" = pppoe &&
+ test "$(uci get network.' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hgroot@OpenWrt:~# ( printf '%s' 'uci get network.wan.proto)" = pppoe &&
+>  test "$(uci get network.' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f
+7d.sh ); _hg1_rc=$?; printf '\n__HG1_843ffd82886b4b2c88da49acb21184cf__:%s\n' "$
+_hg1_rc"
+
+__HG1_843ffd82886b4b2c88da49acb21184cf__:0
+( printf '%s' 'wan.username)" = synthetic-package-user &&
+ test "$(uci get netw' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg1_rc=$?; printf '\n__HG1_869a1df4d19341289b07b34root@OpenWrt:~# ( printf '%s' 'wan.username)" = synthetic-package-user &&
+>  test "$(uci get netw' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.s
+h ); _hg1_rc=$?; printf '\n__HG1_869a1df4d19341289b07b3420afff995__:%s\n' "$_hg1
+_rc"
+
+__HG1_869a1df4d19341289b07b3420afff995__:0
+( printf '%s' 'ork.wan.password)" = synthetic-paroot@OpenWrt:~# ( printf '%s' 'ork.wan.password)" = synthetic-package-password &
+&
+>  test "$(uci ' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg
+1_rc=$?; printf '\n__HG1_f24fb5a476814d2a8b116043efd423a3__:%s\n' "$_hg1_rc"
+
+__HG1_f24fb5a476814d2a8b116043efd423a3__:0
+( printf '%s' 'get network.wan.device)" = gpon0.root@OpenWrt:~# ( printf '%s' 'get network.wan.device)" = gpon0.30 &&
+>  test "$(uci get hg1.main' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f
+7d.sh ); _hg1_rc=$?; printf '\n__HG1_946d4ea19bdb4cdeb25d6cdabfee20c4__:%s\n' "$
+_hg1_rc"
+
+__HG1_946d4ea19bdb4cdeb25d6cdabfee20c4__:0
+root@OpenWrt:~# ( printf '%s' '.mode)" = router &&
+>  test "$(uci get hg1.test_vlan.new_vid)" = 2' >> /tmp/qemu-command-b579f901584
+d42ba9a37591407589f7d.sh ); _hg1_rc=$?; printf '\n__HG1_9a48dc71bcfe44f8b171698c
+32a2a5ff__:%s\n' "$_hg1_rc"
+
+__HG1_9a48dc71bcfe44f8b171698c32a2a5ff__:0
+( printf '%s' '00 &&
+ test "$(uci get gpon.identity.sn)" = TEST01234567 &&
+ tes' >> /tmp/qemu-coroot@OpenWrt:~# ( printf '%s' '00 &&
+>  test "$(uci get gpon.identity.sn)" = TEST01234567 &&
+>  tes' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg1_rc=$?; 
+printf '\n__HG1_7fe73c66a7c84efda01b18ade9a09989__:%s\n' "$_hg1_rc"
+
+__HG1_7fe73c66a7c84efda01b18ade9a09989__:0
+( printf '%s' 't "$(uci get gpon.optical.enabled)" = 0 &&
+ test "$(uci get uhtt' >> /tmp/qemu-coroot@OpenWrt:~# ( printf '%s' 't "$(uci get gpon.optical.enabled)" = 0 &&
+>  test "$(uci get uhtt' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.s
+h ); _hg1_rc=$?; printf '\n__HG1_18e8dcbb926946caabbb76af50adccda__:%s\n' "$_hg1
+_rc"
+
+__HG1_18e8dcbb926946caabbb76af50adccda__:0
+( printf '%s' 'pd.main.max_requests)" = 1 &&
+ teroot@OpenWrt:~# ( printf '%s' 'pd.main.max_requests)" = 1 &&
+>  test "$(uci get luci.main.pollint' >> /tmp/qemu-command-b579f901584d42ba9a375
+91407589f7d.sh ); _hg1_rc=$?; printf '\n__HG1_3d70a7c8d7a549429b29053ebc09142d__
+:%s\n' "$_hg1_rc"
+
+__HG1_3d70a7c8d7a549429b29053ebc09142d__:0
+( printf '%s' 'erval)" = 20' >> /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh ); _hg1_rcroot@OpenWrt:~# ( printf '%s' 'erval)" = 20' >> /tmp/qemu-command-b579f901584d42
+ba9a37591407589f7d.sh ); _hg1_rc=$?; printf '\n__HG1_2647f4c9794c4336a40d40ad479
+5b275__:%s\n' "$_hg1_rc"
+
+__HG1_2647f4c9794c4336a40d40ad4795b275__:0
+( sh /tmp/qemu-command-b579f901584d42ba9a3759140root@OpenWrt:~# ( sh /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-b579f901584d42ba9a37591407589f7d.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_2d8c46b2425f4980a806e02438b43e
+96__:%s\n' "$_hg1_rc"
+
+__HG1_2d8c46b2425f4980a806e02438b43e96__:0
+( test "$(apk query --installed --fields version --format json luci-app-hg1 | jsonfilter -e '@[0root@OpenWrt:~# ( test "$(apk query --installed --fields version --format json l
+uci-app-hg1 | jsonfilter -e '@[0].version')" = 2 ); _hg1_rc=$?; printf '\n__HG1_
+aca970f84c014e2e836cb4739b6fbab6__:%s\n' "$_hg1_rc"
+
+__HG1_aca970f84c014e2e836cb4739b6fbab6__:0
+( test "$(apk query --installed --fields version --format json tenda-hg1-port-policy | jsonfilter -e '@[0].version')" = 2 ); _hg1_rc=$?; printf root@OpenWrt:~# ( test "$(apk query --installed --fields version --format json t
+enda-hg1-port-policy | jsonfilter -e '@[0].version')" = 2 ); _hg1_rc=$?; printf 
+'\n__HG1_1f3ca9a6995445f691dc4b1cd5b30ba9__:%s\n' "$_hg1_rc"
+
+__HG1_1f3ca9a6995445f691dc4b1cd5b30ba9__:0
+( test "$(apk query --installed --fields version --format json gpon-provision | jsonfilteroot@OpenWrt:~# ( test "$(apk query --installed --fields version --format json g
+pon-provision | jsonfilter -e '@[0].version')" = 1-r3 ); _hg1_rc=$?; printf '\n_
+_HG1_e2833c6de0fc4020a05015a3c9d63058__:%s\n' "$_hg1_rc"
+
+__HG1_e2833c6de0fc4020a05015a3c9d63058__:0
+reboot
+root@OpenWrt:~# reboot
+root@OpenWrt:~# [   84.038367] br-lan: port 1(eth0) entered disabled state
+[   84.127204] virtio_net virtio2 eth0: left allmulticast mode
+[   84.129686] virtio_net virtio2 eth0: left promiscuous mode
+[   84.130700] br-lan: port 1(eth0) entered disabled state
+[   92.938605] reboot: Restarting system

@@ -3,8 +3,8 @@ Tenda HG1: candidate migration with the ORIGINAL U-Boot
 This procedure has not been executed on an HG1. Confirm the board, the console
 and backups from the actual unit before installation. Do not use the Tenda web
 updater or write this file at offset zero. The payload covers only
-0x76000..0x800000 and contains 7905280 bytes (0x78a000). Its CRC32 is 9b728b88.
-SHA256: 041e13e2175bbdc0cc30af4c8eed0bef36648687fdae11c363aa2a0d074e7ec9
+0x76000..0x800000 and contains 7905280 bytes (0x78a000). Its CRC32 is 25f68f03.
+SHA256: 1d4249a6cacd218e9d0f21e4f96b6192cbc6673cc853f318f10c397c0dd63658
 
 The captured reference B1 is U-Boot 2011.12.NA-svn198 (May 28 2021). Its archived
 mtd0 SHA256 is 8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85.
@@ -24,7 +24,7 @@ Load the image and check length and CRC before erasing anything:
    printenv filesize
    crc32 80800000 78a000
 
-The hexadecimal filesize must be 78a000 and the CRC must be 9b728b88. Stop if
+The hexadecimal filesize must be 78a000 and the CRC must be 25f68f03. Stop if
 either differs, and verify SHA256 on the computer as well. Only after those
 checks succeed, run each of these commands separately and confirm its success:
 
@@ -33,7 +33,7 @@ checks succeed, run each of these commands separately and confirm its success:
    sf read 80800000 76000 78a000
    crc32 80800000 78a000
 
-Readback must return exactly 9b728b88. If it fails, do not change the environment
+Readback must return exactly 25f68f03. If it fails, do not change the environment
 or reboot: reload and verify the payload and recover through the console.
 Boot, environments and factory config are outside the payload range, but both
 old firmware images are replaced by one image slot.

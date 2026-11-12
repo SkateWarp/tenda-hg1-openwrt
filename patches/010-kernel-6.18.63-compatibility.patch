@@ -1,0 +1,1567 @@
+diff --git a/config/Config-kernel.in b/config/Config-kernel.in
+index 624e3666fca8f5b08400d47561512b4b650ec93d..7d608e644921c9e5d84219c1546fd037e66ad7a9 100644
+--- a/config/Config-kernel.in
++++ b/config/Config-kernel.in
+@@ -1487,7 +1487,10 @@ endif
+ #
+ 
+ config KERNEL_IPV6
+-	def_bool IPV6
++	tristate
++	# Preserve userspace IPv6 while putting its kernel code in HG1's rootfs.
++	default m if PACKAGE_kmod-hg1-network && (TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1 || TARGET_realtek_luna_taroko_DEVICE_tenda_hg1)
++	default IPV6
+ 
+ if KERNEL_IPV6
+ 
+diff --git a/target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch b/target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch
+deleted file mode 100644
+index de03f3fe17aa1aecfd1e14d3878b99c1f724c219..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch
++++ /dev/null
+@@ -1,104 +0,0 @@
+-From 42fcb213e58a7da33d5d2d7517b4e521025c68c3 Mon Sep 17 00:00:00 2001
+-From: Qingfang Deng <dqfext@gmail.com>
+-Date: Thu, 29 Jan 2026 09:29:02 +0800
+-Subject: [PATCH] ppp: enable TX scatter-gather
+-
+-PPP channels using chan->direct_xmit prepend the PPP header to a skb and
+-call dev_queue_xmit() directly. In this mode the skb does not need to be
+-linear, but the PPP netdevice currently does not advertise
+-scatter-gather features, causing unnecessary linearization and
+-preventing GSO.
+-
+-Enable NETIF_F_SG and NETIF_F_FRAGLIST on PPP devices. In case a linear
+-buffer is required (PPP compression, multilink, and channels without
+-direct_xmit), call skb_linearize() explicitly.
+-
+-Signed-off-by: Qingfang Deng <dqfext@gmail.com>
+-Link: https://patch.msgid.link/20260129012902.941-1-dqfext@gmail.com
+-Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+----
+- drivers/net/ppp/ppp_generic.c | 30 +++++++++++++++++++++++++-----
+- 1 file changed, 25 insertions(+), 5 deletions(-)
+-
+---- a/drivers/net/ppp/ppp_generic.c
+-+++ b/drivers/net/ppp/ppp_generic.c
+-@@ -1641,6 +1641,8 @@ static void ppp_setup(struct net_device
+- 	dev->flags = IFF_POINTOPOINT | IFF_NOARP | IFF_MULTICAST;
+- 	dev->priv_destructor = ppp_dev_priv_destructor;
+- 	dev->pcpu_stat_type = NETDEV_PCPU_STAT_TSTATS;
+-+	dev->features = NETIF_F_SG | NETIF_F_FRAGLIST;
+-+	dev->hw_features = dev->features;
+- 	netif_keep_dst(dev);
+- }
+- 
+-@@ -1710,6 +1712,10 @@ pad_compress_skb(struct ppp *ppp, struct
+- 		ppp->xcomp->comp_extra + ppp->dev->hard_header_len;
+- 	int compressor_skb_size = ppp->dev->mtu +
+- 		ppp->xcomp->comp_extra + PPP_HDRLEN;
+-+
+-+	if (skb_linearize(skb))
+-+		return NULL;
+-+
+- 	new_skb = alloc_skb(new_skb_size, GFP_ATOMIC);
+- 	if (!new_skb) {
+- 		if (net_ratelimit())
+-@@ -1797,6 +1803,10 @@ ppp_send_frame(struct ppp *ppp, struct s
+- 	case PPP_IP:
+- 		if (!ppp->vj || (ppp->flags & SC_COMP_TCP) == 0)
+- 			break;
+-+
+-+		if (skb_linearize(skb))
+-+			goto drop;
+-+
+- 		/* try to do VJ TCP header compression */
+- 		new_skb = alloc_skb(skb->len + ppp->dev->hard_header_len - 2,
+- 				    GFP_ATOMIC);
+-@@ -1894,19 +1904,26 @@ ppp_push(struct ppp *ppp)
+- 	}
+- 
+- 	if ((ppp->flags & SC_MULTILINK) == 0) {
+-+		struct ppp_channel *chan;
+- 		/* not doing multilink: send it down the first channel */
+- 		list = list->next;
+- 		pch = list_entry(list, struct channel, clist);
+- 
+- 		spin_lock(&pch->downl);
+--		if (pch->chan) {
+--			if (pch->chan->ops->start_xmit(pch->chan, skb))
+--				ppp->xmit_pending = NULL;
+--		} else {
+--			/* channel got unregistered */
+-+		chan = pch->chan;
+-+		if (unlikely(!chan || (!chan->direct_xmit && skb_linearize(skb)))) {
+-+			/* channel got unregistered, or it requires a linear
+-+			 * skb but linearization failed
+-+			 */
+- 			kfree_skb(skb);
+- 			ppp->xmit_pending = NULL;
+-+			goto out;
+- 		}
+-+
+-+		if (chan->ops->start_xmit(chan, skb))
+-+			ppp->xmit_pending = NULL;
+-+
+-+out:
+- 		spin_unlock(&pch->downl);
+- 		return;
+- 	}
+-@@ -1991,6 +2008,8 @@ static int ppp_mp_explode(struct ppp *pp
+- 		return 0; /* can't take now, leave it in xmit_pending */
+- 
+- 	/* Do protocol field compression */
+-+	if (skb_linearize(skb))
+-+		goto err_linearize;
+- 	p = skb->data;
+- 	len = skb->len;
+- 	if (*p == 0 && mp_protocol_compress) {
+-@@ -2149,6 +2168,7 @@ static int ppp_mp_explode(struct ppp *pp
+- 
+-  noskb:
+- 	spin_unlock(&pch->downl);
+-+ err_linearize:
+- 	if (ppp->debug & 1)
+- 		netdev_err(ppp->dev, "PPP: no memory (fragment)\n");
+- 	++ppp->dev->stats.tx_errors;
+diff --git a/target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch b/target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch
+deleted file mode 100644
+index 2ef6d586613b78f3640bd1a5ff1b53c1465f1ea3..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch
++++ /dev/null
+@@ -1,33 +0,0 @@
+-From 33d35975cbead3fa6b738ee57e5e45e14fbe0886 Mon Sep 17 00:00:00 2001
+-From: Jonas Jelonek <jelonek.jonas@gmail.com>
+-Date: Fri, 15 May 2026 14:31:03 +0000
+-Subject: [PATCH] net: pse-pd: fix sign on -ENOENT check in of_load_pse_pis()
+-
+-of_count_phandle_with_args() returns the count on success and a negative
+-errno on failure, including -ENOENT when the "pairsets" property is
+-absent. The existing comparison in of_load_pse_pis() checks against
+-ENOENT (positive 2) instead of -ENOENT, so the branch is taken for any
+-error return: legitimate DTs that omit "pairsets" trigger a spurious
+-"wrong number of pairsets" error and probe fails with -EINVAL.
+-
+-Compare against -ENOENT so a missing "pairsets" property is correctly
+-treated as "this PI has no pairsets, continue".
+-
+-Fixes: 9be9567a7c59 ("net: pse-pd: Add support for PSE PIs")
+-Cc: stable@vger.kernel.org
+-Signed-off-by: Jonas Jelonek <jelonek.jonas@gmail.com>
+-Acked-by: Oleksij Rempel <o.rempel@pengutronix.de>
+-Link: https://patch.msgid.link/20260515143103.1721888-1-jelonek.jonas@gmail.com
+-Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+-
+---- a/drivers/net/pse-pd/pse_core.c
+-+++ b/drivers/net/pse-pd/pse_core.c
+-@@ -210,7 +210,7 @@ static int of_load_pse_pis(struct pse_co
+- 			ret = of_load_pse_pi_pairsets(node, &pi, ret);
+- 			if (ret)
+- 				goto out;
+--		} else if (ret != ENOENT) {
+-+		} else if (ret != -ENOENT) {
+- 			dev_err(pcdev->dev,
+- 				"error: wrong number of pairsets. Should be 1 or 2, got %d (%pOF)\n",
+- 				ret, node);
+diff --git a/target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch b/target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch
+deleted file mode 100644
+index a518d0083eac882f97a5ac87901a3350eb9fa655..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch
++++ /dev/null
+@@ -1,30 +0,0 @@
+-From 86f6dc05ea051fa03ebc03174bc00f734593465d Mon Sep 17 00:00:00 2001
+-From: Javier Achirica <jachirica@gmail.com>
+-Date: Fri, 3 Apr 2026 12:30:03 +0200
+-Subject: bus: mhi: host: pci_generic: Round up nr_irqs to power of two
+-
+-When an MHI device uses standard MSI, the PCI core requires the allocated
+-number of vectors to be a strict power of two. But devices will only ask
+-for the irqs they need, so they might not be properly aligned.
+-
+-Make sure a power-of-2 number of vectors is requested.
+-
+-Signed-off-by: Javier Achirica <jachirica@gmail.com>
+-Signed-off-by: Manivannan Sadhasivam <manivannan.sadhasivam@oss.qualcomm.com>
+-Link: https://patch.msgid.link/CACixm21q7b_diEx5COZxVZm9EhZ0hnakM_WBjEWcCsznfWeniw@mail.gmail.com
+----
+- drivers/bus/mhi/host/pci_generic.c | 3 ++-
+- 1 file changed, 2 insertions(+), 1 deletion(-)
+-
+---- a/drivers/bus/mhi/host/pci_generic.c
+-+++ b/drivers/bus/mhi/host/pci_generic.c
+-@@ -1139,7 +1139,8 @@ static int mhi_pci_get_irqs(struct mhi_c
+- 	 */
+- 	mhi_cntrl->nr_irqs = 1 + mhi_cntrl_config->num_events;
+- 
+--	nr_vectors = pci_alloc_irq_vectors(pdev, 1, mhi_cntrl->nr_irqs, PCI_IRQ_MSIX | PCI_IRQ_MSI);
+-+	nr_vectors = pci_alloc_irq_vectors(pdev, 1, roundup_pow_of_two(mhi_cntrl->nr_irqs),
+-+					   PCI_IRQ_MSIX | PCI_IRQ_MSI);
+- 	if (nr_vectors < 0) {
+- 		dev_err(&pdev->dev, "Error allocating MSI vectors %d\n",
+- 			nr_vectors);
+diff --git a/target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch b/target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch
+deleted file mode 100644
+index 1dee906123b30b0db257db56846c58b4f65d9470..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch
++++ /dev/null
+@@ -1,31 +0,0 @@
+-From 48afd5124fd6129c46fd12cb06155384b1c4a0c4 Mon Sep 17 00:00:00 2001
+-From: Chih Kai Hsu <hsu.chih.kai@realtek.com>
+-Date: Thu, 26 Mar 2026 15:39:23 +0800
+-Subject: [PATCH] r8152: fix incorrect register write to USB_UPHY_XTAL
+-
+-The old code used ocp_write_byte() to clear the OOBS_POLLING bit
+-(BIT(8)) in the USB_UPHY_XTAL register, but this doesn't correctly
+-clear a bit in the upper byte of the 16-bit register.
+-
+-Fix this by using ocp_write_word() instead.
+-
+-Fixes: 195aae321c82 ("r8152: support new chips")
+-Signed-off-by: Chih Kai Hsu <hsu.chih.kai@realtek.com>
+-Reviewed-by: Hayes Wang <hayeswang@realtek.com>
+-Link: https://patch.msgid.link/20260326073925.32976-454-nic_swsd@realtek.com
+-Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+----
+- drivers/net/usb/r8152.c | 2 +-
+- 1 file changed, 1 insertion(+), 1 deletion(-)
+-
+---- a/drivers/net/usb/r8152.c
+-+++ b/drivers/net/usb/r8152.c
+-@@ -3898,7 +3898,7 @@ static void r8156_ups_en(struct r8152 *t
+- 		case RTL_VER_15:
+- 			ocp_data = ocp_read_word(tp, MCU_TYPE_USB, USB_UPHY_XTAL);
+- 			ocp_data &= ~OOBS_POLLING;
+--			ocp_write_byte(tp, MCU_TYPE_USB, USB_UPHY_XTAL, ocp_data);
+-+			ocp_write_word(tp, MCU_TYPE_USB, USB_UPHY_XTAL, ocp_data);
+- 			break;
+- 		default:
+- 			break;
+diff --git a/target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch b/target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch
+deleted file mode 100644
+index 10cb15a030a33408e128dc38190f632781ade5b6..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch
++++ /dev/null
+@@ -1,29 +0,0 @@
+-From b7abbc8c7acaeb60c114b038f1fa91bbedb3d16a Mon Sep 17 00:00:00 2001
+-From: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Date: Sun, 8 Feb 2026 11:35:53 +0100
+-Subject: [PATCH] crypto: inside-secure/eip93 - fix register definition
+-
+-Checked the register definitions with the documentation[1]. Turns out
+-that the PKTE_INBUF_CNT register has a bad offset. It's used in Direct
+-Host Mode (DHM). The driver uses Autonomous Ring Mode (ARM), so it
+-causes no harm.
+-
+-1. ADSP-SC58x/ADSP-2158x SHARC+ Processor Hardware Reference
+-Fixes: 9739f5f93b78 ("crypto: eip93 - Add Inside Secure SafeXcel EIP-93 crypto engine support")
+-Signed-off-by: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Signed-off-by: Herbert Xu <herbert@gondor.apana.org.au>
+----
+- drivers/crypto/inside-secure/eip93/eip93-regs.h | 2 +-
+- 1 file changed, 1 insertion(+), 1 deletion(-)
+-
+---- a/drivers/crypto/inside-secure/eip93/eip93-regs.h
+-+++ b/drivers/crypto/inside-secure/eip93/eip93-regs.h
+-@@ -109,7 +109,7 @@
+- #define EIP93_REG_PE_BUF_THRESH			0x10c
+- #define   EIP93_PE_OUTBUF_THRESH		GENMASK(23, 16)
+- #define   EIP93_PE_INBUF_THRESH			GENMASK(7, 0)
+--#define EIP93_REG_PE_INBUF_COUNT		0x100
+-+#define EIP93_REG_PE_INBUF_COUNT		0x110
+- #define EIP93_REG_PE_OUTBUF_COUNT		0x114
+- #define EIP93_REG_PE_BUF_RW_PNTR		0x118 /* BUF_PNTR */
+- 
+diff --git a/target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch b/target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch
+deleted file mode 100644
+index 57bc7ccc6ee658169006af9595ace165eab5b118..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch
++++ /dev/null
+@@ -1,58 +0,0 @@
+-From 5377032914b29b4643adece0ff1dfc67e36700f4 Mon Sep 17 00:00:00 2001
+-From: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Date: Fri, 6 Mar 2026 23:17:40 +0100
+-Subject: [PATCH] crypto: inside-secure/eip93 - register hash before
+- authenc algorithms
+-
+-Register hash before hmac and authenc algorithms. This will ensure
+-selftests pass at startup. Previously, selftests failed on the
+-crypto_alloc_ahash() function since the associated algorithm was
+-not yet registered.
+-
+-Fixes following error:
+-...
+-[   18.375811] alg: self-tests for authenc(hmac(sha1),cbc(aes)) using authenc(hmac(sha1-eip93),cbc(aes-eip93)) failed (rc=-2)
+-[   18.382140] alg: self-tests for authenc(hmac(sha224),rfc3686(ctr(aes))) using authenc(hmac(sha224-eip93),rfc3686(ctr(aes-eip93))) failed (rc=-2)
+-[   18.395029] alg: aead: authenc(hmac(sha256-eip93),cbc(des-eip93)) setkey failed on test vector 0; expected_error=0, actual_error=-2, flags=0x1
+-[   18.409734] alg: aead: authenc(hmac(md5-eip93),cbc(des3_ede-eip93)) setkey failed on test vector 0; expected_error=0, actual_error=-2, flags=0x1
+-...
+-
+-Fixes: 9739f5f93b78 ("crypto: eip93 - Add Inside Secure SafeXcel EIP-93 crypto engine support")
+-Signed-off-by: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Signed-off-by: Herbert Xu <herbert@gondor.apana.org.au>
+----
+- drivers/crypto/inside-secure/eip93/eip93-main.c | 16 ++++++++--------
+- 1 file changed, 8 insertions(+), 8 deletions(-)
+-
+---- a/drivers/crypto/inside-secure/eip93/eip93-main.c
+-+++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
+-@@ -36,6 +36,14 @@ static struct eip93_alg_template *eip93_
+- 	&eip93_alg_cbc_aes,
+- 	&eip93_alg_ctr_aes,
+- 	&eip93_alg_rfc3686_aes,
+-+	&eip93_alg_md5,
+-+	&eip93_alg_sha1,
+-+	&eip93_alg_sha224,
+-+	&eip93_alg_sha256,
+-+	&eip93_alg_hmac_md5,
+-+	&eip93_alg_hmac_sha1,
+-+	&eip93_alg_hmac_sha224,
+-+	&eip93_alg_hmac_sha256,
+- 	&eip93_alg_authenc_hmac_md5_cbc_des,
+- 	&eip93_alg_authenc_hmac_sha1_cbc_des,
+- 	&eip93_alg_authenc_hmac_sha224_cbc_des,
+-@@ -52,14 +60,6 @@ static struct eip93_alg_template *eip93_
+- 	&eip93_alg_authenc_hmac_sha1_rfc3686_aes,
+- 	&eip93_alg_authenc_hmac_sha224_rfc3686_aes,
+- 	&eip93_alg_authenc_hmac_sha256_rfc3686_aes,
+--	&eip93_alg_md5,
+--	&eip93_alg_sha1,
+--	&eip93_alg_sha224,
+--	&eip93_alg_sha256,
+--	&eip93_alg_hmac_md5,
+--	&eip93_alg_hmac_sha1,
+--	&eip93_alg_hmac_sha224,
+--	&eip93_alg_hmac_sha256,
+- };
+- 
+- inline void eip93_irq_disable(struct eip93_device *eip93, u32 mask)
+diff --git a/target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch b/target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch
+deleted file mode 100644
+index 567e229d97383d83ef1ce7df330645ecc6f14ace..0000000000000000000000000000000000000000
+--- a/target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch
++++ /dev/null
+@@ -1,34 +0,0 @@
+-From 0c078021d3861966614d5e594ee03587f0c9e74d Mon Sep 17 00:00:00 2001
+-From: Mieczyslaw Nalewaj <namiltd@yahoo.com>
+-Date: Sun, 19 Apr 2026 21:37:07 +0200
+-Subject: net: dsa: realtek: rtl8365mb: fix mode mask calculation
+-
+-The RTL8365MB_DIGITAL_INTERFACE_SELECT_MODE_MASK macro was shifting
+-the 4-bit mask (0xF) by only (_extint % 2) bits instead of
+-(_extint % 2) * 4. This caused the mask to overlap with the adjacent
+-nibble when configuring odd-numbered external interfaces, selecting
+-the wrong bits entirely.
+-
+-Align the shift calculation with the existing ...MODE_OFFSET macro.
+-
+-Fixes: 4af2950c50c8 ("net: dsa: realtek-smi: add rtl8365mb subdriver for RTL8365MB-VC")
+-Signed-off-by: Abdulkader Alrezej <alrazj.abdulkader@gmail.com>
+-Signed-off-by: Mieczyslaw Nalewaj <namiltd@yahoo.com>
+-Reviewed-by: Luiz Angelo Daros de Luca <luizluca@gmail.com>
+-Link: https://patch.msgid.link/400a6387-a444-4576-af6d-26be5410bce3@yahoo.com
+-Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+----
+- drivers/net/dsa/realtek/rtl8365mb.c | 2 +-
+- 1 file changed, 1 insertion(+), 1 deletion(-)
+-
+---- a/drivers/net/dsa/realtek/rtl8365mb.c
+-+++ b/drivers/net/dsa/realtek/rtl8365mb.c
+-@@ -216,7 +216,7 @@
+- 		 (_extint) == 2 ? RTL8365MB_DIGITAL_INTERFACE_SELECT_REG1 : \
+- 		 0x0)
+- #define   RTL8365MB_DIGITAL_INTERFACE_SELECT_MODE_MASK(_extint) \
+--		(0xF << (((_extint) % 2)))
+-+		(0xF << (((_extint) % 2) * 4))
+- #define   RTL8365MB_DIGITAL_INTERFACE_SELECT_MODE_OFFSET(_extint) \
+- 		(((_extint) % 2) * 4)
+- 
+diff --git a/target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c b/target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c
+index df3d160713147d91324229d1b25c30863c4ce1ed..7601cdaaaa9c1928bc08cf78ce8be3b55c3022ee 100644
+--- a/target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c
++++ b/target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c
+@@ -317,6 +317,7 @@ enum pl011_rs485_tx_state {
+ 	WAIT_AFTER_RTS,
+ 	SEND,
+ 	WAIT_AFTER_SEND,
++	WAIT_AFTER_SEND_DELAY,
+ };
+ 
+ /*
+@@ -1245,7 +1246,7 @@ static void pl011_dma_shutdown(struct uart_amba_port *uap)
+ 
+ 	if (uap->using_tx_dma) {
+ 		/* In theory, this should already be done by pl011_dma_flush_buffer */
+-		dmaengine_terminate_all(uap->dmatx.chan);
++		dmaengine_terminate_sync(uap->dmatx.chan);
+ 		if (uap->dmatx.queued) {
+ 			dma_unmap_single(uap->dmatx.chan->device->dev,
+ 					 uap->dmatx.dma, uap->dmatx.len,
+@@ -1258,12 +1259,12 @@ static void pl011_dma_shutdown(struct uart_amba_port *uap)
+ 	}
+ 
+ 	if (uap->using_rx_dma) {
+-		dmaengine_terminate_all(uap->dmarx.chan);
++		if (uap->dmarx.poll_rate)
++			timer_delete_sync(&uap->dmarx.timer);
++		dmaengine_terminate_sync(uap->dmarx.chan);
+ 		/* Clean up the RX DMA */
+ 		pl011_dmabuf_free(uap->dmarx.chan, &uap->dmarx.dbuf_a, DMA_FROM_DEVICE);
+ 		pl011_dmabuf_free(uap->dmarx.chan, &uap->dmarx.dbuf_b, DMA_FROM_DEVICE);
+-		if (uap->dmarx.poll_rate)
+-			timer_delete_sync(&uap->dmarx.timer);
+ 		uap->using_rx_dma = false;
+ 	}
+ }
+@@ -1332,11 +1333,30 @@ static inline bool pl011_dma_rx_running(struct uart_amba_port *uap)
+ #define pl011_dma_flush_buffer	NULL
+ #endif
+ 
+-static void pl011_rs485_tx_stop(struct uart_amba_port *uap)
++static void pl011_rs485_tx_stop_now(struct uart_amba_port *uap)
+ {
+ 	struct uart_port *port = &uap->port;
+ 	u32 cr;
+ 
++	cr = pl011_read(uap, REG_CR);
++
++	if (port->rs485.flags & SER_RS485_RTS_AFTER_SEND)
++		cr &= ~UART011_CR_RTS;
++	else
++		cr |= UART011_CR_RTS;
++
++	/* Disable the transmitter and reenable the transceiver */
++	cr &= ~UART011_CR_TXE;
++	cr |= UART011_CR_RXE;
++	pl011_write(cr, uap, REG_CR);
++
++	uap->rs485_tx_state = OFF;
++}
++
++static void pl011_rs485_tx_stop(struct uart_amba_port *uap)
++{
++	struct uart_port *port = &uap->port;
++
+ 	if (uap->rs485_tx_state == SEND)
+ 		uap->rs485_tx_state = WAIT_AFTER_SEND;
+ 
+@@ -1349,6 +1369,7 @@ static void pl011_rs485_tx_stop(struct uart_amba_port *uap)
+ 			return;
+ 		}
+ 		if (port->rs485.delay_rts_after_send > 0) {
++			uap->rs485_tx_state = WAIT_AFTER_SEND_DELAY;
+ 			hrtimer_start(&uap->trigger_stop_tx,
+ 				      ms_to_ktime(port->rs485.delay_rts_after_send),
+ 				      HRTIMER_MODE_REL);
+@@ -1359,19 +1380,7 @@ static void pl011_rs485_tx_stop(struct uart_amba_port *uap)
+ 		hrtimer_try_to_cancel(&uap->trigger_start_tx);
+ 	}
+ 
+-	cr = pl011_read(uap, REG_CR);
+-
+-	if (port->rs485.flags & SER_RS485_RTS_AFTER_SEND)
+-		cr &= ~UART011_CR_RTS;
+-	else
+-		cr |= UART011_CR_RTS;
+-
+-	/* Disable the transmitter and reenable the transceiver */
+-	cr &= ~UART011_CR_TXE;
+-	cr |= UART011_CR_RXE;
+-	pl011_write(cr, uap, REG_CR);
+-
+-	uap->rs485_tx_state = OFF;
++	pl011_rs485_tx_stop_now(uap);
+ }
+ 
+ static void pl011_stop_tx(struct uart_port *port)
+@@ -1410,11 +1419,8 @@ static void pl011_rs485_tx_start(struct uart_amba_port *uap)
+ 	struct uart_port *port = &uap->port;
+ 	u32 cr;
+ 
+-	if (uap->rs485_tx_state == WAIT_AFTER_RTS) {
+-		uap->rs485_tx_state = SEND;
+-		return;
+-	}
+-	if (uap->rs485_tx_state == WAIT_AFTER_SEND) {
++	if (uap->rs485_tx_state == WAIT_AFTER_SEND ||
++	    uap->rs485_tx_state == WAIT_AFTER_SEND_DELAY) {
+ 		hrtimer_try_to_cancel(&uap->trigger_stop_tx);
+ 		uap->rs485_tx_state = SEND;
+ 		return;
+@@ -1451,6 +1457,10 @@ static void pl011_start_tx(struct uart_port *port)
+ 
+ 	if ((uap->port.rs485.flags & SER_RS485_ENABLED) &&
+ 	    uap->rs485_tx_state != SEND) {
++		/* trigger_start_tx starts TX once delay_rts_before_send passed */
++		if (uap->rs485_tx_state == WAIT_AFTER_RTS)
++			return;
++
+ 		pl011_rs485_tx_start(uap);
+ 		if (uap->rs485_tx_state == WAIT_AFTER_RTS)
+ 			return;
+@@ -1467,8 +1477,10 @@ static enum hrtimer_restart pl011_trigger_start_tx(struct hrtimer *t)
+ 	unsigned long flags;
+ 
+ 	uart_port_lock_irqsave(&uap->port, &flags);
+-	if (uap->rs485_tx_state == WAIT_AFTER_RTS)
++	if (uap->rs485_tx_state == WAIT_AFTER_RTS) {
++		uap->rs485_tx_state = SEND;
+ 		pl011_start_tx(&uap->port);
++	}
+ 	uart_port_unlock_irqrestore(&uap->port, flags);
+ 
+ 	return HRTIMER_NORESTART;
+@@ -1481,7 +1493,8 @@ static enum hrtimer_restart pl011_trigger_stop_tx(struct hrtimer *t)
+ 	unsigned long flags;
+ 
+ 	uart_port_lock_irqsave(&uap->port, &flags);
+-	if (uap->rs485_tx_state == WAIT_AFTER_SEND)
++	if (uap->rs485_tx_state == WAIT_AFTER_SEND ||
++	    uap->rs485_tx_state == WAIT_AFTER_SEND_DELAY)
+ 		pl011_rs485_tx_stop(uap);
+ 	uart_port_unlock_irqrestore(&uap->port, flags);
+ 
+@@ -2079,11 +2092,20 @@ static void pl011_shutdown(struct uart_port *port)
+ 
+ 	pl011_dma_shutdown(uap);
+ 
+-	if ((port->rs485.flags & SER_RS485_ENABLED && uap->rs485_tx_state != OFF))
+-		pl011_rs485_tx_stop(uap);
+-
+ 	free_irq(uap->port.irq, uap);
+ 
++	/*
++	 * free_irq() drains the UART interrupt handler, which can arm either
++	 * timer.  Cancel the timers afterwards to drain their callbacks too.
++	 */
++	hrtimer_cancel(&uap->trigger_start_tx);
++	hrtimer_cancel(&uap->trigger_stop_tx);
++
++	uart_port_lock_irq(port);
++	if (uap->rs485_tx_state != OFF)
++		pl011_rs485_tx_stop_now(uap);
++	uart_port_unlock_irq(port);
++
+ 	pl011_disable_uart(uap);
+ 
+ 	/*
+@@ -2350,8 +2372,31 @@ static int pl011_rs485_config(struct uart_port *port, struct ktermios *termios,
+ 	struct uart_amba_port *uap =
+ 		container_of(port, struct uart_amba_port, port);
+ 
+-	if (port->rs485.flags & SER_RS485_ENABLED)
++	if ((port->rs485.flags & SER_RS485_ENABLED) &&
++	    !(rs485->flags & SER_RS485_ENABLED)) {
++		bool tx_pending = uap->rs485_tx_state == WAIT_AFTER_RTS;
++		u32 cr = pl011_read(uap, REG_CR);
++
++		/*
++		 * Leaving RS485 mode, which only enables the transmitter while
++		 * sending. Don't stop it, as that stalls a DMA transfer still
++		 * in flight. Drop pending deferred starts and stops and keep
++		 * it enabled.
++		 */
++		hrtimer_try_to_cancel(&uap->trigger_start_tx);
++		hrtimer_try_to_cancel(&uap->trigger_stop_tx);
++		uap->rs485_tx_state = OFF;
++
++		cr |= UART011_CR_TXE | UART011_CR_RXE;
++		pl011_write(cr, uap, REG_CR);
++
++		/* Start TX that was still waiting for delay_rts_before_send */
++		if (tx_pending && !uart_tx_stopped(port) &&
++		    !pl011_dma_tx_start(uap))
++			pl011_start_tx_pio(uap);
++	} else if (port->rs485.flags & SER_RS485_ENABLED) {
+ 		pl011_rs485_tx_stop(uap);
++	}
+ 
+ 	/* Make sure auto RTS is disabled */
+ 	if (rs485->flags & SER_RS485_ENABLED) {
+@@ -2490,7 +2535,7 @@ static int pl011_console_setup(struct console *co, char *options)
+ 	/* Allow pins to be muxed in and configured */
+ 	pinctrl_pm_select_default_state(uap->port.dev);
+ 
+-	ret = clk_prepare(uap->clk);
++	ret = clk_prepare_enable(uap->clk);
+ 	if (ret)
+ 		return ret;
+ 
+@@ -2519,6 +2564,15 @@ static int pl011_console_setup(struct console *co, char *options)
+ 	return uart_set_options(&uap->port, co, baud, parity, bits, flow);
+ }
+ 
++static int pl011_console_exit(struct console *co)
++{
++	struct uart_amba_port *uap = amba_ports[co->index];
++
++	clk_disable_unprepare(uap->clk);
++
++	return 0;
++}
++
+ /**
+  *	pl011_console_match - non-standard console matching
+  *	@co:	  registering console
+@@ -2588,8 +2642,6 @@ pl011_console_write_atomic(struct console *co, struct nbcon_write_context *wctxt
+ 	if (!nbcon_enter_unsafe(wctxt))
+ 		return;
+ 
+-	clk_enable(uap->clk);
+-
+ 	if (!uap->vendor->always_enabled) {
+ 		old_cr = pl011_read(uap, REG_CR);
+ 		pl011_write((old_cr & ~UART011_CR_CTSEN) | (UART01x_CR_UARTEN | UART011_CR_TXE),
+@@ -2606,8 +2658,6 @@ pl011_console_write_atomic(struct console *co, struct nbcon_write_context *wctxt
+ 	if (!uap->vendor->always_enabled)
+ 		pl011_write(old_cr, uap, REG_CR);
+ 
+-	clk_disable(uap->clk);
+-
+ 	nbcon_exit_unsafe(wctxt);
+ }
+ 
+@@ -2620,8 +2670,6 @@ pl011_console_write_thread(struct console *co, struct nbcon_write_context *wctxt
+ 	if (!nbcon_enter_unsafe(wctxt))
+ 		return;
+ 
+-	clk_enable(uap->clk);
+-
+ 	if (!uap->vendor->always_enabled) {
+ 		old_cr = pl011_read(uap, REG_CR);
+ 		pl011_write((old_cr & ~UART011_CR_CTSEN) | (UART01x_CR_UARTEN | UART011_CR_TXE),
+@@ -2650,8 +2698,6 @@ pl011_console_write_thread(struct console *co, struct nbcon_write_context *wctxt
+ 	if (!uap->vendor->always_enabled)
+ 		pl011_write(old_cr, uap, REG_CR);
+ 
+-	clk_disable(uap->clk);
+-
+ 	nbcon_exit_unsafe(wctxt);
+ }
+ 
+@@ -2672,6 +2718,7 @@ static struct console amba_console = {
+ 	.name		= "ttyAMA",
+ 	.device		= uart_console_device,
+ 	.setup		= pl011_console_setup,
++	.exit		= pl011_console_exit,
+ 	.match		= pl011_console_match,
+ 	.write_atomic	= pl011_console_write_atomic,
+ 	.write_thread	= pl011_console_write_thread,
+@@ -3001,6 +3048,8 @@ static void pl011_remove(struct amba_device *dev)
+ 	struct uart_amba_port *uap = amba_get_drvdata(dev);
+ 
+ 	uart_remove_one_port(&amba_reg, &uap->port);
++	hrtimer_cancel(&uap->trigger_start_tx);
++	hrtimer_cancel(&uap->trigger_stop_tx);
+ 	pl011_unregister_port(uap);
+ }
+ 
+@@ -3008,21 +3057,45 @@ static void pl011_remove(struct amba_device *dev)
+ static int pl011_suspend(struct device *dev)
+ {
+ 	struct uart_amba_port *uap = dev_get_drvdata(dev);
++	int ret;
+ 
+ 	if (!uap)
+ 		return -EINVAL;
+ 
+-	return uart_suspend_port(&amba_reg, &uap->port);
++	ret = uart_suspend_port(&amba_reg, &uap->port);
++	if (ret)
++		return ret;
++
++	if (console_suspend_enabled && uap->port.suspended &&
++	    uart_console_registered(&uap->port))
++		clk_disable_unprepare(uap->clk);
++
++	return 0;
+ }
+ 
+ static int pl011_resume(struct device *dev)
+ {
+ 	struct uart_amba_port *uap = dev_get_drvdata(dev);
++	bool resume_console;
++	int ret;
+ 
+ 	if (!uap)
+ 		return -EINVAL;
+ 
+-	return uart_resume_port(&amba_reg, &uap->port);
++	resume_console = console_suspend_enabled &&
++			 uap->port.suspended &&
++			 uart_console_registered(&uap->port);
++	if (resume_console) {
++		ret = clk_prepare_enable(uap->clk);
++		if (ret)
++			return ret;
++	}
++
++	ret = uart_resume_port(&amba_reg, &uap->port);
++	if (ret && resume_console)
++		clk_disable_unprepare(uap->clk);
++
++	return ret;
+ }
+ #endif
+ 
+diff --git a/target/linux/generic/files-6.18/kernel/module/main.c b/target/linux/generic/files-6.18/kernel/module/main.c
+index c78f80902cdc57fe0e075962a9cd64744e09ab1d..e15a1689ca5aaa232b5230adb4224c35f81f6efe 100644
+--- a/target/linux/generic/files-6.18/kernel/module/main.c
++++ b/target/linux/generic/files-6.18/kernel/module/main.c
+@@ -1420,7 +1420,7 @@ static void free_module(struct module *mod)
+ 	module_unload_free(mod);
+ 
+ 	/* Free any allocated parameters. */
+-	destroy_params(mod->kp, mod->num_kp);
++	module_destroy_params(mod->kp, mod->num_kp);
+ 
+ 	if (is_livepatch_module(mod))
+ 		free_module_elf(mod);
+@@ -1970,6 +1970,7 @@ static int elf_validity_cache_sechdrs(struct load_info *info)
+  * Specifically checks:
+  *
+  * * Section name table index is inbounds of section headers
++ * * Section name table type is SHT_STRTAB
+  * * Section name table is not empty
+  * * Section name table is NUL terminated
+  * * All section name offsets are inbounds of the section
+@@ -1997,6 +1998,11 @@ static int elf_validity_cache_secstrings(struct load_info *info)
+ 
+ 	strhdr = &info->sechdrs[info->hdr->e_shstrndx];
+ 
++	if (strhdr->sh_type != SHT_STRTAB) {
++		pr_err("Invalid ELF section name table type: %u\n", strhdr->sh_type);
++		return -ENOEXEC;
++	}
++
+ 	/*
+ 	 * The section name table must be NUL-terminated, as required
+ 	 * by the spec. This makes strcmp and pr_* calls that access
+@@ -2163,7 +2169,7 @@ static int elf_validity_cache_index_sym(struct load_info *info)
+  *        Must have &load_info->index.sym populated.
+  *
+  * Looks at the symbol table's associated string table, makes sure it is
+- * in-bounds, and caches it.
++ * in-bounds and of type SHT_STRTAB, and caches it.
+  *
+  * Return: %0 if valid, %-ENOEXEC on failure.
+  */
+@@ -2177,6 +2183,12 @@ static int elf_validity_cache_index_str(struct load_info *info)
+ 		return -ENOEXEC;
+ 	}
+ 
++	if (info->sechdrs[str_idx].sh_type != SHT_STRTAB) {
++		pr_err("Invalid ELF symbol string table type: %u\n",
++		       info->sechdrs[str_idx].sh_type);
++		return -ENOEXEC;
++	}
++
+ 	info->index.str = str_idx;
+ 	return 0;
+ }
+@@ -3516,8 +3528,9 @@ static int load_module(struct load_info *info, const char __user *uargs,
+ 			goto sysfs_cleanup;
+ 	}
+ 
+-	if (codetag_load_module(mod))
+-		goto sysfs_cleanup;
++	err = codetag_load_module(mod);
++	if (err)
++		goto livepatch_cleanup;
+ 
+ 	/* Get rid of temporary copy. */
+ 	free_copy(info, flags);
+@@ -3527,11 +3540,14 @@ static int load_module(struct load_info *info, const char __user *uargs,
+ 
+ 	return do_init_module(mod);
+ 
++ livepatch_cleanup:
++	if (is_livepatch_module(mod))
++		free_module_elf(mod);
+  sysfs_cleanup:
+ 	mod_sysfs_teardown(mod);
+  coming_cleanup:
+ 	mod->state = MODULE_STATE_GOING;
+-	destroy_params(mod->kp, mod->num_kp);
++	module_destroy_params(mod->kp, mod->num_kp);
+ 	blocking_notifier_call_chain(&module_notify_list,
+ 				     MODULE_STATE_GOING, mod);
+ 	klp_module_going(mod);
+@@ -3688,24 +3704,35 @@ static int idempotent_wait_for_completion(struct idempotent *u)
+ 
+ static int init_module_from_file(struct file *f, const char __user * uargs, int flags)
+ {
++	bool compressed = !!(flags & MODULE_INIT_COMPRESSED_FILE);
+ 	struct load_info info = { };
+ 	void *buf = NULL;
+ 	int len;
++	int err;
+ 
+-	len = kernel_read_file(f, 0, &buf, INT_MAX, NULL, READING_MODULE);
++	len = kernel_read_file(f, 0, &buf, INT_MAX, NULL,
++			       compressed ? READING_MODULE_COMPRESSED :
++					    READING_MODULE);
+ 	if (len < 0) {
+ 		mod_stat_inc(&failed_kreads);
+ 		return len;
+ 	}
+ 
+-	if (flags & MODULE_INIT_COMPRESSED_FILE) {
+-		int err = module_decompress(&info, buf, len);
++	if (compressed) {
++		err = module_decompress(&info, buf, len);
+ 		vfree(buf); /* compressed data is no longer needed */
+ 		if (err) {
+ 			mod_stat_inc(&failed_decompress);
+ 			mod_stat_add_long(len, &invalid_decompress_bytes);
+ 			return err;
+ 		}
++		err = security_kernel_post_read_file(f, (char *)info.hdr, info.len,
++						     READING_MODULE);
++		if (err) {
++			mod_stat_inc(&failed_kreads);
++			free_copy(&info, flags);
++			return err;
++		}
+ 	} else {
+ 		info.hdr = buf;
+ 		info.len = len;
+diff --git a/target/linux/generic/hack-6.18/200-tools_portability.patch b/target/linux/generic/hack-6.18/200-tools_portability.patch
+index 08a88ecba4f2dcc8b45819fac123c14c92186e28..0ab4038ae8e20208bd01c6a0e41cf640d3ab71f9 100644
+--- a/target/linux/generic/hack-6.18/200-tools_portability.patch
++++ b/target/linux/generic/hack-6.18/200-tools_portability.patch
+@@ -7,26 +7,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+ ---
+ --- a/tools/scripts/Makefile.include
+ +++ b/tools/scripts/Makefile.include
+-@@ -72,8 +72,6 @@ $(call allow-override,CXX,$(CROSS_COMPIL
+- $(call allow-override,STRIP,$(CROSS_COMPILE)strip)
++@@ -93,13 +93,15 @@
+  endif
+  
+--CC_NO_CLANG := $(shell $(CC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
+--
+- ifneq ($(LLVM),)
+- HOSTAR  ?= $(LLVM_PREFIX)llvm-ar$(LLVM_SUFFIX)
+- HOSTCC  ?= $(LLVM_PREFIX)clang$(LLVM_SUFFIX)
+-@@ -84,6 +82,9 @@ HOSTCC  ?= gcc
+- HOSTLD  ?= ld
+- endif
+- 
+-+CC_NO_CLANG := $(shell $(CC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
++ CC_NO_CLANG := $(shell $(CC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
+ +HOSTCC_NO_CLANG := $(shell $(HOSTCC) -dM -E -x c /dev/null | grep -Fq "__clang__"; echo $$?)
+-+
+- # Some tools require Clang, LLC and/or LLVM utils
+- CLANG		?= clang
+- LLC		?= llc
+-@@ -95,8 +96,9 @@ LLVM_STRIP	?= llvm-strip
++ 
++ # Some tools require bpftool
+  SYSTEM_BPFTOOL	?= bpftool
+  
+  ifeq ($(CC_NO_CLANG), 1)
+diff --git a/target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch b/target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch
+deleted file mode 100644
+index fd25bfca7eec01492c96c6d353738d32bc38272b..0000000000000000000000000000000000000000
+--- a/target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch
++++ /dev/null
+@@ -1,25 +0,0 @@
+-From: Mieczyslaw Nalewaj <namiltd@yahoo.com>
+-Date: Sun, 18 Jan 2026 15:24:46 +0100
+-Subject: [PATCH] serial: 8250: add UPIO_AU case to set_io_from_upio()
+-
+-This patch fixes the "Unsupported UART type 4" error by adding support
+-for the UPIO_AU I/O type in set_io_from_upio() (used by Au1x00 and
+-RT288x). It assigns the correct serial input/output functions
+-(io_serial_in, io_serial_out) for proper operation when UPIO_AU is
+-configured.
+-
+-Signed-off-by: Mieczyslaw Nalewaj <namiltd@yahoo.com>
+----
+- drivers/tty/serial/8250/8250_port.c | 1 +
+- 1 file changed, 1 insertion(+)
+-
+---- a/drivers/tty/serial/8250/8250_port.c
+-+++ b/drivers/tty/serial/8250/8250_port.c
+-@@ -454,6 +454,7 @@ static void set_io_from_upio(struct uart
+- 		break;
+- #ifdef CONFIG_HAS_IOPORT
+- 	case UPIO_PORT:
+-+	case UPIO_AU:
+- 		p->serial_in = io_serial_in;
+- 		p->serial_out = io_serial_out;
+- 		break;
+diff --git a/target/linux/generic/kernel-6.18 b/target/linux/generic/kernel-6.18
+index 87cfaee22de20260e0751370f9f27d54f35728fb..6d19c44de883dafdc8aa7e1f730efa55d2811426 100644
+--- a/target/linux/generic/kernel-6.18
++++ b/target/linux/generic/kernel-6.18
+@@ -1,2 +1,2 @@
+-LINUX_VERSION-6.18 = .31
+-LINUX_KERNEL_HASH-6.18.31 = a0a0b86d485d409cfcc6be3fe85cdf23b8a5996b78d7a232c0e03d2a8bf258b6
++LINUX_VERSION-6.18 = .63
++LINUX_KERNEL_HASH-6.18.63 = 81764a545072d160748beff4d9de2e7d95aa9f16e8261110288f067a2cc61d71
+diff --git a/target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch b/target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch
+index fd22200a8484049cdd82636bb78cdb1d9caad9cc..2adc0102fd7c023c732cf9e56e4813a0a0857cfc 100644
+--- a/target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch
++++ b/target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch
+@@ -91,7 +91,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+  		for (i = sizeof(struct ipt_entry);
+  		     i < e->target_offset;
+  		     i += m->u.match_size) {
+-@@ -1225,12 +1262,15 @@ compat_copy_entry_to_user(struct ipt_ent
++@@ -1225,11 +1262,13 @@ compat_copy_entry_to_user(struct ipt_ent
+  	compat_uint_t origsize;
+  	const struct xt_entry_match *ematch;
+  	int ret = 0;
+@@ -99,12 +99,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+  
+  	origsize = *size;
+  	ce = *dstptr;
+- 	if (copy_to_user(ce, e, sizeof(struct ipt_entry)) != 0 ||
+- 	    copy_to_user(&ce->counters, &counters[i],
+--	    sizeof(counters[i])) != 0)
+-+	    sizeof(counters[i])) != 0 ||
+-+	    copy_to_user(&ce->ip.flags, &flags,
+-+	    sizeof(flags)) != 0)
++ 	if (copy_to_user(ce, e, offsetof(struct compat_ipt_entry, counters)) ||
++-	    copy_to_user(&ce->counters, &counters[i], sizeof(counters[i])))
+++	    copy_to_user(&ce->counters, &counters[i], sizeof(counters[i])) ||
+++	    put_user(flags, &ce->ip.flags))
+  		return -EFAULT;
+  
+  	*dstptr += sizeof(struct compat_ipt_entry);
+diff --git a/target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch b/target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch
+index d37fbd7c22176bbddee9d24db4bc0c1c2ee33d68..711816183e5f81f761bcaa5556fbf6af490d58e2 100644
+--- a/target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch
++++ b/target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch
+@@ -45,11 +45,12 @@ Signed-off-by: Pablo Neira Ayuso <pablo@netfilter.org>
+  	return 0;
+  
+  out_bpf:
+-@@ -832,6 +853,7 @@ out_offload:
++@@ -832,7 +853,8 @@ out_offload:
+  
+  static void __exit nf_flow_table_module_exit(void)
+  {
+ +	unregister_netdevice_notifier(&flow_offload_netdev_notifier);
++ 	rcu_barrier();
+  	nf_flow_table_offload_exit();
+  	unregister_pernet_subsys(&nf_flow_table_net_ops);
+  }
+diff --git a/target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch b/target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch
+index e3dc1db36c1ed14267f6a585d5a292b0af650df4..b439650519628d43e316e11aab3f159868e41606 100644
+--- a/target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch
++++ b/target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch
+@@ -133,7 +133,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+  		if (IS_ERR(pcs))
+  			return PTR_ERR(pcs);
+ +
+-+		pcs_found = !!pcs;
+++		pcs_found = !IS_ERR_OR_NULL(pcs);
+ +	} else {
+ +		/* Check every assigned PCS and search for one that supports
+ +		 * the interface.
+@@ -180,7 +180,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+ +	if (pl->mac_ops->mac_select_pcs) {
+ +		pcs = pl->mac_ops->mac_select_pcs(pl->config,
+ +						  interface);
+-+		pcs_found = !!pcs;
+++		pcs_found = !IS_ERR_OR_NULL(pcs);
+ +	} else {
+ +		list_for_each_entry(pcs, &pl->pcs_list, list) {
+ +			if (!phylink_validate_pcs_interface(pcs, interface)) {
+@@ -191,7 +191,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+ +	}
+  
+ -	pcs = pl->mac_ops->mac_select_pcs(pl->config, interface);
+--	if (!pcs)
++-	if (IS_ERR_OR_NULL(pcs))
+ +	if (!pcs_found)
+  		return 0;
+  
+diff --git a/target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch b/target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch
+index ebaf599f367d7f992c84f6ecb88d39f479e0c5ad..cb518332b630c74732ca9ab82e8a5760435dc641 100644
+--- a/target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch
++++ b/target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch
+@@ -152,28 +152,33 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  #include <linux/jhash.h>
+  #include <linux/bitfield.h>
+  #include <net/dsa.h>
+-@@ -523,23 +525,28 @@ static void mtk_setup_bridge_switch(stru
++@@ -523,23 +525,28 @@
+  		MTK_GSW_CFG);
+  }
+  
+ -static struct phylink_pcs *mtk_mac_select_pcs(struct phylink_config *config,
+ -					      phy_interface_t interface)
+-+static bool mtk_check_gmac23_idle(struct mtk_mac *mac)
+- {
++-{
+ -	struct mtk_mac *mac = container_of(config, struct mtk_mac,
+ -					   phylink_config);
+ -	struct mtk_eth *eth = mac->hw;
+ -	unsigned int sid;
+-+	u32 mac_fsm, gdm_fsm;
+- 
++-
+ -	if (interface == PHY_INTERFACE_MODE_SGMII ||
+ -	    phy_interface_mode_is_8023z(interface)) {
+ -		sid = (MTK_HAS_CAPS(eth->soc->caps, MTK_SHARED_SGMII)) ?
+ -		       0 : mac->id;
+-+	mac_fsm = mtk_r32(mac->hw, MTK_MAC_FSM(mac->id));
+- 
++-
+ -		return eth->sgmii_pcs[sid];
+ -	}
++-
++-	return NULL;
+++static bool mtk_check_gmac23_idle(struct mtk_mac *mac)
+++{
+++	u32 mac_fsm, gdm_fsm;
+++
+++	mac_fsm = mtk_r32(mac->hw, MTK_MAC_FSM(mac->id));
+++
+ +	switch (mac->id) {
+ +	case MTK_GMAC2_ID:
+ +		gdm_fsm = mtk_r32(mac->hw, MTK_FE_GDM2_FSM);
+@@ -184,8 +189,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +	default:
+ +		return true;
+ +	};
+- 
+--	return NULL;
+++
+ +	if ((mac_fsm & 0xFFFF0000) == 0x01010000 &&
+ +	    (gdm_fsm & 0xFFFF0000) == 0x00000000)
+ +		return true;
+@@ -194,7 +198,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  
+  static int mtk_mac_prepare(struct phylink_config *config, unsigned int mode,
+-@@ -602,6 +609,15 @@ static void mtk_mac_config(struct phylin
++@@ -600,6 +607,15 @@
+  					goto init_err;
+  			}
+  			break;
+@@ -210,7 +214,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		case PHY_INTERFACE_MODE_INTERNAL:
+  			if (mac->id == MTK_GMAC2_ID &&
+  			    MTK_HAS_CAPS(eth->soc->caps, MTK_2P5GPHY)) {
+-@@ -655,8 +671,6 @@ static void mtk_mac_config(struct phylin
++@@ -653,8 +669,6 @@
+  		val &= ~SYSCFG0_GE_MODE(SYSCFG0_GE_MASK, mac->id);
+  		val |= SYSCFG0_GE_MODE(ge_mode, mac->id);
+  		regmap_write(eth->ethsys, ETHSYS_SYSCFG0, val);
+@@ -219,7 +223,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	}
+  
+  	/* SGMII */
+-@@ -673,9 +687,12 @@ static void mtk_mac_config(struct phylin
++@@ -671,9 +685,12 @@
+  
+  		/* Save the syscfg0 value for mac_finish */
+  		mac->syscfg0 = val;
+@@ -234,10 +238,11 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		return;
+  	}
+  
+-@@ -686,8 +703,22 @@ static void mtk_mac_config(struct phylin
++@@ -684,7 +701,21 @@
+  
+  		if (mac->id == MTK_GMAC1_ID)
+  			mtk_setup_bridge_switch(eth);
++-	}
+ +	} else if (mtk_is_netsys_v3_or_greater(eth)) {
+ +		mtk_w32(eth, 0, MTK_GDMA_EG_CTRL(mac->id));
+ +
+@@ -250,14 +255,13 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		    !mtk_check_gmac23_idle(mac) &&
+ +		    !test_bit(MTK_RESETTING, &eth->state))
+ +			schedule_work(&eth->pending_work);
+- 	}
+- 
+-+	mac->interface = state->interface;
+++	}
+ +
+++	mac->interface = state->interface;
++ 
+  	return;
+  
+- err_phy:
+-@@ -738,6 +769,9 @@ static void mtk_mac_link_down(struct phy
++@@ -736,6 +767,9 @@
+  		mtk_m32(mac->hw,
+  			MAC_MCR_TX_EN | MAC_MCR_RX_EN | MAC_MCR_FORCE_LINK, 0,
+  			MTK_MAC_MCR(mac->id));
+@@ -267,7 +271,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	} else if (mac->id != MTK_GMAC1_ID) {
+  		/* XGMAC except for built-in switch */
+  		mtk_m32(mac->hw, XMAC_MCR_TRX_DISABLE, XMAC_MCR_TRX_DISABLE,
+-@@ -956,7 +990,6 @@ static int mtk_mac_enable_tx_lpi(struct
++@@ -954,7 +988,6 @@
+  
+  static const struct phylink_mac_ops mtk_phylink_ops = {
+  	.mac_prepare = mtk_mac_prepare,
+@@ -275,7 +279,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	.mac_config = mtk_mac_config,
+  	.mac_finish = mtk_mac_finish,
+  	.mac_link_down = mtk_mac_link_down,
+-@@ -4985,13 +5018,38 @@ static const struct net_device_ops mtk_n
++@@ -5011,6 +5044,31 @@
+  	.ndo_select_queue	= mtk_select_queue,
+  };
+  
+@@ -306,25 +310,26 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +
+  static int mtk_add_mac(struct mtk_eth *eth, struct device_node *np)
+  {
+- 	const __be32 *_id = of_get_property(np, "reg", NULL);
++ 	const struct phylink_mac_ops *mac_ops = &mtk_phylink_ops;
++@@ -5018,7 +5076,7 @@
+  	phy_interface_t phy_mode;
+  	struct phylink *phylink;
+  	struct mtk_mac *mac;
+--	int id, err;
+-+	int id, err, count;
++-	int id, err, i;
+++	int id, err, i, count;
+  	int txqs = 1;
+  	u32 val;
+  
+-@@ -5062,6 +5120,8 @@ static int mtk_add_mac(struct mtk_eth *e
+- 	mac->phylink_config.lpi_capabilities = MAC_100FD | MAC_1000FD |
+- 		MAC_2500FD;
++@@ -5089,6 +5147,8 @@
++ 	/* LPI above 1 Gbps is not supported */
++ 	mac->phylink_config.lpi_capabilities = MAC_100FD | MAC_1000FD;
+  	mac->phylink_config.lpi_timer_default = 1000;
+ +	mac->phylink_config.num_available_pcs = 0;
+ +	mac->phylink_config.fill_available_pcs = mtk_fill_available_pcs;
+  
+  	/* MT7623 gmac0 is now missing its speed-specific PLL configuration
+  	 * in its .mac_config method (since state->speed is not valid there.
+-@@ -5092,13 +5152,53 @@ static int mtk_add_mac(struct mtk_eth *e
++@@ -5119,13 +5179,53 @@
+  
+  	if (MTK_HAS_CAPS(mac->hw->soc->caps, MTK_SGMII)) {
+  		__set_bit(PHY_INTERFACE_MODE_SGMII,
+@@ -335,6 +340,8 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +			  mac->phylink_config.pcs_interfaces);
+  		__set_bit(PHY_INTERFACE_MODE_2500BASEX,
+ -			  mac->phylink_config.supported_interfaces);
++-	}
++-
+ +			  mac->phylink_config.pcs_interfaces);
+ +
+ +		if (mtk_is_netsys_v3_or_greater(mac->hw)) {
+@@ -375,16 +382,17 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		phy_interface_or(mac->phylink_config.supported_interfaces,
+ +				 mac->phylink_config.supported_interfaces,
+ +				 mac->phylink_config.pcs_interfaces);
+- 	}
+- 
+++	}
+++
+ +no_pcs:
+  	if (mtk_is_netsys_v3_or_greater(mac->hw) &&
+  	    MTK_HAS_CAPS(mac->hw->soc->caps, MTK_ESW) &&
+  	    id == MTK_GMAC1_ID) {
+-@@ -5108,18 +5208,16 @@ static int mtk_add_mac(struct mtk_eth *e
++@@ -5134,6 +5234,14 @@
++ 						       MAC_10000FD;
+  		phy_interface_zero(mac->phylink_config.supported_interfaces);
+  		__set_bit(PHY_INTERFACE_MODE_INTERNAL,
+- 			  mac->phylink_config.supported_interfaces);
+++			  mac->phylink_config.supported_interfaces);
+ +	} else if (MTK_HAS_CAPS(mac->hw->soc->caps, MTK_USXGMII)) {
+ +		mac->phylink_config.mac_capabilities |= MAC_5000FD | MAC_10000FD;
+ +		__set_bit(PHY_INTERFACE_MODE_5GBASER,
+@@ -392,40 +400,58 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		__set_bit(PHY_INTERFACE_MODE_10GBASER,
+ +			  mac->phylink_config.supported_interfaces);
+ +		__set_bit(PHY_INTERFACE_MODE_USXGMII,
+-+			  mac->phylink_config.supported_interfaces);
++ 			  mac->phylink_config.supported_interfaces);
+  	}
+  
+--	phylink = phylink_create(&mac->phylink_config,
+--				 of_fwnode_handle(mac->of_node),
+--				 phy_mode, &mtk_phylink_ops);
+--	if (IS_ERR(phylink)) {
+--		err = PTR_ERR(phylink);
+--		goto free_netdev;
+--	}
+--
+--	mac->phylink = phylink;
+--
+- 	if (MTK_HAS_CAPS(mac->hw->soc->caps, MTK_2P5GPHY) &&
+- 	    id == MTK_GMAC2_ID)
+- 		__set_bit(PHY_INTERFACE_MODE_INTERNAL,
+-@@ -5142,6 +5240,16 @@ static int mtk_add_mac(struct mtk_eth *e
+- 	eth->netdev[id]->irq = eth->irq[MTK_FE_IRQ_SHARED];
+- 	eth->netdev[id]->dev.of_node = np;
+- 
+-+	phylink = phylink_create(&mac->phylink_config,
+-+				 of_fwnode_handle(mac->of_node),
+-+				 phy_mode, &mtk_phylink_ops);
+-+	if (IS_ERR(phylink)) {
+-+		err = PTR_ERR(phylink);
+-+		goto free_netdev;
+-+	}
++@@ -5157,6 +5265,23 @@
++ 					    mac->phylink_config.lpi_interfaces);
++ 	}
++ 
+++	SET_NETDEV_DEV(eth->netdev[id], eth->dev);
+++	eth->netdev[id]->watchdog_timeo = 5 * HZ;
+++	eth->netdev[id]->netdev_ops = &mtk_netdev_ops;
+++	eth->netdev[id]->base_addr = (unsigned long)eth->base;
+++
+++	eth->netdev[id]->hw_features = eth->soc->hw_features;
+++	if (eth->hwlro)
+++		eth->netdev[id]->hw_features |= NETIF_F_LRO;
+++
+++	eth->netdev[id]->vlan_features = eth->soc->hw_features &
+++		~NETIF_F_HW_VLAN_CTAG_TX;
+++	eth->netdev[id]->features |= eth->soc->hw_features;
+++	eth->netdev[id]->ethtool_ops = &mtk_ethtool_ops;
+ +
+-+	mac->phylink = phylink;
+++	eth->netdev[id]->irq = eth->irq[MTK_FE_IRQ_SHARED];
+++	eth->netdev[id]->dev.of_node = np;
+ +
++ 	phylink = phylink_create(&mac->phylink_config,
++ 				 of_fwnode_handle(mac->of_node),
++ 				 phy_mode, mac_ops);
++@@ -5167,23 +5292,6 @@
++ 
++ 	mac->phylink = phylink;
++ 
++-	SET_NETDEV_DEV(eth->netdev[id], eth->dev);
++-	eth->netdev[id]->watchdog_timeo = 5 * HZ;
++-	eth->netdev[id]->netdev_ops = &mtk_netdev_ops;
++-	eth->netdev[id]->base_addr = (unsigned long)eth->base;
++-
++-	eth->netdev[id]->hw_features = eth->soc->hw_features;
++-	if (eth->hwlro)
++-		eth->netdev[id]->hw_features |= NETIF_F_LRO;
++-
++-	eth->netdev[id]->vlan_features = eth->soc->hw_features &
++-		~NETIF_F_HW_VLAN_CTAG_TX;
++-	eth->netdev[id]->features |= eth->soc->hw_features;
++-	eth->netdev[id]->ethtool_ops = &mtk_ethtool_ops;
++-
++-	eth->netdev[id]->irq = eth->irq[MTK_FE_IRQ_SHARED];
++-	eth->netdev[id]->dev.of_node = np;
++-
+  	if (MTK_HAS_CAPS(eth->soc->caps, MTK_SOC_MT7628))
+  		eth->netdev[id]->max_mtu = MTK_MAX_RX_LENGTH - MTK_RX_ETH_HLEN;
+  	else
+-@@ -5335,7 +5443,8 @@ static int mtk_probe(struct platform_dev
++@@ -5377,7 +5485,8 @@
+  			regmap_write(cci, 0, 3);
+  	}
+  
+diff --git a/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch b/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
+index 7093797af7c4ea04b714fdd4b2729d9a7c0016fe..f59e10f32fa7d1932658540ac896dc27ba0bedf8 100644
+--- a/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
++++ b/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
+@@ -91,10 +91,12 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  };
+  
+  static struct mtk_pcs_lynxi *pcs_to_mtk_pcs_lynxi(struct phylink_pcs *pcs)
+-@@ -105,22 +138,6 @@ static unsigned int mtk_pcs_lynxi_inband
++@@ -103,25 +136,6 @@
++ 	default:
++ 		return 0;
+  	}
+- }
+- 
++-}
++-
+ -static void mtk_pcs_lynxi_get_state(struct phylink_pcs *pcs,
+ -				    unsigned int neg_mode,
+ -				    struct phylink_link_state *state)
+@@ -103,18 +105,19 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ -	unsigned int bm, adv;
+ -
+ -	/* Read the BMSR and LPA */
+--	regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm);
+--	regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv);
++-	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
++-	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
++-		state->link = false;
++-		return;
++-	}
+ -
+ -	phylink_mii_c22_pcs_decode_state(state, neg_mode,
+ -					 FIELD_GET(SGMII_BMSR, bm),
+ -					 FIELD_GET(SGMII_LPA, adv));
+--}
+--
++ }
++ 
+  static int mtk_pcs_config_polarity(struct mtk_pcs_lynxi *mpcs,
+- 				   phy_interface_t interface)
+- {
+-@@ -160,6 +177,17 @@ static int mtk_pcs_config_polarity(struc
++@@ -163,6 +177,17 @@
+  				  SGMII_PN_SWAP_RX | SGMII_PN_SWAP_TX, val);
+  }
+  
+@@ -132,7 +135,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  static int mtk_pcs_lynxi_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+  				phy_interface_t interface,
+  				const unsigned long *advertising,
+-@@ -171,8 +199,13 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -174,8 +199,13 @@
+  	int advertise, link_timer;
+  	int ret;
+  
+@@ -147,7 +150,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	if (advertise < 0)
+  		return advertise;
+  
+-@@ -206,6 +239,10 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -209,6 +239,10 @@
+  				SGMII_PHYA_PWD);
+  
+  		/* Reset SGMII PCS state */
+@@ -158,7 +161,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		regmap_set_bits(mpcs->regmap, SGMSYS_RESERVED_0,
+  				SGMII_SW_RESET);
+  
+-@@ -255,9 +292,41 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -258,7 +292,42 @@
+  	usleep_range(50, 100);
+  	regmap_write(mpcs->regmap, SGMSYS_QPHY_PWR_STATE_CTRL, 0);
+  
+@@ -167,8 +170,8 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		phy_set_mode_ext(mpcs->xfi_tphy, PHY_MODE_ETHERNET, interface);
+ +
+  	return changed || mode_changed;
+- }
+- 
+++}
+++
+ +static void mtk_pcs_lynxi_get_state(struct phylink_pcs *pcs,
+ +				    unsigned int neg_mode,
+ +				    struct phylink_link_state *state)
+@@ -177,8 +180,11 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +	unsigned int bm, adv;
+ +
+ +	/* Read the BMSR and LPA */
+-+	regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm);
+-+	regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv);
+++	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
+++	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
+++		state->link = false;
+++		return;
+++	}
+ +
+ +	phylink_mii_c22_pcs_decode_state(state, neg_mode,
+ +					 FIELD_GET(SGMII_BMSR, bm),
+@@ -195,15 +201,14 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		mtk_pcs_lynxi_config(pcs, mpcs->neg_mode,
+ +				     state->interface, NULL, false);
+ +	}
+-+}
+-+
++ }
++ 
+  static void mtk_pcs_lynxi_restart_an(struct phylink_pcs *pcs)
++@@ -275,6 +344,16 @@
+  {
+  	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
+-@@ -273,6 +342,16 @@ static void mtk_pcs_lynxi_link_up(struct
+- 	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
+  	unsigned int sgm_mode;
+- 
+++
+ +	/* In force mode the PCS provides no link status feedback,
+ +	 * so re-init the T-PHY here as the only chance to recover
+ +	 * from a bad analog calibration. In-band modes are handled
+@@ -213,11 +218,10 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +		mpcs->interface = PHY_INTERFACE_MODE_NA;
+ +		mtk_pcs_lynxi_config(pcs, neg_mode, interface, NULL, false);
+ +	}
+-+
++ 
+  	if (neg_mode != PHYLINK_PCS_NEG_INBAND_ENABLED) {
+  		/* Force the speed and duplex setting */
+- 		if (speed == SPEED_10)
+-@@ -291,11 +370,71 @@ static void mtk_pcs_lynxi_link_up(struct
++@@ -294,11 +373,71 @@
+  	}
+  }
+  
+@@ -289,7 +293,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  
+  static const struct phylink_pcs_ops mtk_pcs_lynxi_ops = {
+-@@ -305,11 +444,13 @@ static const struct phylink_pcs_ops mtk_
++@@ -308,11 +447,13 @@
+  	.pcs_an_restart = mtk_pcs_lynxi_restart_an,
+  	.pcs_link_up = mtk_pcs_lynxi_link_up,
+  	.pcs_disable = mtk_pcs_lynxi_disable,
+@@ -306,7 +310,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  {
+  	struct mtk_pcs_lynxi *mpcs;
+  	u32 id, ver;
+-@@ -317,29 +458,33 @@ struct phylink_pcs *mtk_pcs_lynxi_create
++@@ -320,29 +461,33 @@
+  
+  	ret = regmap_read(regmap, SGMSYS_PCS_DEVICE_ID, &id);
+  	if (ret < 0)
+@@ -347,7 +351,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  
+  	mpcs->ana_rgc3 = ana_rgc3;
+  	mpcs->regmap = regmap;
+-@@ -347,12 +492,20 @@ struct phylink_pcs *mtk_pcs_lynxi_create
++@@ -350,12 +495,20 @@
+  	mpcs->pcs.poll = true;
+  	mpcs->interface = PHY_INTERFACE_MODE_NA;
+  	mpcs->fwnode = fwnode_handle_get(fwnode);
+@@ -368,7 +372,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  EXPORT_SYMBOL(mtk_pcs_lynxi_create);
+  
+-@@ -369,5 +522,86 @@ void mtk_pcs_lynxi_destroy(struct phylin
++@@ -372,5 +525,86 @@
+  }
+  EXPORT_SYMBOL(mtk_pcs_lynxi_destroy);
+  
+diff --git a/target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch b/target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch
+index 9f7e4ae0c34f780e715d840c65f763b30e5c8954..73e96bbc79f30bfe14aead8d3887817fd54efe5e 100644
+--- a/target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch
++++ b/target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch
+@@ -114,15 +114,6 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	if (__ethtool_get_link_ksettings(dev, &s))
+  		return NOTIFY_DONE;
+  
+-@@ -5055,7 +5099,7 @@ static int mtk_add_mac(struct mtk_eth *e
+- 	phy_interface_t phy_mode;
+- 	struct phylink *phylink;
+- 	struct mtk_mac *mac;
+--	int id, err, count;
+-+	int id, err, count, i;
+- 	int txqs = 1;
+- 	u32 val;
+- 
+ @@ -5089,6 +5133,16 @@ static int mtk_add_mac(struct mtk_eth *e
+  	mac->hw = eth;
+  	mac->of_node = np;
+diff --git a/target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch b/target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch
+index d87aae845ef9f5d2d4e008976259e94730368304..876dbdf1794d3f3630d9c93897dd6d1fae5bf60a 100644
+--- a/target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch
++++ b/target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch
+@@ -93,7 +93,7 @@ string.
+ +	return 0;
+ +}
+ +
+- static int nvmem_add_cells_from_dt(struct nvmem_device *nvmem, struct device_node *np)
++ int nvmem_add_cells_from_dt(struct nvmem_device *nvmem, struct device_node *np)
+  {
+  	struct device *dev = &nvmem->dev;
+ @@ -827,6 +886,25 @@ static int nvmem_add_cells_from_dt(struc
+diff --git a/target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch b/target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch
+index a603d86ab09a0f8220f6e2cdcd67f6c45a5fd3cc..ae6b7157cadd68659971d314a8d7ea06663b72dd 100644
+--- a/target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch
++++ b/target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch
+@@ -98,7 +98,7 @@ Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+ -	return 0;
+ -}
+ -
+- static int nvmem_add_cells_from_dt(struct nvmem_device *nvmem, struct device_node *np)
++ int nvmem_add_cells_from_dt(struct nvmem_device *nvmem, struct device_node *np)
+  {
+  	struct device *dev = &nvmem->dev;
+ @@ -886,24 +827,8 @@ static int nvmem_add_cells_from_dt(struc
+diff --git a/target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch b/target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch
+deleted file mode 100644
+index 66a9356854df8fa7bb31f7d942bf64f82f5d6934..0000000000000000000000000000000000000000
+--- a/target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch
++++ /dev/null
+@@ -1,82 +0,0 @@
+-From: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Date: Sat, 11 Apr 2026 23:08:17 +0200
+-Subject: [PATCH] crypto: inside-secure/eip93 - eip93: fix hmac setkey algo
+- selection
+-
+-eip93_hmac_setkey() allocates a temporary ahash transform for
+-computing HMAC ipad/opad key material. The allocation uses the
+-driver-specific cra_driver_name (e.g. "sha256-eip93") but passes
+-CRYPTO_ALG_ASYNC as the mask, which excludes async algorithms.
+-
+-Since the EIP93 hash algorithms are the only ones registered
+-under those driver names and they are inherently async, the
+-lookup is self-contradictory and always fails with -ENOENT.
+-
+-When called from the AEAD setkey path, this failure leaves the
+-SA record partially initialized with zeroed digest fields. A
+-subsequent crypto operation then dereferences a NULL pointer in
+-the request context, resulting in a kernel panic:
+-
+-```
+-  pc : eip93_aead_handle_result+0xc8c/0x1240 [crypto_hw_eip93]
+-  lr : eip93_aead_handle_result+0xbec/0x1240 [crypto_hw_eip93]
+-  sp : ffffffc082feb820
+-  x29: ffffffc082feb820 x28: ffffff8011043980 x27: 0000000000000000
+-  x26: 0000000000000000 x25: ffffffc078da0bc8 x24: 0000000091043980
+-  x23: ffffff8004d59e50 x22: ffffff8004d59410 x21: ffffff8004d593c0
+-  x20: ffffff8004d593c0 x19: ffffff8004d4f300 x18: 0000000000000000
+-  x17: 0000000000000000 x16: 0000000000000000 x15: 0000007fda7aa498
+-  x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+-  x11: 0000000000000000 x10: fffffffff8127a80 x9 : 0000000000000000
+-  x8 : ffffff8004d4f380 x7 : 0000000000000000 x6 : 000000000000003f
+-  x5 : 0000000000000040 x4 : 0000000000000008 x3 : 0000000000000009
+-  x2 : 0000000000000008 x1 : 0000000028000003 x0 : ffffff8004d388c0
+-  Code: 910142b6 f94012e0 f9002aa0 f90006d3 (f9400740)
+-```
+-
+-The reported symbol eip93_aead_handle_result+0xc8c is a
+-resolution artifact from static functions being merged under
+-the nearest exported symbol. Decoding the faulting sequence:
+-
+-```
+-  910142b6  ADD  X22, X21, #0x50
+-  f94012e0  LDR  X0, [X23, #0x20]
+-  f9002aa0  STR  X0, [X21, #0x50]
+-  f90006d3  STR  X19, [X22, #0x8]
+-  f9400740  LDR  X0, [X26, #0x8]
+-```
+-
+-The faulting LDR at [X26, #0x8] is loading ctx->flags
+-(offset 8 in eip93_hash_ctx), where ctx has been resolved
+-to NULL from a partially initialized or unreachable
+-transform context following the failed setkey.
+-
+-Fix this by dropping the CRYPTO_ALG_ASYNC mask from the
+-crypto_alloc_ahash() call. The code already handles async
+-completion correctly via crypto_wait_req(), so there is no
+-requirement to restrict the lookup to synchronous algorithms.
+-
+-Note that hashing a single 64-byte block through the hardware
+-is likely slower than doing it in software due to the DMA
+-round-trip overhead, but offloading it may still spare CPU
+-cycles on the slower embedded cores where this IP is found.
+-
+-Fixes: 9739f5f93b78 ("crypto: eip93 - Add Inside Secure SafeXcel EIP-93 crypto engine support")
+-Signed-off-by: Aleksander Jan Bajkowski <olek2@wp.pl>
+-[Detailed investigation report of this bug]
+-Signed-off-by: Kenneth Kasilag <kenneth@kasilag.me>
+----
+- drivers/crypto/inside-secure/eip93/eip93-common.c | 2 +-
+- 1 file changed, 1 insertion(+), 1 deletion(-)
+-
+---- a/drivers/crypto/inside-secure/eip93/eip93-common.c
+-+++ b/drivers/crypto/inside-secure/eip93/eip93-common.c
+-@@ -731,7 +731,7 @@ int eip93_hmac_setkey(u32 ctx_flags, con
+- 		return -EINVAL;
+- 	}
+- 
+--	ahash_tfm = crypto_alloc_ahash(alg_name, 0, CRYPTO_ALG_ASYNC);
+-+	ahash_tfm = crypto_alloc_ahash(alg_name, 0, 0);
+- 	if (IS_ERR(ahash_tfm))
+- 		return PTR_ERR(ahash_tfm);
+- 

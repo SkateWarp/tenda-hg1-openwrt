@@ -35,7 +35,7 @@ python3 tools/tenda-hg1/stock_install_notes.py
 
 Outputs are written to `artifacts/hg1/`. The build manifest records source and binary hashes and requires a completed build, stable inputs, matching staged sources, valid uImage/LZMA/SquashFS payloads, the expected DTB, effective configuration and complete module dependencies. The separate `check` operation rejects stale or changed artifacts. A passing report establishes these local checks only.
 
-IPv6, bridge and AF_PACKET are modules loaded before netifd. VLAN and the GPON/Ethernet core remain built in. The image uses size optimization globally while retaining the driver's performance options with `HG1_SMALL_KERNEL=n`. It does not include an executable package manager, Wi-Fi, CWMP or telnet.
+IPv6, bridge and AF_PACKET are modules loaded before netifd. VLAN and the GPON/Ethernet core remain built in. The image uses size optimization globally while retaining the driver's performance options with `HG1_SMALL_KERNEL=n`. It includes APK and LuCI package management for matching signed application updates. Wi-Fi, CWMP and telnet remain excluded. The package boundaries and update procedure are described in [MODULARITY.md](MODULARITY.md).
 
 ## Testing and evidence
 

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "uploads": [
+    {
+      "file": "luci-app-hg1-2.apk",
+      "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading luci-app-hg1 (1 -> 2)\n  Executing luci-app-hg1-2.post-upgrade\nOK: 12.5 MiB in 115 packages\nDismiss"
+    },
+    {
+      "file": "tenda-hg1-port-policy-2.apk",
+      "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading tenda-hg1-port-policy (1 -> 2)\n  Installing file to etc/config/hg1.apk-new\n  Executing tenda-hg1-port-policy-2.post-upgrade\nOK: 12.5 MiB in 115 packages\nErrors\n  * hg1-network: kernel has no HG1 transparent policy control\nDismiss"
+    },
+    {
+      "file": "gpon-provision-1-r3.apk",
+      "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading gpon-provision (1-r2 -> 1-r3)\n  Installing file to etc/config/gpon.apk-new\n  Executing gpon-provision-1-r3.post-upgrade\nOK: 12.5 MiB in 115 packages\nDismiss"
+    }
+  ],
+  "javascript_errors": []
+}

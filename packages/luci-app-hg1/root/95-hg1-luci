@@ -1,0 +1,24 @@
+#!/bin/sh
+# Preserve even deliberately deleted sections during a package replacement.
+[ "${PKG_UPGRADE:-0}" = 1 ] && exit 0
+# Existing releases already created this section. Preserve all management and
+# optical preferences on package reinstall, including explicitly disabled optics.
+uci -q get gpon.optical >/dev/null && exit 0
+# LuCI owns the normal management ports. The optional legacy application is
+# disabled by default and uses its own port when explicitly enabled.
+uci -q set uhttpd.main.max_requests='2'
+uci -q set uhttpd.main.max_connections='16'
+uci -q set uhttpd.main.http_keepalive='5'
+uci -q set uhttpd.main.redirect_https='1'
+uci -q set uhttpd.main.script_timeout='90'
+uci -q set uhttpd.main.ubus_prefix='/ubus'
+uci -q set luci.main.pollinterval='10'
+uci -q set luci.apply.rollback='180'
+uci -q set luci.apply.timeout='10'
+uci -q set gpon.wan_auto.enabled='0'
+uci -q set gpon.optical='optical'
+uci -q set gpon.optical.enabled='1'
+uci -q commit uhttpd
+uci -q commit luci
+uci -q commit gpon
+exit 0

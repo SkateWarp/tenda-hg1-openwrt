@@ -1,0 +1,470 @@
+diff --git a/package/kernel/linux/modules/netfilter.mk b/package/kernel/linux/modules/netfilter.mk
+index ffacd80a734f8c3d03822620ae13d623f2a29b8b..6ae892d7bce2163bd3e3ee6e82b001c70df63bff 100644
+--- a/package/kernel/linux/modules/netfilter.mk
++++ b/package/kernel/linux/modules/netfilter.mk
+@@ -32,7 +32,7 @@ define KernelPackage/nf-reject6
+ 	CONFIG_NETFILTER=y \
+ 	CONFIG_NETFILTER_ADVANCED=y \
+ 	$(KCONFIG_NF_REJECT6)
+-  DEPENDS:=@IPV6
++  DEPENDS:=@IPV6 +PACKAGE_kmod-hg1-network:kmod-hg1-network
+   FILES:=$(foreach mod,$(NF_REJECT6-m),$(LINUX_DIR)/net/$(mod).ko)
+   AUTOLOAD:=$(call AutoProbe,$(notdir $(NF_REJECT6-m)))
+ endef
+@@ -212,7 +212,7 @@ define KernelPackage/nf-flow
+ 	CONFIG_NETFILTER_INGRESS=y \
+ 	CONFIG_NF_FLOW_TABLE \
+ 	CONFIG_NF_FLOW_TABLE_HW
+-  DEPENDS:=+kmod-nf-conntrack
++  DEPENDS:=+kmod-nf-conntrack +LINUX_6_18:kmod-nft-core
+   FILES:= $(LINUX_DIR)/net/netfilter/nf_flow_table.ko
+   AUTOLOAD:=$(call AutoProbe,nf_flow_table nf_flow_table_hw)
+ endef
+@@ -1254,7 +1254,7 @@ $(eval $(call KernelPackage,nft-netdev))
+ define KernelPackage/nft-fib
+   SUBMENU:=$(NF_MENU)
+   TITLE:=Netfilter nf_tables fib support
+-  DEPENDS:=+kmod-nft-core
++  DEPENDS:=+kmod-nft-core +PACKAGE_kmod-hg1-network:kmod-hg1-network
+   FILES:=$(foreach mod,$(NFT_FIB-m),$(LINUX_DIR)/net/$(mod).ko)
+   AUTOLOAD:=$(call AutoProbe,$(notdir $(NFT_FIB-m)))
+   KCONFIG:=$(KCONFIG_NFT_FIB)
+diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
+index a3a82c3678578f9218d5e61993b24f598e4decb2..df84964b461bfc43140ea732ab74774814b0f279 100644
+--- a/package/utils/gpon-provision/Makefile
++++ b/package/utils/gpon-provision/Makefile
+@@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=gpon-provision
+ PKG_VERSION:=1
+-PKG_RELEASE:=1
+-PKG_LICENSE:=GPL-2.0-or-later
++PKG_RELEASE:=3
++PKG_LICENSE:=GPL-2.0-only
+ PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
+ 
+ include $(INCLUDE_DIR)/package.mk
+@@ -16,7 +16,7 @@ define Package/gpon-provision
+   SECTION:=utils
+   CATEGORY:=Utilities
+   TITLE:=Per-board GPON ONU provisioning (MAC/SN from factory partition)
+-  DEPENDS:=+zlib +PACKAGE_ppp:pppoe-discovery +onu-cwmp
++  DEPENDS:=+zlib +PACKAGE_ppp:pppoe-discovery +!TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:onu-cwmp
+ endef
+ 
+ define Package/gpon-provision/description
+@@ -27,6 +27,10 @@ define Package/gpon-provision/description
+   flash. The factory partition is only ever read here, never rewritten.
+ endef
+ 
++define Package/gpon-provision/conffiles
++/etc/config/gpon
++endef
++
+ define Build/Prepare
+ 	mkdir -p $(PKG_BUILD_DIR)
+ 	$(CP) ./src/* $(PKG_BUILD_DIR)/
+@@ -34,27 +38,35 @@ endef
+ 
+ define Build/Compile
+ 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
+-		-o $(PKG_BUILD_DIR)/rtk_factory $(PKG_BUILD_DIR)/rtk_factory.c -lz
++		-o $(PKG_BUILD_DIR)/rtk_factory $(PKG_BUILD_DIR)/rtk_factory.c \
++		$(PKG_BUILD_DIR)/hg1_optics.c $(PKG_BUILD_DIR)/hg1_optics_backend.c \
++		$(PKG_BUILD_DIR)/hg1_optics_sequence.c $(PKG_BUILD_DIR)/hg1_optics_replay.c -lz
+ 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
+ 		-o $(PKG_BUILD_DIR)/gpon-capture $(PKG_BUILD_DIR)/gpon_capture.c
+ endef
+ 
++define Package/gpon-provision/install-legacy-services
++	$(INSTALL_BIN) ./files/gpon-wan-discover $(1)/usr/sbin/gpon-wan-discover
++	$(INSTALL_BIN) ./files/gpon_wan_auto.init $(1)/etc/init.d/gpon_wan_auto
++	$(INSTALL_BIN) ./files/gpon_vlan_watch.init $(1)/etc/init.d/gpon_vlan_watch
++	$(INSTALL_BIN) ./files/gpon_capture.init $(1)/etc/init.d/gpon_capture
++endef
++
+ define Package/gpon-provision/install
++	$(INSTALL_DIR) $(1)/lib/firmware
++	ln -sf /var/run/hg1-rtl8290b.bin $(1)/lib/firmware/hg1-rtl8290b.bin
+ 	$(INSTALL_DIR) $(1)/usr/sbin
+ 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/rtk_factory $(1)/usr/sbin/rtk_factory
+ 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/gpon-capture $(1)/usr/sbin/gpon-capture
+ 	$(INSTALL_BIN) ./files/gpon-omci-view $(1)/usr/sbin/gpon-omci-view
+-	$(INSTALL_BIN) ./files/gpon-wan-discover $(1)/usr/sbin/gpon-wan-discover
+ 	$(INSTALL_BIN) ./files/gpon-acs $(1)/usr/sbin/gpon-acs
+ 	$(INSTALL_BIN) ./files/gpon-bundle $(1)/usr/sbin/gpon-bundle
+ 	$(INSTALL_BIN) ./files/gpon-vlan-check $(1)/usr/sbin/gpon-vlan-check
+ 	$(INSTALL_DIR) $(1)/etc/init.d
+ 	$(INSTALL_BIN) ./files/gpon_provision.init $(1)/etc/init.d/gpon_provision
+-	$(INSTALL_BIN) ./files/gpon_wan_auto.init $(1)/etc/init.d/gpon_wan_auto
+-	$(INSTALL_BIN) ./files/gpon_vlan_watch.init $(1)/etc/init.d/gpon_vlan_watch
+-	$(INSTALL_BIN) ./files/gpon_capture.init $(1)/etc/init.d/gpon_capture
+ 	$(INSTALL_DIR) $(1)/etc/config
+ 	$(INSTALL_CONF) ./files/gpon.config $(1)/etc/config/gpon
++	$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),,$(call Package/gpon-provision/install-legacy-services,$(1)))
+ endef
+ 
+ $(eval $(call BuildPackage,gpon-provision))
+diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0239325e4 100644
+--- a/package/utils/gpon-provision/files/gpon_provision.init
++++ b/package/utils/gpon-provision/files/gpon_provision.init
+@@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
+ WIFI_CAL_DIR=/sys/module/rtl8192fe/parameters
+ KMSG=/dev/kmsg
+ GPON_HEALTH=/proc/gpon_health
++BOARD_NAME_PATH=/tmp/sysinfo/board_name
++BOARD_COMPATIBLE_PATH=/sys/firmware/devicetree/base/compatible
++HG1_STATUS=/var/run/hg1-optics-status.json
++HG1_PLAN=/var/run/hg1-optics-plan.json
++HG1_CAL=/var/run/hg1-rtl8290b.bin
++HG1_RUNTIME=/proc/hg1_optics
++HG1_REBOOT=/tmp/hg1-optics-reboot-required
++HG1_CONFIG_HASH=/tmp/hg1-optics-config.sha256
++OMCI_ID_DIR=/sys/module/luna_gpon/parameters
++# HG1 stages a fixed, reviewed subset. The generic field discovery uses the
++# optional /proc/gpon dump, which this small qualification image omits.
++OMCI_ID_NAMES="vendor_id hw_ver sw_ver1 sw_ver2 model product_code loid loid_passwd"
++HG1_ID_NAMES="$OMCI_ID_NAMES omcc_version farend wan_vlan"
+ 
+ . /lib/functions/gpon-cal.sh
+ . /lib/functions/onu-identity.sh
+@@ -33,6 +46,211 @@ log() {
+ 	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
+ }
+ 
++# HG1 has a separate per-unit APC/FSU owner and digital identity staging path.
++hg1_optics_blocked() {
++	[ "$(cat "$BOARD_NAME_PATH" 2>/dev/null)" = "tenda,hg1" ] && return 0
++	[ -r "$BOARD_COMPATIBLE_PATH" ] || return 1
++	tr '\000' '\n' < "$BOARD_COMPATIBLE_PATH" | grep -qx 'tenda,hg1'
++}
++
++# Only fixed enums/booleans enter the public summary. Calibration and identity
++# are never serialized here. Rename publishes an entire status at once.
++hg1_status() {
++	local stage="$1" reason="$2" valid="$3" staged="$4" tmp
++	tmp=$(mktemp "${HG1_STATUS}.XXXXXX") || return 1
++	printf '{"schema":1,"adapter":"rtl8290b-hg1-v1","plan_valid":%s,"digital_profile_staged":%s,"stage":"%s","reason":"%s"}\n' \
++		"$valid" "$staged" "$stage" "$reason" > "$tmp" &&
++		mv -f "$tmp" "$HG1_STATUS" && return 0
++	rm -f "$tmp"
++	return 1
++}
++
++hg1_guards_set() {
++	local p value
++	for p in gpon_hold laser_off skip_bosa; do
++		value=$(cat "$LASER_PARAM_DIR/$p" 2>/dev/null)
++		case "$value" in Y|1) ;; *) return 1 ;; esac
++	done
++	grep -qx 'driver_ready: 1' "$GPON_HEALTH" 2>/dev/null &&
++		grep -qx 'hg1_rx_profile_staged: 1' "$GPON_HEALTH" 2>/dev/null
++}
++
++hg1_identity_value() {
++	local value
++	value=
++	if [ "$1" = wan_vlan ]; then
++		config_get value identity service_vlan
++		if [ -n "$value" ]; then printf '%s' "$value"; return 0; fi
++		value=$(uci -q get network.wan.device 2>/dev/null)
++		case "$value" in gpon0.*) printf '%s' "${value#gpon0.}" ;; *) printf '0' ;; esac
++		return 0
++	fi
++	[ "$source" != manual ] || config_get value identity "$1"
++	if [ -z "$value" ]; then
++		case "$1" in
++		sw_ver1|sw_ver2) value=$(owrt_version 2>/dev/null) ;;
++		omcc_version) value=0 ;;
++		farend) value= ;;
++		*) eval "value=\${RTK_$1:-}" ;;
++		esac
++	fi
++	printf '%s' "$value"
++}
++
++# Validate the entire effective identity before writing any driver field.
++# This also protects configuration entered through generic UCI clients.
++hg1_identity_valid() {
++	local name="$1" value="$2" maximum=0
++	LC_ALL=C
++	export LC_ALL
++	case "$value" in *[![:print:]]*) return 1 ;; esac
++	case "$name" in
++	sn) printf '%s' "$value" | grep -qE '^[A-Za-z0-9]{4}[0-9A-Fa-f]{8}$'; return $? ;;
++	ploam_passwd)
++		[ "${#value}" -le 10 ] && return 0
++		printf '%s' "$value" | grep -qE '^[0-9A-Fa-f]{20}$'; return $? ;;
++	vendor_id) maximum=4 ;;
++	hw_ver|sw_ver1|sw_ver2) maximum=14 ;;
++	model) maximum=20 ;;
++	loid) maximum=24 ;;
++	loid_passwd) maximum=12 ;;
++	farend) case "$value" in ''|generic|zte) return 0 ;; *) return 1 ;; esac ;;
++	wan_vlan)
++		case "$value" in ''|*[!0-9]*) return 1 ;; esac
++		[ "${#value}" -le 4 ] && [ "$value" -ge 0 ] && [ "$value" -le 4094 ]; return $? ;;
++	omcc_version)
++		case "$value" in 0|128|129|130|131|132|133|134|160|161|162|163|0x8[0-6]|0x[aA][0-3]) return 0 ;; *) return 1 ;; esac ;;
++	product_code)
++		printf '%s' "$value" | grep -qE '^(0x[0-9A-Fa-f]{1,4}|[0-9]{1,5})$' || return 1
++		value=$(printf '%d' "$value" 2>/dev/null) || return 1
++		[ "$value" -le 65535 ]; return $? ;;
++	*) return 1 ;;
++	esac
++	[ "${#value}" -le "$maximum" ]
++}
++
++hg1_stage_identity() {
++	local part source tmp name val pw sn
++	umask 077
++	hg1_status missing not-run false false || return 1
++	rm -f "$HG1_PLAN" || return 1
++	config_load gpon
++	config_get source identity source factory
++	config_get part storage config_part config
++	case "$source" in factory|manual) ;; *) return 1 ;; esac
++	if [ ! -x "$RTK" ]; then
++		hg1_status missing factory-unavailable false false
++		return 1
++	fi
++	tmp=$(mktemp "${HG1_PLAN}.XXXXXX") || return 1
++	if ! "$RTK" -p "$part" hg1_optics_plan > "$tmp" 2>/dev/null; then
++		rm -f "$tmp"
++		hg1_status invalid invalid-plan false false
++		return 1
++	fi
++	mv -f "$tmp" "$HG1_PLAN" || { rm -f "$tmp"; return 1; }
++	hg1_status plan-ready plan-valid true false || return 1
++	if ! hg1_guards_set; then
++		hg1_status driver-rejected driver-not-ready true false
++		return 1
++	fi
++	rtk_load "$part"
++	sn=$(hg1_identity_value sn)
++	# No inherited password or identity from another board. An explicitly
++	# present empty PLOAM password is meaningful (ten zero octets).
++	pw=$(hg1_identity_value ploam_passwd)
++	if [ -z "$sn" ] || { [ -z "$pw" ] && [ -z "${RTK_HAS_ploam_passwd:-}" ]; }; then
++		hg1_status driver-rejected factory-unavailable true false
++		return 1
++	fi
++	for name in vendor_id hw_ver model product_code; do
++		val=$(hg1_identity_value "$name")
++		if [ -z "$val" ]; then
++			hg1_status driver-rejected factory-unavailable true false
++			return 1
++		fi
++	done
++	for name in sn ploam_passwd $HG1_ID_NAMES; do
++		val=$(hg1_identity_value "$name")
++		if ! hg1_identity_valid "$name" "$val"; then
++			hg1_status driver-rejected invalid-identity true false
++			return 1
++		fi
++	done
++	if ! chmod 600 "$LASER_PARAM_DIR/onu_password" "$OMCI_ID_DIR/onu_loid_passwd"; then
++		hg1_status driver-rejected driver-rejected true false
++		return 1
++	fi
++	if ! printf '%s\n' "$pw" > "$LASER_PARAM_DIR/onu_password"; then
++		hg1_status driver-rejected driver-rejected true false
++		return 1
++	fi
++	for name in $HG1_ID_NAMES; do
++		val=$(hg1_identity_value "$name")
++		# Empty optional strings clear previous staged data on reload.
++		if ! printf '%s\n' "$val" > "$OMCI_ID_DIR/onu_$name"; then
++			hg1_status driver-rejected driver-rejected true false
++			return 1
++		fi
++	done
++	# HG1's kernel setter accepts this as staging only, independently of boot
++	# arguments. Other boards retain their existing activation setter behavior.
++	if hg1_guards_set && printf '%s' "$sn" > "$LASER_PARAM_DIR/onu_sn" &&
++	   grep -qx 'hg1_identity_staged: 1' "$GPON_HEALTH" 2>/dev/null; then
++		hg1_status staged staged-guarded true true
++		log "HG1 digital identity staged; optical plan validated; transmission remains inhibited"
++		return 0
++	fi
++	hg1_status driver-rejected driver-rejected true false
++	return 1
++}
++
++hg1_start_optics() {
++	local part enabled hash previous
++	config_load gpon
++	config_get enabled optical enabled 1
++	case "$enabled" in 0|1) ;; *) log "Invalid HG1 optical startup setting"; return 1 ;; esac
++	if [ "$enabled" = 0 ]; then
++		if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
++			printf 'stop\n' > "$LASER_PARAM_DIR/hg1_optics" || return 1
++		fi
++		log "HG1 optical startup disabled by configuration"
++		return 0
++	fi
++	hash=$(sha256sum /etc/config/gpon) || return 1
++	hash=${hash%% *}
++	previous=$(cat "$HG1_CONFIG_HASH" 2>/dev/null)
++	# A live identity is not rewritten underneath the optical worker. LuCI
++	# stores the request and reports the pending reboot without a cold replay.
++	if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
++		if [ "$hash" != "$previous" ]; then
++			printf 'identity-change\n' > "$HG1_REBOOT"
++		else
++			rm -f "$HG1_REBOOT"
++		fi
++		return 0
++	fi
++	if grep -q '"attempted":1' "$HG1_RUNTIME" 2>/dev/null; then
++		printf 'optical-restart\n' > "$HG1_REBOOT"
++		log "HG1 optical restart requires reboot"
++		return 0
++	fi
++	hg1_stage_identity || return 1
++	config_get part storage config_part config
++	if ! "$RTK" -p "$part" hg1_optics_export "$HG1_CAL" 2>/dev/null; then
++		log "HG1 unit calibration export failed"
++		return 1
++	fi
++	if ! printf 'start\n' > "$LASER_PARAM_DIR/hg1_optics"; then
++		log "HG1 optical startup failed; inspect /proc/hg1_optics before rebooting"
++		return 1
++	fi
++	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null || return 1
++	(umask 077; printf '%s\n' "$hash" > "$HG1_CONFIG_HASH") || return 1
++	rm -f "$HG1_REBOOT"
++	log "HG1 per-unit optical configuration applied; ranging and supervision started"
++}
++
+ # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
+ # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
+ # since an empty value is not an absent one (see set_password).
+@@ -370,6 +588,12 @@ set_wifi_cal() {
+ try_identity() {
+ 	local part source sn p backend
+ 
++	if hg1_optics_blocked; then
++		hg1_start_optics || log "HG1 optics unavailable; inspect calibration/runtime status"
++		# No automatic retry after a partially applied analog sequence.
++		return 0
++	fi
++
+ 	config_load gpon
+ 	config_get part storage config_part config
+ 	rtk_load "$part"
+@@ -453,6 +677,7 @@ start_service() {
+ # changes -> re-provision live, no reboot.
+ reload_service() {
+ 	restart || return $?
++	hg1_optics_blocked && return 0
+ 	[ ! -x /etc/init.d/gpon-identity ] || /etc/init.d/gpon-identity restart
+ 	if [ -x /etc/init.d/omci ]; then
+ 		/etc/init.d/omci reload 2>/dev/null
+diff --git a/package/utils/gpon-provision/src/rtk_factory.c b/package/utils/gpon-provision/src/rtk_factory.c
+index 78e3d4b678e68b5c39a28c61c478e0446969e016..0294353efe945a492559c06a9b8b93a69952a0b5 100644
+--- a/package/utils/gpon-provision/src/rtk_factory.c
++++ b/package/utils/gpon-provision/src/rtk_factory.c
+@@ -31,6 +31,8 @@
+ #include <unistd.h>
+ #include <fcntl.h>
+ #include <zlib.h>
++#include "hg1_optics.h"
++#include "hg1_optics_backend.h"
+ 
+ #define PART_MAX (512 * 1024)
+ #define FILE_MAX (256 * 1024)
+@@ -639,8 +641,8 @@ static int emit_file(const char *out, const uint8_t *data, size_t len)
+ 	ssize_t w;
+ 	int fd;
+ 
+-	snprintf(tmp, sizeof tmp, "%s.new", out);
+-	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++	if (snprintf(tmp, sizeof tmp, "%s.XXXXXX", out) >= (int)sizeof tmp) return 1;
++	fd = mkstemp(tmp);
+ 	if (fd < 0) { perror(tmp); return 1; }
+ 	w = write(fd, data, len);
+ 	if (close(fd) || w != (ssize_t)len) {
+@@ -737,6 +739,58 @@ static int do_bosa_cal(const char *part, const char *out)
+ 	return 0;
+ }
+ 
++/* HG1's APC DAC fields and FSU targets are distinct. This verb validates this
++ * unit's current JFFS2 file without using the X111W laser_cal conversion or
++ * publishing calibration/identity values. It performs no bus/register I/O. */
++static int do_hg1_optics_plan(const char *part, int replay, const char *export)
++{
++	struct hg1_optics_plan plan;
++	char devpath[256];
++	ssize_t got = part_read(part, devpath, sizeof devpath);
++	long flen;
++	if (got < 0)
++		return 1;
++	flen = jffs2_read_file(partbuf, (uint32_t)got, "rtl8290b.data");
++	/* Optical mode 0 is GPON. The stock PON_MODE=1 MIB is a different enum. */
++	if (flen < 0 || hg1_optics_parse(filebuf, (size_t)flen, 0, &plan)) {
++		fprintf(stderr, "rtk_factory: HG1 optical plan unavailable or invalid\n");
++		return 1;
++	}
++	/* Only the validated, consumed prefix of THIS unit's factory file. The
++	 * caller puts it in volatile storage; factory flash is never modified. */
++	if (export)
++		return emit_file(export, filebuf, HG1_OPTICS_PARAMETER_BYTES);
++	if (replay) {
++		struct hg1_optics_replay_summary r;
++		int ret = hg1_optics_cold_replay(filebuf, (size_t)flen, 0, &r);
++		printf("{\"schema\":1,\"adapter\":\"rtl8290b-hg1-v1\","
++		       "\"simulated\":%s,\"hardware_access\":%s,\"transmission_enabled\":%s,"
++		       "\"error\":%d,\"reads\":%u,\"writes\":%u,\"delays\":%u,"
++		       "\"inhibit_requests\":%u,\"simulated_elapsed_us\":%llu,"
++		       "\"cold_started\":%s,\"cold_configured\":%s,\"post_cold_configured\":%s,"
++		       "\"fsu_pending\":%s,\"fsu_adjusted\":%s,\"ddm_cycle_completed\":%s,"
++		       "\"ddm_scope\":\"simulated-first-cycle-tx-rx-bias-temperature\"}\n",
++		       r.simulated ? "true" : "false", r.hardware_access ? "true" : "false",
++		       r.transmission_enabled ? "true" : "false", r.error,
++		       r.reads, r.writes, r.delays, r.inhibit_requests,
++		       (unsigned long long)r.simulated_elapsed_us,
++		       r.cold_started ? "true" : "false", r.cold_configured ? "true" : "false",
++		       r.post_cold_configured ? "true" : "false", r.fsu_pending ? "true" : "false",
++		       r.fsu_adjusted ? "true" : "false", r.ddm_valid ? "true" : "false");
++		return ret || ferror(stdout) ? 1 : 0;
++	}
++	printf("{\"schema\":1,\"adapter\":\"rtl8290b-hg1-v1\","
++	       "\"plan_valid\":true,\"digital_profile_staged\":false,"
++	       "\"stage\":\"plan-ready\",\"reason\":\"plan-valid\","
++	       "\"hardware_qualified\":false,\"optical_calibration_applied\":false,"
++	       "\"activation_supported\":false,\"optical_mode\":0,"
++	       "\"initial_register_count\":%u,\"apc_source\":\"%s\","
++	       "\"fsu_pending\":%s,\"fsu_stock_defaults_required\":%s}\n",
++	       plan.initial_register_count, plan.apc_uses_lut ? "temperature-table" : "explicit-dac12",
++	       plan.fsu_pending ? "true" : "false", plan.fsu_stock_defaults_required ? "true" : "false");
++	return ferror(stdout) ? 1 : 0;
++}
++
+ static int do_optical_cal(const char *part)
+ {
+ 	uint8_t blob[4096];
+@@ -932,13 +986,21 @@ int main(int argc, char **argv)
+ 			"wlan_xcap|wlan_reg_domain|"
+ 			"olt_mode|sw_ver1|sw_ver2|product_code|wlan_ssid|wlan_psk|"
+ 			"wlan_ssid_flat|wlan_psk_flat|all|"
+-			"optical_cal|laser_cal|bosa_cal <outfile>>\n");
++			"optical_cal|laser_cal|hg1_optics_plan|hg1_optics_replay|bosa_cal <outfile>>\n");
+ 		return 2;
+ 	}
+ 	verb = argv[a];
+ 
+ 	if (!strcmp(verb, "all"))
+ 		return do_all(part);
++	if (!strcmp(verb, "hg1_optics_plan"))
++		return do_hg1_optics_plan(part, 0, NULL);
++	if (!strcmp(verb, "hg1_optics_replay"))
++		return do_hg1_optics_plan(part, 1, NULL);
++	if (!strcmp(verb, "hg1_optics_export")) {
++		if (a + 2 != argc) return 2;
++		return do_hg1_optics_plan(part, 0, argv[a + 1]);
++	}
+ 	if (!strcmp(verb, "optical_cal"))
+ 		return do_optical_cal(part);
+ 	if (!strcmp(verb, "laser_cal"))
