@@ -617,18 +617,32 @@
       "sha256": "093384dc9f59244d5a2091491da622f4be40824af0a26e99e7877f46571cc2f5"
     },
     {
-      "bytes": 19217,
+      "bytes": 4997,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
+      "sha256": "103178939db7dba223200bcea606c829d4c0fe77b87784574e3a9e3dd698cf4f"
+    },
+    {
+      "bytes": 3222,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h",
+      "sha256": "95bcd92077a0889d992dee2c01e546cf6c1a3b6db7f3f5e59609fee83cfb7b08"
+    },
+    {
+      "bytes": 19162,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
-      "sha256": "0b5aac74b998026075970e406dfa0b20b2be175c63cc113b16d670a6875f5821"
+      "sha256": "9363b2de85d235814791724aa70b6e6ec46944107c90674f83c9d136866b8737"
     },
     {
-      "bytes": 13754,
+      "bytes": 13874,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",
-      "sha256": "af3bd23849920762b87f1b4b32fe333427696571d97b152f28c07dff41dfb1c5"
+      "sha256": "2d62ec929890d56f49538c0520cbd67ea792a0f3568ef95bf5a2e7bc43ca138f"
     },
     {
       "bytes": 20301,
@@ -820,6 +834,13 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_datapath.h"
     },
     {
+      "bytes": 108013,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
+      "sha256": "98134275a6ed034a29aefcc715ded28ac9351434ec6327440f9d5ad3dc66d867"
+    },
+    {
       "bytes": 452838,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
@@ -841,11 +862,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
-      "bytes": 128727,
+      "bytes": 129391,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "7ae5e59b504cd63cf6a4875fec61b8d254e47f97e1bc18eb8b11216534449861"
+      "sha256": "10edaf61f97dc5ce7ae5e80e8936e20f1eca659fade93328ea975d36abb6ee9e"
     },
     {
       "bytes": 50029,
@@ -974,10 +995,10 @@
       "source": "overlay/tools/tenda-hg1/QEMU.md"
     },
     {
-      "bytes": 7099,
+      "bytes": 7256,
       "mode": 420,
       "path": "tools/tenda-hg1/README.md",
-      "sha256": "b299ae0b8611412344e75d1bad9d78e3319440f37c3c4b6df15fe2f709a859bb",
+      "sha256": "4a572df74727b85d42e7fec9236bdb73184e2dba464b869b0124513da34aa746",
       "source": "overlay/tools/tenda-hg1/README.md"
     },
     {
@@ -986,6 +1007,13 @@
       "path": "tools/tenda-hg1/REFERENCE-PORTS.md",
       "sha256": "5f6677a1d637c98f924dfeb7fd5e744f247ec9a7cf3eecd7f943e71f00af7181",
       "source": "overlay/tools/tenda-hg1/REFERENCE-PORTS.md"
+    },
+    {
+      "bytes": 6867,
+      "mode": 420,
+      "path": "tools/tenda-hg1/RX-INGRESS.md",
+      "sha256": "29a2eec4c2e02622451aa20aec162bd3464ec6b3954335b7df0277f750a03f02",
+      "source": "overlay/tools/tenda-hg1/RX-INGRESS.md"
     },
     {
       "bytes": 5199,
@@ -1366,6 +1394,13 @@
       "source": "overlay/tools/tenda-hg1/reports/stock-restoration-audit.json"
     },
     {
+      "bytes": 14772,
+      "mode": 420,
+      "path": "tools/tenda-hg1/rx_ingress_test.c",
+      "sha256": "11c7f0105159babdf3b69d3da06bba7fa6381ba882971fc911474bee70277c69",
+      "source": "overlay/tools/tenda-hg1/rx_ingress_test.c"
+    },
+    {
       "bytes": 17012,
       "mode": 420,
       "path": "tools/tenda-hg1/service_pool_test.c",
@@ -1541,6 +1576,13 @@
       "source": "overlay/tools/tenda-hg1/test_prom_cmdline.py"
     },
     {
+      "bytes": 4506,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_rx_ingress.py",
+      "sha256": "d303ec3be31412bcf50d897cc6e044d52bc18ac75647436cb98b059d68e1c1b7",
+      "source": "overlay/tools/tenda-hg1/test_rx_ingress.py"
+    },
+    {
       "bytes": 3137,
       "mode": 420,
       "path": "tools/tenda-hg1/test_service_pool.py",
@@ -1625,10 +1667,12 @@
       ]
     },
     {
-      "bytes": 97225,
+      "bytes": 112101,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "88c02af5b5b05bdfebfe45e9827d0e652d2e75a0ed80435757fca736b0043135",
+      "sha256": "25a53ec33d46d18c767734f0d7b44d1116795be4c9c072d483a052f81b8e7662",
       "targets": [
+        "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
+        "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
@@ -1641,6 +1685,7 @@
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",

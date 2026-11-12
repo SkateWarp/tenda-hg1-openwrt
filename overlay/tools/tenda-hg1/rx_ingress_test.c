@@ -1,0 +1,355 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* The actual driver's RX loop, real OMCI parser and independent packet bytes.
+ * Synthetic DMA and skb boundaries do not model a running Realtek engine. */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "gpon_omci_me.h"
+#include "luna_gmac_logic.h"
+#include "rtl9602c_l34_logic.h"
+
+#define BIT(n) (1u << (n))
+#define D_OWN BIT(31)
+#define D_FS BIT(29)
+#define D_LS BIT(28)
+#define RXD_CRCERR BIT(27)
+#define RXD_RCDF BIT(24)
+#define RXD_LEN_MASK 0x1fff
+#define RX_BUF_SIZE 2048
+#define DMA_FROM_DEVICE 0
+#define GPON_VLAN_RX 0
+#define pr_info(...) ((void)0)
+#define RING 4
+typedef unsigned long dma_addr_t;
+
+struct net_device {
+    struct { unsigned rx_dropped, rx_length_errors, rx_errors, rx_packets, rx_bytes; } stats;
+    u8 dev_addr[6];
+    bool running;
+};
+struct sk_buff { u8 *data; unsigned len, protocol; struct net_device *dev; };
+struct napi_struct { int unused; };
+struct rx_desc { u32 opts1, addr, opts2, opts3; };
+struct rtl9602c_rxq {
+    struct rx_desc *ring;
+    struct sk_buff **skb;
+    dma_addr_t *buf_dma;
+    unsigned head, n;
+};
+struct luna_sw_map { const struct luna_rx_layout *rx_layout; unsigned pon_port, omci_cpu_reason; };
+struct rtl9602c_eth {
+    struct net_device *ndev, *wan_ndev;
+    void *dev;
+    const struct luna_sw_map *swm;
+    struct napi_struct napi;
+    bool omci_trap_on;
+    unsigned host_port;
+    u32 dbg_filled, dbg_err, dbg_good, dbg_omci_rx, dbg_omci_rxlen, dbg_rxlen;
+    u8 dbg_omci_rxbuf[48], dbg_rxbuf[48];
+    u32 dbg_rx_opts2, dbg_rx_opts3, dbg_rx_control_closed, dbg_rx_unknown_source;
+};
+static struct {
+    struct sk_buff skb;
+    u8 bytes[RX_BUF_SIZE];
+    bool live;
+} pool[12];
+static struct net_device lan, wan;
+static struct rtl9602c_eth ep;
+static struct rx_desc descriptors[RING];
+static struct sk_buff *buffers[RING];
+static dma_addr_t mappings[RING];
+static struct rtl9602c_rxq ring = {descriptors, buffers, mappings, 0, RING};
+static const struct luna_sw_map map = {&luna_rx_layout_rtl9602c, 2, 246};
+static struct omci_onu onu;
+static unsigned alloc_fail, unmaps, rearms, barriers, consumed, omci_frames, replies;
+static unsigned notes, untags, lan_frames, wan_frames, checks, scenarios;
+static bool barrier_pending, metadata_after_barrier, invalidate_after_unmap;
+static bool hg1_vlan_passthrough = true;
+static unsigned magic = 0xabc123; /* ordinary .data for QEMU 4.2 ELF loading */
+static u32 publish_opts2, publish_opts3;
+static u8 delivered[RX_BUF_SIZE], omci_delivered[OMCI_LEN];
+static unsigned delivered_len, omci_len;
+#define CHECK(x) do { checks++; assert(x); } while (0)
+
+static u64 read_once(const void *ptr, unsigned size)
+{
+    if (ptr == &descriptors[ring.head].opts1) barrier_pending = true;
+    if (ptr == &descriptors[ring.head].opts2 || ptr == &descriptors[ring.head].opts3)
+        CHECK(!barrier_pending);
+    if (size == 1) return *(const u8 *)ptr;
+    CHECK(size == 4);
+    return *(const u32 *)ptr;
+}
+#define READ_ONCE(x) ((__typeof__(x))read_once(&(x), sizeof(x)))
+static void dma_rmb(void)
+{
+    CHECK(barrier_pending);
+    barriers++;
+    barrier_pending = false;
+    if (metadata_after_barrier) {
+        descriptors[ring.head].opts2 = publish_opts2;
+        descriptors[ring.head].opts3 = publish_opts3;
+    }
+}
+static struct sk_buff *allocate(void)
+{
+    for (unsigned i = 0; i < 12; i++) if (!pool[i].live) {
+        pool[i].live = true;
+        pool[i].skb = (struct sk_buff){.data=pool[i].bytes};
+        memset(pool[i].bytes, 0xa5, RX_BUF_SIZE);
+        return &pool[i].skb;
+    }
+    assert(!"test skb pool exhausted"); return NULL;
+}
+static void dev_kfree_skb_any(struct sk_buff *skb)
+{
+    for (unsigned i = 0; i < 12; i++) if (&pool[i].skb == skb) {
+        CHECK(pool[i].live); pool[i].live=false; consumed++; return;
+    }
+    assert(!"foreign skb");
+}
+static struct sk_buff *luna_rx_alloc(struct net_device *n, void *d, unsigned len, dma_addr_t *dma)
+{
+    CHECK(len == RX_BUF_SIZE);
+    if (alloc_fail) return NULL;
+    *dma = magic; return allocate();
+}
+static void dma_unmap_single(void *d, dma_addr_t address, unsigned len, unsigned direction)
+{
+    CHECK(len == RX_BUF_SIZE && address == magic && direction == DMA_FROM_DEVICE);
+    unmaps++;
+    if (invalidate_after_unmap) {
+        descriptors[ring.head].opts2 = 0;
+        descriptors[ring.head].opts3 = 0;
+    }
+}
+static void luna_rx_rearm(struct rx_desc *r, unsigned i, unsigned n, unsigned size)
+{
+    CHECK(i < n && n == RING && size == RX_BUF_SIZE);
+    r[i].opts1 = D_OWN | size; rearms++;
+}
+static void luna_rx_arm(struct rx_desc *r, struct sk_buff **skbs, dma_addr_t *dmas,
+                        unsigned i, unsigned n, unsigned size, struct sk_buff *s, dma_addr_t dma)
+{
+    skbs[i]=s; dmas[i]=dma; luna_rx_rearm(r,i,n,size);
+}
+static void skb_put(struct sk_buff *s, unsigned n)
+{ CHECK(n <= RX_BUF_SIZE && s->len == 0); s->len=n; }
+static void skb_pull(struct sk_buff *s, unsigned n)
+{ CHECK(n <= s->len); s->len-=n; s->data+=n; }
+#define ETH_RX_GEOM_SKB
+#include "eth_rx_geom.h"
+static const struct eth_rx_layout rtl9602c_rx_layout = {
+    .prefix=2, .fcs=ETH_RX_FCS_IN_LEN, .buf=RX_BUF_SIZE,
+};
+static bool netif_running(const struct net_device *d) { return d->running; }
+static unsigned eth_type_trans(struct sk_buff *s, struct net_device *d)
+{ CHECK(s->len >= 14); s->dev=d; return (unsigned)s->data[12]<<8 | s->data[13]; }
+static void received(struct sk_buff *s)
+{
+    CHECK(s->dev==&lan || s->dev==&wan);
+    if (s->dev==&lan) lan_frames++; else wan_frames++;
+    delivered_len=s->len; memcpy(delivered,s->data,s->len); dev_kfree_skb_any(s);
+}
+static void netif_rx(struct sk_buff *s) { received(s); }
+static void napi_gro_receive(struct napi_struct *n, struct sk_buff *s) { received(s); }
+static void luna_vlan_note(int dir, struct sk_buff *s) { CHECK(dir==GPON_VLAN_RX); notes++; }
+static void luna_mcast_untag(struct sk_buff *s, struct net_device *n) { CHECK(n==&wan); untags++; }
+static void luna_rx_len_note(const u8 *data, unsigned len, bool wan) {}
+static void rtl9602c_eth_omci_input(struct rtl9602c_eth *e, const u8 *data, unsigned len)
+{
+    u8 response[OMCI_LEN];
+    struct omci_accepted accepted;
+    omci_frames++; omci_len=len;
+    memcpy(omci_delivered,data,min_t(unsigned,len,OMCI_LEN));
+    if (omci_onu_input_ex(&onu,data,len,response,&accepted)) {
+        CHECK(omci_mic_ok(response,OMCI_LEN)); replies++;
+    }
+}
+#include "driver_rx.inc"
+
+static void reset(void)
+{
+    memset(pool,0,sizeof(pool)); memset(&lan,0,sizeof(lan)); memset(&wan,0,sizeof(wan));
+    memset(&ep,0,sizeof(ep)); memset(descriptors,0,sizeof(descriptors));
+    lan.running=wan.running=true;
+    memcpy(wan.dev_addr,(u8[]){0x02,0x12,0x34,0x0a,0x56,0x78},6);
+    ep.ndev=&lan; ep.wan_ndev=&wan; ep.swm=&map; ep.host_port=0xff; ep.omci_trap_on=true;
+    ring.head=0;
+    for(unsigned i=0;i<RING;i++) { buffers[i]=allocate(); mappings[i]=magic; descriptors[i].opts1=D_OWN; }
+    alloc_fail=unmaps=rearms=barriers=consumed=omci_frames=replies=0;
+    notes=untags=lan_frames=wan_frames=delivered_len=omci_len=0;
+    metadata_after_barrier=invalidate_after_unmap=barrier_pending=false;
+    hg1_vlan_passthrough=true;
+    omci_onu_init(&onu,(const u8 *)"TEST0000",0);
+    scenarios++;
+}
+static void packet(const u8 *data, unsigned n, u32 flags, unsigned source, unsigned reason, unsigned stream)
+{
+    struct rx_desc *d=&descriptors[ring.head];
+    CHECK(n+6 <= RX_BUF_SIZE);
+    memcpy(buffers[ring.head]->data+2,data,n);
+    memset(buffers[ring.head]->data+2+n,0x91,4); /* independent Ethernet FCS bytes */
+    d->opts1=D_FS|D_LS|flags|(n+4);
+    d->opts2=0x80010000u|(stream<<20)|0xabc;
+    d->opts3=(source<<28)|(reason<<13);
+}
+static void drain(bool napi)
+{
+    unsigned head=ring.head;
+    CHECK(rtl9602c_eth_rx(&ep,&ring,1,napi)==1);
+    CHECK(ring.head==(head+1)%RING && (descriptors[head].opts1&D_OWN));
+    CHECK(rearms==1 && (alloc_fail?unmaps==0:unmaps==1));
+}
+static void ethernet(u8 *p)
+{
+    memset(p,0,96);
+    memcpy(p,wan.dev_addr,6);
+    memcpy(p+6,(u8[]){2,0,0,0,0,1},6);
+    /* QinQ with independently selected TPID, priority, DEI and inner VID. */
+    memcpy(p+12,(u8[]){0x88,0xa8,0xb1,0xf4,0x81,0,0x72,0x58,0x88,0x64},10);
+    for(unsigned i=22;i<96;i++)p[i]=(u8)(i*17);
+}
+static void omci_create(u8 *p)
+{
+    memset(p,0,OMCI_LEN);
+    memcpy(p,(u8[]){1,2,0x44,0x0a,0,171,0,77,10,6,1},11);
+    omci_finalize(p);
+}
+
+static void packet_paths(void)
+{
+    u8 frame[96], req[OMCI_LEN];
+    /* A valid OMCI Create carried by LAN must never reach the MIB owner. */
+    reset(); omci_create(req);
+    packet(req,48,0,0,0,0); drain(true);
+    CHECK(lan_frames==1 && !wan_frames && !omci_frames && !onu.store_n);
+    reset(); ethernet(frame);
+    /* This destination MAC also has the inherited payload OMCI signature. */
+    packet(frame,sizeof(frame),0,0,0,0); drain(true);
+    CHECK(lan_frames==1 && !wan_frames && !omci_frames && !onu.store_n);
+    CHECK(ep.host_port==0 && delivered_len==96 && !memcmp(delivered,frame,96));
+    reset(); ethernet(frame); frame[3]=0x55; memcpy(wan.dev_addr,frame,6);
+    packet(frame,96,0,1,0,4); drain(false);
+    CHECK(lan_frames==1 && !wan_frames && !omci_frames && ep.host_port==1);
+    for(unsigned src=0;src<16;src++)for(unsigned marked=0;marked<4;marked++) {
+        reset(); omci_create(req);
+        packet(req,48,marked&1?0x4000:0,src,marked&2?246:0,65);
+        drain(true);
+        bool control=marked!=0;
+        CHECK(omci_frames==(unsigned)(src==2 && control));
+        CHECK(onu.store_n==(unsigned)(src==2 && control));
+        CHECK(lan_frames==(unsigned)(src<2 && !control));
+        CHECK(wan_frames==(unsigned)(src==2 && !control));
+        if(control && src==2) CHECK(replies==1 && omci_len==48 && !memcmp(omci_delivered,req,48));
+        if(src>2 || control)CHECK(ep.host_port==0xff);
+    }
+    reset(); ethernet(frame); packet(frame,96,0,2,0,85); drain(true);
+    CHECK(wan_frames==1 && !lan_frames && notes==1 && !untags && ep.host_port==0xff);
+    CHECK(delivered_len==96 && !memcmp(delivered,frame,96));
+    reset(); ethernet(frame); hg1_vlan_passthrough=false;
+    packet(frame,96,0,2,0,5); drain(true); CHECK(untags==1);
+    for(unsigned i=0;i<2;i++) {
+        reset(); ethernet(frame);
+        if(i)wan.running=false;else ep.wan_ndev=NULL;
+        packet(frame,96,0,2,0,1);drain(false);
+        CHECK(!wan_frames && !lan_frames && !omci_frames && ep.host_port==0xff);
+        CHECK(i?wan.stats.rx_dropped==1:lan.stats.rx_dropped==1);
+    }
+    reset(); omci_create(req); ep.omci_trap_on=false;
+    packet(req,48,0x4000,2,246,64);drain(true);
+    CHECK(!omci_frames && !wan_frames && !lan_frames && !onu.store_n);
+    for(unsigned error=0;error<2;error++) {
+        reset();omci_create(req);packet(req,48,error?RXD_RCDF:RXD_CRCERR,2,246,64);drain(true);
+        CHECK(!omci_frames && !wan_frames && !lan_frames && lan.stats.rx_errors==1 && !onu.store_n);
+    }
+    reset();omci_create(req);req[44]^=1;
+    packet(req,48,0x4000,2,246,64);drain(true);
+    CHECK(omci_frames==1 && !replies && !onu.store_n && onu.rx_bad_mic==1);
+    reset();omci_create(req);packet(req,44,0x4000,2,246,64);drain(true);
+    CHECK(omci_frames==1 && !replies && !onu.store_n && onu.rx_runt==1);
+}
+
+static void descriptor_lifetime(void)
+{
+    u8 frame[96],req[OMCI_LEN];
+    reset();ethernet(frame);packet(frame,96,0,0,0,0);alloc_fail=1;drain(true);
+    CHECK(!consumed && !omci_frames && !wan_frames && !lan_frames && lan.stats.rx_dropped==1);
+    reset();CHECK(!rtl9602c_eth_rx(&ep,&ring,4,true));
+    CHECK(!barriers && !rearms && !consumed && !unmaps);
+    reset();ethernet(frame);packet(frame,96,0,2,0,85);
+    publish_opts2=descriptors[0].opts2;publish_opts3=descriptors[0].opts3;
+    descriptors[0].opts2=0;descriptors[0].opts3=0;
+    metadata_after_barrier=invalidate_after_unmap=true;drain(true);
+    CHECK(wan_frames==1 && !lan_frames && barriers==1);
+    CHECK(ep.dbg_rx_opts2==publish_opts2 && ep.dbg_rx_opts3==publish_opts3);
+    reset();omci_create(req);packet(req,48,0x4000,2,0,64);
+    invalidate_after_unmap=true;drain(false);CHECK(omci_frames==1 && replies==1);
+    for(unsigned flags=0;flags<4;flags++) {
+        reset();ethernet(frame);packet(frame,96,0,0,0,0);
+        descriptors[0].opts1&=~(D_FS|D_LS);
+        if(flags&1)descriptors[0].opts1|=D_FS;
+        if(flags&2)descriptors[0].opts1|=D_LS;
+        drain(true);CHECK(lan_frames==(unsigned)(flags==3));
+    }
+    /* Independent byte counts, all low 14-bit lengths, without filling beyond DMA. */
+    for(unsigned len=0;len<0x4000;len++) {
+        reset();ethernet(frame);packet(frame,96,0,0,0,0);
+        descriptors[0].opts1=D_FS|D_LS|len;
+        drain(false);
+        bool valid=len>=18 && len<=RX_BUF_SIZE-2;
+        CHECK(lan_frames==(unsigned)valid && !wan_frames && !omci_frames);
+        if(valid)CHECK(delivered_len==len-4);
+    }
+    reset();ethernet(frame);
+    for(unsigned i=0;i<97;i++) {
+        unsigned old_consumed=consumed;
+        packet(frame,96,0,i%2,0,0);rearms=unmaps=0;drain(i%2);
+        CHECK(consumed==old_consumed+1);
+    }
+    CHECK(lan_frames==97);
+}
+
+#ifndef HG1_RX_BEFORE
+static void stream_fields(void)
+{
+    struct luna_rx_layout invalid={0};
+    CHECK(luna_gmac_rx_pon_sid(NULL,~0u,~0u)==~0u);
+    CHECK(luna_gmac_rx_pon_sid(&invalid,0,0)==~0u);
+    invalid.sid_bits=8;CHECK(luna_gmac_rx_pon_sid(&invalid,0,0)==~0u);
+    invalid.sid_bits=7;invalid.sid_lsb=26;CHECK(luna_gmac_rx_pon_sid(&invalid,0,0)==~0u);
+    for(unsigned source=0;source<16;source++)for(unsigned stream=0;stream<128;stream++) {
+        u32 w2=0x8001abcd|(stream<<20),w3=(source<<28)|0x003ec000;
+        CHECK(luna_gmac_rx_pon_sid(&luna_rx_layout_rtl9602c,w2,w3)==stream);
+        CHECK(luna_gmac_rx_src_port(&luna_rx_layout_rtl9602c,w3)==source);
+        /* The second die retains its original, distinct metadata layout. */
+        CHECK(luna_gmac_rx_pon_sid(&luna_rx_layout_rtl9603cvd,~0u,
+                                  (stream<<22)|(source<<16))==stream);
+    }
+    /* Literal native big-endian words from an independent descriptor vector. */
+    const u8 bytes[]={0x85,0x51,0,0,0x2a,0xbf,0xa0,0};
+    u32 w2=(u32)bytes[0]<<24|(u32)bytes[1]<<16|(u32)bytes[2]<<8|bytes[3];
+    u32 w3=(u32)bytes[4]<<24|(u32)bytes[5]<<16|(u32)bytes[6]<<8|bytes[7];
+    CHECK(luna_gmac_rx_pon_sid(&luna_rx_layout_rtl9602c,w2,w3)==85);
+    CHECK(luna_gmac_rx_src_port(&luna_rx_layout_rtl9602c,w3)==2);
+}
+#endif
+
+static void number(unsigned int n)
+{
+    char s[16]; unsigned int i=sizeof(s)-1;
+    s[i]=0;
+    do { s[--i]='0'+n%10; n/=10; } while(n);
+    puts(s+i);
+}
+
+int main(void)
+{
+    packet_paths(); descriptor_lifetime();
+#ifndef HG1_RX_BEFORE
+    stream_fields();
+#endif
+    puts("HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:");
+    number(checks); number(scenarios);
+    return 0;
+}

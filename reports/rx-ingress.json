@@ -1,0 +1,111 @@
+{
+  "status": "PASS_PRODUCTION_RX_COMPONENT_TESTS",
+  "baseline_commit": "3ea7f114aecfea23fa6ac72b3869e07db9683874",
+  "architectures": [
+    "native ASan/UBSan",
+    "big-endian MIPS32 freestanding QEMU 4Kc"
+  ],
+  "assertions_per_architecture": 265458,
+  "scenarios_per_architecture": 16469,
+  "port_unittests": 143,
+  "port_unittests_skipped": 0,
+  "test_scope": "The actual rtl9602c_eth_rx loop, flowcore helpers and OMCI parser/store, with adapters for DMA, skb allocation and stack delivery.",
+  "predecessor_expected_failure": "A valid baseline OMCI Create from LAN reaches the MIB in the unchanged predecessor; the isolation assertion fails.",
+  "predecessor_log": "rx-ingress-predecessor.log",
+  "current_log": "unit-tests.log",
+  "source_hashes": {
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c": {
+      "before": "e20cdc338a31766125260c972b57904cd83fce77c7efac57824418205bcd6772",
+      "after": "103178939db7dba223200bcea606c829d4c0fe77b87784574e3a9e3dd698cf4f"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h": {
+      "before": "7fb060033faf6d618c81eea58a3e3800825143823d1c1d8653a7239d002a01d2",
+      "after": "95bcd92077a0889d992dee2c01e546cf6c1a3b6db7f3f5e59609fee83cfb7b08"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c": {
+      "before": "0b5aac74b998026075970e406dfa0b20b2be175c63cc113b16d670a6875f5821",
+      "after": "9363b2de85d235814791724aa70b6e6ec46944107c90674f83c9d136866b8737"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h": {
+      "before": "af3bd23849920762b87f1b4b32fe333427696571d97b152f28c07dff41dfb1c5",
+      "after": "2d62ec929890d56f49538c0520cbd67ea792a0f3568ef95bf5a2e7bc43ca138f"
+    },
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c": {
+      "before": "77f94cf995487ffb776407cd959f8de9b19408e2c214550085171c352259fa51",
+      "after": "98134275a6ed034a29aefcc715ded28ac9351434ec6327440f9d5ad3dc66d867"
+    },
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c": {
+      "before": "7ae5e59b504cd63cf6a4875fec61b8d254e47f97e1bc18eb8b11216534449861",
+      "after": "10edaf61f97dc5ce7ae5e80e8936e20f1eca659fade93328ea975d36abb6ee9e"
+    }
+  },
+  "stock_evidence": {
+    "input": "Tenda V26 decompressed kernel",
+    "bytes": 9777556,
+    "sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+    "spans": [
+      {
+        "name": "rx-cpu-vlan",
+        "address": "0x8010c6d4",
+        "byte_length": 40,
+        "sha256": "7a5aebcd8e756d922f15ec78dff200723cb36d5b0aa65c92fd41651b69efb61c"
+      },
+      {
+        "name": "rx-source-reason",
+        "address": "0x8010c6fc",
+        "byte_length": 68,
+        "sha256": "de34e2afe34c252c06327ef13f1c35fa5b4c13c4e6194310c7d615288ebe81de"
+      },
+      {
+        "name": "rx-stream-compare",
+        "address": "0x80198ce4",
+        "byte_length": 36,
+        "sha256": "5eceef3bccdd9b0da169b47859aa4b70c951c383d61cff29d98becccada8808d"
+      },
+      {
+        "name": "rx-stream-llid",
+        "address": "0x80198d38",
+        "byte_length": 24,
+        "sha256": "4db9c63d349b1d75be2f73742f21700097baec595f0b40952c5bcf1cc6fb87d6"
+      },
+      {
+        "name": "rx-control-hook",
+        "address": "0x80180b10",
+        "byte_length": 60,
+        "sha256": "5ff9660e07ad4fcf32fd36ce216d553fdb14c610352abd85d131557b5285521c"
+      },
+      {
+        "name": "rx-control-registration",
+        "address": "0x80184340",
+        "byte_length": 88,
+        "sha256": "b11ef7a32be49fb6a6b3162d2fca5d7c3363c0131fbc99d047e73154feb03b0d"
+      }
+    ],
+    "private_firmware_bytes_distributed": false
+  },
+  "corroboration": [
+    {
+      "source": "AVM RTL9601 07.62 source archive, retained local input",
+      "url": "https://osp.avm.de/fritzbox/fritzbox-5690-pro/source-files-FRITZ.Box_5690_Pro-rtl9601-07.62.tar.gz",
+      "sha256": "6202c389887593651af4779c4f6433071d70c28f47995cc2fb77086fcbb3c870",
+      "descriptor_header_sha256": "dc77121106e6b0ef94e8bd369f7d2a5343ba4a53191d80285db8edc1017c6420",
+      "scope": "Descriptor fields and behavioral comparison; the current archive directory no longer lists this release."
+    },
+    {
+      "source": "ODI NIC descriptor definition",
+      "url": "https://github.com/AndreZiviani/odi-oss/blob/main/kernel/extra/drivers/net/ethernet/odi/odi_nic_hw.h",
+      "git_blob": "33f0c87ce69396e80618cb5c3d138a90b85fda26",
+      "scope": "Independent corroboration of opts2[26:20]; no implementation imported."
+    }
+  ],
+  "rx_stream_field": "opts2[26:20] for RTL9602C; raw internal stream index, not wire GEM Port-ID",
+  "physical_hardware_tested": false,
+  "automatic_omci_vlan_installation": false,
+  "limits": [
+    "The exact HG1 control DMA length, payload and MIC convention is not captured; the test uses 48-byte baseline OMCI plus a separate 4-byte receive FCS.",
+    "A 44-byte delivered request is rejected; no missing MIC is fabricated and no integrity check is bypassed.",
+    "Stream-to-installed-flow ownership and complete VEIP/PPTP graph reconciliation remain unfinished.",
+    "The diagnostic words are observations, not a coherent service snapshot.",
+    "DMA ordering and GPON/optical hardware still require board qualification."
+  ]
+}

@@ -7,6 +7,7 @@
   "production_ready": false,
   "standards_review": "standards-review.json",
   "omci_vlan_model": "omci-vlan.json",
+  "rx_ingress": "rx-ingress.json",
   "automatic_omci_vlan_installation": false,
   "standards_conformance_claimed": false,
   "package_test_timeout_followup": "qemu-package-timeout/followup.json",
@@ -23,7 +24,9 @@
   "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
   "service_associations": "Common delivered Ethernet path for VEIP and PPTP Ethernet UNI; OLT qualification pending",
   "tests": {
-    "unittests": 142,
+    "unittests": 143,
+    "rx_ingress_assertions_per_architecture": 265458,
+    "rx_ingress_scenarios_per_architecture": 16469,
     "initial_skipped": 0,
     "explicit_node_path_used": true,
     "unresolved_tests": 0,
@@ -49,13 +52,13 @@
     "pppoe_with_vlan_translation_and_nat": true,
     "source_reconstruction": {
       "status": "PASS",
-      "source_files": 225,
+      "source_files": 231,
       "patches": 4,
       "standalone_packages": 3,
       "removed_files": 9,
       "build_source_records": 1085,
       "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.",
-      "reconstruction_method": "Fresh pinned upstream and pinned feeds; all final patch targets restored to that upstream and the final patch series reapplied, then additive files copied from the exported repository and all modes/hashes verified.",
+      "reconstruction_method": "Fresh prepare.py checkout from pinned upstream; all four patch groups, additive files and standalone packages applied from the exported repository, followed by fresh pinned feed preparation and complete source verification.",
       "feed_index_warnings": [
         {
           "package": "feeds/packages/admin/bottom",
@@ -122,24 +125,24 @@
   },
   "artifacts": {
     "kernel": {
-      "bytes": 1396195,
+      "bytes": 1396440,
       "path": "unsigned-kernel.bin",
-      "sha256": "777fbb1a061508bc721b896e452c02b773f6f93a79f13fe556104e8036aa547e"
+      "sha256": "2a6c78a8a277ba782fc97514efb6fc695985cc1e4250bd2c2fce8bbe78996be6"
     },
     "rootfs": {
       "bytes": 3829440,
       "path": "unsigned-rootfs.bin",
-      "sha256": "d7953d357539fc33156c06503b5739d0b59168f490c300fbee861eddc9da7f43"
+      "sha256": "3bd0e52c4378dc6e69b8618fbd8c0dca0184ca633282ef6a9e403fc83c3b836f"
     },
     "sysupgrade": {
       "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "3f43d8d065f5d2d36c3c3c04c851faf8c1002409d053e742d56569a88a5bdcd4"
+      "sha256": "ecd275cb15a7239f00fbf95a2376e3d6860db42bc716477bae3e107327be31e3"
     },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "f4cb134cdf78a3dd882f5eb06e48c0ad7daeee73378a1f7926d3a737eaf319c0"
+      "sha256": "4a1eee3b063e2b0ef4a6a799ce6877defc23ec2c87489a31fa4b1dc26cb9c4ca"
     }
   },
   "qemu": {
@@ -151,7 +154,7 @@
     },
     "rootfs": {
       "bytes": 3829440,
-      "sha256": "d7953d357539fc33156c06503b5739d0b59168f490c300fbee861eddc9da7f43"
+      "sha256": "3bd0e52c4378dc6e69b8618fbd8c0dca0184ca633282ef6a9e403fc83c3b836f"
     },
     "scope": "Malta big-endian MIPS32r1 with Lexra TLS handler; private VirtIO network, read-only root disk and file-backed JFFS2",
     "reports": {

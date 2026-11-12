@@ -1,5 +1,70 @@
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c
+index 5aa0491f66bceba8182ca2ad7772622113e33799..efe33962c97385b7a826dbc5fbfcc9b602ab6d4d 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c
+@@ -88,11 +88,13 @@ u32 luna_gmac_cputag_txd_word3(unsigned int stream_id)
+ const struct luna_rx_layout luna_rx_layout_rtl9602c = {
+ 	.src_lsb = 28, .src_bits = 4,
+ 	.rsn_in_opts3 = true, .rsn_lsb = 13, .rsn_bits = 8,
++	.sid_in_opts3 = false, .sid_lsb = 20, .sid_bits = 7,
+ };
+ 
+ const struct luna_rx_layout luna_rx_layout_rtl9603cvd = {
+ 	.src_lsb = 16, .src_bits = 4,
+ 	.rsn_in_opts3 = false, .rsn_lsb = 21, .rsn_bits = 8,
++	.sid_in_opts3 = true, .sid_lsb = 22, .sid_bits = 7,
+ };
+ 
+ /* ⚠ ~0u IS A REFUSAL, NOT A FALLBACK, AND THE CALLER MUST ...
+@@ -120,9 +122,16 @@ bool luna_gmac_rx_is_wan(const struct luna_rx_layout *rxl, u32 opts3, unsigned i
+ 	return luna_gmac_rx_src_port(rxl, opts3) == pon_port;
+ }
+ 
+-/* The PON stream id (GEM flow) a fibre-ingress frame arrived ...
+- * dev/MEASURED-luna_gmac_logic.c.md sec 9. */
+-unsigned int luna_gmac_rx_pon_sid(u32 opts3)
++/* RTL9602C V26 reads descriptor offset 8, shifts 20 and masks 0x7f at
++ * 0x80198cec..0x80198cf8. Its source port occupies opts3[31:28], so the
++ * other die's opts3[28:22] stream field cannot be shared with this die.
++ * RTL9603CVD retains its existing field, now explicitly selected. */
++unsigned int luna_gmac_rx_pon_sid(const struct luna_rx_layout *l,
++				 u32 opts2, u32 opts3)
+ {
+-	return (opts3 >> 22) & 0x7f;
++	if (!l || !l->sid_bits || l->sid_bits > 7 ||
++	    l->sid_lsb > 32 - l->sid_bits)
++		return ~0u;
++	return ((l->sid_in_opts3 ? opts3 : opts2) >> l->sid_lsb) &
++	       ((1u << l->sid_bits) - 1u);
+ }
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h
+index 12e420e5b6793b2d6b9afa3c9347839b68c3efe9..4e76ce5b512ebe1dc7c56256a0f04a83eba14dff 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h
+@@ -14,6 +14,9 @@ struct luna_rx_layout {
+ 	bool rsn_in_opts3;	/* reason word: opts3 (9602C) or opts2 (9603CVD) */
+ 	u8 rsn_lsb;
+ 	u8 rsn_bits;
++	bool sid_in_opts3;
++	u8 sid_lsb;
++	u8 sid_bits;		/* zero means this layout does not describe a SID */
+ };
+ 
+ extern const struct luna_rx_layout luna_rx_layout_rtl9602c;
+@@ -48,7 +51,10 @@ u32 luna_gmac_cputag_txd_word3(unsigned int stream_id);
+ 
+ /* The switch port a received frame ingressed on, and whether ...
+  * dev/MEASURED-luna_gmac_logic.h.md sec 4. */
+-unsigned int luna_gmac_rx_pon_sid(u32 opts3);
++/* Raw internal stream index, not a wire GEM Port-ID. ~0u means unknown.
++ * The caller must establish metadata validity and current service ownership. */
++unsigned int luna_gmac_rx_pon_sid(const struct luna_rx_layout *l,
++				 u32 opts2, u32 opts3);
+ 
+ 
+ /* ── family GMAC RING arithmetic (folded in from ... -- dev/MEASURED-luna_gmac_logic.h.md sec 5. */
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c
-index 701d3ce66f5f44af96a69b8e880fca8dd605d50e..9057bc23575d7d19e9fb9c5b4fba7df0ecdb19d1 100644
+index 701d3ce66f5f44af96a69b8e880fca8dd605d50e..5530aa1496d0242f4bb160181dc0693e8a2f6a63 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c
 @@ -102,6 +102,23 @@ void l34_naptr_encode(u32 *w, u32 int_ip, u16 int_port, u8 extip_idx,
@@ -38,8 +103,74 @@ index 701d3ce66f5f44af96a69b8e880fca8dd605d50e..9057bc23575d7d19e9fb9c5b4fba7df0
  		return ret;
  	}
  	return 0;
+@@ -393,39 +411,32 @@ void rtl9602c_wan_mac_add(u8 *out, const u8 *base, unsigned int add)
+ 	}
+ }
+ 
+-/* DS-OMCI classifier + length guard, SPLIT from ...
+- * dev/MEASURED-rtl9602c_l34_logic.c.md sec 7. */
+-bool rtl9602c_rx_is_ds_omci(const struct luna_rx_layout *rxl,
+-			    bool trap_on, u32 opts2, u32 opts3,
+-			    const u8 *data, u32 len, unsigned int pon_port,
+-			    unsigned int omci_reason,
+-			    unsigned int cpu_prefix, u32 buf_size)
+-{
+-	if (!trap_on || len < cpu_prefix + 8 || len > buf_size)
+-		return false;
+-	if (luna_gmac_rx_reason(rxl, opts2, opts3) == omci_reason &&
+-	    luna_gmac_rx_src_port(rxl, opts3) == pon_port)
+-		return true;
+-	return (data[cpu_prefix + 3] == 0x0a || data[cpu_prefix + 3] == 0x0b) &&
+-	       !(data[cpu_prefix + 2] & 0x80);
+-}
+-
+-/* WAN demux verdict, SPLIT from rtl9602c_eth_rx(): does this ...
+- * dev/MEASURED-rtl9602c_l34_logic.c.md sec 8. */
+-bool rtl9602c_rx_wan_demux(const struct luna_rx_layout *rxl, u32 opts3,
+-			   const u8 *dst, const u8 *wan_mac,
+-			   unsigned int pon_port)
+-{
+-	unsigned int sp = luna_gmac_rx_src_port(rxl, opts3);
+-	bool wan_drain = (opts3 >> 20) == 0x23e;
+-	int i;
+-
+-	if (sp == pon_port || wan_drain)
+-		return true;
+-	for (i = 0; i < 6; i++)		/* was ether_addr_equal(dst, wan_mac) */
+-		if (dst[i] != wan_mac[i])
+-			return false;
+-	return true;
++/* Native RTL9602C control classification. Exact HG1 V26 tests PCTRL bit14
++ * on its PON-port hook (0x80180b10). The related SDK's OMCI hook also identifies
++ * the chip's OMCI CPU reason. Both are descriptor metadata; payload bytes
++ * and destination addresses cannot turn an Ethernet frame into OMCI/WAN.
++ * GPON mode/ONU admission and message MIC remain the common owner's job. */
++enum rtl9602c_rx_path
++rtl9602c_rx_classify(const struct luna_rx_layout *rxl, bool trap_on,
++		     u32 opts1, u32 opts2, u32 opts3,
++		     unsigned int pon_port, unsigned int omci_reason)
++{
++	unsigned int source;
++	bool control;
++
++	/* OWN, CRC error, DMA error, or an incomplete descriptor chain. */
++	if (!rxl || opts1 & 0x89000000u ||
++	    (opts1 & 0x30000000u) != 0x30000000u)
++		return RTL9602C_RX_INVALID;
++	source = luna_gmac_rx_src_port(rxl, opts3);
++	control = (opts1 & 0x4000u) ||
++		  luna_gmac_rx_reason(rxl, opts2, opts3) == omci_reason;
++	if (control)
++		return source == pon_port && trap_on ?
++			RTL9602C_RX_OMCI : RTL9602C_RX_CONTROL_CLOSED;
++	if (source == pon_port)
++		return RTL9602C_RX_PON;
++	return source < 2 ? RTL9602C_RX_LAN : RTL9602C_RX_UNKNOWN_SOURCE;
+ }
+ 
+ /* The HW ring h behind the omci_tx_ring module param: instances >5 clamp to
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h
-index 2bd9835c5caf763a968f70e267bd4b08e3857f2f..425f5193d09349cdfb90c4a343227821d553bdd8 100644
+index 2bd9835c5caf763a968f70e267bd4b08e3857f2f..2fef8d5dcc2e8d80fd0a0e2a53bbc98a804d64c5 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h
 @@ -15,6 +15,8 @@ void l34_field_set(u32 *w, unsigned int lsp, unsigned int width, u32 val);
@@ -51,6 +182,36 @@ index 2bd9835c5caf763a968f70e267bd4b08e3857f2f..425f5193d09349cdfb90c4a343227821
  
  /* L34/L2 entry LAYOUTS + their encoders -- dev/MEASURED-rtl9602c_l34_logic.h.md sec 2. */
  #define L34_NAPT_HASHIN_IDX_LSP	0	/* -> NAPTR_IN entry index */
+@@ -290,14 +292,21 @@ bool l34_iface_blackholes(const u32 *netif, const u32 *cpu_rt, u32 own_ip,
+ 				 TXD3_9602C_DST_SID(sid))	/* = 0x08400000 for SID 64 */
+ 
+ void rtl9602c_wan_mac_add(u8 *out, const u8 *base, unsigned int add);
+-bool rtl9602c_rx_is_ds_omci(const struct luna_rx_layout *rxl,
+-			    bool trap_on, u32 opts2, u32 opts3,
+-			    const u8 *data, u32 len, unsigned int pon_port,
+-			    unsigned int omci_reason,
+-			    unsigned int cpu_prefix, u32 buf_size);
+-bool rtl9602c_rx_wan_demux(const struct luna_rx_layout *rxl, u32 opts3,
+-			   const u8 *dst, const u8 *wan_mac,
+-			   unsigned int pon_port);
++enum rtl9602c_rx_path {
++	RTL9602C_RX_INVALID,
++	RTL9602C_RX_CONTROL_CLOSED,
++	RTL9602C_RX_UNKNOWN_SOURCE,
++	RTL9602C_RX_OMCI,
++	RTL9602C_RX_LAN,
++	RTL9602C_RX_PON,
++};
++
++/* Called after ownership, DMA ordering and frame geometry are checked.
++ * Never inspects packet bytes: a destination MAC cannot establish ingress. */
++enum rtl9602c_rx_path
++rtl9602c_rx_classify(const struct luna_rx_layout *rxl, bool trap_on,
++		     u32 opts1, u32 opts2, u32 opts3,
++		     unsigned int pon_port, unsigned int omci_reason);
+ bool rtl9602c_rx_frame_bad(u32 opts1, u32 err_mask, u32 len,
+ 			   unsigned int cpu_prefix, u32 buf_size);
+ unsigned int rtl9602c_omci_hwring(unsigned int omci_tx_ring);
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile b/target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile
 index b8224eb58e9cf597a874093e32ed64fb5eca05f1..01dc9212d523ace3ea58cbbbffada0a42da40c5b 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile
@@ -1035,6 +1196,23 @@ index 4eb1153fdc31d972bb50b8e8c232f9b90871bd36..c559fff9772d51af55286564e4aeb9d1
  obj-$(CONFIG_RTASE) += rtase/
 +
 +obj-$(CONFIG_LUNA_HG1_OPTICS) += hg1/hg1_optics_sequence.o hg1/hg1_optics_io.o
+diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c
+index fc5386e81ebb233a3bdad06113c28ec05fa4a789..035dcb4a971a35e3eba904bda83f6bdfd25a4c02 100644
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c
+@@ -2149,9 +2149,10 @@ static int eth_rx(struct luna_eth *ep, struct luna_rxq *q, int budget)
+ 		if (luna_gmac_rx_is_wan(ep->c->sw_map->rx_layout,
+ 					q->ring[i].opts3,
+ 					ep->c->sw_map->pon_port)) {
+-			unsigned int sid = luna_gmac_rx_pon_sid(q->ring[i].opts3);
++			unsigned int sid = luna_gmac_rx_pon_sid(ep->c->sw_map->rx_layout,
++							 q->ring[i].opts2, q->ring[i].opts3);
+ 
+-			if (!(ep->rx_pon_sid_seen[sid >> 5] & BIT(sid & 31))) {
++			if (sid < 128 && !(ep->rx_pon_sid_seen[sid >> 5] & BIT(sid & 31))) {
+ 				ep->rx_pon_sid_seen[sid >> 5] |= BIT(sid & 31);
+ 				netdev_info(ndev,
+ 					    "rx PON stream %u seen (opts3=%08x frame=%u); OMCC is %u, WAN data is %u, multicast is %u\n",
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 index b0e62d02bac67f68200d4c2e5bf8802785be8612..678fd568fcb1e47edded16e1bea23cbeba352502 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
@@ -1797,7 +1975,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..678fd568fcb1e47edded16e1bea23cbe
  		iounmap(ponip_base);
  	if (swcore_base)
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
-index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887fa87e7e6b 100644
+index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..1e5c2c939a2ed3c3fe0a0023153377ff681aa24e 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 @@ -4,6 +4,7 @@
@@ -1836,7 +2014,16 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  	/* ★ THE PER-CHIP TABLE. The switch LUT block MOVED between ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 21. */
  	const struct luna_sw_map *swm;
-@@ -683,19 +698,86 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
+@@ -459,6 +474,8 @@ struct rtl9602c_eth {
+ 	u32		dbg_ctl_rx;	/* frames the control ring delivered */
+ 	u32		dbg_rxlen;	/* raw length of the last captured RX frame */
+ 	u8		dbg_rxbuf[48];	/* first bytes of the last RX frame (pre-pull) */
++	u32		dbg_rx_opts2, dbg_rx_opts3;
++	u32		dbg_rx_control_closed, dbg_rx_unknown_source;
+ 
+ 	/* OMCI (OMCC stream) trap, armed by the GPON driver once it installs the
+ 	 * OMCC GEM datapath (rtl9602c_eth_set_omci_sid). */
+@@ -683,19 +700,86 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
   * names its multicast VLAN to the ONU. The VLANs written after this one take their own entries. */
  static int rtl9602c_wan_vids_admit(struct rtl9602c_eth *ep)
  {
@@ -1928,7 +2115,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  
  	/* Stock switch-init prerequisites (full-init-sequence ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 33. */
-@@ -737,26 +819,32 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -737,26 +821,32 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  			netdev_err(ep->ndev, "control ACL not installed (%d): ARP shares the data ring under a flood\n",
  				   rc);
  	}
@@ -1966,7 +2153,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  			netdev_warn(ep->ndev,
  				    "swcore VLAN table BUSY writing the PON VLAN %u: WAN broadcasts may reach the LAN ports\n",
  				    pon_vid);
-@@ -781,7 +869,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -781,7 +871,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  			 * never from a literal: pon_port is 2 here and 4 on the
  			 * RTL9603CVD, so a hardcoded skip would be wrong on the
  			 * next board. */
@@ -1975,7 +2162,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  			    p != ep->swm->pon_port) {
  				u32 mbr = BIT(p) | BIT(ep->swm->cpu_port);
  
-@@ -799,7 +887,29 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -799,7 +889,29 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  						vid), w);
  		}
  		iowrite32(0xf, ep->sw + SW_VLAN_INGRESS);	/* ingress filter, ports 0-3 */
@@ -2006,7 +2193,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  		luna_gpon_vlan_filter_ok(pon_vid != 0);
  	}
  	/* Force the CPU port link UP. CRITICAL: the bootloader leaves ...
-@@ -820,6 +930,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -820,6 +932,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  	/* Force P2 link UP (0xfff). This is REQUIRED for the DS path ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 43. */
  	iowrite32(0xfff, ep->sw + SW_ABLTY_FORCE_MODE(ep, ep->swm->pon_port));
@@ -2014,7 +2201,133 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  }
  
  /* THE FIRST RUNG of the declared precedence (bootarg -> ...
-@@ -1497,7 +1608,8 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1398,14 +1511,20 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+ 
+ 	while (rx_done < budget) {
+ 		unsigned int i = q->head;
+-		u32 opts1 = q->ring[i].opts1;
++		u32 opts1 = READ_ONCE(q->ring[i].opts1), opts2, opts3;
+ 		struct sk_buff *skb, *fresh;
+ 		dma_addr_t fresh_dma;
+ 		struct eth_rx_frame fr = { 0 };
+ 		enum eth_rx_verdict geom;
++		enum rtl9602c_rx_path path;
+ 
+ 		if (opts1 & D_OWN)		/* still HW-owned: nothing more */
+ 			break;
++		/* OWN clear publishes the rest of the descriptor. Snapshot it
++		 * before returning a buffer or consulting any ingress policy. */
++		dma_rmb();
++		opts2 = READ_ONCE(q->ring[i].opts2);
++		opts3 = READ_ONCE(q->ring[i].opts3);
+ 		ep->dbg_filled++;		/* HW handed this descriptor back */
+ 
+ 		/* Secure the REPLACEMENT before consuming the frame: every arm
+@@ -1421,24 +1540,36 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+ 
+ 		/* A frame longer than one buffer spans several descriptors; only a
+ 		 * whole one (first AND last segment) is a frame, as stock drops the rest. */
+-		geom = eth_rx_frame_geom(&rtl9602c_rx_layout, eth_rx_dlen(opts1, RXD_LEN_MASK),
++		/* This die has up to 14 length bits. Never let a high length bit
++		 * wrap an oversized descriptor into a small accepted frame. */
++		geom = eth_rx_frame_geom(&rtl9602c_rx_layout, eth_rx_dlen(opts1, 0x3fff),
+ 					 (opts1 & (D_FS | D_LS)) == (D_FS | D_LS), &fr);
++		path = rtl9602c_rx_classify(ep->swm->rx_layout,
++					 READ_ONCE(ep->omci_trap_on), opts1, opts2, opts3,
++					 ep->swm->pon_port, ep->swm->omci_cpu_reason);
+ 		skb = q->skb[i];
+ 		dma_unmap_single(ep->dev, q->buf_dma[i], RX_BUF_SIZE,
+ 				 DMA_FROM_DEVICE);
++		ep->dbg_rx_opts2 = opts2;
++		ep->dbg_rx_opts3 = opts3;
+ 
+ 		if (geom != ETH_RX_OK) {
+ 			ndev->stats.rx_length_errors++;
+ 			ndev->stats.rx_errors++;
+ 			dev_kfree_skb_any(skb);
+-		/* DS-OMCI classifier + BOTH-ends length guard: hoisted to ...
+-		 * dev/MEASURED-rtl9602c_eth.c.md sec 71. */
+-		} else if (rtl9602c_rx_is_ds_omci(ep->swm->rx_layout, ep->omci_trap_on,
+-					   q->ring[i].opts2,
+-					   q->ring[i].opts3,
+-					   skb->data, fr.off + fr.len, ep->swm->pon_port,
+-					   ep->swm->omci_cpu_reason,
+-					   fr.off, RX_BUF_SIZE)) {
++		} else if (path == RTL9602C_RX_INVALID) {
++			ndev->stats.rx_errors++;
++			ep->dbg_err++;
++			dev_kfree_skb_any(skb);
++		} else if (path == RTL9602C_RX_CONTROL_CLOSED ||
++			   path == RTL9602C_RX_UNKNOWN_SOURCE) {
++			ndev->stats.rx_dropped++;
++			if (path == RTL9602C_RX_CONTROL_CLOSED)
++				ep->dbg_rx_control_closed++;
++			else
++				ep->dbg_rx_unknown_source++;
++			dev_kfree_skb_any(skb);
++		} else if (path == RTL9602C_RX_OMCI) {
+ 			/* DS OMCI on the OMCC. Capture for /proc, then hand the raw G.988
+ 			 * message (prefix stripped) to the responder. */
+ 			ep->dbg_omci_rx++;
+@@ -1447,16 +1578,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+ 			       min_t(unsigned int, fr.len, sizeof(ep->dbg_omci_rxbuf)));
+ 			rtl9602c_eth_omci_input(ep, skb->data + fr.off, fr.len);
+ 			dev_kfree_skb_any(skb);
+-		} else if (rtl9602c_rx_frame_bad(opts1, RXD_CRCERR | RXD_RCDF,
+-						 fr.off + fr.len, fr.off,
+-						 RX_BUF_SIZE)) {
+-			/* bad-frame verdict hoisted to flowcore: completes the
+-			 * RX classification trio fuzz_rx.c drives on x86 */
+-			ndev->stats.rx_errors++;
+-			ep->dbg_err++;
+-			dev_kfree_skb_any(skb);
+ 		} else {
+-			struct net_device *rdev = ndev;	/* receive netdev: eth0, or gpon0 for PON-port WAN frames */
++			struct net_device *rdev = path == RTL9602C_RX_PON ? ep->wan_ndev : ndev;
++
++			/* An absent WAN endpoint never hands fibre ingress to LAN. */
++			if (!rdev) {
++				ndev->stats.rx_dropped++;
++				dev_kfree_skb_any(skb);
++				goto rx_rearm;
++			}
+ 
+ 			ep->dbg_good++;
+ 			/* Capture the raw frame (prefix included) for /proc diag; the frame itself
+@@ -1465,22 +1595,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+ 			memcpy(ep->dbg_rxbuf, skb->data,
+ 			       min_t(unsigned int, fr.off + fr.len, sizeof(ep->dbg_rxbuf)));
+ 			eth_rx_frame_put(skb, &fr);
+-			/* opts3 src_port_num [19:16] = ingress port. WAN demux: ...
+-			 * dev/MEASURED-rtl9602c_eth.c.md sec 131. */
++			/* Only a genuine LAN ingress can select the physical UNI. */
+ 			{
+ 				const u8 *dst = skb->data;
+ 				unsigned int sp = luna_gmac_rx_src_port(ep->swm->rx_layout,
+-						       q->ring[i].opts3);
+-
+-				/* Route drained WAN frames (and any unicast to the gpon0 MAC) ...
+-				 * dev/MEASURED-rtl9602c_eth.c.md sec 73. */
+-				if (ep->wan_ndev &&
+-				    rtl9602c_rx_wan_demux(ep->swm->rx_layout,
+-						  q->ring[i].opts3, dst,
+-							  ep->wan_ndev->dev_addr,
+-							  ep->swm->pon_port))
+-					rdev = ep->wan_ndev;
+-				else
++						       opts3);
++
++				if (path == RTL9602C_RX_LAN)
+ 					ep->host_port = sp;
+ 				/* DS-OFFER diag (find why the WAN DHCP OFFER misses gpon0):
+ 				 * log any DHCP-to-client (UDP dst port 68) DS frame + where
+@@ -1492,12 +1613,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+ 				    dst[23] == 0x11 &&
+ 				    dst[36] == 0x00 && dst[37] == 0x44)
+ 					pr_info("rtl9602c-eth: DHCP-DS sp=%u opts3=%08x dst=%pM -> %s\n",
+-						sp, q->ring[i].opts3, dst,
++						sp, opts3, dst,
+ 						rdev == ep->wan_ndev ? "gpon0" : "host");
  			}
  			if (rdev == ep->wan_ndev) {
  				luna_vlan_note(GPON_VLAN_RX, skb);
@@ -2024,7 +2337,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  			}
  			if (!netif_running(rdev)) {
  				rdev->stats.rx_dropped++;
-@@ -2229,7 +2341,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2229,7 +2351,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  	rtl9602c_tx_align(ep);	/* SW producer -> live engine position (CDO) */
  
  hw_ready:
@@ -2035,7 +2348,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  
  	napi_enable(&ep->napi);
  	/* Clear any IRQ status latched during bring-up before unmasking the line. */
-@@ -2409,6 +2523,39 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2409,6 +2533,39 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  #include "rtl9602c_ipmc.c"
  #endif
  
@@ -2075,7 +2388,20 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6a93f51e6b380c9d10d3f4460f45887f
  static const struct net_device_ops rtl9602c_eth_netdev_ops = {
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	.ndo_setup_tc		= rtl9602c_l34_setup_tc,
-@@ -2922,7 +3069,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2479,6 +2636,12 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+ 		   ep->rxq[0].head, ep->dbg_rx_repoll, ep->ctl_ring_on, ep->dbg_ctl_rx);
+ 	seq_printf(m, "last RX frame (pre-pull, len=%u): %*ph\n",
+ 		   ep->dbg_rxlen, (int)sizeof(ep->dbg_rxbuf), ep->dbg_rxbuf);
++	seq_printf(m, "rx_ingress: opts2=%08x opts3=%08x source=%u stream_raw=%u cpu_tag=%u control_closed=%u unknown_source=%u\n",
++		   ep->dbg_rx_opts2, ep->dbg_rx_opts3,
++		   luna_gmac_rx_src_port(ep->swm->rx_layout, ep->dbg_rx_opts3),
++		   luna_gmac_rx_pon_sid(ep->swm->rx_layout, ep->dbg_rx_opts2, ep->dbg_rx_opts3),
++		   !!(ep->dbg_rx_opts2 & BIT(31)),
++		   ep->dbg_rx_control_closed, ep->dbg_rx_unknown_source);
+ 	seq_printf(m, "omci: trap=%u rx=%u lastlen=%u msg=%*ph\n",
+ 		   ep->omci_trap_on, ep->dbg_omci_rx, ep->dbg_omci_rxlen,
+ 		   (int)sizeof(ep->dbg_omci_rxbuf), ep->dbg_omci_rxbuf);
+@@ -2922,7 +3085,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			ep->fo = gpon_flow_offload_new(&rtl9602c_l34_flow_ops, ep);
  			ep->l34_addr_nb.notifier_call = rtl9602c_l34_inetaddr_event;
  			if (ep->fo && register_inetaddr_notifier(&ep->l34_addr_nb)) {

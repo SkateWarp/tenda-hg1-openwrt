@@ -1,0 +1,26 @@
+test_driver_ingress_and_omci_isolation (__main__.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/rx_ingress_test.c:84:13: warning: ‘dma_rmb’ defined but not used [-Wunused-function]
+   84 | static void dma_rmb(void)
+      |             ^~~~~~~
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/rx_ingress_test.c:226: packet_paths: Assertion `lan_frames==1 && !wan_frames && !omci_frames && !onu.store_n' failed.
+ERROR
+
+======================================================================
+ERROR: test_driver_ingress_and_omci_isolation (__main__.RxIngressTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_rx_ingress.py", line 78, in test_driver_ingress_and_omci_isolation
+    subprocess.run([str(host)], check=True, timeout=45, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-rx-ingress-9e7yxxs2/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 3.748s
+
+FAILED (errors=1)

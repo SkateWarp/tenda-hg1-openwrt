@@ -1,12 +1,12 @@
 {
   "status": "PASS",
-  "source_files": 225,
+  "source_files": 231,
   "patches": 4,
   "standalone_packages": 3,
   "removed_files": 9,
   "build_source_records": 1085,
   "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.",
-  "reconstruction_method": "Fresh pinned upstream and pinned feeds; all final patch targets restored to that upstream and the final patch series reapplied, then additive files copied from the exported repository and all modes/hashes verified.",
+  "reconstruction_method": "Fresh prepare.py checkout from pinned upstream; all four patch groups, additive files and standalone packages applied from the exported repository, followed by fresh pinned feed preparation and complete source verification.",
   "feed_index_warnings": [
     {
       "package": "feeds/packages/admin/bottom",

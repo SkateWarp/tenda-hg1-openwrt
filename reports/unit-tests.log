@@ -148,6 +148,19 @@ test_stock_a (test_prom_cmdline.PromTests) ... ok
 test_stock_b (test_prom_cmdline.PromTests) ... ok
 test_unaligned_table (test_prom_cmdline.PromTests) ... ok
 test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265458
+16469
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265458
+16469
+ok
 test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 578 fault and recovery cases passed
 GPON service ownership: MIPS fault and recovery cases passed
 ok
@@ -167,6 +180,6 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 142 tests in 33.024s
+Ran 143 tests in 40.356s
 
 OK
