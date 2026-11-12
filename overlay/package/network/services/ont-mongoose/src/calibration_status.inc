@@ -50,7 +50,7 @@ static int calibration_parse(const char *p,struct calibration *c){
   }else return -1;
   static const char *const reasons[]={"not-run","factory-unavailable","invalid-plan",
     "unsupported-profile","plan-valid","driver-not-ready","driver-rejected",
-    "staged-guarded","internal-error",NULL};
+    "staged-guarded","invalid-identity","internal-error",NULL};
   for(unsigned i=0;reasons[i];i++)if(!strcmp(c->reason,reasons[i]))return 0;
   return -1;
 }

@@ -45,7 +45,7 @@ mips_cpu_do_interrupt enter: PC 8043dcb4 EPC 00000000 data bus error exception
 mips_cpu_do_interrupt: PC bfc00380 EPC 8043dcb4 cause 7
     S 10400002 C 0000001c A 00000000 D 00000000
 ----------------
-IN:
+IN: 
 0xbfc00380:  nop
 0xbfc00384:  nop
 0xbfc00388:  nop
@@ -66,14 +66,14 @@ x7f7c961c:  sll	s0,s0,0x2
 0x7f7c9634:  sw	a0,0(s0)
 
 ----------------
-IN:
+IN: 
 0x7f7c95fc:  addiu	v1,v1,8
 0x7f7c9600:  lw	s0,0(v1)
 0x7f7c9604:  beqz	s0,0x7f7c9638
 0x7f7c9608:  addiu	v0,s0,-1
 
 ----------------
-IN:
+IN: 
 0x7f7c9638:  move	v0,s3
 0x7f7c963c:  li	a0,32
 0x7f7c9640:  lw	v1,0(v0)
@@ -81,24 +81,26 @@ IN:
 0x7f7c9648:  nop
 
 ----------------
-IN:
+IN: 
 0x7f7c964c:  bnez	v1,0x7f7c9640
 0x7f7c9650:  addiu	v0,v0,8
 
 ----------------
-IN:
+IN: 
 0x7f7c9640:  lw	v1,0(v0)
 0x7f7c9644:  beq	v1,a0,0x7f7c965c
 0x7f7c9648:  nop
 
 ----------------
-IN:
+IN: 
 0x7f7c9654:  b	0x7f7c9668
 0x7f7c9658:  lw	v1,-31888(gp)
 
 ----------------
-IN:
+IN: 
 0x7f7c9668:  lw	s4,32(sp)
 0x7f7c966c:  lw	a1,0(v1)
 0x7f7c9670:  lw	s8,-32436(gp)
 0x7f7c9674:  0x40634000
+
+

@@ -11,7 +11,7 @@ define Package/tenda-hg1-port-policy
   SECTION:=base
   CATEGORY:=Base system
   TITLE:=Tenda HG1 validation image policy
-  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge
+  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge +tc-tiny +kmod-hg1-vlan +ucode +ucode-mod-uci
   PKGARCH:=all
 endef
 
@@ -30,6 +30,9 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_CONF) ./files/hg1.config $(1)/etc/config/hg1
 	$(INSTALL_BIN) ./files/hg1-network.init $(1)/etc/init.d/hg1-network
 	$(INSTALL_BIN) ./files/hg1-network $(1)/usr/sbin/hg1-network
+	$(INSTALL_BIN) ./files/hg1-vlan $(1)/usr/sbin/hg1-vlan
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./files/hg1-vlan-render.uc $(1)/usr/libexec/hg1-vlan-render.uc
 endef
 
 # prepare_rootfs runs package postinst scripts before enabling init services.

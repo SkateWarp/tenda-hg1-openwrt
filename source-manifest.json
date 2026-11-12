@@ -13,16 +13,16 @@
       "sha256": "d68306f80e6596675ad5e9f04799b66603f96a06101043637712de10d2ac3b1f"
     },
     {
-      "bytes": 3624,
+      "bytes": 3759,
       "mode": 420,
       "path": "configs/tenda-hg1.config",
-      "sha256": "b59e947e8d918a03b77ae0233af704281bacea9588d3683601829e267f3076c7"
+      "sha256": "e30e6cd081e355427301298d5332cf2ff1c35dccb112c89c6b4e374afa83f51d"
     },
     {
-      "bytes": 1843,
+      "bytes": 2340,
       "mode": 420,
       "path": "package/kernel/linux/modules/hg1-network.mk",
-      "sha256": "739f20d44d015734fb50765e93ae6adf99a2a22fcd1628ed80525ed18b6aa502"
+      "sha256": "cfd60a4c63b1c70cf01d7d76a0aa1a709cca7030969ec7c3a61b03828b226028"
     },
     {
       "bytes": 36037,
@@ -37,10 +37,10 @@
       "sha256": "963a39ef5e8a0ae32e49babd11f71abfa9b723f5d4a307eec03a3d3d61abef84"
     },
     {
-      "bytes": 7840,
+      "bytes": 6622,
       "mode": 420,
       "path": "package/network/services/ont-mongoose/README.md",
-      "sha256": "0bcebe8d39986b008d3a22ead6dd230e56e3f97af4dc4da9e0f0861e580c9190"
+      "sha256": "4b5d5cb80ff61df6b936f0f0c72b96a787ca04f1f9029dd62e5d865445440aad"
     },
     {
       "bytes": 2085,
@@ -49,16 +49,16 @@
       "sha256": "4763340b2a0239b21d3d82c0f2a03a56d0ddddcf94175cf824f128050ac84403"
     },
     {
-      "bytes": 764,
+      "bytes": 1046,
       "mode": 420,
       "path": "package/network/services/ont-mongoose/files/ont-mongoose.init",
-      "sha256": "eb734643f6b85cadc7691359c3c84c77f2957cca72c7118667bf498578fa620d"
+      "sha256": "fb06823fc4dfebf71f238b76cb879a21c316e10e92c68119dc6f318587b7a0ac"
     },
     {
-      "bytes": 56,
+      "bytes": 105,
       "mode": 420,
       "path": "package/network/services/ont-mongoose/files/ont_mongoose.config",
-      "sha256": "15f64e69f523582eaf007ddf9c3f6b2d04ccc5bd134a8a19044b8eeba3d4dc8a"
+      "sha256": "d283a632569a99d41f303641bd87fec52d8e272e7ee353f38e523af05963793d"
     },
     {
       "bytes": 114,
@@ -79,10 +79,10 @@
       "sha256": "43e1c783dc1baa0f710a8fca9e3de0e1045dd6dd53e31bef7edef1e2f349e16c"
     },
     {
-      "bytes": 5190,
+      "bytes": 5209,
       "mode": 420,
       "path": "package/network/services/ont-mongoose/src/calibration_status.inc",
-      "sha256": "652fa949ba9e93e0267e22dac208909762d4ebe18506b6329ba7572d9f543f8a"
+      "sha256": "36def655eef23e1f0b2af004124c450e1caedd8723ac0786581b3c195f0d4373"
     },
     {
       "bytes": 6503,
@@ -265,16 +265,22 @@
       "sha256": "566e978a40693db5d0012ce36d4ab27005507d7aac6250de080cdb7cdaf48a1c"
     },
     {
+      "bytes": 557,
+      "mode": 420,
+      "path": "package/network/utils/iproute2/patches/990-hg1-pedit-vlan-tci.patch",
+      "sha256": "21deb3300e252ad3f5b79419f19d2fc30d11263bfc96111b8bd3e1686d2f6ce3"
+    },
+    {
       "bytes": 2626,
       "mode": 420,
       "path": "package/utils/gpon-provision/Makefile",
       "sha256": "8733bfc7e3abbdab276346d7877c69ecff7b84c068c1dc9c2219e559cb83626e"
     },
     {
-      "bytes": 24590,
+      "bytes": 27615,
       "mode": 420,
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
-      "sha256": "d4e9a16f6bde10c7bec630e41ad1042b28ce0c93cb0375940149f6e682653261"
+      "sha256": "b4aea58e4aef1188485c004db4fc786f8f3d668a8633a46c3002ef1988c0d874"
     },
     {
       "bytes": 16185,
@@ -343,10 +349,76 @@
       "sha256": "1bfc0dad37d4b4e85bac4051d941dc8a16e6aa2aff68b8ecf7d328a7bec0fd90"
     },
     {
-      "bytes": 2457,
+      "bytes": 1119,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/Makefile",
+      "sha256": "b2910d3624f8d2dd6d339a726d0ddbdaf34bb14497194f96d9a06406e6c9d900"
+    },
+    {
+      "bytes": 4569,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/network.js",
+      "sha256": "cf3a1c01b5d49fc9a1f2c71aeb30ff2773fb0d5f68b00cf940804e09999bb877"
+    },
+    {
+      "bytes": 5651,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/optics.js",
+      "sha256": "ee7779ec9479f0da3b155c8b2d7fd340be707e340e6eac5294e92378c01d84a5"
+    },
+    {
+      "bytes": 5694,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/overview.css",
+      "sha256": "1028cc53635ac070ab43e470a2b422504ddcd1a0064ddcdbe5b5464df8f870a4"
+    },
+    {
+      "bytes": 10905,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/overview.js",
+      "sha256": "cb10ed9014319a5191e8f2ab53a459709c72bdf0a30e8aa26c60c3dfa4a4ab4e"
+    },
+    {
+      "bytes": 6478,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/telemetry.js",
+      "sha256": "c2e358b0bed39f6b27c9ddd6fbffe0f922ce204c2aa850c9cde8f59797145be7"
+    },
+    {
+      "bytes": 4137,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/htdocs/vlan.js",
+      "sha256": "59f1d8d7f2edd3e24bc94d584ff2f1871f2dae8cb11d2184217de199d1f32da5"
+    },
+    {
+      "bytes": 693,
+      "mode": 493,
+      "path": "package/utils/luci-app-hg1/root/95-hg1-luci",
+      "sha256": "d2b8a6c222d9f04e027127354b7764891a3a02a9b593d0b9cf73f50222478aa3"
+    },
+    {
+      "bytes": 689,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/root/acl.json",
+      "sha256": "ef834a9e58f9c36f5d29c4b2d91ad60ffe99a06b7ab29ba205a69dab5cf21f24"
+    },
+    {
+      "bytes": 9466,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/root/hg1.uc",
+      "sha256": "7670d7de16ab60ac8e341cc03ececaf4d61e65b85cefc96ae2aa0cdc4b722a25"
+    },
+    {
+      "bytes": 1128,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/root/menu.json",
+      "sha256": "825e732b4e0c3cdd9f54c411e635329d315e5f73a37c8fab7ebc09493d675895"
+    },
+    {
+      "bytes": 2671,
       "mode": 420,
       "path": "package/utils/tenda-hg1-port-policy/Makefile",
-      "sha256": "1ee8f5148b9387bb37366333b2431e9e0ef59032bc70a040ca493931f40d7586"
+      "sha256": "4421e71337f9aa4ef941622329a513e45b7ad5ef16a1e86f45fc252f493af557"
     },
     {
       "bytes": 1366,
@@ -355,16 +427,28 @@
       "sha256": "413bf3ce17e8c1cc4b912d21e6e8d732ad96dc6c8673aa26cbc4cc7f5359435e"
     },
     {
-      "bytes": 6084,
+      "bytes": 11781,
       "mode": 420,
       "path": "package/utils/tenda-hg1-port-policy/files/hg1-network",
-      "sha256": "7a685fcefe43111bd58238e22eff90b249d9aa3eed55323613a1011e8012a775"
+      "sha256": "a69cf010db2a31ab9d11253eb011b8056cd745ef2a7779a1313daee94b3f2626"
     },
     {
-      "bytes": 114,
+      "bytes": 245,
       "mode": 420,
       "path": "package/utils/tenda-hg1-port-policy/files/hg1-network.init",
-      "sha256": "ec4b8e8eb1855086730ef31ae469d2d10a6d5a640ada4085d254a1c73da23e75"
+      "sha256": "b464df3a0db6fc779259f05f546bab57ece3be171e1cd3bfc59dd990ededc4fb"
+    },
+    {
+      "bytes": 1218,
+      "mode": 493,
+      "path": "package/utils/tenda-hg1-port-policy/files/hg1-vlan",
+      "sha256": "efd1b88355441c771c33933293ca5315a3ff43e82a5d9643c3f7338a962bdce7"
+    },
+    {
+      "bytes": 3775,
+      "mode": 493,
+      "path": "package/utils/tenda-hg1-port-policy/files/hg1-vlan-render.uc",
+      "sha256": "1b00136eb5787c5e592e4b618f542d554c6856ea9a0b2528babe3f015db30de0"
     },
     {
       "bytes": 92,
@@ -481,10 +565,10 @@
       "sha256": "5efde37634cacda1330a1151f305e61d82957170e32b2f8c0ebe100dc94d8d23"
     },
     {
-      "bytes": 295,
+      "bytes": 1016,
       "mode": 420,
       "path": "target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay",
-      "sha256": "7adf5e40fc62c3c148bbcc8b1b5b454a0ddfbb7602a882bfece6a5a4c282a889"
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
     },
     {
       "bytes": 4345,
@@ -643,76 +727,94 @@
       "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b"
     },
     {
-      "bytes": 9869,
+      "bytes": 7994,
       "mode": 420,
       "path": "tools/tenda-hg1/CALIBRATION-PORT.md",
-      "sha256": "b5fc381e9f2a207f9080747610fbac82ed95328b5f678b8aacb1c33a83f74e66"
+      "sha256": "578868090757c386295aa341387a55a49eb908c8e9d80908c0c876ddbbbfcc4b"
     },
     {
-      "bytes": 9196,
+      "bytes": 9739,
       "mode": 420,
       "path": "tools/tenda-hg1/DATAPATH.md",
-      "sha256": "a2b8a917150a3c0741b853c75167ac197f7edb9ec2500ebd3ea7adac2b5455cd"
+      "sha256": "a955543cc07181b85a4bef010028100be8f32da836298993bffd5b20c020a6d6"
     },
     {
-      "bytes": 9521,
+      "bytes": 7824,
       "mode": 420,
       "path": "tools/tenda-hg1/GPON-PROFILE.md",
-      "sha256": "05e712b4bf6a4a0968793bb523eec8dcd6b59d5712c872f65f0ed3ae3465ac5e"
+      "sha256": "c8609c679cba6f61fc38c5c5783cfe6940d72cf155f07e181ad8d30a89631a3d"
     },
     {
-      "bytes": 2580,
+      "bytes": 2394,
       "mode": 420,
       "path": "tools/tenda-hg1/KERNEL-6.18.63.md",
-      "sha256": "14b9aee539c824254686b496def06355906e7a40be5d1372c1043a0f467692fd"
+      "sha256": "ded8a94c7acd80771831d0f47fa1962f0caa93bf43756d8a2786e57fdcd14d43"
     },
     {
-      "bytes": 14071,
+      "bytes": 14592,
       "mode": 420,
       "path": "tools/tenda-hg1/KERNEL-REVIEW.md",
-      "sha256": "2b6763df0f30ea3b985c4f816d004014abfcabc2336a1bda35c820528a1b2d72"
+      "sha256": "051eaa0fe25de9b9e09cc4c28b27f7b5070c758913d999be13c072409c04042b"
     },
     {
-      "bytes": 4144,
+      "bytes": 6441,
+      "mode": 420,
+      "path": "tools/tenda-hg1/LUCI.md",
+      "sha256": "0e13d2f6be3005777d00b69e38f58235aa87f7443e3ad4d08f7671f35e98eb81"
+    },
+    {
+      "bytes": 3737,
       "mode": 420,
       "path": "tools/tenda-hg1/MODULAR-NETWORK.md",
-      "sha256": "6614bae75ea2b086cf065c027aae51dcd8ceb0627f5b6d07684e6c499865b1d0"
+      "sha256": "6554b78fe99a3c7d5fdddc0aac05f339ecfe3dd1d5d3085c4c32b8f69780abc9"
     },
     {
-      "bytes": 11621,
+      "bytes": 11780,
       "mode": 420,
       "path": "tools/tenda-hg1/OPTICS-AUDIT.md",
-      "sha256": "442297d1d177584146f1ac41d5f70e5d66329720e2e47a281bde8e579a13d930"
+      "sha256": "8a5d7a32469f2ed1f63562b2c0e9dff79867f7badd3252c0ead20fdc3e64e326"
     },
     {
-      "bytes": 7401,
+      "bytes": 7881,
       "mode": 420,
       "path": "tools/tenda-hg1/OPTICS-PERSISTENCE.md",
-      "sha256": "c6d639ef567e685ab386e9b9cd0fe57dc38d8051e8c10ffe8c98965dcac534ab"
+      "sha256": "cce862e93085c0e89cd2d7a93245eb51b99fc602babe65b8738785760dac59dd"
     },
     {
-      "bytes": 2534,
+      "bytes": 7979,
       "mode": 420,
       "path": "tools/tenda-hg1/QEMU.md",
-      "sha256": "be911d90a5340610b9d9a4722d2266bb4b4522c3a8a1f33ce40a6a89f0f4be22"
+      "sha256": "13f090feb5a4f3269c88838c98b3198905bb980cfaf6aed62cd59a570587b8bd"
     },
     {
-      "bytes": 6031,
+      "bytes": 6730,
       "mode": 420,
       "path": "tools/tenda-hg1/README.md",
-      "sha256": "d2be3ca8f1695b3687081e777d5ab806d68b316f54b263d9729813064b1085db"
+      "sha256": "f46fa0bfa780db7fd6a1349d8c7c7feac6b17debde005cfbca9dd5664e031f5f"
     },
     {
-      "bytes": 7294,
+      "bytes": 5359,
+      "mode": 420,
+      "path": "tools/tenda-hg1/REFERENCE-PORTS.md",
+      "sha256": "795254cfa2fd89637ec21b11949590775910cdda4577bb0fa65a362a543bca49"
+    },
+    {
+      "bytes": 7283,
       "mode": 420,
       "path": "tools/tenda-hg1/STOCK-BOOT-AUDIT.md",
-      "sha256": "5c0e290fc641016184bb0e34c20973e131bfaedc25e252e697904db3f78b124f"
+      "sha256": "29843bae1eb27ab994c6b6135f5773bab336bbe3beded625ae5fe824f55abde5"
     },
     {
-      "bytes": 7481,
+      "bytes": 7730,
       "mode": 420,
       "path": "tools/tenda-hg1/UPDATE-2026-11-01.md",
-      "sha256": "5202d98fc421add4966c7d734c99ad9d76aac023d3892a74e56e045849852fb4"
+      "sha256": "6b34f345fedfb0e561f53931542173f96210ae3c16b44f97d26bf2af7723f428"
+    },
+    {
+      "bytes": 5422,
+      "mode": 420,
+      "path": "tools/tenda-hg1/VLAN-TRANSLATION.md",
+      "sha256": "c4bdbefa886f40490f5de007c95a2efd72c359c63c4cbbb95379716428e89451"
     },
     {
       "bytes": 8140,
@@ -739,16 +841,16 @@
       "sha256": "79f82054e8f58610c751c46c9619498a195e30cf02dd30a2f854777459a2ecf6"
     },
     {
-      "bytes": 18797,
+      "bytes": 19696,
       "mode": 420,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "50669053126704a6aac950ca7449b5df4c8b690c018d3e0c327700b282bd803b"
+      "sha256": "b390b98bffde868b9aa8a140e6fbc84b2067cdc0fee47feb6beb4ca406b9bf4b"
     },
     {
-      "bytes": 14490,
+      "bytes": 14622,
       "mode": 493,
       "path": "tools/tenda-hg1/check_board_kernel.py",
-      "sha256": "970e33122c38b2d8f55773467a727be236ca293073c70524048807c19ab29c60"
+      "sha256": "62206a1f9ea3ce6ca5dc00d3c5d518dc73a0380220e0bcb48f706a1d951fe207"
     },
     {
       "bytes": 5264,
@@ -775,10 +877,22 @@
       "sha256": "1556cb9c68288cdaa7ffcc58f58c2115851964e587c340518e277d8f7a08ba23"
     },
     {
-      "bytes": 32731,
+      "bytes": 35720,
       "mode": 420,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "3f6ad86877ed4a9cda6bf41dfe7b9b319cf4c03f1a081ca06a224d3848a393b4"
+      "sha256": "edb4917c46e873ea95e301fe3ff38698d228c75765c5684e00c1ed940a770982"
+    },
+    {
+      "bytes": 299,
+      "mode": 420,
+      "path": "tools/tenda-hg1/luci-feed.lock.json",
+      "sha256": "8086ce1ebdf2ada4513930a752bdca58dfc65100cf7351d824e12f594e6a70a3"
+    },
+    {
+      "bytes": 3035,
+      "mode": 420,
+      "path": "tools/tenda-hg1/luci_feed.py",
+      "sha256": "f86614f8dc7ac3f031473c206ffde0aae08d173febd98f6077f2964ea0a05aaa"
     },
     {
       "bytes": 2209,
@@ -787,10 +901,10 @@
       "sha256": "16e56a0815e042d2ba0c1e8d7ee2d091029d5a1c49d020a1b842b785c7782b3b"
     },
     {
-      "bytes": 14067,
+      "bytes": 14160,
       "mode": 420,
       "path": "tools/tenda-hg1/network_lab.py",
-      "sha256": "ee0b0714e7dedbdbddb10d9968c83c3a8b0f4c3e1e77d11f03f497f886169be1"
+      "sha256": "80ca474adbba839037a5e6d86157b98554d914f0a59f69b98790db0330c13629"
     },
     {
       "bytes": 1120,
@@ -817,10 +931,40 @@
       "sha256": "5be1977717a1203a62ffa74a28770bf5c0341e5d3e0f0e44b0be8746798212c5"
     },
     {
+      "bytes": 1546,
+      "mode": 420,
+      "path": "tools/tenda-hg1/qemu-control.config",
+      "sha256": "79fb4062ce549e59678bbeab473b87df1abdeceb65d0d14d1c5cf217ac60dc27"
+    },
+    {
+      "bytes": 17125,
+      "mode": 420,
+      "path": "tools/tenda-hg1/qemu_control.py",
+      "sha256": "e27df612196324d168d02afe486faec16a42dc98addf9010aaf0504c4b9385da"
+    },
+    {
       "bytes": 7214,
       "mode": 420,
       "path": "tools/tenda-hg1/qemu_firmware.py",
       "sha256": "b9ae8f81b7893f1fe3634d3c5e79f002d2af604b06395de2c8545e049f79b303"
+    },
+    {
+      "bytes": 4920,
+      "mode": 420,
+      "path": "tools/tenda-hg1/qemu_luci.py",
+      "sha256": "c857ba608e49a0be759ba0f917112b77c8c85ecaeffd1e31b09cd24d89b519c5"
+    },
+    {
+      "bytes": 15264,
+      "mode": 420,
+      "path": "tools/tenda-hg1/qemu_luci_browser.js",
+      "sha256": "cd3a1c373646f8966d3fd54b575cddbfe0b316788a543ae4e3c0a0d068898812"
+    },
+    {
+      "bytes": 19391,
+      "mode": 420,
+      "path": "tools/tenda-hg1/qemu_network_lab.py",
+      "sha256": "f7abda3df712926e70f3b62ab9cb70f0796a96429efa98483487da8e82a48cce"
     },
     {
       "bytes": 6881,
@@ -931,16 +1075,22 @@
       "sha256": "d53cd980f4f791acd6774813d7299167b7d04c07a9bb0e32e4c650fd4c1f15c3"
     },
     {
+      "bytes": 2016,
+      "mode": 420,
+      "path": "tools/tenda-hg1/reports/reference-ports-20261112.json",
+      "sha256": "e59fcc2768c505a023ec90422857b8b1970ee8040c8516f9bd835262e9042f6f"
+    },
+    {
       "bytes": 17404,
       "mode": 420,
       "path": "tools/tenda-hg1/reports/stock-restoration-audit.json",
       "sha256": "7e30c6d01da5e95932c54e132d9ccc3cad095c98af5530ffee4832d47ba8a1b4"
     },
     {
-      "bytes": 4048,
+      "bytes": 4076,
       "mode": 420,
       "path": "tools/tenda-hg1/stock_install_notes.py",
-      "sha256": "a0ee029433dbdd498a7c5eeebae120709587c4458787ad7e509a70a75421f433"
+      "sha256": "901d20508491da65b258c010211566e0f6cafe23cb3dbdde9f5069695e5aab42"
     },
     {
       "bytes": 1038,
@@ -985,10 +1135,10 @@
       "sha256": "2b192db42e12d6acefa1aec81533839f199925527e245b4f0f27e7d94b6c2b37"
     },
     {
-      "bytes": 5412,
+      "bytes": 9228,
       "mode": 420,
       "path": "tools/tenda-hg1/test_hg1_provision.py",
-      "sha256": "10b6fc858de685249e1caa22b1d78ccac7085fb7259d667ca94375edc60d22e9"
+      "sha256": "c89d58af4dc971930b44ad48d9869b50d5175bb17205c6b7cffe9781d4849680"
     },
     {
       "bytes": 7097,
@@ -997,10 +1147,28 @@
       "sha256": "7215c2bdbf043ab957909adf9ebbc0f0f86c4ef664a13bfcd454867a68247a89"
     },
     {
-      "bytes": 8241,
+      "bytes": 2493,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_luci_diagram.py",
+      "sha256": "4931af04fb1a270118d4ce5a7ee77d23104c04dc2892fbadab3214e973edeec0"
+    },
+    {
+      "bytes": 3394,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_luci_optical_reload.py",
+      "sha256": "f14c28d612c570c704f297643c3c7723b8f8140eeab0cde59b93233e87f87e5d"
+    },
+    {
+      "bytes": 8999,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_luci_rpc.py",
+      "sha256": "8014a93c5a3255c15ffb05ab42eee3d1e33c5a099c0e9350ef18e2d5a3cbfdfc"
+    },
+    {
+      "bytes": 15736,
       "mode": 420,
       "path": "tools/tenda-hg1/test_network_policy.py",
-      "sha256": "b74a75f89115db309a52b148dfa536c2439f6939adae704e853559ae952934a6"
+      "sha256": "9fc627c3de5d3590ddd49b4df149f514b635f5ae99b3803f105c66339ea3c88d"
     },
     {
       "bytes": 2699,
@@ -1039,6 +1207,12 @@
       "sha256": "7939f0ddce7b466ccb4540772b52d7bb51214db4d676d47384ba6912f8673b49"
     },
     {
+      "bytes": 4184,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_preinit.py",
+      "sha256": "d8217ae131f481b5c1b0f2a96c5f8342243db2195ed56e70c44be81c6698bb84"
+    },
+    {
       "bytes": 6738,
       "mode": 420,
       "path": "tools/tenda-hg1/test_prom_cmdline.py",
@@ -1055,6 +1229,18 @@
       "mode": 420,
       "path": "tools/tenda-hg1/test_update_safety.py",
       "sha256": "94c4718f550367c596ce06b3cbbc81bf6c22efd684f7785eae4de5bb257b4878"
+    },
+    {
+      "bytes": 4035,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_vlan_translation.py",
+      "sha256": "cdd7210779ba1df159ab2abf3d15baa2db72c7e4c2919440bda78620d43d68f3"
+    },
+    {
+      "bytes": 4388,
+      "mode": 420,
+      "path": "tools/tenda-hg1/vlan_packet_lab.py",
+      "sha256": "a1ccce9d53765c8093544d9928e47ff2d51de90bcd24207d0876f8e87f1d0728"
     }
   ],
   "removed": [

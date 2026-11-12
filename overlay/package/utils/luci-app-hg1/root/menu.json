@@ -1,0 +1,67 @@
+{
+  "admin/network/hg1": {
+    "title": "HG1 settings",
+    "order": 5,
+    "action": {
+      "type": "view",
+      "path": "hg1/network"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/services/hg1_telemetry": {
+    "title": "HG1 telemetry",
+    "order": 20,
+    "action": {
+      "type": "view",
+      "path": "hg1/telemetry"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_optics": {
+    "title": "GPON and optics",
+    "order": 6,
+    "action": {
+      "type": "view",
+      "path": "hg1/optics"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_vlan": {
+    "title": "VLAN translation",
+    "order": 7,
+    "action": {
+      "type": "view",
+      "path": "hg1/vlan"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_overview": {
+    "title": "HG1 overview",
+    "order": 4,
+    "action": {
+      "type": "view",
+      "path": "hg1/overview"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  }
+}

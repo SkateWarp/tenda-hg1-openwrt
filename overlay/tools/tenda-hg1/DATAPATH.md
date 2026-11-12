@@ -1,14 +1,10 @@
-> Update, 2026-11-12: the v2 image now includes the per-unit optical runtime and
-> persistent configuration described in [OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md).
-> The optical hold statements below describe the earlier v1 qualification build.
-> Hardware throughput, optical operation and all-VLAN behavior remain untested on HG1.
-
 # HG1 routing, transparent VLANs and acceleration
 
 This increment targets the Tenda HG1, using OpenXpon revision
 `17e9e8348e529798e09430a290796ec37ebb1290` and Linux 6.18.63.
-It is a local qualification build. The optical transmitter is still held:
-compiling these features does not establish a working physical GPON link.
+It is a hardware-unvalidated candidate. Optical startup and persistence follow
+[the current runtime design](OPTICS-PERSISTENCE.md); compiling these features
+does not establish a working physical GPON link.
 
 ## Router policy
 
@@ -16,6 +12,10 @@ compiling these features does not establish a working physical GPON link.
 dnsmasq, PPPoE or IPoE on `gpon0` / `gpon0.<VID>`, firewall4, masquerading,
 and automatic IPv6 prefix delegation when selected. PPPoE has MTU 1492,
 120 seconds of LCP tolerance, persistence and a 5-second retry holdoff.
+Explicit device sections keep the underlying PPPoE Ethernet link at MTU 1500
+while `network.wan.mtu` controls the PPP payload. Without that separation,
+netifd applied 1492 to the implicit lower device and pppd negotiated 1484.
+Owned lower-device overrides are removed when leaving PPPoE router mode.
 Selecting a WAN protocol in the web UI now enables that WAN; previously
 the qualification profile's `auto=0` could remain in effect.
 
@@ -32,20 +32,9 @@ as an HG1 product mode in this increment.
 
 ## Hardware changes
 
-- Include the RTL9602C L34/TC backend and its diagnostics in the HG1 kernel.
-  Restore the reference port's performance optimization for networking now
-  that the single-slot kernel allocation is larger.
-- Preserve the upstream PPPoE session-ID lifecycle and WAN `/32` CPU route.
-  Carry the live WAN MTU into NETIF rather than always programming 1500.
-- Disable offload if the address notifier cannot register. Retire flows when
-  either the WAN or LAN address disappears. A mode change requires both NICs
-  down, flushes the common flow owner and disables L34 lookup with readback.
-- Wait for the documented table-reset bits to clear, with a 2 ms bound.
-  Do not enable lookup over a reset that did not complete.
-- Revoke the NETIF claim even when the first table write reports failure:
-  a timed-out write can already have reached hardware.
-- Replace unrestricted full-cone NAPTR entries with the remote IP/port
-  discriminator and `VALID=2` endpoint-restricted entries.
+The HG1 kernel includes the RTL9602C L34/TC backend and diagnostics. The larger single-slot kernel region allows the reference networking performance optimization to remain enabled. The implementation retains upstream PPPoE session-ID handling and the WAN `/32` CPU route, and programs the live WAN MTU into NETIF rather than assuming 1500.
+
+If the address notifier cannot register, offload remains disabled. Removing a LAN or WAN address retires flows. A mode change requires both NICs down, flushes shared flow ownership and disables L34 lookup with readback. Table-reset bits must clear within 2 ms before lookup can be enabled. Even a failed first table write revokes the NETIF claim because a timed-out operation may have reached hardware. Return entries use the remote IP/port discriminator and `VALID=2` endpoint restriction instead of unrestricted full-cone NAPTR entries.
 
 The remote discriminator is a 16-bit hardware hash, not an exact five-tuple.
 Its collisions, reverse PPPoE decapsulation, firewall interaction under load,
@@ -84,6 +73,13 @@ DHCP/RA services. The downstream router is responsible for PPPoE/DHCP.
 The HG1 management address remains on the bridge; a dedicated nftables
 bridge input chain blocks local management access arriving from GPON.
 That chain does not reject frames forwarded from GPON to Ethernet.
+
+The WAN and WAN6 interface sections are disabled while passthrough is active,
+not merely marked `auto=0`. Netifd otherwise retains the previous PPPoE VLAN
+device, which can consume its service VID before the bridge sees it. The saved
+WAN device, protocol and credentials remain in UCI and are enabled again on
+return to router mode. The system test checks the old VLAN device is absent,
+passes every tag case, and then restores the saved PPPoE connection.
 
 The driver admits every VID, including the internal VID1/VID4025 cases;
 uses keep-format egress; retains PCP/DEI; bypasses the normal multicast
@@ -141,15 +137,13 @@ direction: VID1–4094, PCP, DEI, priority VID0, QinQ and untagged frames.
 The host WSL kernel lacks `CONFIG_NF_TABLES_BRIDGE`, so the actual management
 guard test is reported as not run there. The target image includes the nft
 bridge module. A missing host facility is not counted as a passing test.
-All lab results describe the host Linux stack, not the target firmware.
+Those results describe the host Linux stack. The separate
+[QEMU system lab](QEMU.md) runs the actual target userspace on a Malta control
+kernel and tests its nft bridge guard; it still does not exercise the ASIC.
 
 ## Outstanding qualification
 
-The HG1's physical RTL8290B adapter and independently effective optical
-transmit inhibit remain unresolved. The cold optical sequence can disable
-TXDIS pin control; GPIO readback is insufficient proof. There is no optical
-activation switch in the web interface and no claim of O5/OMCI or Internet
-access on this device. Flash stays read-only and settings use a RAM overlay.
+The optical runtime is implemented, but actual power, polarity, timing and independently effective transmit inhibition remain unqualified. The cold sequence can disable TXDIS pin control, so GPIO readback is insufficient evidence. No HG1 O5/OMCI or physical Internet access is claimed. Configuration now uses JFFS2 with a checked RAM fallback, as described in the current installation guide.
 
 Hardware tests must subsequently compare CPU forwarding, software offload
 and L34 forwarding using actual LAN/WAN endpoints, packet captures and

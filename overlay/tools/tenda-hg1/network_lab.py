@@ -55,7 +55,8 @@ def packet_receiver(iface, report):
         if value not in expected: foreign += 1
         received.add(value)
     Path(report).write_text(json.dumps({'expected':len(expected),'received':len(received),
-                                       'missing':len(expected-received),'modified':foreign}))
+                                       'missing':len(expected-received),'modified':foreign,
+                                       'missing_example_hex':sorted(expected-received)[:16]}))
     assert received == expected and foreign == 0
 
 def packet_sender(iface):

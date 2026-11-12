@@ -344,7 +344,7 @@ def list_special_entries(tool, image):
 
 
 def credential_facts(root, files):
-    private_count = authorized_count = literal_count = hash_count = 0
+    private_count = authorized_count = literal_count = hash_count = references = 0
     account_files = 0
     root_placeholder = False
     config_files = 0
@@ -398,12 +398,23 @@ def credential_facts(root, files):
                     # shipping defaults for these literal credential fields.
                     value = match.group(2).strip()
                     if value not in ('', "''", '""'):
-                        literal_count += 1
+                        # Official LuCI services store a shadow-password
+                        # reference and the path of a key generated on first
+                        # boot. Neither is a baked-in credential. The scan of
+                        # actual key files above still rejects embedded keys.
+                        key = match.group(1).lower()
+                        reference = (name == 'etc/config/rpcd' and key == 'password'
+                                     and value in ("'$p$root'", '"$p$root"')) or (
+                            name == 'etc/config/uhttpd' and key == 'key'
+                            and value in ('/etc/uhttpd.key', "'/etc/uhttpd.key'", '"/etc/uhttpd.key"'))
+                        references += bool(reference)
+                        literal_count += not reference
     return {'account_files_inspected': account_files,
             'embedded_account_password_count': hash_count,
             'root_shadow_is_placeholder': root_placeholder,
             'config_files_scanned': config_files,
             'nonempty_literal_credential_count': literal_count,
+            'runtime_credential_references': references,
             'private_key_candidate_count': private_count,
             'authorized_keys_entry_count': authorized_count}
 
@@ -428,13 +439,13 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
     check('wifi_blobs_absent', not wifi, forbidden_artifact_count=len(wifi))
     removed_runtime = [name for name in files if
                        re.fullmatch(r'(?:usr/)?(?:s?bin)/(?:apk|apk\.static|uclient-fetch)', name)
-                       or re.search(r'(^|/)lib(?:uclient|ustream(?:-[^/]+)?|mbedtls|mbedcrypto|mbedx509)\.so(?:\.[^/]*)?$', name)]
+                       or re.search(r'(^|/)libuclient\.so(?:\.[^/]*)?$', name)]
     removed_aliases = []
     for name, info in files.items():
         if stat.S_ISLNK(info.st_mode) and name.startswith(('bin/', 'sbin/', 'usr/bin/', 'usr/sbin/')):
             if PurePosixPath(os.readlink(root / name)).name in ('apk', 'apk.static', 'uclient-fetch'):
                 removed_aliases.append(name)
-    check('removed_fetch_package_manager_tls_runtime_absent', not removed_runtime and not removed_aliases,
+    check('removed_fetch_and_package_manager_runtime_absent', not removed_runtime and not removed_aliases,
           forbidden_runtime_paths=removed_runtime, forbidden_aliases=removed_aliases,
           package_database_metadata_not_treated_as_executable=True)
     modules = network_module_facts(root, files)
@@ -510,14 +521,47 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
         enabled = target_path(root, 'etc/rc.d/S95ont-mongoose') == root / 'etc/init.d/ont-mongoose'
     except (OSError, InspectionError):
         pass
-    check('mongoose_procd_enabled', 'USE_PROCD=1' in init
+    legacy_config = root_read(root, 'etc/config/ont_mongoose').decode('utf-8')
+    check('optional_mongoose_disabled_by_default', 'USE_PROCD=1' in init
           and 'procd_set_param command /usr/sbin/ont-httpd' in init and enabled
+          and 'config_get_bool enabled main enabled 0' in init
+          and "option enabled '0'" in legacy_config and "option port '8080'" in legacy_config
           and bool(files['etc/init.d/ont-mongoose'].st_mode & 0o111),
-          procd_init_present=True, start_link_resolves=enabled)
+          procd_init_present=True, start_link_resolves=enabled, enabled_by_default=False)
+    luci_required = ('usr/sbin/uhttpd', 'sbin/rpcd', 'usr/bin/ucode',
+                     'www/cgi-bin/luci', 'www/luci-static/resources/luci.js',
+                     'www/luci-static/resources/view/network/interfaces.js',
+                     'www/luci-static/resources/view/firewall/zones.js',
+                     'www/luci-static/resources/view/system/flash.js',
+                     'www/luci-static/resources/protocol/pppoe.js',
+                     'usr/share/rpcd/ucode/hg1',
+                     'usr/share/rpcd/acl.d/luci-app-hg1.json',
+                     'usr/share/luci/menu.d/luci-app-hg1.json',
+                     'etc/uci-defaults/95-hg1-luci')
+    check('luci_management_stack_present', all(p in files for p in luci_required),
+          missing_files=[p for p in luci_required if p not in files])
+    for binary in ('usr/sbin/uhttpd', 'sbin/rpcd', 'usr/bin/ucode'):
+        if binary in files:
+            metadata = elf_metadata(root_read(root, binary))
+            check('luci_binary_' + PurePosixPath(binary).name,
+                  metadata['machine'] == 'MIPS' and metadata['interpreter'] == interpreter,
+                  elf=metadata)
+    hg1_luci = ROOT / 'package/utils/luci-app-hg1'
+    matches = {
+        'usr/share/rpcd/ucode/hg1': 'root/hg1.uc',
+        'usr/share/rpcd/acl.d/luci-app-hg1.json': 'root/acl.json',
+        'usr/share/luci/menu.d/luci-app-hg1.json': 'root/menu.json',
+        'etc/uci-defaults/95-hg1-luci': 'root/95-hg1-luci',
+    }
+    for p in (hg1_luci / 'htdocs').glob('*'):
+        matches['www/luci-static/resources/view/hg1/' + p.name] = 'htdocs/' + p.name
+    check('hg1_luci_matches_sources', all(p in files and root_read(root, p) ==
+          (hg1_luci / source).read_bytes() for p, source in matches.items()))
     overlay = root_read(root, 'lib/preinit/79_hg1_overlay').decode('utf-8')
     check('hg1_persistent_overlay_hook', all(s in overlay for s in (
           'mount_root()', 'rootfs_data', '/sbin/mount_root "$@"'))
-          and '/sbin/mount_root ram' not in overlay and 'lib/preinit/79_hg1_ram_overlay' not in files,
+          and 'hg1_overlay_root_ready' in overlay and '/sbin/mount_root ram' in overlay
+          and 'lib/preinit/79_hg1_ram_overlay' not in files,
           hook_present=True)
     defaults = root_read(root, 'etc/uci-defaults/10-hg1-validation').decode('utf-8')
     check('hg1_isolated_defaults', all(s in defaults for s in (
@@ -526,6 +570,8 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
           defaults_present=True)
     datapath_files = {
         'usr/sbin/hg1-network': 'hg1-network',
+        'usr/sbin/hg1-vlan': 'hg1-vlan',
+        'usr/libexec/hg1-vlan-render.uc': 'hg1-vlan-render.uc',
         'etc/init.d/hg1-network': 'hg1-network.init',
         'etc/config/hg1': 'hg1.config',
     }

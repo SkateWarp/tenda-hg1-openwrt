@@ -1,5 +1,7 @@
 # HG1 kernel and image review — 2026-10-17
 
+This historical review concerns the original read-only A/B qualification profile. Its bank limits, eight-partition layout, disabled NOR writer and RAM-only overlay are not the current image contract. [Optics and persistence](OPTICS-PERSISTENCE.md) describes the current seven-partition layout, protected NOR writes and JFFS2 storage. The historical measurements below are retained to explain the configuration decisions.
+
 Offline source/configuration review of fork commit
 `0cd8ab72338e60e9c6a61f9f85bb90e646204036` plus the HG1 changes.
 This is not a boot result or proof that the image fits. The final kernel
@@ -12,76 +14,90 @@ reservations consume the remaining 2056 KiB before kernel/userspace costs.
 
 ## Required contracts
 
-| Area | Keep / reason |
-| --- | --- |
-| CPU and boot | `REALTEK_LUNA`, big-endian MIPS32 R1, the platform's R3K TLB/R4K cache selections, `MIPS_RAW_APPENDED_DTB`, `MIPS_CMDLINE_DTB_EXTEND`, OF and reserved-memory support. Preserve RLX compiler erratum flags. |
-| Flash root | `MTD`, `MTD_OF_PARTS`, `MTD_ROM`, `MTD_PHYSMAP`, `MTD_PHYSMAP_OF`, `MTD_BLOCK`, `BLOCK`, `SQUASHFS`, `SQUASHFS_XZ`. Keep `MTD_CMDLINE_PARTS=n` and `MTD_PARTITIONED_MASTER=n`. |
-| A/B mapping | Exactly eight DT partitions: r0 remains mtd5, r1 remains mtd7. ZRVBoot already supplies `root=31:5` / `root=31:7`. Do not add a hardcoded root, `linux,rootfs`, a partition named `rootfs`, or an extra MTD before these banks. |
-| Writable runtime | `TMPFS`, `OVERLAY_FS`, the normal tmpfs/xattr support and `/lib/preinit/79_hg1_ram_overlay`. This overlay is volatile. No persistent configuration storage is provided. |
-| Ethernet | `RTL9602C_ETH=y`, `LUNA_GPON=y`, `LUNA_ETH_MIB` and selected `GPON_CORE`. The NIC directly calls GPON PBO initialization; disabling the GPON node/driver breaks that shared infrastructure. Keep CRC32, the SoC timer/interrupt/clock/DMA support, Ethernet/INET/UNIX sockets, bridge and VLAN support. |
-| Mongoose/UCI | ELF/script execution, procfs, sysfs, tmpfs, networking, signals, timers/event APIs and the procd/netifd/ubus/UCI dependencies. Procd mounts tmpfs on `/dev` and creates devices from sysfs; the OpenWrt default `DEVTMPFS=n` is valid. Mongoose is userspace; it does not need the vendor Realtek libraries, wireless, containers or eBPF syscall/JIT. |
-| First boot | Serial console/early console for diagnosis. Optical transmission remains prohibited by DT `realtek,laser-off` plus hold/skip-BOSA boot parameters. WAN auto-start is disabled. |
+The historical cpu and boot contract was as follows. `REALTEK_LUNA`, big-endian MIPS32 R1, the platform's R3K TLB/R4K cache selections, `MIPS_RAW_APPENDED_DTB`, `MIPS_CMDLINE_DTB_EXTEND`, OF and reserved-memory support. Preserve RLX compiler erratum flags.
+
+The historical flash root contract was as follows. `MTD`, `MTD_OF_PARTS`, `MTD_ROM`, `MTD_PHYSMAP`, `MTD_PHYSMAP_OF`, `MTD_BLOCK`, `BLOCK`, `SQUASHFS`, `SQUASHFS_XZ`. Keep `MTD_CMDLINE_PARTS=n` and `MTD_PARTITIONED_MASTER=n`.
+
+The historical a/b mapping contract was as follows. Exactly eight DT partitions: r0 remains mtd5, r1 remains mtd7. ZRVBoot already supplies `root=31:5` / `root=31:7`. Do not add a hardcoded root, `linux,rootfs`, a partition named `rootfs`, or an extra MTD before these banks.
+
+The historical writable runtime contract was as follows. `TMPFS`, `OVERLAY_FS`, the normal tmpfs/xattr support and `/lib/preinit/79_hg1_ram_overlay`. This overlay is volatile. No persistent configuration storage is provided.
+
+The historical ethernet contract was as follows. `RTL9602C_ETH=y`, `LUNA_GPON=y`, `LUNA_ETH_MIB` and selected `GPON_CORE`. The NIC directly calls GPON PBO initialization; disabling the GPON node/driver breaks that shared infrastructure. Keep CRC32, the SoC timer/interrupt/clock/DMA support, Ethernet/INET/UNIX sockets, bridge and VLAN support.
+
+The historical mongoose/uci contract was as follows. ELF/script execution, procfs, sysfs, tmpfs, networking, signals, timers/event APIs and the procd/netifd/ubus/UCI dependencies. Procd mounts tmpfs on `/dev` and creates devices from sysfs; the OpenWrt default `DEVTMPFS=n` is valid. Mongoose is userspace; it does not need the vendor Realtek libraries, wireless, containers or eBPF syscall/JIT.
+
+The historical first boot contract was as follows. Serial console/early console for diagnosis. Optical transmission remains prohibited by DT `realtek,laser-off` plus hold/skip-BOSA boot parameters. WAN auto-start is disabled.
 
 ## Configuration traps and size candidates
 
-- OpenWrt merges generic + target + `env/kernel-config`, then appends
-  top-level `CONFIG_KERNEL_*` values and package kernel selections. Inspect
-  the resulting kernel `.config` after Kconfig normalization, not only the
-  two fragments. Residual child symbols under disabled parents disappear
-  only during normalization.
-- The first effective Linux 6.18.31 configuration explains why
-  `DEBUG_KERNEL=y` survives a direct `n`: `init/Kconfig:1642` defines
-  `EXPERT`, which selects `DEBUG_KERNEL` at line 1645. Keep `EXPERT` to
-  retain control over optional standard features. `DEBUG_KERNEL=y` alone
-  does not establish that unwanted debug facilities remain enabled; check
-  those facilities individually. The first merged `.config.set` correctly
-  contained `DEBUG_KERNEL=n` and `DEBUG_INFO=n`, so this was Kconfig
-  selection rather than a lost fragment.
-- The inherited `DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y` selects hidden
-  `DEBUG_INFO` again (`lib/Kconfig.debug:259-262`). Select the visible
-  `DEBUG_INFO_NONE=y` choice and explicitly clear
-  `DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT`, `DEBUG_INFO_DWARF4` and
-  `DEBUG_INFO_DWARF5`. Turning debug information off mainly reduces
-  build/debug artifacts; it does not alone prove a smaller stripped
-  uImage. Likewise, `SOFTLOCKUP_DETECTOR=y` selects `LOCKUP_DETECTOR`, so
-  disable the former and its `BOOTPARAM_SOFTLOCKUP_PANIC` option rather
-  than only trying to clear the hidden latter symbol.
-- `CONFIG_KERNEL_EXTRA_FIRMWARE=""` is necessary even after disabling WLAN;
-  the target default otherwise embeds radio firmware and regulatory files.
-- `base-files` selects `procd-seccomp` while `USE_SECCOMP=y`. Merely setting
-  `PACKAGE_procd-seccomp=n` is overridden. The HG1 top-level fragment now
-  disables `USE_SECCOMP`; the final configuration must confirm the result.
-- `TARGET_SQUASHFS_BLOCK_READERS` and `SMALL_READERS` control host mksquashfs
-  threads, not the ONT decompressor. For a single kernel decompressor select
-  the visible choice `SQUASHFS_COMPILE_DECOMP_SINGLE=y` and disable
-  `SQUASHFS_COMPILE_DECOMP_MULTI_PERCPU`; setting only hidden
-  `SQUASHFS_DECOMP_SINGLE` is overridden by that choice. Keep the fragment
-  cache at 1. A 256 KiB filesystem block balances compression and runtime
-  memory; its fit still needs measurement.
-- The first effective kernel configuration already excludes `MTD_CFI`,
-  its command-set drivers, `MTD_LUNA_NOR`, `MTD_ONU_CRASHLOG` and
-  `MTD_PHRAM`. `MTD_PHYSMAP` accepts `MTD_ROM` without CFI, so the HG1 ROM
-  root contract is retained. Further candidates include unused disk
-  partition parsers, GPON diagnostic categories and
-  `RTL9602C_FLOWOFFLOAD`; those remain choices to verify against measured
-  footprint and the intended functionality.
-- IPv6 multicast and segment-routing fragments have a later override:
-  the top-level `KERNEL_IPV6_MROUTE=y` and `KERNEL_IPV6_SEG6_LWTUNNEL=y`
-  are appended after the kernel fragment. Clear these two top-level
-  symbols as well. This preserves ordinary IPv6 addressing and routing.
-- `GPON_CORE` and `LUNA_ETH_MIB` are selected dependencies and cannot be
-  removed while retaining their drivers. `HAVE_PCI=y` may remain selected
-  by the platform even with `PCI=n`; that alone does not enable PCI code.
-  Classic `BPF=y` may remain for socket filtering even with syscall/JIT off.
-- The current router package set includes firewall4/nftables, PPPoE and
-  IPv6. Packages select netfilter/PPP modules after the kernel fragment;
-  their flash cost moves into SquashFS. Disabling these silently would
-  reduce the intended router functionality. Treat any smaller LAN-only
-  configuration as a separately labelled experiment.
-- `SLUB_TINY`, log-buffer reduction, the 256-entry NIC RX ring and disabled
-  cgroups/namespaces address RAM. Kernel plus application working set and
-  concurrent requests still require runtime measurements. Do not infer RAM
-  sufficiency from the compressed flash sizes.
+OpenWrt merges generic + target + `env/kernel-config`, then appends
+top-level `CONFIG_KERNEL_*` values and package kernel selections. Inspect
+the resulting kernel `.config` after Kconfig normalization, not only the
+two fragments. Residual child symbols under disabled parents disappear
+only during normalization.
+
+The first effective Linux 6.18.31 configuration explains why
+`DEBUG_KERNEL=y` survives a direct `n`: `init/Kconfig:1642` defines
+`EXPERT`, which selects `DEBUG_KERNEL` at line 1645. Keep `EXPERT` to
+retain control over optional standard features. `DEBUG_KERNEL=y` alone
+does not establish that unwanted debug facilities remain enabled; check
+those facilities individually. The first merged `.config.set` correctly
+contained `DEBUG_KERNEL=n` and `DEBUG_INFO=n`, so this was Kconfig
+selection rather than a lost fragment.
+
+The inherited `DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y` selects hidden
+`DEBUG_INFO` again (`lib/Kconfig.debug:259-262`). Select the visible
+`DEBUG_INFO_NONE=y` choice and explicitly clear
+`DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT`, `DEBUG_INFO_DWARF4` and
+`DEBUG_INFO_DWARF5`. Turning debug information off mainly reduces
+build/debug artifacts; it does not alone prove a smaller stripped
+uImage. Likewise, `SOFTLOCKUP_DETECTOR=y` selects `LOCKUP_DETECTOR`, so
+disable the former and its `BOOTPARAM_SOFTLOCKUP_PANIC` option rather
+than only trying to clear the hidden latter symbol.
+
+`CONFIG_KERNEL_EXTRA_FIRMWARE=""` is necessary even after disabling WLAN;
+the target default otherwise embeds radio firmware and regulatory files.
+
+`base-files` selects `procd-seccomp` while `USE_SECCOMP=y`. Merely setting
+`PACKAGE_procd-seccomp=n` is overridden. The HG1 top-level fragment now
+disables `USE_SECCOMP`; the final configuration must confirm the result.
+
+`TARGET_SQUASHFS_BLOCK_READERS` and `SMALL_READERS` control host mksquashfs
+threads, not the ONT decompressor. For a single kernel decompressor select
+the visible choice `SQUASHFS_COMPILE_DECOMP_SINGLE=y` and disable
+`SQUASHFS_COMPILE_DECOMP_MULTI_PERCPU`; setting only hidden
+`SQUASHFS_DECOMP_SINGLE` is overridden by that choice. Keep the fragment
+cache at 1. A 256 KiB filesystem block balances compression and runtime
+memory; its fit still needs measurement.
+
+The first effective kernel configuration already excludes `MTD_CFI`,
+its command-set drivers, `MTD_LUNA_NOR`, `MTD_ONU_CRASHLOG` and
+`MTD_PHRAM`. `MTD_PHYSMAP` accepts `MTD_ROM` without CFI, so the HG1 ROM
+root contract is retained. Further candidates include unused disk
+partition parsers, GPON diagnostic categories and
+`RTL9602C_FLOWOFFLOAD`; those remain choices to verify against measured
+footprint and the intended functionality.
+
+IPv6 multicast and segment-routing fragments have a later override:
+the top-level `KERNEL_IPV6_MROUTE=y` and `KERNEL_IPV6_SEG6_LWTUNNEL=y`
+are appended after the kernel fragment. Clear these two top-level
+symbols as well. This preserves ordinary IPv6 addressing and routing.
+
+`GPON_CORE` and `LUNA_ETH_MIB` are selected dependencies and cannot be
+removed while retaining their drivers. `HAVE_PCI=y` may remain selected
+by the platform even with `PCI=n`; that alone does not enable PCI code.
+Classic `BPF=y` may remain for socket filtering even with syscall/JIT off.
+
+The current router package set includes firewall4/nftables, PPPoE and
+IPv6. Packages select netfilter/PPP modules after the kernel fragment;
+their flash cost moves into SquashFS. Disabling these silently would
+reduce the intended router functionality. Treat any smaller LAN-only
+configuration as a separately labelled experiment.
+
+`SLUB_TINY`, log-buffer reduction, the 256-entry NIC RX ring and disabled
+cgroups/namespaces address RAM. Kernel plus application working set and
+concurrent requests still require runtime measurements. Do not infer RAM
+sufficiency from the compressed flash sizes.
 
 ## Compiled variant 3 and next size experiment
 

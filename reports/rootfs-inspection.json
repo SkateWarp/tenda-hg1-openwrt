@@ -30,7 +30,7 @@
       "passed": true
     },
     {
-      "check": "removed_fetch_package_manager_tls_runtime_absent",
+      "check": "removed_fetch_and_package_manager_runtime_absent",
       "facts": {
         "forbidden_aliases": [],
         "forbidden_runtime_paths": [],
@@ -46,7 +46,67 @@
         "errors": [],
         "inspected_modules": [
           {
-            "bytes": 48972,
+            "bytes": 7544,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "act_gact",
+            "path": "lib/modules/6.18.63/act_gact.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 11736,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "act_mirred",
+            "path": "lib/modules/6.18.63/act_mirred.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 12112,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "act_pedit",
+            "path": "lib/modules/6.18.63/act_pedit.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 9228,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "act_skbedit",
+            "path": "lib/modules/6.18.63/act_skbedit.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 8036,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "act_vlan",
+            "path": "lib/modules/6.18.63/act_vlan.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 48956,
             "class": "ELF32",
             "depends": [],
             "elf_type": "ET_REL",
@@ -74,6 +134,90 @@
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           },
           {
+            "bytes": 7308,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_basic",
+            "path": "lib/modules/6.18.63/cls_basic.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 10640,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_flow",
+            "path": "lib/modules/6.18.63/cls_flow.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 45692,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_flower",
+            "path": "lib/modules/6.18.63/cls_flower.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 7852,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_fw",
+            "path": "lib/modules/6.18.63/cls_fw.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 7864,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_matchall",
+            "path": "lib/modules/6.18.63/cls_matchall.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 10248,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_route",
+            "path": "lib/modules/6.18.63/cls_route.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 18028,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "cls_u32",
+            "path": "lib/modules/6.18.63/cls_u32.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
             "bytes": 2080,
             "class": "ELF32",
             "depends": [],
@@ -83,6 +227,18 @@
             "machine": "MIPS",
             "name": "crc_ccitt",
             "path": "lib/modules/6.18.63/crc-ccitt.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 2016,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "em_u32",
+            "path": "lib/modules/6.18.63/em_u32.ko",
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           },
           {
@@ -98,7 +254,7 @@
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           },
           {
-            "bytes": 446728,
+            "bytes": 446648,
             "class": "ELF32",
             "depends": [
               "libsha1"
@@ -273,7 +429,7 @@
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           },
           {
-            "bytes": 219516,
+            "bytes": 219588,
             "class": "ELF32",
             "depends": [
               "nfnetlink"
@@ -679,6 +835,54 @@
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           },
           {
+            "bytes": 19104,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "sch_hfsc",
+            "path": "lib/modules/6.18.63/sch_hfsc.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 26016,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "sch_htb",
+            "path": "lib/modules/6.18.63/sch_htb.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 6660,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "sch_ingress",
+            "path": "lib/modules/6.18.63/sch_ingress.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
+            "bytes": 9948,
+            "class": "ELF32",
+            "depends": [],
+            "elf_type": "ET_REL",
+            "endian": "big",
+            "kernel_directory": "6.18.63",
+            "machine": "MIPS",
+            "name": "sch_tbf",
+            "path": "lib/modules/6.18.63/sch_tbf.ko",
+            "vermagic": "6.18.63 MIPS32_R1 32BIT "
+          },
+          {
             "bytes": 5964,
             "class": "ELF32",
             "depends": [],
@@ -705,7 +909,7 @@
             "vermagic": "6.18.63 MIPS32_R1 32BIT "
           }
         ],
-        "installed_module_file_count": 46,
+        "installed_module_file_count": 63,
         "network_dependency_names": [
           "af_packet",
           "bridge",
@@ -755,11 +959,12 @@
       "facts": {
         "account_files_inspected": 2,
         "authorized_keys_entry_count": 0,
-        "config_files_scanned": 8,
+        "config_files_scanned": 12,
         "embedded_account_password_count": 0,
         "nonempty_literal_credential_count": 0,
         "private_key_candidate_count": 0,
-        "root_shadow_is_placeholder": true
+        "root_shadow_is_placeholder": true,
+        "runtime_credential_references": 2
       },
       "passed": true
     },
@@ -787,15 +992,15 @@
           "libgcc_s.so.1",
           "libc.so"
         ],
-        "sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0"
+        "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
       },
       "passed": true
     },
     {
       "check": "ont_httpd_matches_expected_build",
       "facts": {
-        "actual_sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0",
-        "expected_sha256": "89a0f14067b099b3d870e213317dbc779dd1f283cd5f9c0c05b01aa331d686b0"
+        "actual_sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6",
+        "expected_sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
       },
       "passed": true
     },
@@ -817,11 +1022,92 @@
       "passed": true
     },
     {
-      "check": "mongoose_procd_enabled",
+      "check": "optional_mongoose_disabled_by_default",
       "facts": {
+        "enabled_by_default": false,
         "procd_init_present": true,
         "start_link_resolves": true
       },
+      "passed": true
+    },
+    {
+      "check": "luci_management_stack_present",
+      "facts": {
+        "missing_files": []
+      },
+      "passed": true
+    },
+    {
+      "check": "luci_binary_uhttpd",
+      "facts": {
+        "elf": {
+          "bytes": 58516,
+          "class": "ELF32",
+          "elf_type": 3,
+          "endian": "big",
+          "flags": 1342181381,
+          "interpreter": "/lib/ld-musl-mips-sf.so.1",
+          "machine": "MIPS",
+          "needed": [
+            "libubox.so.20260503",
+            "libjson_script.so.20260503",
+            "libblobmsg_json.so.20260503",
+            "libjson-c.so.5",
+            "libgcc_s.so.1",
+            "libc.so"
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "check": "luci_binary_rpcd",
+      "facts": {
+        "elf": {
+          "bytes": 62476,
+          "class": "ELF32",
+          "elf_type": 3,
+          "endian": "big",
+          "flags": 1342181381,
+          "interpreter": "/lib/ld-musl-mips-sf.so.1",
+          "machine": "MIPS",
+          "needed": [
+            "libubox.so.20260503",
+            "libubus.so.20251202",
+            "libuci.so.20250120",
+            "libblobmsg_json.so.20260503",
+            "libjson-c.so.5",
+            "libgcc_s.so.1",
+            "libc.so"
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "check": "luci_binary_ucode",
+      "facts": {
+        "elf": {
+          "bytes": 16405,
+          "class": "ELF32",
+          "elf_type": 2,
+          "endian": "big",
+          "flags": 1342181381,
+          "interpreter": "/lib/ld-musl-mips-sf.so.1",
+          "machine": "MIPS",
+          "needed": [
+            "libucode.so.20230711",
+            "libjson-c.so.5",
+            "libgcc_s.so.1",
+            "libc.so"
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "check": "hg1_luci_matches_sources",
+      "facts": {},
       "passed": true
     },
     {
@@ -895,9 +1181,9 @@
     "Credential scan covers account fields, known config literals, named host keys and PEM key blocks"
   ],
   "passed": true,
-  "rootfs_bytes": 2831674,
-  "rootfs_entries": 750,
-  "rootfs_sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e",
+  "rootfs_bytes": 3713304,
+  "rootfs_entries": 1098,
+  "rootfs_sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8",
   "schema_version": 1,
   "scope": "offline SquashFS extraction and static ELF/filesystem inspection; no target execution, hardware or flash",
   "special_entries_not_extracted": [

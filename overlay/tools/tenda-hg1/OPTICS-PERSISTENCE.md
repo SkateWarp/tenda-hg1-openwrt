@@ -1,122 +1,41 @@
-# HG1: control óptico, persistencia e instalación
+# Optical runtime, persistent configuration and installation
 
-Esta revisión incorpora un controlador de la calibración RTL8290B por unidad,
-una partición JFFS2 para la configuración y paquetes de migración/actualización.
-Es una imagen candidata para probar en el HG1. No hay un HG1 conectado: no se
-ha demostrado arranque, O5/OMCI, potencia óptica, persistencia tras reinicios,
-ni estabilidad o velocidad real de PPPoE/NAT/L34. No se sustituye el bootloader.
+This revision adds per-unit RTL8290B calibration, a JFFS2 configuration volume and migration/update packages while retaining the original bootloader. It is a candidate image. No connected HG1 has established physical boot, O5/OMCI, optical power, reset or power-loss persistence, or sustained PPPoE/NAT/L34 operation.
 
-## Óptica
+## Optical ownership and startup
 
-`luna_hg1_optics.inc` es el único responsable de los registros ópticos del HG1,
-bajo `bosa_lock`. Consume la misma secuencia portable que las pruebas de host;
-`sync_optics.py --check` exige copias idénticas en kernel y provisionador.
-La calibración de `config/rtl8290b.data` se extrae de la flash de ESA unidad,
-validando el contenedor JFFS2 y los campos consumidos. Se exporta únicamente
-el prefijo de 1.566 bytes a un archivo privado en `/var/run`; no se graba
-calibración de otro equipo ni se incluyen sus parámetros en el firmware.
+`luna_hg1_optics.inc` exclusively owns HG1 optical register access under `bosa_lock`. It uses the same portable sequence as the host tests, and `sync_optics.py --check` requires byte-identical kernel and provisioner copies. Calibration comes from that unit's `config/rtl8290b.data`, with JFFS2 container and consumed-field validation. Only the required 1,566-byte prefix is exported into a private runtime file. The image contains no other unit's calibration.
 
-El arranque mantiene GPON/TX detenidos hasta cargar identidad y perfil digital.
-Después se comprueban chip/revisión, reset, A0/A2/A4, APC, VMPD, APD, RX/TX,
-parámetros de usuario y límites de temperatura/tensión. Solo el éxito completo
-permite habilitar ranging. FSU puede necesitar ráfagas GPON, por lo que su
-comprobación continúa después de habilitar el MAC: se limita a 30 segundos
-continuos en O5. Estar sin fibra en O1 no se considera fallo de FSU.
+Startup holds GPON transmission while staging identity and the digital receiver profile. It then checks chip/revision, reset, A0/A2/A4 configuration, APC, VMPD, APD, RX/TX, user parameters and temperature/voltage limits. Ranging is enabled only after these stages succeed. FSU can require GPON bursts, so its completion check continues after MAC activation and is bounded to 30 continuous seconds in O5. Waiting without fiber in O1 is not an FSU failure.
 
-La supervisión usa la cadencia FSU del archivo, DDMI cada tres segundos tras
-cada ciclo y revisión de asignaciones upstream cada cinco segundos cuando
-la política de fábrica la requiere. Los eventos térmicos del RTL8290B se
-consultan cada 100 ms, bajo el mismo bloqueo que DDMI; una adquisición larga
-puede retrasar ese intervalo. Es **supervisión por sondeo**, no una IRQ GPIO
-implementada: el proveedor GPIO Luna todavía no tiene dominio de interrupciones.
-Los controles de captura genéricos y el servo de otros modelos no acceden al
-hardware del HG1 durante este servicio. La captura usa los 32 pares de palabras,
-el agrupamiento y el umbral de la rutina stock; no inventa identificadores T-CONT.
+Supervision follows the factory FSU cadence, refreshes DDMI three seconds after each cycle and checks upstream allocations every five seconds when factory policy requires it. RTL8290B thermal events are polled every 100 ms under the same lock as DDMI; a long acquisition can delay that interval. The Luna GPIO provider has no interrupt domain, so this is polling rather than a native GPIO interrupt handler. Generic capture controls and other models' servo code do not access HG1 optical hardware while this service owns it. Capture uses all 32 word pairs, grouping and the threshold established by the stock routine; it does not invent T-CONT assignments.
 
-Un fallo de I/O o calibración detiene ranging y solicita TXDIS/potencia apagada.
-La tentativa queda bloqueada hasta reiniciar. Los GPIO usan los niveles y pines
-observados en los FW de referencia; su lectura NO acredita silencio óptico.
-El arranque original cambia el control de TXDIS dentro del chip. Confirmar las
-formas de onda, polaridad y potencia exige el equipo y medición física.
+An I/O or calibration failure stops ranging, requests TXDIS and power-off, and latches the attempt as failed until reboot. GPIO choices follow the reference firmware, but readback is not proof of optical silence. The stock startup sequence changes the chip's TXDIS control, so polarity, waveforms and actual optical output still require measurement.
 
-`/proc/hg1_optics` contiene solamente estado y mediciones almacenadas; leerlo
-no consulta registros. Cada canal caduca a los 15 segundos. Temperatura, VCC,
-bias y potencias conservan sus unidades stock; la interfaz omite canales
-sin muestra, antiguos o con fallo. Los datos no acreditan registro en una OLT.
-`/proc/gpon_health` informa por separado estado ONU/LOS/activación.
+`/proc/hg1_optics` exposes cached state and measurements only. Reading it does not access registers. Each channel expires after 15 seconds, and the web interface omits missing, stale or faulted temperature, voltage, bias and power samples. `/proc/gpon_health` independently reports ONU state, LOS and activation; neither record proves OLT registration or OMCI synchronization.
 
-Inicio automático: `/etc/init.d/gpon_provision`, con opción
-`gpon.optical.enabled=0` para deshabilitarlo antes del próximo arranque.
-`echo stop > /sys/module/luna_gpon/parameters/hg1_optics` detiene el controlador.
-Un reload sano es idempotente; el cambio de identidad activa se rechaza.
-No se ofrece recarga en caliente de las tablas ni parámetros de un modelo ajeno.
+`/etc/init.d/gpon_provision` starts the optical service automatically. The LuCI GPON page configures `gpon.optical.enabled`; disabling it stops the active controller and prevents startup. A healthy reload with unchanged configuration is idempotent. An identity change is saved persistently and marked as requiring reboot, without replaying cold initialization on an active optical device. Restarting an already stopped or faulted attempt also requires reboot. The effective factory or manual identity, OMCC version, OLT mode and service VLAN are validated before any identity parameter is staged. Manual identity never replaces the same unit's optical calibration. Hot replacement of calibration tables or another model's parameters is not supported.
 
-## Flash y configuración
+## Flash layout and persistence
 
-Mapa `hg1-stock-single-v2`, 8 MiB:
+The `hg1-stock-single-v2` layout preserves the original bootloader at `0x000000` for `0x040000` bytes, the two `0x002000`-byte environments at `0x040000` and `0x042000`, and factory `config` at `0x044000` for `0x032000` bytes. These regions are read-only in Linux. Kernel `k0` begins at `0x076000` with capacity `0x20a000`. SquashFS `r0` begins at `0x280000` with capacity `0x480000` and is MTD 5. The final `0x100000` bytes, starting at `0x700000`, form JFFS2 `rootfs_data`, MTD 6. The layout ends at the 8 MiB boundary, `0x800000`.
 
-| Región | Inicio | Tamaño | Uso |
-|---|---:|---:|---|
-| boot | 0x000000 | 0x040000 | Bootloader original, solo lectura |
-| env | 0x040000 | 0x002000 | Entorno original, solo lectura en Linux |
-| env2 | 0x042000 | 0x002000 | Entorno redundante, solo lectura en Linux |
-| config | 0x044000 | 0x032000 | Identidad/calibración de fábrica, solo lectura |
-| k0 | 0x076000 | 0x20a000 | Kernel |
-| r0 | 0x280000 | 0x480000 | SquashFS, raíz MTD 5 |
-| rootfs_data | 0x700000 | 0x100000 | JFFS2/overlay persistente, MTD 6 |
+The NOR driver checks JEDEC `68 40 17` and SFDP for BY25Q64AS or ES. It checks BP/CMP protection and suspension, bounds all operations to 8 MiB and rejects writes below `0x76000`. It does not clear protection through status-register writes. Programming uses 256-byte pages, 4 KiB erase units, WEL checks, bounded waits and PIO readback of each page or sector. Inherited SFCR/SFCR2 settings are retained; bus frequency and timing margin remain unmeasured. After transport state is lost, aperture reads are rejected as well. PIO preserves Lexra BPCTL and interrupt state without holding interrupts disabled through the entire program or erase completion wait.
 
-El controlador identifica `68 40 17` y contrasta SFDP para BY25Q64AS o ES.
-Comprueba protección BP/CMP/suspensión, límites de 8 MiB y exclusión física
-`0..0x76000`; no escribe registros de estado para quitar protecciones.
-Usa páginas de 256 bytes y borrado de 4 KiB, WEL, esperas limitadas y lectura
-PIO posterior de cada página/sector. Conserva SFCR/SFCR2 heredados; la frecuencia
-real del bus y los márgenes de temporización quedan pendientes de medir.
-Tras perder el estado del transporte rechaza también lecturas del aperture.
-El acceso PIO conserva/restaura BPCTL de Lexra y el estado de interrupciones;
-no mantiene IRQ desactivadas durante la espera completa de borrado/programación.
+Fstools initializes JFFS2 from its first-boot marker. The HG1 preinit hook checks that the root actually became a writable overlay because fstools can return success after an early mount failure. If necessary, the hook requests temporary RAM storage and checks that result too. LuCI identifies a writable JFFS2 mount at `/overlay`; on physical HG1 this is `/dev/mtdblock6`. The optional legacy interface additionally checks that board-specific node. The Malta test verifies UCI across an orderly reboot using a private 1 MiB block2mtd file; it does not test the physical NOR transport or power cuts.
 
-`fstools` inicializa JFFS2 con el marcador de primer arranque. El modo temporal
-en RAM permanece como fallback ante fallo de montaje/flash. La interfaz muestra
-si `/dev/mtdblock6` está realmente montado JFFS2 y escribible: compilar soporte
-no significa que ese volumen ya haya sido probado en una ONT.
+A normal upgrade preserves the entire existing overlay. `sysupgrade -n` resets it only after payload verification and reinstates the first-boot marker. There is no second recovery slot. A power failure during an update can require reinstalling from the bootloader console; excluding the bootloader from the payload does not make a single-slot update atomic.
 
-La actualización normal conserva TODO el overlay existente. `sysupgrade -n`
-lo borra al terminar y repone el marcador de primer arranque. No hay segunda
-ranura de recuperación: un corte durante la escritura puede requerir reinstalar
-por consola del bootloader. El bootloader y los datos de fábrica quedan fuera
-de ambos paquetes, pero eso no convierte una actualización de una sola ranura
-en una operación atómica.
+## Installation packages and checks
 
-## Paquetes y pruebas
+`hg1-sysupgrade.bin` is a tar archive with OpenWrt metadata and kernel/rootfs hashes. It is accepted only on a device whose complete writable layout already matches v2. `hg1-stock-migration.bin` covers only `0x76000..0x800000`. It is not a full-flash image and is not accepted through the Tenda web updater. Initial migration uses the original U-Boot console and changes its boot environment. Instructions with exact lengths and CRC values are generated from the verified binaries.
 
-`hg1-sysupgrade.bin` es un tar con metadatos OpenWrt y hashes de kernel/rootfs,
-aceptado solo cuando el equipo ya usa el mapa v2 completo y escribible.
-`hg1-stock-migration.bin` cubre exclusivamente `0x76000..0x800000`.
-No es una imagen para escribir desde cero ni para subir a la web Tenda.
-La primera migración requiere la consola del U-Boot original y ajustar su entorno.
-Las instrucciones y CRC exactos se generan junto a los binarios verificados.
+The updater validates all archive members, hashes and seven partitions before writing. It runs from RAM, writes rootfs before kernel and verifies readback. A failure leaves a RAM recovery console instead of entering the generic updater's unconditional reboot path. Backups of the original unit must be retained outside the ONT to permit stock recovery.
 
-El actualizador valida todos los miembros/hashes y las siete particiones antes
-de escribir, opera desde RAM, escribe rootfs antes del kernel y contrasta las
-lecturas posteriores. Si falla, queda en una consola de recuperación en RAM;
-no entra en el reinicio incondicional del actualizador genérico. Conservar las
-copias originales fuera de la ONT es necesario para poder volver al firmware stock.
+Local tests cover optical I/O failures before and after writes, GPIO and parameter loading errors, sample expiry, FSU, upstream capture, NOR protocol failures, simulated PIO/MMIO, corrupt archives, wrong geometry and failed readback. These establish software behavior under the modeled conditions, not physical optical output, power-loss recovery or throughput.
 
-Las pruebas locales incluyen errores de I/O antes/después de escrituras ópticas,
-GPIO/carga de parámetros fallidos, caducidad de muestras, FSU, captura upstream,
-fallos NOR, PIO/MMIO simulado, paquetes corruptos, geometría incorrecta y fallo
-de lectura posterior. Ninguna sustituye pruebas de reinicio, corte eléctrico,
-transmisión óptica o rendimiento sobre el HG1.
+## Sources
 
-## Referencias
+The optical evidence comes from local Tenda 2021, 2022 and V26 firmware; V26 supplies the algorithm contract. [The optical audit](OPTICS-AUDIT.md) preserves version differences. The independent `rtl9602c-linux` implementation, including `rtl8290b-startup.c` and lifecycle audits, provides corroborating evidence. B1 contracts and the independent NOR implementation in `zrvboot-repo` supply protocol evidence and GPL code; ZRVBoot itself is neither included nor installed.
 
-- Archivos locales de Tenda 2021, 2022 y V26; el contrato algorítmico es V26.
-  Las diferencias entre versiones siguen documentadas en `OPTICS-AUDIT.md`.
-- Implementación independiente `rtl9602c-linux/src/drivers/mfd/rtl8290b-startup.c`
-  y sus auditorías de ciclo de vida, obtenidas de las referencias originales.
-- Contratos de B1 y fuente NOR independiente en `zrvboot-repo`; se reutiliza
-  evidencia/código GPL de protocolo. **No se incorpora ni instala ZRVBoot.**
-- [Fstools y arranque de OpenWrt](https://openwrt.org/docs/techref/preinit_mount).
-- [Actualización de OpenWrt](https://openwrt.org/docs/techref/sysupgrade).
-- [BY25Q64AS](https://byte-semi.com/download/SPI_NOR_Flash/BY25Q64AS.pdf) y
-  [BY25Q64ES](https://www.byte-semi.com/download/SPI_NOR_Flash/BY25Q64ES.pdf).
+OpenWrt's [preinit and mounting documentation](https://openwrt.org/docs/techref/preinit_mount) and [sysupgrade documentation](https://openwrt.org/docs/techref/sysupgrade) describe the framework. The flash protocol is checked against the [BY25Q64AS](https://byte-semi.com/download/SPI_NOR_Flash/BY25Q64AS.pdf) and [BY25Q64ES](https://www.byte-semi.com/download/SPI_NOR_Flash/BY25Q64ES.pdf) data sheets. [Reference ports](REFERENCE-PORTS.md) explains which external designs informed the HG1 adaptation.

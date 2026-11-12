@@ -1,87 +1,40 @@
-# Tenda HG1 — OpenWrt con óptica y configuración persistente
+# OpenWrt for the Tenda HG1
 
-Imagen candidata para Tenda HG1, RTL9602C/RLX5281, 32 MiB RAM y 8 MiB NOR.
-Base OpenXpon fijada en `17e9e8348e529798e09430a290796ec37ebb1290`, Linux
-**6.18.63**. Los cambios propios se conservan aquí con commits firmados.
+This repository contains a source overlay and reproducible build procedure for the Tenda HG1, an RTL9602C/RLX5281 GPON ONT with 32 MiB RAM and 8 MiB NOR. It uses OpenXpon commit `17e9e8348e529798e09430a290796ec37ebb1290` and Linux 6.18.63. The image retains the original U-Boot binary and provides PPPoE routing, NAT, DHCP and firewall4, service-VLAN passthrough and translation, per-unit optical initialization and persistent configuration. Official LuCI is the primary HTTPS administration interface.
 
-Esta revisión añade arranque óptico RTL8290B con calibración de cada unidad,
-supervisión FSU/DDMI/temperatura/asignaciones upstream, estado óptico en la web,
-1 MiB JFFS2 para configuración persistente y paquetes de migración/actualización.
-Conserva el binario original de U-Boot; no instala ZRVBoot.
+The firmware is a candidate for hardware qualification. No HG1 is connected to this development environment. Compilation and local tests do not establish physical boot, optical power, O5/OMCI, Internet connectivity, power-loss recovery or sustained ASIC performance. Hardware acceleration remains experimental and disabled by default.
 
-Incluye los modos ya implementados: PPPoE como router con routing, NAT, DHCP y
-firewall; IPoE/DHCP e IPv6; passthrough de todas las VLAN de servicio que recibe
-esta ONU; y selección de procesamiento normal, aceleración software o L34.
-La aceleración hardware sigue desactivada por defecto y marcada experimental.
+## Firmware behavior
 
-**No hay un HG1 conectado: la imagen no está validada en hardware.** Los
-resultados locales no acreditan arranque, potencia óptica, O5/OMCI, Internet,
-persistencia tras reinicios/cortes de energía, throughput ni estabilidad real.
-La óptica se inicia automáticamente solo si su preparación por unidad termina
-correctamente; un fallo de I/O detiene el servicio y exige reiniciar.
-Los eventos térmicos usan sondeo: todavía no hay una IRQ GPIO nativa.
-Half bridge no es un modo implementado en esta entrega.
+LuCI exposes the standard interfaces, DHCP, DNS, firewall, port forwarding, system, password, backup and upgrade pages. The HG1 overview visualizes the GPON–HG1–Ethernet connection, live state where available, and directional VLAN paths with separate outer and inner tags. It distinguishes configured rules, their last application and VLANs observed by the driver; unavailable information remains unknown. The layout supports light and dark themes and narrow screens. The HG1 application also adds router/passthrough selection, acceleration preferences, GPON identity and optical status, telemetry settings and VLAN translation. The optional legacy Mongoose service is disabled by default and uses a separate port. The device generates its HTTPS certificate and key on first boot. [The LuCI guide](overlay/tools/tenda-hg1/LUCI.md) describes setup and configuration.
 
-## Imagen e instalación
+The following screenshot comes from the actual image running in the QEMU software test. Its VLAN values are synthetic test settings. Optical information remains unavailable because the emulator has no GPON hardware.
 
-Mapa `hg1-stock-single-v2`:
+![HG1 overview in LuCI, showing pending VLAN translation and separate optical and WAN state](reports/qemu-luci/hg1-overview-dark.png)
 
-| Región | Inicio | Tamaño |
-|---|---:|---:|
-| Bootloader, entornos y datos de fábrica, protegidos | `0x000000` | `0x076000` |
-| Kernel `k0` | `0x076000` | `0x20a000` |
-| Rootfs `r0` | `0x280000` | `0x480000` |
-| Configuración JFFS2 `rootfs_data` | `0x700000` | `0x100000` |
+Router mode terminates PPPoE on `gpon0` or a service VLAN and serves a private LAN. IPoE/DHCP and IPv6 configuration are available as well. PPPoE keeps the lower Ethernet device at MTU 1500 and the PPP payload at 1492, avoiding an inherited lower-device setting that reduced the negotiated PPP MTU to 1484. This is ordinary routing with NAT; half bridge is not an implemented mode.
 
-- `hg1-stock-migration.bin`: escribe únicamente desde `0x76000`. La primera
-  instalación requiere consola del U-Boot original, copias del propio equipo
-  y cambio de su entorno de arranque. **No usar el actualizador web Tenda ni
-  escribir este archivo desde offset cero.**
-- `hg1-sysupgrade.bin`: para equipos que YA usan el mapa v2. Comprueba placa,
-  geometría, protecciones y hashes; escribe desde RAM y relee cada componente.
-  Conserva el overlay completo; `-n` lo reinicia después de verificar la imagen.
-- No hay una segunda ranura: un corte durante la actualización puede exigir
-  recuperación por consola. Los paquetes no contienen el bootloader.
+Passthrough mode carries the service VLANs delivered to this ONU between GPON data and Ethernet without configured tag translation. It disables the logical WAN interfaces, including any VLAN device retained from a previous PPPoE session, together with DHCP and router advertisements and blocks upstream access to local management through an nft bridge input rule. The available forwarding path uses the CPU bridge. It does not obtain traffic assigned to other ONUs or claim complete ASIC bridge offload.
 
-El sistema informa si la configuración está realmente en JFFS2 escribible;
-si falla el montaje conserva el fallback temporal de OpenWrt. Las instrucciones
-con tamaños y CRC exactos se generan junto a los binarios. Una firma Git
-verificada no es una firma de firmware para el bootloader.
+[VLAN translation](overlay/tools/tenda-hg1/VLAN-TRANSLATION.md) provides ordered, directional rules for outer retagging, tag removal, inner retagging and QinQ encapsulation. It preserves existing PCP/DEI during VID changes and supports several customer VLANs inside a common outer service. These rules operate on the common delivered Ethernet path used by VEIP and PPTP Ethernet UNI services; real OLT qualification remains outstanding for both. Translation temporarily forces the CPU path and suppresses the saved offload preference. The provider-facing OMCI service VLAN can be configured separately from the local WAN VLAN.
 
-## Verificación local
+The optical runtime uses the unit's own validated RTL8290B parameters, serializes register access and supervises FSU, cached diagnostics, thermal events and upstream allocations. Faults stop the attempt and require reboot. Events are polled because a native GPIO interrupt domain is not implemented. Electrical inhibition, timing and optical output still require measurement on the actual board.
 
-Compilación completa, comprobación de integridad posterior y validación de
-paquetes: **PASS**. Kernel **1.377.110 B**, rootfs **2.831.674 B**,
-sysupgrade **4.219.135 B**, migración **7.905.280 B**.
+Configuration uses a dedicated 1 MiB JFFS2 overlay. The preinit hook checks that the root is writable even when fstools reports success and attempts a checked RAM fallback if it is not. The interface distinguishes persistent JFFS2 from temporary storage. The image includes no foreign calibration, private GPON identity, default password, firmware dump or private signing key.
 
-Pasan **81 pruebas del port** y **116 comprobaciones de Mongoose**. El control
-óptico se prueba con **3.396 fallos de I/O simulados**, tanto en host con
-ASan/UBSan como en MIPS big endian bajo QEMU. NOR dispone de pruebas de
-protocolo en ambas arquitecturas y de transporte/MMIO simulado. Se contrasta
-la extracción de calibración con los FW de referencia 2021/2022/2026, sin
-publicar parámetros ni identidades privadas.
+## Installation and recovery
 
-QEMU estándar no implementa el TLS Lexra de la libc del target. Las pruebas
-MIPS usan un entorno mínimo de llamadas al sistema: no emulan la ONT, su
-libc/TLS ni los registros CP0 especiales. El kernel real sí compila con la
-herramienta RLX. Los informes distinguen esas limitaciones.
+The `hg1-stock-single-v2` layout protects the original bootloader, environments and factory data below `0x76000`. Kernel `k0` occupies `0x076000..0x280000`, SquashFS `r0` occupies `0x280000..0x700000`, and JFFS2 occupies `0x700000..0x800000`.
 
-También se intentó arrancar **el kernel real** en QEMU MIPS con 32 MiB.
-MIPSsim llega a `prom_init` y falla al escribir en el registro RTL9602C
-`0x18001300`, que no está emulado. Malta rechaza el solapamiento de su PROM
-con el ELF del HG1. El BusyBox extraído del rootfs termina con `SIGILL` en
-la instrucción Lexra de TLS `0x40634000`. **No se logró arrancar el firmware
-completo en QEMU.** [Procedimiento y límites](overlay/tools/tenda-hg1/QEMU.md)
-y [resultado con comandos y hashes](reports/qemu/qemu-firmware.json).
+Initial installation uses `hg1-stock-migration.bin` through the original U-Boot console. It writes only from `0x76000`, requires backups from the actual unit and changes the boot environment without replacing the loader binary. It must never be written at offset zero or uploaded through the stock Tenda web updater. [Generated installation instructions](reports/STOCK-UBOOT-INSTALL.txt) provide the current lengths, hashes, CRCs and commands.
 
-[Resumen actual](reports/result-summary.json), [compilación](reports/build-manifest.json),
-[comprobación posterior](reports/recheck-summary.json) y [paquetes](reports/package-check.json).
-Los resultados previos de red —PPPoE real local, NAT y 4.107 tramas VLAN por
-sentido— están en [la entrega v1](reports/previous-v1-20261112/). No se repitieron:
-esta revisión no modifica el datapath. La prueba nft bridge seguía pendiente
-en ese host por falta de soporte; la imagen incluye el módulo necesario.
+`hg1-sysupgrade.bin` is intended only for devices already using the complete v2 layout. It validates the board, all seven partitions and payload hashes, writes rootfs before kernel from RAM and checks readback. Normal updates preserve the entire overlay; `-n` resets it after verification. Migration replaces the stock two-slot layout with one image, so an interrupted update can require console recovery. A Verified Git commit is not a firmware signature interpreted by U-Boot.
 
-## Reconstruir
+Candidate artifacts are distributed through the repository's [private releases](https://github.com/SkateWarp/tenda-hg1-openwrt/releases). The source archive, binary manifest and detached signatures identify each delivery independently of later source changes.
+
+## Building
+
+Use Linux with the [OpenWrt build prerequisites](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem) and a new destination directory:
 
 ```sh
 gh repo clone SkateWarp/tenda-hg1-openwrt
@@ -94,27 +47,20 @@ python3 tools/tenda-hg1/check_package.py
 python3 tools/tenda-hg1/stock_install_notes.py
 ```
 
-`prepare.py` exige un destino nuevo y aplica el overlay comprobado sobre el
-commit upstream fijado. Se necesita Linux con los prerrequisitos de OpenWrt.
-La receta no necesita los dumps privados para producir las imágenes. Claves
-APK y metadatos locales pueden cambiar los hashes: no se promete reproducción
-binaria idéntica entre hosts. `artifacts/hg1/` contiene los resultados.
+`prepare.py` fetches the pinned upstream commit and verifies the overlay before applying it. It never overwrites an existing destination. The build prepares official LuCI and packages feeds at the revisions in `luci-feed.lock.json`; it refuses to overwrite an altered existing checkout. First-time preparation requires network access. Private firmware dumps are not required to build. Outputs are written to `artifacts/hg1/`. Local package keys and metadata can change artifact hashes between hosts, so the project does not promise identical binaries from independently configured environments.
 
-## Código y procedencia
+## Validation
 
-- [Óptica, flash, persistencia y límites de instalación](overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md).
-- [Guía del port](overlay/tools/tenda-hg1/README.md).
-- [PPPoE, VLAN y L34](overlay/tools/tenda-hg1/DATAPATH.md).
-- [Linux 6.18.63](overlay/tools/tenda-hg1/KERNEL-6.18.63.md).
-- [Procedencia de esta revisión](overlay/tools/tenda-hg1/reports/optics-persistence-provenance.json).
+The current firmware build, manifest recheck and package checks pass. Its kernel is 1,393,837 bytes, rootfs 3,713,304 bytes, sysupgrade archive 5,120,255 bytes and migration payload 7,905,280 bytes. The 138 port tests include transaction rollback, optical reload, authenticated LuCI RPC validation and VLAN rule compilation. The optional Mongoose backend was rerun and passes 116 host checks. Optical runtime tests include 3,396 injected I/O faults under native sanitizers and big-endian MIPS component emulation; NOR and update logic also have protocol and failure-path tests.
 
-Fuentes: [OpenXpon](https://github.com/alphaonex86/openwrt), los FW HG1 locales
-y sus auditorías independientes. [Galachip](https://github.com/AliLostInTheDark/openwrt-galachip),
-[Airoha OpenWrt](https://sirherobrine23.com.br/airoha/openwrt),
-[kernel Airoha](https://sirherobrine23.com.br/airoha/kernel) y
-[PONWRT](https://github.com/pbs05/ponwrt) sirven de referencia y usan otras
-arquitecturas. Se conservan licencias y atribuciones por archivo.
+The exact HG1 kernel was attempted under QEMU. MIPSsim reaches `prom_init` and faults on unmodeled RTL9602C MMIO; Malta rejects a PROM overlap. The original BusyBox fails under QEMU-user on Lexra TLS. A separate Malta control kernel, using OpenXpon's TLS instruction handler, boots the actual HG1 SquashFS. The control test checks procd, netifd, uhttpd, rpcd, JFFS2 and both UCI and HTTPS certificate persistence across an orderly reboot. A separate browser run checks first-time password setup, real LuCI forms, authenticated access and saved settings across reboot. The network laboratory runs the actual MIPS networking programs with virtual interfaces and an isolated PPPoE server. It checks PPPoE/NAT, reconnection, all-service-VLAN passthrough and the installed translation actions. Each report records the exact rootfs hash and actual outcome; no emulated test qualifies the physical GPON, NOR or L34 devices.
 
-No se distribuyen calibración individual, dumps, contraseñas, claves GPON ni
-claves privadas. Las auditorías históricas de `overlay/tools/tenda-hg1/reports/`
-conservan su alcance original; los informes de esta revisión están en `reports/`.
+`verify_sources.py` checks a separately prepared tree against the overlay manifest and every source input recorded by the build, including the pinned feed files and symlinks. It verifies source reconstruction, not binary reproducibility.
+
+[The result summary](reports/result-summary.json), [build manifest](reports/build-manifest.json), [recheck](reports/recheck-summary.json) and [package check](reports/package-check.json) identify the current artifacts. Historical reports remain explicitly scoped to their original revisions. [QEMU testing](overlay/tools/tenda-hg1/QEMU.md) documents commands, substitutions and limitations.
+
+## Design and provenance
+
+The [port guide](overlay/tools/tenda-hg1/README.md), [optical and persistence design](overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md), [datapath description](overlay/tools/tenda-hg1/DATAPATH.md) and [kernel adaptation](overlay/tools/tenda-hg1/KERNEL-6.18.63.md) explain the implementation. [Reference ports](overlay/tools/tenda-hg1/REFERENCE-PORTS.md) records the comparison with OpenXpon, Galachip, PONWRT, Airoha and ODI, including exact public revisions and the limited scope of saved private Airoha files.
+
+Documentation is maintained in English prose. Historical machine reports and captured logs retain their evidence scope. Original licensing and attribution remain in each source file; this repository does not redistribute private calibration or vendor firmware dumps.

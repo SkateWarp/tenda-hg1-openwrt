@@ -1,0 +1,62 @@
+/* Scoped styles inherit LuCI's light or dark theme. No external assets. */
+.hg1-overview { --hg1-line: #8886; --hg1-muted: #687680; --hg1-card: #88808a08; }
+.hg1-overview .hg1-muted, .hg1-overview small { color: var(--hg1-muted); }
+.hg1-overview .hg1-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.3rem; }
+.hg1-overview .hg1-title h2 { margin: 0 0 .35rem; }
+.hg1-overview .hg1-title p { margin: 0; }
+.hg1-overview .hg1-links { display: flex; gap: .5rem; flex-wrap: wrap; }
+.hg1-overview .hg1-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.hg1-overview .hg1-card, .hg1-overview .hg1-panel { border: 1px solid var(--hg1-line); border-radius: .7rem; background: var(--hg1-card); padding: 1.1rem; }
+.hg1-overview .hg1-card { display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+.hg1-overview .hg1-value { font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; }
+.hg1-overview .hg1-card small { line-height: 1.45; }
+.hg1-overview .hg1-panel { margin-bottom: 1rem; }
+.hg1-overview .hg1-panel h3 { margin: 0 0 .6rem; }
+.hg1-overview .hg1-good { color: #18785b; }
+.hg1-overview .hg1-warning { color: #976010; }
+.hg1-overview .hg1-topology { display: grid; grid-template-columns: minmax(0, 1fr) minmax(1rem, 1fr) minmax(0, 1fr) minmax(1rem, 1fr) minmax(0, 1fr); align-items: start; margin: 1.5rem 0; }
+.hg1-overview .hg1-node { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .45rem; overflow-wrap: anywhere; }
+.hg1-overview .hg1-symbol { display: grid; place-items: center; width: 3rem; height: 3rem; font-size: .75rem; font-weight: bold; border: 1px solid var(--hg1-line); border-radius: 50%; }
+.hg1-overview .hg1-wire { border-bottom: 2px solid var(--hg1-line); text-align: center; padding-bottom: .4rem; font-size: .8rem; margin-top: .4rem; color: var(--hg1-muted); }
+.hg1-overview .hg1-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; text-align: center; }
+.hg1-overview .hg1-column-labels { color: var(--hg1-muted); margin: 1.5rem 0 .5rem; font-size: .85rem; }
+.hg1-overview .hg1-rule { --hg1-accent: #187b8e; padding: 1rem .35rem; border-bottom: 1px solid var(--hg1-line); }
+.hg1-overview .hg1-colour-1 { --hg1-accent: #a85a21; }
+.hg1-overview .hg1-colour-2 { --hg1-accent: #7855b0; }
+.hg1-overview .hg1-colour-3 { --hg1-accent: #397e4d; }
+.hg1-overview .hg1-rule-heading { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .7rem; }
+.hg1-overview .hg1-rule-heading > strong { color: var(--hg1-accent); }
+.hg1-overview .hg1-state { font-size: .8rem; color: var(--hg1-muted); }
+.hg1-overview .hg1-rule .hg1-flow { position: relative; }
+.hg1-overview .hg1-rule .hg1-flow::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; border-top: 3px solid var(--hg1-accent); z-index: 0; opacity: .45; }
+.hg1-overview .hg1-pending .hg1-flow::before { border-top-style: dashed; }
+.hg1-overview .hg1-end, .hg1-overview .hg1-action { position: relative; z-index: 1; background: var(--background-color-high, #fff); border: 1px solid var(--hg1-accent); border-radius: .6rem; padding: .55rem .3rem; }
+.hg1-overview .hg1-action { display: flex; flex-direction: column; align-items: center; gap: .2rem; font-size: .85rem; }
+.hg1-overview .hg1-direction { color: var(--hg1-accent); font-size: 1.6rem; line-height: 1; }
+.hg1-overview .hg1-stack { display: flex; flex-direction: column; gap: .35rem; align-items: center; }
+.hg1-overview .hg1-chip { display: inline-flex; flex-direction: column; font-size: .85rem; line-height: 1.3; overflow-wrap: anywhere; }
+.hg1-overview .hg1-chip small { font-size: .75rem; margin-top: .15rem; }
+.hg1-overview .hg1-rule-description, .hg1-overview .hg1-legend { color: var(--hg1-muted); font-size: .85rem; line-height: 1.5; margin: .7rem 0 0; }
+.hg1-overview .hg1-empty { padding: 1rem 0; }
+.hg1-overview .hg1-census { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr); gap: .8rem 1rem; margin: 1rem 0 0; }
+.hg1-overview .hg1-census dt, .hg1-overview .hg1-census dd { margin: 0; }
+.hg1-overview .hg1-range-list { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hg1-overview .hg1-range-list .hg1-chip { padding: .2rem .5rem; border: 1px solid var(--hg1-line); border-radius: .4rem; }
+:root[data-darkmode="true"] .hg1-overview { --hg1-muted: #a3afb7; --hg1-card: #ffffff04; }
+:root[data-darkmode="true"] .hg1-overview .hg1-end, .hg1-overview .hg1-action { background: var(--background-color-high, #252a30); }
+:root[data-darkmode="true"] .hg1-overview .hg1-good { color: #80c9af; }
+:root[data-darkmode="true"] .hg1-overview .hg1-warning { color: #e5b365; }
+:root[data-darkmode="true"] .hg1-overview .hg1-rule { --hg1-accent: #64bccc; }
+:root[data-darkmode="true"] .hg1-overview .hg1-colour-1 { --hg1-accent: #e6a170; }
+:root[data-darkmode="true"] .hg1-overview .hg1-colour-2 { --hg1-accent: #b8a0df; }
+:root[data-darkmode="true"] .hg1-overview .hg1-colour-3 { --hg1-accent: #8bc59b; }
+@media (max-width: 800px) { .hg1-overview .hg1-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+    .hg1-overview .hg1-panel, .hg1-overview .hg1-card { padding: .75rem; }
+    .hg1-overview .hg1-cards { gap: .5rem; }
+    .hg1-overview .hg1-flow { gap: .35rem; }
+    .hg1-overview .hg1-action { font-size: .75rem; }
+    .hg1-overview .hg1-column-labels { font-size: .75rem; }
+    .hg1-overview .hg1-census { grid-template-columns: 1fr; gap: .4rem; }
+    .hg1-overview .hg1-census dd { margin-bottom: .5rem; }
+}

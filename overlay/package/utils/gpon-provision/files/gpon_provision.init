@@ -28,10 +28,13 @@ HG1_STATUS=/var/run/hg1-optics-status.json
 HG1_PLAN=/var/run/hg1-optics-plan.json
 HG1_CAL=/var/run/hg1-rtl8290b.bin
 HG1_RUNTIME=/proc/hg1_optics
+HG1_REBOOT=/tmp/hg1-optics-reboot-required
+HG1_CONFIG_HASH=/tmp/hg1-optics-config.sha256
 OMCI_ID_DIR=/sys/module/luna_gpon/parameters
 # HG1 stages a fixed, reviewed subset. The generic field discovery uses the
 # optional /proc/gpon dump, which this small qualification image omits.
 OMCI_ID_NAMES="vendor_id hw_ver sw_ver1 sw_ver2 model product_code loid loid_passwd"
+HG1_ID_NAMES="$OMCI_ID_NAMES omcc_version farend wan_vlan"
 
 . /lib/functions/gpon-cal.sh
 . /lib/functions/onu-identity.sh
@@ -72,6 +75,60 @@ hg1_guards_set() {
 		grep -qx 'hg1_rx_profile_staged: 1' "$GPON_HEALTH" 2>/dev/null
 }
 
+hg1_identity_value() {
+	local value
+	value=
+	if [ "$1" = wan_vlan ]; then
+		config_get value identity service_vlan
+		if [ -n "$value" ]; then printf '%s' "$value"; return 0; fi
+		value=$(uci -q get network.wan.device 2>/dev/null)
+		case "$value" in gpon0.*) printf '%s' "${value#gpon0.}" ;; *) printf '0' ;; esac
+		return 0
+	fi
+	[ "$source" != manual ] || config_get value identity "$1"
+	if [ -z "$value" ]; then
+		case "$1" in
+		sw_ver1|sw_ver2) value=$(owrt_version 2>/dev/null) ;;
+		omcc_version) value=0 ;;
+		farend) value= ;;
+		*) eval "value=\${RTK_$1:-}" ;;
+		esac
+	fi
+	printf '%s' "$value"
+}
+
+# Validate the entire effective identity before writing any driver field.
+# This also protects configuration entered through generic UCI clients.
+hg1_identity_valid() {
+	local name="$1" value="$2" maximum=0
+	LC_ALL=C
+	export LC_ALL
+	case "$value" in *[![:print:]]*) return 1 ;; esac
+	case "$name" in
+	sn) printf '%s' "$value" | grep -qE '^[A-Za-z0-9]{4}[0-9A-Fa-f]{8}$'; return $? ;;
+	ploam_passwd)
+		[ "${#value}" -le 10 ] && return 0
+		printf '%s' "$value" | grep -qE '^[0-9A-Fa-f]{20}$'; return $? ;;
+	vendor_id) maximum=4 ;;
+	hw_ver|sw_ver1|sw_ver2) maximum=14 ;;
+	model) maximum=20 ;;
+	loid) maximum=24 ;;
+	loid_passwd) maximum=12 ;;
+	farend) case "$value" in ''|generic|zte) return 0 ;; *) return 1 ;; esac ;;
+	wan_vlan)
+		case "$value" in ''|*[!0-9]*) return 1 ;; esac
+		[ "${#value}" -le 4 ] && [ "$value" -ge 0 ] && [ "$value" -le 4094 ]; return $? ;;
+	omcc_version)
+		case "$value" in 0|128|129|130|131|132|133|134|160|161|162|163|0x8[0-6]|0x[aA][0-3]) return 0 ;; *) return 1 ;; esac ;;
+	product_code)
+		printf '%s' "$value" | grep -qE '^(0x[0-9A-Fa-f]{1,4}|[0-9]{1,5})$' || return 1
+		value=$(printf '%d' "$value" 2>/dev/null) || return 1
+		[ "$value" -le 65535 ]; return $? ;;
+	*) return 1 ;;
+	esac
+	[ "${#value}" -le "$maximum" ]
+}
+
 hg1_stage_identity() {
 	local part source tmp name val pw sn
 	umask 077
@@ -80,7 +137,8 @@ hg1_stage_identity() {
 	config_load gpon
 	config_get source identity source factory
 	config_get part storage config_part config
-	if [ "$source" != factory ] || [ ! -x "$RTK" ]; then
+	case "$source" in factory|manual) ;; *) return 1 ;; esac
+	if [ ! -x "$RTK" ]; then
 		hg1_status missing factory-unavailable false false
 		return 1
 	fi
@@ -97,18 +155,25 @@ hg1_stage_identity() {
 		return 1
 	fi
 	rtk_load "$part"
-	sn=${RTK_sn:-}
+	sn=$(hg1_identity_value sn)
 	# No inherited password or identity from another board. An explicitly
 	# present empty PLOAM password is meaningful (ten zero octets).
-	if [ -z "$sn" ] || [ -z "${RTK_HAS_ploam_passwd:-}" ]; then
+	pw=$(hg1_identity_value ploam_passwd)
+	if [ -z "$sn" ] || { [ -z "$pw" ] && [ -z "${RTK_HAS_ploam_passwd:-}" ]; }; then
 		hg1_status driver-rejected factory-unavailable true false
 		return 1
 	fi
-	pw=${RTK_ploam_passwd:-}
 	for name in vendor_id hw_ver model product_code; do
-		eval "val=\${RTK_$name:-}"
+		val=$(hg1_identity_value "$name")
 		if [ -z "$val" ]; then
 			hg1_status driver-rejected factory-unavailable true false
+			return 1
+		fi
+	done
+	for name in sn ploam_passwd $HG1_ID_NAMES; do
+		val=$(hg1_identity_value "$name")
+		if ! hg1_identity_valid "$name" "$val"; then
+			hg1_status driver-rejected invalid-identity true false
 			return 1
 		fi
 	done
@@ -120,11 +185,8 @@ hg1_stage_identity() {
 		hg1_status driver-rejected driver-rejected true false
 		return 1
 	fi
-	for name in $OMCI_ID_NAMES; do
-		case "$name" in
-		sw_ver1|sw_ver2) val=$(owrt_version 2>/dev/null) ;;
-		*) eval "val=\${RTK_$name:-}" ;;
-		esac
+	for name in $HG1_ID_NAMES; do
+		val=$(hg1_identity_value "$name")
 		# Empty optional strings clear previous staged data on reload.
 		if ! printf '%s\n' "$val" > "$OMCI_ID_DIR/onu_$name"; then
 			hg1_status driver-rejected driver-rejected true false
@@ -144,12 +206,35 @@ hg1_stage_identity() {
 }
 
 hg1_start_optics() {
-	local part enabled
-	# Do not restage identity or replay cold initialization on service reload.
-	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null && return 0
+	local part enabled hash previous
 	config_load gpon
 	config_get enabled optical enabled 1
-	[ "$enabled" = 1 ] || { log "HG1 optical startup disabled by configuration"; return 0; }
+	case "$enabled" in 0|1) ;; *) log "Invalid HG1 optical startup setting"; return 1 ;; esac
+	if [ "$enabled" = 0 ]; then
+		if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
+			printf 'stop\n' > "$LASER_PARAM_DIR/hg1_optics" || return 1
+		fi
+		log "HG1 optical startup disabled by configuration"
+		return 0
+	fi
+	hash=$(sha256sum /etc/config/gpon) || return 1
+	hash=${hash%% *}
+	previous=$(cat "$HG1_CONFIG_HASH" 2>/dev/null)
+	# A live identity is not rewritten underneath the optical worker. LuCI
+	# stores the request and reports the pending reboot without a cold replay.
+	if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
+		if [ "$hash" != "$previous" ]; then
+			printf 'identity-change\n' > "$HG1_REBOOT"
+		else
+			rm -f "$HG1_REBOOT"
+		fi
+		return 0
+	fi
+	if grep -q '"attempted":1' "$HG1_RUNTIME" 2>/dev/null; then
+		printf 'optical-restart\n' > "$HG1_REBOOT"
+		log "HG1 optical restart requires reboot"
+		return 0
+	fi
 	hg1_stage_identity || return 1
 	config_get part storage config_part config
 	if ! "$RTK" -p "$part" hg1_optics_export "$HG1_CAL" 2>/dev/null; then
@@ -161,6 +246,8 @@ hg1_start_optics() {
 		return 1
 	fi
 	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null || return 1
+	(umask 077; printf '%s\n' "$hash" > "$HG1_CONFIG_HASH") || return 1
+	rm -f "$HG1_REBOOT"
 	log "HG1 per-unit optical configuration applied; ranging and supervision started"
 }
 

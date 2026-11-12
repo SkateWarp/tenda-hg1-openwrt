@@ -36,6 +36,13 @@ def write_json(path, value):
 
 
 def file_record(path, anchor):
+    if path.is_symlink():
+        target = os.readlink(path)
+        if anchor.resolve() not in path.resolve().parents:
+            raise ValueError('Source link leaves the audit tree: ' + str(path))
+        data = target.encode('utf-8')
+        return {'path': path.relative_to(anchor).as_posix(), 'bytes': len(data),
+                'sha256': hashlib.sha256(data).hexdigest(), 'link_target': target}
     if not path.is_file() or path.stat().st_size > 64 * 1024 * 1024:
         raise ValueError('Missing or oversized audit input: ' + str(path))
     data = path.read_bytes()
@@ -48,6 +55,7 @@ def source_records():
         'configs/tenda-hg1.config', 'configs/tenda-hg1-kernel.config',
         'config/Config-kernel.in', 'target/linux/generic/kernel-6.18',
         'package/kernel/linux/modules/hg1-network.mk',
+        'package/network/utils/iproute2/patches/990-hg1-pedit-vlan-tci.patch',
         'package/kernel/linux/modules/netfilter.mk',
         'package/utils/tenda-hg1-port-policy/Makefile',
         'package/utils/tenda-hg1-port-policy/files/10-hg1-validation',
@@ -69,6 +77,7 @@ def source_records():
         'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c',
         'target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile',
         'tools/tenda-hg1/build.py', 'tools/tenda-hg1/check_image.py',
+        'tools/tenda-hg1/luci_feed.py', 'tools/tenda-hg1/luci-feed.lock.json',
         'tools/tenda-hg1/package_image.py', 'tools/tenda-hg1/sync_optics.py',
         'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh',
         'tools/tenda-hg1/inspect_rootfs.py', 'tools/tenda-hg1/check_board_kernel.py',
@@ -81,7 +90,8 @@ def source_records():
     names.append((provision / 'Makefile').relative_to(ROOT).as_posix())
     for subdir in ('src', 'files'):
         names.extend(p.relative_to(ROOT).as_posix() for p in (provision / subdir).rglob('*') if p.is_file())
-    for directory in ('package/utils/tenda-hg1-port-policy/files',
+    for directory in ('package/utils/luci-app-hg1',
+                      'package/utils/tenda-hg1-port-policy/files',
                       'target/linux/realtek-luna/files-6.18',
                       'target/linux/realtek-luna/patches-6.18',
                       'target/linux/gpon-common/files-6.18',
@@ -91,6 +101,8 @@ def source_records():
                       'target/linux/generic/pending-6.18',
                       'target/linux/generic/hack-6.18'):
         names.extend(p.relative_to(ROOT).as_posix() for p in (ROOT / directory).rglob('*') if p.is_file())
+    from luci_feed import source_paths
+    names.extend(source_paths())
     return [file_record(ROOT / name, ROOT) for name in sorted(set(names))]
 
 
@@ -121,6 +133,8 @@ def run(argv, name):
 def configure():
     from sync_optics import sync
     sync(check=True)
+    from luci_feed import prepare
+    prepare()
     (ROOT / 'env').mkdir(exist_ok=True)
     for source, target in (('configs/tenda-hg1.config', '.config'), ('configs/tenda-hg1-kernel.config', 'env/kernel-config')):
         src, dst = ROOT / source, ROOT / target
@@ -135,6 +149,8 @@ def configure():
     if devices != ['CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1=y']:
         raise RuntimeError('This configuration must select only the HG1 device')
     for required in ('CONFIG_PACKAGE_ont-mongoose=y', 'CONFIG_PACKAGE_kmod-hg1-network=y',
+                     'CONFIG_PACKAGE_luci-light=y', 'CONFIG_PACKAGE_luci-app-hg1=y',
+                     'CONFIG_PACKAGE_uhttpd-mod-ubus=y', 'CONFIG_PACKAGE_rpcd=y',
                      'CONFIG_KERNEL_IPV6=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)

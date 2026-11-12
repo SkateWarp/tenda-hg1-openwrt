@@ -2,69 +2,81 @@
   "status": "PASS_LOCAL_CHECKS",
   "firmware_layout": "hg1-stock-single-v2",
   "kernel": "6.18.63",
-  "bootloader": "original U-Boot retained; no bootloader in supplied payloads",
-  "optical_runtime_implemented": true,
-  "optical_supervision": "polled events, FSU, DDMI and upstream bandwidth",
-  "configuration_persistence": "dedicated 1 MiB JFFS2 with visible RAM fallback",
-  "upgrade": "checked sysupgrade for v2; original-U-Boot console migration from A/B",
+  "bootloader": "Original U-Boot executable retained; initial migration changes its boot environment only",
   "hardware_tested": false,
   "production_ready": false,
-  "hardware_validation_outstanding": [
-    "cold boot and RAM margin",
-    "GPIO/TX power/optical timing",
-    "GPON O5 and OMCI",
-    "PPPoE routing/NAT and all-service-VLAN passthrough",
-    "L34 performance and connection recovery",
-    "persistence after reset and power interruption",
-    "stock U-Boot migration on the actual device"
-  ],
+  "optical_runtime_implemented": true,
+  "configuration_persistence": "Dedicated 1 MiB JFFS2 with checked RAM fallback",
+  "luci": "Official pinned LuCI with native HG1 overview, network, optics, VLAN and telemetry pages",
+  "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
+  "service_associations": "Common delivered Ethernet path for VEIP and PPTP Ethernet UNI; OLT qualification pending",
   "tests": {
-    "unittests": 81,
+    "unittests": 138,
     "mongoose_checks": 116,
+    "mongoose_checks_scope": "Backend rerun for the current LuCI image sources",
     "optical_runtime_io_faults": 3396,
-    "optical_runtime_architectures": [
-      "native ASan/UBSan",
-      "big-endian MIPS QEMU with freestanding syscall harness"
-    ],
-    "nor_protocol_architectures": [
-      "native ASan/UBSan",
-      "big-endian MIPS QEMU"
-    ],
-    "reference_firmware_years": [
-      2021,
-      2022,
-      2026
-    ],
-    "network_lab": "Previous v1 report retained, not rerun; no datapath changes in this revision"
+    "optical_runtime_scope": "Unchanged optical runtime, native sanitizers and freestanding big-endian MIPS component tests from the preceding optical candidate",
+    "qemu_smoke_checks": 6,
+    "qemu_network_checks": 21,
+    "luci_browser_checks": 28,
+    "luci_configuration_survives_reboot": true,
+    "passthrough_frames_per_direction": 4107,
+    "translation_frames_per_direction": 1354,
+    "pppoe_with_vlan_translation_and_nat": true,
+    "source_reconstruction": {
+      "status": "PASS",
+      "overlay_files": 207,
+      "removed_files": 9,
+      "build_source_records": 1034,
+      "scope": "Pinned upstream plus overlay and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+    }
   },
   "artifacts": {
+    "kernel": {
+      "bytes": 1393837,
+      "path": "unsigned-kernel.bin",
+      "sha256": "1b0f79364722397b9574073ad8068ca8c38d509c954854d6e4a5b8d016da3e18"
+    },
+    "rootfs": {
+      "bytes": 3713304,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
+    },
+    "sysupgrade": {
+      "bytes": 5120255,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "d0ea4090784d0623970102f95f59557aebb0f0fececaacd616d078a91a65b237"
+    },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "40bfde9fc5d96042e9f3a0f40bf98abe36aeab792d0f63f11664c2d9090d0557"
-    },
-    "kernel": {
-      "bytes": 1377110,
-      "path": "unsigned-kernel.bin",
-      "sha256": "9c524b5760e6f471ea486caf53af76f935a7e5809669316c9372f777cccf1c52"
-    },
-    "rootfs": {
-      "bytes": 2831674,
-      "path": "unsigned-rootfs.bin",
-      "sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e"
-    },
-    "sysupgrade": {
-      "bytes": 4219135,
-      "path": "hg1-sysupgrade.bin",
-      "sha256": "6e42047cdf180e878905838ff9545db3cc42e73c7b38bc248135671810c502d7"
+      "sha256": "041e13e2175bbdc0cc30af4c8eed0bef36648687fdae11c363aa2a0d074e7ec9"
     }
   },
-  "qemu_firmware": {
-    "attempted": true,
-    "full_boot_verified": false,
-    "exact_cpu_or_board_model_available": false,
-    "kernel_result": "MIPSsim reaches prom_init, then missing RTL9602C MMIO 0x18001300 causes data bus exception; Malta PROM overlaps ELF",
-    "userspace_result": "BusyBox SIGILL on Lexra TLS instruction 0x40634000",
-    "report": "qemu/qemu-firmware.json"
-  }
+  "qemu": {
+    "full_physical_hg1_kernel_boot_verified": false,
+    "actual_hg1_userspace_boot_verified": true,
+    "substitute_kernel": {
+      "bytes": 7572448,
+      "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+    },
+    "rootfs": {
+      "bytes": 3713304,
+      "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
+    },
+    "scope": "Malta big-endian MIPS32r1 with Lexra TLS handler; private VirtIO network, read-only root disk and file-backed JFFS2",
+    "reports": {
+      "qemu-control": "qemu-control/qemu-control.json",
+      "qemu-network": "qemu-network/qemu-network.json",
+      "qemu-luci": "qemu-luci/qemu-luci.json"
+    }
+  },
+  "hardware_validation_outstanding": [
+    "Original-U-Boot migration, cold boot and memory margin on HG1",
+    "Optical output, GPIO timing, calibration and fault inhibition",
+    "GPON O5 and OMCI services on actual VEIP and PPTP Ethernet UNI OLT profiles",
+    "PPPoE routing, all-service-VLAN passthrough and translation over physical GPON",
+    "L34 hardware acceleration, sustained throughput and connection recovery",
+    "Physical NOR persistence, interrupted writes and power-loss recovery"
+  ]
 }

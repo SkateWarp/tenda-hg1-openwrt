@@ -128,6 +128,8 @@ def overlay_dispatch(source):
     # No /sbin/mount_root, target executable, mount or block device is invoked.
     script = source.replace('/sbin/mount_root', 'fake_mount_root')
     script += '\nboard_name() { printf "%s" "$TEST_BOARD"; }\n'
+    script += 'hg1_overlay_board() { [ "$TEST_BOARD" = "tenda,hg1" ]; }\n'
+    script += 'hg1_overlay_root_ready() { return 0; }\n'
     script += 'fake_mount_root() { printf "%s\\n" "$*"; }\n'
     outcomes = []
     for board, args, expected in (

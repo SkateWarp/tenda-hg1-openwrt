@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-12",
+  "openxpon": {
+    "repository": "https://github.com/alphaonex86/openwrt",
+    "commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+    "direct_base": true,
+    "reviewed_paths": [
+      "target/linux/realtek-luna/virt/config-default",
+      "target/linux/realtek-luna/files-6.18/arch/mips/kernel/traps.c"
+    ]
+  },
+  "galachip": {
+    "repository": "https://github.com/AliLostInTheDark/openwrt-galachip",
+    "commit": "2d70e38661b552e9f146a3814c34725411ee08eb",
+    "reviewed_paths": [
+      "README.md",
+      "target/linux/galachip/README.md",
+      "target/linux/galachip/base-files/lib/upgrade/platform.sh"
+    ],
+    "use": "Architecture and recovery comparison, not copied drivers"
+  },
+  "ponwrt": {
+    "repository": "https://github.com/pbs05/ponwrt",
+    "commit": "d9dd3a49f7bb7661c01e9c57c9e2aac2a1114b3e",
+    "reviewed_paths": [
+      "README.md",
+      "target/linux/airoha/an7581/base-files/lib/upgrade/platform.sh"
+    ],
+    "use": "Update preconditions and per-unit factory-data preservation, not NAND/FIT layout"
+  },
+  "airoha": {
+    "repositories": [
+      "https://sirherobrine23.com.br/airoha/openwrt",
+      "https://sirherobrine23.com.br/airoha/kernel"
+    ],
+    "fresh_private_review": false,
+    "browser_access_error": "sandboxCwd is not a local file URI",
+    "local_reference_copies": [
+      {
+        "local_copy": "airoha-openwrt-README.md",
+        "sha256": "4824a270f462191fc92c90fa9cd474b01c6ad0fe0fc3762010ff514bc5e6445b",
+        "bytes": 4295
+      },
+      {
+        "local_copy": "airoha-openwrt-target_linux_airoha_Makefile",
+        "sha256": "c2bbb399d831d001fa524fef7d2f9d4ad872821226f1b584c53eb52c5fa9dcac",
+        "bytes": 346
+      },
+      {
+        "local_copy": "airoha-kernel-Makefile",
+        "sha256": "8eb8363d4e51c61c15d1afddfc663facc1a13630528b27444ba6db5e4bc3afc0",
+        "bytes": 73115
+      }
+    ],
+    "limit": "Only the saved files, not a complete private source or driver review"
+  },
+  "hardware_tested": false
+}

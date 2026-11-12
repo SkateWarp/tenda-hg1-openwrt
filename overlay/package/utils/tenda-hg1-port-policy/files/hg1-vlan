@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Called by the HG1 network transaction with the data interfaces stopped.
+set -eu
+active=/var/run/hg1-vlan.batch
+case "${1:-}" in
+    count|render) exec /usr/libexec/hg1-vlan-render.uc "$1" ;;
+    snapshot)
+        [ "$#" = 2 ] || exit 1
+        if [ -f "$active" ]; then cp "$active" "$2"; else : > "$2"; fi
+        exit 0 ;;
+    apply) [ "$#" = 2 ] && [ -f "$2" ] || exit 1 ;;
+    *) echo 'Usage: hg1-vlan count|render|snapshot FILE|apply FILE' >&2; exit 1 ;;
+esac
+# Keep the clsact qdisc and other users' chains. The HG1 owns only chain 4094
+# and the explicit entry at priority 49152/handle 1 in each direction.
+if ! tc qdisc show dev gpon0 | grep -q 'qdisc clsact '; then
+    [ -s "$2" ] || { : > "$active"; exit 0; }
+    tc qdisc add dev gpon0 clsact
+fi
+for hook in ingress egress; do
+    if tc filter show dev gpon0 "$hook" pref 49152 | grep -q 'filter'; then
+        tc filter del dev gpon0 "$hook" pref 49152 protocol all handle 1 matchall
+    fi
+    if tc chain show dev gpon0 "$hook" | grep -q '^chain 4094'; then
+        tc chain del dev gpon0 "$hook" chain 4094
+    fi
+done
+[ ! -s "$2" ] || tc -batch "$2"
+cp "$2" "$active.tmp"
+mv "$active.tmp" "$active"

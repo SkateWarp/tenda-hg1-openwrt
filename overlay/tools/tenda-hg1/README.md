@@ -1,86 +1,43 @@
-# Tenda HG1: OpenWrt local de evaluación — 2026-11-12
+# Tenda HG1 OpenWrt port
 
-Base fijada: OpenXpon (`alphaonex86/openwrt`), commit
-`17e9e8348e529798e09430a290796ec37ebb1290`, Linux **6.18.63**,
-target `realtek-luna/taroko`, MIPS big endian con las correcciones RLX.
-El HG1 tiene 32 MiB de RAM y NOR de 8 MiB. Se conserva el bootloader original.
+This directory contains the board adaptation, build checks and local test tools for the Tenda HG1. The port uses OpenXpon commit `17e9e8348e529798e09430a290796ec37ebb1290`, Linux 6.18.63 and the `realtek-luna/taroko` target with the Lexra toolchain corrections. The board has an RTL9602C/RLX5281, 32 MiB RAM and 8 MiB NOR. The original U-Boot binary is retained.
 
-Esta revisión prepara una imagen candidata con calibración óptica por unidad,
-supervisión RTL8290B, configuración persistente y paquetes de instalación.
-El equipo no está conectado: faltan arranque, O5/OMCI, pruebas de potencia,
-reinicio/corte eléctrico y rendimiento físico. El bootloader original se conserva.
-[OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md) describe el nuevo controlador,
-la instalación, las pruebas y los límites conocidos.
+The current image is a hardware-unvalidated candidate. It includes per-unit optical calibration, RTL8290B supervision, persistent configuration and installation packages. No HG1 is connected to this development environment, so physical boot, optical power and timing, O5/OMCI, power interruption recovery and ASIC performance remain untested. [Optics and persistence](OPTICS-PERSISTENCE.md) describes the implementation and its limits.
 
-## Funciones integradas
+## Networking
 
-- Router PPPoE con LAN privada, DHCP, routing, NAT, firewall4, MTU y VLAN WAN;
-  IPv6 con delegación automática. IPoE/DHCP dispone de interfaz DHCPv6 propia.
-- Passthrough entre GPON y Ethernet sin lista de VLAN: puente sin filtrado,
-  DHCP/RA locales desactivados, protección de administración desde GPON,
-  modo del switch para conservar etiquetas, PCP/DEI y multicast.
-- Selección de procesamiento normal, flow offload por software o L34 del
-  RTL9602C. La aceleración hardware se compila, pero queda desactivada por
-  defecto y etiquetada como experimental. No hay medidas de rendimiento HG1.
-- Interfaz Mongoose 7.23 con backend OpenWrt propio, sin SDK/uClibc del stock.
-  Los cambios de modo restauran configuración, driver y protección anterior
-  si falla la aplicación; si falla la restauración, dejan la red detenida.
+Router mode terminates PPPoE on a service VLAN and provides a private LAN, DHCP, routing, NAT and firewall4. IPoE/DHCP and IPv6 configuration are also available. PPP creates its dynamic IPv6 interface; IPoE uses an explicit DHCPv6 interface. Half bridge is not an implemented product mode.
 
-[DATAPATH.md](DATAPATH.md) documenta los cambios del driver, evidencia de RE,
-pruebas y límites, incluido el discriminador remoto de 16 bits del ASIC.
-Los VLAN transportables son los servicios que la OLT entrega a los GEM de
-esta ONU. Half bridge no es un modo de producto implementado en esta entrega.
+Passthrough mode joins GPON data and Ethernet in a bridge without VLAN filtering. Local DHCP and router advertisements are disabled, and an nft bridge input rule prevents upstream traffic from reaching local management. The driver policy preserves tags, PCP/DEI and multicast. This applies to service traffic delivered to this ONU's GEM ports, not to arbitrary traffic elsewhere on the PON.
 
-La configuración usa un overlay JFFS2 de 1 MiB. La interfaz muestra si está
-realmente montado y escribible; si falla el montaje, OpenWrt conserva el modo
-temporal en RAM. No se incluyen contraseñas, claves GPON, calibración de otra
-unidad, dumps ni claves privadas. Mongoose autentica contra `/etc/shadow`.
+The [VLAN translation page](VLAN-TRANSLATION.md) configures explicit rules in both directions, including QinQ outer removal and inner retagging. These rules operate on the delivered GPON Ethernet path independently of VEIP or PPTP Ethernet UNI association. They force the tag-preserving CPU path and temporarily suppress flow offload.
 
-## Diseño de una sola imagen
+Processing can use the normal CPU path, software flow offload or the experimental RTL9602C L34 backend. Hardware offload is disabled by default. [Datapath design](DATAPATH.md) explains its supported flow shapes, the ASIC's 16-bit remote discriminator and the evidence still required in both directions. A failed live policy change restores configuration, driver policy and management protection; an incomplete restoration leaves networking stopped.
 
-| Partición | Inicio | Capacidad |
-|---|---:|---:|
-| Kernel `k0` | `0x076000` | `0x20a000` = 2.138.112 B |
-| Rootfs `r0` | `0x280000` | `0x480000` = 4.718.592 B |
-| Configuración `rootfs_data` | `0x700000` | `0x100000` = 1.048.576 B |
+Official LuCI is the primary HTTPS interface. Standard pages configure interfaces, DHCP, DNS, firewall, port forwarding and system administration; the HG1 pages add operating mode, offload, optical identity and telemetry. [LuCI configuration](LUCI.md) explains the controls and persistence. The optional Mongoose 7.23 application is disabled by default and uses a separate port. No stock SDK library, default password, private GPON identity, foreign calibration or private signing key is included. The dedicated 1 MiB JFFS2 overlay stores configuration. The UI reports whether that volume is actually writable; the preinit hook checks the root mount and attempts temporary RAM storage if persistent mounting fails.
 
-El mapa `hg1-stock-single-v2` termina en `0x800000`. Bootloader, entornos e
-identidad/calibración conservan posiciones y son de solo lectura en Linux.
-La primera instalación migra desde el mapa A/B mediante el U-Boot original;
-no se debe usar el actualizador web Tenda. El paquete `hg1-sysupgrade.bin`
-solo sirve después de esa migración. `hg1-stock-migration.bin` empieza en
-el offset de flash `0x76000`, NO en cero, y no contiene el bootloader.
-Las firmas verificadas de Git no son firmas de firmware del bootloader.
+## Image layout and installation
 
-## Reconstrucción y comprobación
+The `hg1-stock-single-v2` layout places `k0` at `0x076000` with capacity `0x20a000`, `r0` at `0x280000` with capacity `0x480000`, and `rootfs_data` at `0x700000` with capacity `0x100000`. It ends at `0x800000`. The bootloader, both environments and factory data keep their original locations and are read-only in Linux.
 
-Desde la raíz del checkout dedicado y con los prerrequisitos de OpenWrt:
+Initial migration uses the original U-Boot console and requires checking the unit's bootloader and making backups first. `hg1-stock-migration.bin` starts at flash offset `0x76000`; it must never be written at offset zero or uploaded to the stock Tenda web updater. `hg1-sysupgrade.bin` is for a device that already uses this layout. Migration replaces the stock two-slot arrangement with one image, so interrupted installation can require console recovery. Verified Git commits are not bootloader firmware signatures.
+
+## Building and checking
+
+Use a dedicated Linux checkout with the OpenWrt build prerequisites. The build command intentionally replaces `.config` and `env/kernel-config` with the saved HG1 profiles. Dependencies use the hashes supplied by the pinned source tree. The build prepares the exact official LuCI and packages revisions in `luci-feed.lock.json` and rejects altered existing feed checkouts; first-time preparation requires network access. Private dumps are not required to build an image.
 
 ```sh
 python3 tools/tenda-hg1/build.py build --jobs 12
 python3 tools/tenda-hg1/build.py check
 python3 tools/tenda-hg1/check_package.py
+python3 tools/tenda-hg1/stock_install_notes.py
 ```
 
-`build.py` reemplaza intencionadamente `.config` y `env/kernel-config` con
-los perfiles guardados en `configs/`. Descarga dependencias verificadas por
-los hashes del fork; no requiere los dumps privados. Los logs y componentes
-están en `artifacts/hg1/`.
+Outputs are written to `artifacts/hg1/`. The build manifest records source and binary hashes and requires a completed build, stable inputs, matching staged sources, valid uImage/LZMA/SquashFS payloads, the expected DTB, effective configuration and complete module dependencies. The separate `check` operation rejects stale or changed artifacts. A passing report establishes these local checks only.
 
-`build-manifest.json` exige compilación terminada, fuentes sin cambios durante
-el proceso, copia preparada del código coincidente, uImage/LZMA/SquashFS
-válidos, DTB, configuración efectiva y dependencias del rootfs. Registra
-hashes de fuentes y binarios. `check` rechaza un manifiesto incompleto o
-archivos alterados y escribe un informe separado. `PASS` acredita ese alcance
-local; nunca convierte el resultado en un firmware validado en hardware.
+IPv6, bridge and AF_PACKET are modules loaded before netifd. VLAN and the GPON/Ethernet core remain built in. The image uses size optimization globally while retaining the driver's performance options with `HG1_SMALL_KERNEL=n`. It does not include an executable package manager, Wi-Fi, CWMP or telnet.
 
-Las dependencias IPv6, bridge y af_packet son módulos cargados antes de
-netifd. El módulo nft bridge protege la administración en passthrough.
-El kernel pequeño usa optimización global por tamaño, conservando las
-optimizaciones de rendimiento del driver (`HG1_SMALL_KERNEL=n`).
-No se incluye un gestor de paquetes ejecutable, Wi-Fi, CWMP o telnet.
-
-## Pruebas
+## Testing and evidence
 
 ```sh
 python3 -m unittest discover -s tools/tenda-hg1 -p 'test_*.py' -v
@@ -88,26 +45,8 @@ python3 package/network/services/ont-mongoose/tests/test_port.py
 shellcheck package/utils/tenda-hg1-port-policy/files/hg1-network
 ```
 
-Los tests del flujo compilan el código común real con ASan/UBSan y como MIPS
-big endian bajo QEMU. Los tests del aplicador de políticas inyectan fallos
-en adaptadores de servicios temporales y comprueban orden y restauración.
-Los tests Mongoose usan un binario host y servicios simulados.
+The logic tests compile the actual shared code with ASan/UBSan and as big-endian MIPS executables under QEMU. Policy tests inject failures through temporary service adapters and check ordering and restoration. The Mongoose tests use the actual C backend with explicit host fixtures. [QEMU testing](QEMU.md) distinguishes the unsupported physical HG1 kernel from the real HG1 userspace running on a separate Malta control kernel.
 
-`network_lab.py` requiere root y crea espacios de red, montaje y PID aislados
-antes de modificar nada. Negocia PPPoE sobre VLAN20 con un concentrador local,
-comprueba DHCP, NAT, firewall, MTU, TCP, UDP y reconexión. Compara 4.107 tramas
-por dirección en un puente Linux. Estas pruebas ejecutan la pila del host,
-no el kernel de la imagen ni el ASIC. Si el host no tiene nft bridge, informa
-que la comprobación de esa protección no pudo ejecutarse; no la cuenta como
-aprobada. En WSL se ejecuta expresamente dentro de la distribución de prueba.
+`network_lab.py` tests the host stack in private network, mount and PID namespaces. `qemu_network_lab.py` instead runs netifd, pppd, dnsmasq and nft from the HG1 rootfs, with a substitute kernel and virtual network devices. Neither exercises GPON optics or the ASIC. Their reports identify omitted checks instead of treating them as successful.
 
-## Evidencia previa
-
-Los documentos [UPDATE-2026-11-01.md](UPDATE-2026-11-01.md),
-[OPTICS-AUDIT.md](OPTICS-AUDIT.md), [GPON-PROFILE.md](GPON-PROFILE.md),
-[CALIBRATION-PORT.md](CALIBRATION-PORT.md), [KERNEL-REVIEW.md](KERNEL-REVIEW.md)
-y `reports/` conservan auditorías históricas. Sus tamaños, hashes,
-configuraciones A/B y estados de compilación no describen automáticamente
-esta variante. Los resultados actuales están en `artifacts/hg1/` y en los
-informes de la entrega privada. Las auditorías con dumps deben recibir los
-archivos locales correspondientes; no se distribuyen esos datos.
+The dated update, optical audit, GPON profile, calibration port and kernel review documents retain historical evidence. Their image sizes, A/B layouts and build status do not automatically describe this revision. Current results are recorded in the artifact directory and the private repository's release reports. [Reference ports](REFERENCE-PORTS.md) records which external designs were inspected and how they influenced this port.

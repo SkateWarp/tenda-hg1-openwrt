@@ -1,0 +1,74 @@
+'use strict';
+'require view';
+'require form';
+'require uci';
+'require rpc';
+'require poll';
+
+var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
+
+function statusNode(st) {
+    var h = st.health || {}, o = st.optical || {}, rows = [
+        [_('GPON state'), h.onu_state == null ? _('Unavailable') : 'O' + h.onu_state],
+        [_('Loss of signal'), h.los == null || h.los < 0 ? _('Unknown') : h.los ? _('Yes') : _('No')],
+        [_('Optical startup'), st.runtime == null ? _('Unavailable') : st.runtime.error ? _('Fault') : st.runtime.running ? _('Running') : _('Stopped')],
+        [_('Calibration'), st.calibration && st.calibration.plan_valid ? _('Validated from this unit') : _('Not available')]
+    ];
+    [[ 'rx_dbm', _('Receive power'), 'dBm' ], [ 'tx_dbm', _('Transmit power'), 'dBm' ],
+     [ 'temperature_c', _('Temperature'), '°C' ], [ 'voltage_v', _('Voltage'), 'V' ], [ 'bias_ma', _('Bias current'), 'mA' ]].forEach(function(x) {
+        rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
+    });
+    return E('div', {}, [st.optical_pending ? E('p', { 'class': 'alert-message warning' }, _('Saved optical changes require a reboot.')) : '',
+        E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); }))]);
+}
+
+function printable(max) {
+    return function(section, value) { return !value || (value.length <= max && /^[\x20-\x7e]*$/.test(value)) ? true : _('Use at most %s printable ASCII characters.').format(max); };
+}
+
+return view.extend({
+    load: function() { return Promise.all([uci.load('gpon'), callStatus()]); },
+    render: function(data) {
+        var m = new form.Map('gpon', _('GPON identity and optics'),
+            _('Calibration always comes from this HG1’s own factory partition. Identity overrides are stored in the writable configuration and never rewrite factory data. Changes to an active optical identity take effect after reboot.'));
+        var s = m.section(form.NamedSection, 'optical', 'optical', _('Optical operation')), o;
+        o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = '1'; o.rmempty = false;
+        o.description = _('Disabling stops optical transmission. Re-enabling after a stop requires reboot; cold initialization is performed once per boot.');
+        s = m.section(form.NamedSection, 'identity', 'gpon', _('Identity'));
+        s.addremove = false;
+        o = s.option(form.ListValue, 'source', _('Identity source')); o.value('factory', _('Factory')); o.value('manual', _('Manual overrides')); o.rmempty = false;
+        o = s.option(form.Value, 'sn', _('GPON serial number')); o.depends('source', 'manual');
+        o.retain = true;
+        o.description = _('Four vendor characters followed by eight hexadecimal digits. Empty keeps the factory serial.');
+        o.validate = function(section, value) { return !value || /^[A-Za-z0-9]{4}[0-9a-fA-F]{8}$/.test(value) ? true : _('Expected a serial such as TEST01234567.'); };
+        o = s.option(form.Value, 'mac', _('LAN MAC address')); o.depends('source', 'manual'); o.datatype = 'macaddr';
+        o.retain = true;
+        o = s.option(form.Value, 'ploam_passwd', _('PLOAM password')); o.password = true; o.depends('source', 'manual');
+        o.retain = true;
+        o.validate = function(section, value) { return !value || /^[\x20-\x7e]{1,10}$/.test(value) || /^[0-9a-fA-F]{20}$/.test(value) ? true : _('Use up to 10 ASCII characters or exactly 20 hexadecimal digits.'); };
+        o.description = _('Empty keeps this unit’s factory password.');
+        [[ 'vendor_id', _('OMCI vendor ID'), 4 ], [ 'hw_ver', _('Hardware version'), 14 ], [ 'model', _('Equipment ID'), 20 ],
+         [ 'sw_ver1', _('Software version 0'), 14 ], [ 'sw_ver2', _('Software version 1'), 14 ],
+         [ 'loid', _('LOID'), 24 ], [ 'loid_passwd', _('LOID password'), 12 ]].forEach(function(f) {
+            o = s.option(form.Value, f[0], f[1]); o.depends('source', 'manual'); o.validate = printable(f[2]);
+            o.retain = true;
+            o.password = /passwd/.test(f[0]);
+            o.description = _('Empty keeps the factory value, or the firmware version for software fields.');
+        });
+        o = s.option(form.Value, 'product_code', _('Product code')); o.depends('source', 'manual'); o.datatype = 'range(0,65535)';
+        o.retain = true;
+        o = s.option(form.ListValue, 'farend', _('OLT compatibility mode'));
+        o.value('', _('Automatic')); o.value('generic', _('Generic')); o.value('zte', _('ZTE'));
+        o.depends('source', 'manual'); o.retain = true;
+        o = s.option(form.ListValue, 'omcc_version', _('OMCC version'));
+        o.value('0', _('Automatic'));
+        [128,129,130,131,132,133,134,160,161,162,163].forEach(function(v) { o.value(String(v), '0x' + v.toString(16)); });
+        o.depends('source', 'manual'); o.retain = true;
+        o = s.option(form.Value, 'service_vlan', _('GPON service VLAN (OMCI)'));
+        o.datatype = 'range(0,4094)'; o.placeholder = _('Automatic from WAN device');
+        o.description = _('When VLAN translation changes the provider-facing outer VLAN, set that outer VLAN here. This is independent of the local WAN VLAN. Empty follows the WAN device; 0 means untagged.');
+        var status = E('div', {}, statusNode(data[1]));
+        poll.add(function() { return callStatus().then(function(st) { status.replaceChildren(statusNode(st)); }); }, 10);
+        return m.render().then(function(node) { return E('div', {}, [status, node]); });
+    }
+});

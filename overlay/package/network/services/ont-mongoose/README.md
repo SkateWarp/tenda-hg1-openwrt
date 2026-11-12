@@ -1,130 +1,45 @@
-# Tenda HG1 Mongoose OpenWrt package
+# Tenda HG1 management interface
 
-This is the existing ONT application, updated to Mongoose 7.23, with a native
-OpenWrt backend. It is an experimental **compile-only qualification port**, not
-feature parity with the stock Realtek firmware. No device was accessed or flashed
-while developing this package.
+This package adapts the existing ONT application to Mongoose 7.23 and a native OpenWrt backend. It exposes the networking and optical state implemented by the HG1 port without linking stock Realtek SDK libraries. The firmware remains a hardware-unvalidated candidate; the interface must not be read as a claim of stock feature parity or a successful optical connection.
 
-## Sources retained
+## Source and runtime design
 
-Copied from `/home/anyelo/ont-httpd` on 2026-10-17:
+The application was copied from the local `ont-httpd` project on 2026-10-17. `SOURCE_ORIGIN.sha256` records the original files before adaptation. Existing sessions, CSRF protection, HTTP/MQTT telemetry, diagnostics, translations and visual assets were retained. The OpenWrt port removes stock `boa` process-name impersonation, avoids logging configuration values and rejects firmware uploads at the header stage with HTTP 501. Stock `libmib`, `librtk`, vendor executables, private keys and per-device configuration are not included.
 
-- `src/main.c`: existing session authentication, CSRF, HTTP API, HTTP/MQTT telemetry
-  and async diagnostics orchestration. The OpenWrt copy removes the stock `boa`
-  process-name impersonation, avoids logging configuration values, and rejects
-  firmware upload at the header stage with HTTP 501.
-- `src/mongoose.[ch]`: Mongoose 7.23 with the local socket-error patch and a
-  musl-only monotonic timer path. Uses its built-in TLS implementation
-  and IPv6 socket support; no extra TLS library is required.
-- `src/netvalidate.[ch]`, `src/apmib.h`: retained unchanged.
-- `src/diag.c`: retained diagnostics with an added single-job guard, a child
-  alarm deadline and event-loop reaping independent of browser polling.
-- `www/`: original UI, translations, branding, status SVG, pages and styles.
-  `openwrt-port.js` exposes only supported pages and adds native UCI LAN/WAN forms.
-  A read-only HG1 optical-adaptation page separates factory-plan validation,
-  digital staging, requested guards and cached driver state.
-  Other original page definitions remain in the source assets but are not offered
-  as working controls.
-- `src/telemetry_config.inc`: portable validation, atomic update and configuration
-  logic extracted from the user's `apmib_rtl.c`; Realtek identity calls are replaced
-  with the OpenWrt read-only serial accessor. Its configuration is under `/etc/ont`.
+Mongoose keeps the local socket-error fix and the musl monotonic-clock path. It uses its built-in TLS implementation and IPv6 sockets, independently of the mbedTLS/libustream libraries used by LuCI. Diagnostics allow one asynchronous job, impose a child deadline and reap it from the event loop without relying on browser polling. Request bodies are limited to 8 KiB, receive buffers to 16 KiB and accepted management sockets to 12. Telemetry files are created with umask 0077 before credentials are written.
 
-`SOURCE_ORIGIN.sha256` records hashes of the original files before adaptation.
-The stock `libmib`, `librtk`, vendor executables, existing private keys, passwords,
-and device-specific configuration are **not included**.
+`openwrt-port.js` presents only supported pages and native UCI forms. Other inherited page definitions remain in the source assets but are not offered as functioning controls. Portable telemetry configuration logic was extracted into `telemetry_config.inc`; the stock identity calls were replaced by a read-only OpenWrt accessor, and settings live under `/etc/ont`.
 
-## Implemented backend
+## Configuration and authentication
 
-- Status from `/proc/uptime`, `/proc/meminfo`, kernel hostname, netifd/ubus and
-  network sysfs. Public serial from the driver's `onu_sn` parameter or
-  `gpon.identity.sn`.
-- GPON O-state, LOS and initialization state from `/proc/gpon_health`.
-  Unknown LOS and unmeasured values remain JSON `null`. O5 is not represented as
-  proof of OMCI MIB synchronization.
-- Configuration mapping for LAN IPv4/netmask/gateway, hostname and WAN
-  proto/device/credentials/static IPv4 via **argv-only** UCI commands (the initial
-  WAN form exposes disabled, DHCP and PPPoE; static IPv4 remains API-only). Commit
-  schedules a netifd reload; no vendor `apmib` library is linked.
-- Existing telemetry HTTP and MQTT transports, fields, topics, grouping, delivery
-  validation, Start/Stop/Test controls, and the system/GPON health data adapters.
-  Hardware PON counters and optical DDM emit `null`, not fabricated values.
-- Request bodies are capped at 8 KiB, receive buffers at 16 KiB and accepted
-  management sockets at 12 to bound memory on the 32 MiB device. Temporary
-  telemetry files are created with umask 0077 before credentials are written.
-- OpenWrt shadow authentication: `root` or `admin` authenticates the root account;
-  `ontuser` or `user` authenticates an explicitly provisioned limited account.
-  Empty and locked accounts are rejected. No default password is added.
-- Async ping/traceroute, existing sessions/CSRF/rate limiting and security headers.
-- `procd` service at `/etc/init.d/ont-mongoose`. Settings are in
-  `/etc/config/ont_mongoose`. Default HTTP port 80, with no LuCI/uhttpd dependency.
-  Set `tls=1` and provision unique `/etc/ont/cert.pem` and `/etc/ont/key.pem` to use
-  HTTPS. Missing TLS material makes the service fail closed; it does not silently
-  downgrade to HTTP. No real device certificate/key was copied.
+The backend reads uptime, memory, hostname, netifd/ubus and network sysfs. The public serial comes from the driver's `onu_sn` parameter or `gpon.identity.sn`. LAN addressing, hostname, WAN protocol, device, credentials and static IPv4 are mapped through argv-only UCI invocations. The initial WAN form exposes disabled, DHCP and PPPoE modes; static IPv4 is available through the API. Network changes use the HG1 policy application and its rollback path.
 
-## Calibration-status contract
+Authentication uses `/etc/shadow`. The `root` and `admin` names address the root account, while `ontuser` and `user` address an explicitly provisioned limited account. Empty and locked accounts are rejected, and no default password is installed. Session authentication, CSRF checks, rate limits and response security headers remain enabled.
 
-Authenticated `GET /api/status/calibration` is available to admin and limited
-users. It consumes only `/var/run/hg1-optics-status.json`, published atomically
-by the provisioner, plus `/proc/gpon_health` and the three read-only kernel
-parameters `gpon_hold`, `laser_off`, `skip_bosa`. It neither invokes provisioning
-nor reads MTD, optical parameters or the private `hg1-optics-plan.json`.
+The procd service is `/etc/init.d/ont-mongoose`, configured through `/etc/config/ont_mongoose`. The service is disabled by default. When enabled, it listens on `127.0.0.1:8080`; LuCI can explicitly enable LAN access and configure telemetry. Ports 80 and 443 are reserved for the primary LuCI interface. Enabling `tls=1` requires a unique certificate at `/etc/ont/cert.pem` and key at `/etc/ont/key.pem`. Missing TLS material stops the service instead of silently falling back to HTTP.
 
-Schema 1 is exactly six keys, in arbitrary order:
+## Optical and storage status
 
-```json
-{"schema":1,"adapter":"rtl8290b-hg1-v1","plan_valid":true,"digital_profile_staged":false,"stage":"plan-ready","reason":"plan-valid"}
+GPON state, LOS and initialization state come from `/proc/gpon_health`. Unknown or unmeasured values remain JSON null. O5 alone is not evidence of OMCI MIB synchronization.
+
+Authenticated calibration status consumes the provisioner's atomically published `/var/run/hg1-optics-status.json`, the cached kernel health record and read-only guard parameters. It does not invoke provisioning or read raw MTD, optical parameters or the private calibration plan. Schema 1 requires exactly six fields: `schema`, `adapter`, `plan_valid`, `digital_profile_staged`, `stage` and `reason`. The parser accepts only the documented finite vocabulary and valid boolean combinations; it rejects duplicate or extra keys, escaped strings, malformed JSON, embedded NUL, trailing content and files larger than 1,023 bytes. Missing or invalid reports produce unknown state rather than a success claim.
+
+Plan validity describes parsed factory data. Digital staging describes driver-confirmed register staging. The current implementation supports optical activation and reports whether the cached runtime has completed cold and post-cold configuration, but `hardware_qualified` remains false. Requested guard values and `activation_ready` are reported independently; no software flag proves that the laser is physically inhibited.
+
+Optical measurements come only from `/proc/hg1_optics`, whose I/O is owned by the kernel worker. Temperature, voltage, bias and transmit/receive power are returned only for valid channels no more than 15 seconds old. Missing, malformed, expired or faulted samples remain null. The backend does not read the heavy `/proc/gpon` dump, which performs optical I2C and consumes hardware counters. The legacy `--opticald` mode does not run another polling worker.
+
+The current image provides a dedicated 1 MiB JFFS2 overlay. The UI checks that `/dev/mtdblock6` is mounted at `/overlay` as writable JFFS2 before reporting persistent storage. RAM fallback remains temporary. This replaces the earlier qualification image's RAM-only behavior; it does not establish physical NOR reliability.
+
+## Unsupported operations and verification
+
+The web backend does not implement firmware writing, boot selection, ZRVBoot policy, factory reset, reboot, partition backup/restore, identity cloning, OMCI provisioning controls, EPON, account changes, arbitrary register or shell commands, or the stock dynamic password rotation. Unsupported operations return an error or are absent from the exposed UI. Console installation and sysupgrade are documented separately by the board port.
+
+Run the host checks from this package directory with the following command:
+
+```sh
+python3 tests/test_port.py > tests/host-result.json
 ```
 
-`stage` permits `missing`, `invalid`, `plan-ready`, `staged`, `driver-rejected`.
-`missing`/`invalid` require both booleans false; `plan-ready`/`driver-rejected`
-require true/false; `staged` requires true/true. `reason` permits `not-run`,
-`factory-unavailable`, `invalid-plan`, `unsupported-profile`, `plan-valid`,
-`driver-not-ready`, `driver-rejected`, `staged-guarded`, `internal-error`.
-The parser rejects additional or duplicate keys, escaped strings, malformed
-JSON, embedded NUL, trailing data and files larger than 1023 bytes. Missing or
-invalid reports yield `summary_available=false` and unknown plan/staging fields.
-No producer-controlled string outside the fixed vocabulary is returned.
+The suite builds the actual C backend with explicit UCI, ubus and shadow fixtures and binds only to localhost. It checks authentication, CSRF, validation, disabled flash operations, calibration parsing, independent guard reporting, optical cache expiry, persistence reporting and the UI. It delivers telemetry to a local HTTP collector and tests built-in TLS with an ephemeral key. Fixtures are neither compiled into nor installed in the firmware.
 
-`plan_valid` proves only the factory file's structure and consumed fields.
-`digital_profile_staged` reports the provisioner's driver-confirmed GPON digital
-staging. This image always reports `hardware_qualified=false`,
-`optical_calibration_applied=false`, `activation_supported=false` and
-`ddm_available=false`. Kernel `activation_ready` remains an independent actual
-cached value: an unexpected activation is visible, never hidden by those policy
-flags. Guard booleans describe requested kernel configuration, not a physical
-laser measurement. Missing, malformed or incomplete health/guard files remain
-unknown. No plan is interpreted as evidence of O5, OMCI synchronization or DDM.
-
-## Deliberately unavailable
-
-Firmware upload/write/commit/boot selection, ZRVBoot mode changes, factory reset,
-reboot, configuration partition backup/restore, identity cloning, OMCI provisioning
-controls, EPON, account modifications, ACL/firewall/IPv6 configuration editors,
-stock dynamic password rotation, and hardware diagnostic counters are not ported.
-They return an error or are hidden in the capability-filtered UI.
-
-The backend never reads `/proc/gpon`: the upstream full dump performs slow optical
-I2C work and consumes hardware PM counters. A future safe cached DDM interface is
-needed before optical measurements can be shown. The `--opticald` mode is a no-op
-because this version has no heavy polling worker.
-
-The HG1 qualification image uses a RAM overlay. UCI and telemetry changes are
-**lost on reboot**. The UI states this explicitly. Factory storage remains read
-only. Credentials must be provisioned through the local recovery/console workflow
-before a later hardware trial; no trial is authorized or performed by this work.
-
-## Verification
-
-Run `python3 tests/test_port.py > tests/host-result.json` from this package directory. It builds the real C backend
-with explicit external UCI/ubus/shadow fixtures, launches it only on localhost,
-checks auth/CSRF/validation and disabled flash paths, rejects malformed or
-contradictory calibration reports, verifies actual guards remain independent
-of plan validity, serves the existing UI,
-delivers telemetry to a local HTTP collector, and negotiates built-in TLS using a
-fresh ephemeral test key. Test fixture code is not part of `Build/Compile` and is
-not installed into the image. Results are in `tests/host-result.json`.
-
-Build this package through the ordinary OpenWrt target build. Its runtime package
-dependencies are `uci` and `ubus` (already in the base image). musl supplies `crypt`;
-only glibc builds add `libcrypt-compat`. Size qualification is performed on the
-complete image, not inferred from this package's host binary size.
+The package builds through OpenWrt and depends on `uci` and `ubus`, which are already in the base image. musl supplies `crypt`; only glibc builds add `libcrypt-compat`. Complete image measurements, not the host executable's size, determine whether the firmware fits.

@@ -5,12 +5,12 @@
   "exact_cpu_model_available": false,
   "exact_board_model_available": false,
   "kernel": {
-    "bytes": 6091812,
-    "sha256": "107279be05aa97cdae051718fe28a9dfcc11c259bd008099e2c25400bbf8d2cf"
+    "bytes": 6166500,
+    "sha256": "72999088ef88b44657da290c3aac444604234f4c7ef3ab1553982a57ffbadca4"
   },
   "rootfs": {
-    "bytes": 2831674,
-    "sha256": "ca065440494472fbda538529d907a9a0dab89bbc94e24c29383c4ab407f0148e"
+    "bytes": 3713304,
+    "sha256": "25048ad888b99afb85c2d2f8cf6b9d622c48f1d11d87224370de6baf47eb4fb8"
   },
   "full_firmware_boot_verified": false,
   "hardware_tested": false,
@@ -53,7 +53,7 @@
       "linux_banner_on_console": false,
       "console": "hg1-malta.log",
       "trace": "hg1-malta.trace",
-      "console_tail": "rom: requested regions overlap (rom prom. free=0x000000000059f90c, addr=0x0000000000002000)\nqemu-system-mips: rom check and register reset failed\n",
+      "console_tail": "rom: requested regions overlap (rom prom. free=0x000000000059f94c, addr=0x0000000000002000)\nqemu-system-mips: rom check and register reset failed\n",
       "machine": "malta",
       "cpu": "4Kc",
       "ram_mib": 32,
@@ -92,11 +92,11 @@
       ],
       "exit_code": 0,
       "termination": "trace_limit",
-      "elapsed_seconds": 0.433,
+      "elapsed_seconds": 0.45,
       "linux_banner_on_console": false,
       "console": "hg1-mipssim.log",
       "trace": "hg1-mipssim.trace",
-      "console_tail": "qemu-system-mips: terminating on signal 15 from pid 2257090 (python3)\n",
+      "console_tail": "qemu-system-mips: terminating on signal 15 from pid 2888585 (python3)\n",
       "machine": "mipssim",
       "cpu": "4Kc",
       "ram_mib": 32,

@@ -1,0 +1,20 @@
+--- a/tc/p_eth.c
++++ b/tc/p_eth.c
+@@ -34,6 +34,17 @@
+ 
+ 	tkey->htype = TCA_PEDIT_KEY_EX_HDR_TYPE_ETH;
+ 
++	/* Address an in-payload VLAN TCI relative to the MAC header. This also
++	 * works when an outer tag is held in skb metadata, unlike a network-
++	 * header-relative raw pedit offset. The kernel pedit ABI is unchanged.
++	 */
++	if (strcmp(*argv, "vlan_tci") == 0) {
++		NEXT_ARG();
++		tkey->off = 14;
++		res = parse_cmd(&argc, &argv, 2, TU32, RU16, sel, tkey, 0);
++		goto done;
++	}
++
+ 	if (strcmp(*argv, "type") == 0) {
+ 		NEXT_ARG();
+ 		tkey->off = 12;

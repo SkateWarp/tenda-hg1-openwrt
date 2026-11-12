@@ -31,7 +31,10 @@ if name=='uci':
   print(s['uci'][a[1]])
  elif a[0]=='batch':
   policy=sys.stdin.read();s['policy']=policy
-  for pkg in ('network','firewall','dhcp'):
+  for line in policy.splitlines():
+   if line.startswith('set '):
+    k,v=line[4:].split('=',1);s['uci'][k]=v
+  for pkg in ('network','firewall','dhcp','hg1'):
    (r/'etc/config'/pkg).write_text(policy)
  elif a[0]!='revert':save();sys.exit(2)
 elif name=='nft':
@@ -47,7 +50,17 @@ elif name=='nft':
   if 'add rule' in text:guard.write_text('table bridge hg1_guard { new input drop; }\n')
   elif 'table bridge' in text:
    guard.write_text(text[text.index('table bridge'):])
+elif name=='hg1-vlan':
+ if a[0]=='count':print(s.get('vlan_count',0))
+ elif a[0]=='render':print(s.get('vlan_plan',''),end='')
+ elif a[0]=='snapshot':Path(a[1]).write_text('previous vlan batch\n')
 elif name=='network':s['running']=a[0]=='start'
+elif name=='ip':
+ if a[:3]==['-d','-o','link']:
+  print('7: gpon0.20@gpon0: <UP> vlan protocol 802.1Q id 20')
+ elif a[:3]==['link','delete','dev']:
+  (r/'sys/class/net'/a[3]/'iflink').unlink()
+ else:save();sys.exit(2)
 save()
 '''
 
@@ -56,9 +69,9 @@ class PolicyTransaction(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(prefix='hg1-policy-')
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
-        for d in ('etc/config','etc/init.d','tmp/sysinfo','sys/module/rtl9602c_eth/parameters','var/lock','bin'):
+        for d in ('etc/config','etc/init.d','tmp/sysinfo','sys/module/rtl9602c_eth/parameters','var/lock','var/run','bin'):
             (self.root/d).mkdir(parents=True,exist_ok=True)
-        self.initial={p:'old '+p+'\n' for p in ('network','firewall','dhcp')}
+        self.initial={p:'old '+p+'\n' for p in ('network','firewall','dhcp','hg1')}
         for p,v in self.initial.items():(self.root/'etc/config'/p).write_text(v)
         (self.root/'tmp/sysinfo/board_name').write_text('tenda,hg1\n')
         self.param=self.root/'sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough'
@@ -66,12 +79,12 @@ class PolicyTransaction(unittest.TestCase):
         self.state={'uci':{'hg1.main.mode':'passthrough','hg1.main.acceleration':'hardware',
                            'hg1.main.ipv6':'auto','network.wan.proto':'pppoe'},
                     'calls':{},'events':[],'failures':[],'running':True}
-        for command in ('uci','nft','logger','network','firewall','dnsmasq','odhcpd'):
+        for command in ('uci','nft','logger','ip','hg1-vlan','network','firewall','dnsmasq','odhcpd'):
             d='etc/init.d' if command in ('network','firewall','dnsmasq','odhcpd') else 'bin'
             p=self.root/d/command;p.write_text(ADAPTER);p.chmod(0o755)
         self.script=self.root/'policy.sh'
         source=SOURCE.read_text()
-        source=re.sub(r'/sys/module/|/tmp/|/etc/config/|/etc/init.d/|/var/lock',
+        source=re.sub(r'/sys/module/|/sys/class/net/|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
         self.script.write_text(source)
 
@@ -81,6 +94,33 @@ class PolicyTransaction(unittest.TestCase):
              env=dict(os.environ,PATH=str(self.root/'bin')+':/usr/bin:/bin',POLICY_FIXTURE=str(self.root)))
         self.state=json.loads((self.root/'state.json').read_text())
         return r
+
+    def test_translation_forces_cpu_and_tag_preservation_in_router_mode(self):
+        self.state['uci']['hg1.main.mode']='router'
+        self.state['vlan_count']=2
+        r=self.run_policy('plan');self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('flow_offloading=0',r.stdout)
+        self.assertIn('flow_offloading_hw=0',r.stdout)
+        self.assertNotIn('add_list network.hg1_bridge.ports=gpon0',r.stdout)
+        r=self.run_policy();self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(self.param.read_text().strip(),'1')
+    def test_invalid_translation_does_not_stop_network(self):
+        self.state['failures']=['hg1-vlan:count:1']
+        r=self.run_policy();self.assertNotEqual(r.returncode,0)
+        self.assertNotIn('network:stop',self.state['events'])
+    def test_invalid_render_does_not_stop_network(self):
+        self.state['failures']=['hg1-vlan:render:1']
+        r=self.run_policy();self.assertNotEqual(r.returncode,0)
+        self.assertNotIn('network:stop',self.state['events'])
+    def test_translation_failure_rolls_back_before_restarting(self):
+        # Fail every new-policy application; restoration has a distinct path.
+        original=ADAPTER.replace("failure=key+':'+str(s['calls'][key]) in s['failures']", "failure=(name=='hg1-vlan' and a[0]=='apply' and a[1].endswith('/vlan-policy'))")
+        (self.root/'bin/hg1-vlan').write_text(original)
+        r=self.run_policy();self.assertNotEqual(r.returncode,0)
+        self.assert_restored()
+        events=self.state['events']
+        restore=next(i for i,e in enumerate(events) if e.startswith('hg1-vlan:apply ') and e.endswith('/vlan-previous'))
+        self.assertLess(restore,events.index('network:start'))
 
     def assert_restored(self,old='0',guard=None):
         for p,v in self.initial.items():self.assertEqual((self.root/'etc/config'/p).read_text(),v)
@@ -96,6 +136,7 @@ class PolicyTransaction(unittest.TestCase):
         events=self.state['events']
         self.assertLess(events.index('nft:-f -'),events.index('network:start'))
         for v in ('set network.wan.auto=0','set dhcp.lan.ignore=1',
+                  'set network.wan.disabled=1','set network.wan6.disabled=1',
                   'set firewall.@defaults[0].flow_offloading_hw=0',
                   'add_list network.hg1_bridge.ports=gpon0'):
             self.assertIn(v,self.state['policy'])
@@ -107,6 +148,7 @@ class PolicyTransaction(unittest.TestCase):
         self.assertEqual(self.param.read_text().strip(),'0')
         self.assertFalse((self.root/'guard').exists())
         for v in ('set network.wan.auto=1','set dhcp.lan.ignore=0',
+                  'set network.wan.disabled=0','set network.wan6.disabled=0',
                   'set firewall.@defaults[0].flow_offloading=1',
                   'set firewall.@defaults[0].flow_offloading_hw=0'):
             self.assertIn(v,self.state['policy'])
@@ -159,6 +201,97 @@ class PolicyTransaction(unittest.TestCase):
     def test_plan_has_no_mutations(self):
         r=self.run_policy('plan');self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn('set network.hg1_bridge.vlan_filtering=0',r.stdout)
+        self.assert_restored()
+
+    def make_vlan(self, parent='12'):
+        self.state['uci']['network.wan.device']='gpon0.20'
+        net=self.root/'sys/class/net'
+        (net/'gpon0').mkdir(parents=True)
+        (net/'gpon0/ifindex').write_text('12\n')
+        (net/'gpon0.20').mkdir()
+        (net/'gpon0.20/iflink').write_text(parent+'\n')
+        return net/'gpon0.20/iflink'
+
+    def test_passthrough_retires_only_saved_wan_vlan_before_network_start(self):
+        child=self.make_vlan()
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertFalse(child.exists())
+        events=self.state['events']
+        self.assertLess(events.index('uci:batch'), events.index('ip:link delete dev gpon0.20'))
+        self.assertLess(events.index('ip:link delete dev gpon0.20'),events.index('network:start'))
+
+    def test_vanished_vlan_does_not_need_a_delete(self):
+        self.state['uci']['network.wan.device']='gpon0.20'
+        self.assertEqual(self.run_policy().returncode,0)
+        self.assertFalse(any(x.startswith('ip:') for x in self.state['events']))
+
+    def test_vlan_with_another_parent_is_never_deleted(self):
+        child=self.make_vlan('99')
+        self.assertNotEqual(self.run_policy().returncode,0)
+        self.assertTrue(child.exists())
+        self.assertFalse(any(x.startswith('ip:link delete') for x in self.state['events']))
+        self.assert_restored()
+
+    def test_failed_vlan_retirement_rolls_back_policy(self):
+        child=self.make_vlan()
+        self.state['failures']=['ip:link delete dev gpon0.20:1']
+        self.assertNotEqual(self.run_policy().returncode,0)
+        self.assertTrue(child.exists())
+        self.assert_restored()
+
+    def test_router_keeps_custom_lan_dhcp_settings(self):
+        self.state['uci'].update({'hg1.main.mode':'router', 'dhcp.lan.ignore':'1',
+            'dhcp.lan.ra':'relay', 'dhcp.lan.dhcpv6':'relay', 'dhcp.lan.ndp':'relay'})
+        result=self.run_policy('plan')
+        self.assertEqual(result.returncode,0,result.stderr)
+        for line in ('set dhcp.lan.ignore=1','set dhcp.lan.ra=relay',
+                     'set dhcp.lan.dhcpv6=relay','set dhcp.lan.ndp=relay'):
+            self.assertIn(line,result.stdout)
+
+    def test_passthrough_saves_then_router_restores_custom_dhcp_policy(self):
+        self.state['uci'].update({'dhcp.lan.ignore':'1','dhcp.lan.ra':'disabled',
+                                 'dhcp.lan.dhcpv6':'relay','dhcp.lan.ndp':'relay'})
+        first=self.run_policy('plan')
+        self.assertEqual(first.returncode,0,first.stderr)
+        for key,value in [('ignore','1'),('ra','disabled'),('dhcpv6','relay'),('ndp','relay')]:
+            self.assertIn('set hg1.router_saved.'+key+'='+value,first.stdout)
+            self.state['uci']['hg1.router_saved.'+key]=value
+        self.state['uci'].update({'hg1.router_saved':'router_dhcp','hg1.main.mode':'router',
+                                  'dhcp.lan.ignore':'1','dhcp.lan.dhcpv6':'disabled'})
+        second=self.run_policy('plan')
+        self.assertEqual(second.returncode,0,second.stderr)
+        self.assertIn('set dhcp.lan.dhcpv6=relay',second.stdout)
+        self.assertIn('delete hg1.router_saved',second.stdout)
+
+    def test_pppoe_separates_ethernet_and_ppp_mtu(self):
+        self.state['uci']['hg1.main.mode']='router'
+        self.state['uci']['network.wan.mtu']='1492'
+        for device in ('gpon0','gpon0.20'):
+            with self.subTest(device=device):
+                self.state['uci']['network.wan.device']=device
+                r=self.run_policy('plan');self.assertEqual(r.returncode,0,r.stderr)
+                self.assertIn('set network.hg1_pppoe_link.name='+device+'\n',r.stdout)
+                self.assertIn('set network.hg1_pppoe_link.mtu=1500\n',r.stdout)
+                self.assertNotIn('set network.wan.mtu=',r.stdout)
+                self.assertEqual('set network.hg1_pppoe_parent.mtu=1500\n' in r.stdout,
+                                 device=='gpon0.20')
+
+    def test_leaving_pppoe_removes_owned_lower_device_overrides(self):
+        self.state['uci'].update({'network.hg1_pppoe_link':'device',
+                                  'network.hg1_pppoe_parent':'device'})
+        for mode,proto in (('passthrough','pppoe'),('router','dhcp')):
+            self.state['uci'].update({'hg1.main.mode':mode,'network.wan.proto':proto})
+            r=self.run_policy('plan');self.assertEqual(r.returncode,0,r.stderr)
+            for section in ('hg1_pppoe_link','hg1_pppoe_parent'):
+                self.assertIn('delete network.'+section+'\n',r.stdout)
+                self.assertNotIn('set network.'+section+'=',r.stdout)
+
+    def test_invalid_wan_device_cannot_inject_policy_or_stop_network(self):
+        self.state['uci'].update({'hg1.main.mode':'router',
+                                  'network.wan.device':'gpon0\ncommit firewall'})
+        self.assertNotEqual(self.run_policy().returncode,0)
+        self.assertFalse(any(x.startswith('network:') for x in self.state['events']))
         self.assert_restored()
 
 if __name__=='__main__':unittest.main(verbosity=2)

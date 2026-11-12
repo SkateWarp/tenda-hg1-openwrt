@@ -1,0 +1,40 @@
+{
+  "luci-app-hg1": {
+    "description": "Configure HG1 forwarding and GPON identity; read cached optical state",
+    "read": {
+      "ubus": {
+        "hg1": [
+          "status",
+          "telemetry_get",
+          "overview"
+        ],
+        "network.interface.wan": [
+          "status"
+        ]
+      },
+      "uci": [
+        "hg1",
+        "gpon",
+        "network",
+        "firewall",
+        "dhcp",
+        "ont_mongoose"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "hg1": [
+          "telemetry_set"
+        ]
+      },
+      "uci": [
+        "hg1",
+        "gpon",
+        "network",
+        "firewall",
+        "dhcp",
+        "ont_mongoose"
+      ]
+    }
+  }
+}

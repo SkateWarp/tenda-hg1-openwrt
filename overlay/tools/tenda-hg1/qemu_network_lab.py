@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Real HG1 MIPS userspace PPPoE/NAT/VLAN tests on a Malta control kernel.
+
+All TAPs, veths, bridges, PPP servers and routes live in private namespaces.
+The guest rootfs is unchanged. VirtIO eth1 is renamed gpon0 in the guest only;
+the hardware-gated HG1 apply operation is not bypassed or claimed as tested.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shlex
+import socket
+import subprocess as sp
+import sys
+import time
+
+from qemu_control import ROOT, VM, inputs, save
+from network_lab import frames, packet_receiver
+
+SELF = str(Path(__file__).resolve())
+
+
+def run(*args, **kwargs):
+    result = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.PIPE, **kwargs)
+    if result.returncode:
+        raise RuntimeError(repr(args)+': '+result.stdout+result.stderr)
+    return result.stdout
+
+
+def wait_for(predicate, seconds=15):
+    deadline = time.monotonic()+seconds
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(.1)
+    raise RuntimeError('Timed out waiting for lab state')
+
+
+def lab(kernel, output, parent_net, parent_mnt):
+    if (os.geteuid() != 0 or os.getpid() != 1 or
+            os.readlink('/proc/self/ns/net') == parent_net or
+            os.readlink('/proc/self/ns/mnt') == parent_mnt):
+        raise RuntimeError('Refusing to touch networking outside private lab namespaces')
+    run('mount', '-t', 'tmpfs', '-o', 'size=4m', 'tmpfs', '/run')
+    run('mount', '-t', 'tmpfs', '-o', 'size=4m', 'tmpfs', '/etc/ppp')
+    rootfs, overlay, report = inputs(kernel, output)
+    report.update({'checks': [], 'network_isolated': True,
+                   'policy_scope': 'Target hg1-network plan, UCI/netifd/firewall and exact nft '
+                                   'guard rules; hardware-gated apply and ASIC mode switch are not exercised'})
+    vm = None
+    children = []
+    handles = []
+
+    def check(name, value, **details):
+        report['checks'].append(dict(name=name, passed=bool(value), **details))
+        print(('PASS ' if value else 'FAIL ')+name, flush=True)
+        if not value:
+            raise AssertionError(name)
+
+    def spawn(command, label):
+        handle = (output/(label+'.log')).open('w')
+        handles.append(handle)
+        proc = sp.Popen(command, stdout=handle, stderr=sp.STDOUT)
+        children.append(proc)
+        return proc
+
+    def nsargs(proc, *command):
+        return ['nsenter', '-t', str(proc.pid), '-n', '--']+list(command)
+
+    def ns(proc, *command, **kwargs):
+        return run(*nsargs(proc, *command), **kwargs)
+
+    try:
+        ac = spawn(['unshare', '--net', 'sleep', '1200'], 'ac-namespace')
+        client = spawn(['unshare', '--net', 'sleep', '1200'], 'client-namespace')
+        for proc in (ac, client):
+            wait_for(lambda: os.readlink('/proc/%d/ns/net' % proc.pid) != os.readlink('/proc/self/ns/net'))
+            ns(proc, 'ip', 'link', 'set', 'lo', 'up')
+        run('ip', 'link', 'set', 'lo', 'up')
+        for label, proc, peer in (('lan', client, 'client0'), ('wan', ac, 'ac0')):
+            run('ip', 'link', 'add', 'br-'+label, 'type', 'bridge')
+            run('ip', 'tuntap', 'add', 'tap-'+label, 'mode', 'tap')
+            run('ip', 'link', 'add', 'host-'+label, 'type', 'veth', 'peer', 'name', peer)
+            run('ip', 'link', 'set', peer, 'netns', str(proc.pid))
+            for dev in ('tap-'+label, 'host-'+label):
+                run('ip', 'link', 'set', dev, 'master', 'br-'+label)
+                run('ip', 'link', 'set', dev, 'up')
+            run('ip', 'link', 'set', 'br-'+label, 'up')
+            ns(proc, 'ip', 'link', 'set', peer, 'up')
+        ns(ac, 'ip', 'addr', 'add', '203.0.113.8/32', 'dev', 'lo')
+        ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
+        ns(ac, 'ip', 'link', 'set', 'ac0.20', 'up')
+        options = output/'ac-options'
+        options.write_text('noauth\nnobsdcomp\nnodeflate\nnovj\nip-up-script /bin/true\nip-down-script /bin/true\n')
+
+        def server(address):
+            return spawn(nsargs(ac, 'pppoe-server', '-F', '-I', 'ac0.20', '-L', '198.51.100.1',
+                                '-R', address, '-k', '-N', '1', '-O', str(options),
+                                '-q', '/usr/sbin/pppd', '-Q', '/usr/sbin/pppoe'), 'ac-'+address)
+
+        ac_server = server('198.51.100.42')
+        network = []
+        for index, label in enumerate(('lan', 'wan')):
+            network += ['-netdev', 'tap,id='+label+',ifname=tap-'+label+',script=no,downscript=no',
+                        '-device', 'virtio-net-pci,netdev='+label+',mac=52:54:00:12:34:0'+str(index+1)+',romfile=']
+        vm = VM(kernel, rootfs, output/'boot', overlay, network=network)
+        vm.boot()
+        vm.run("for i in $(seq 1 80); do grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof netifd >/dev/null && break; sleep 1; done; grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts", timeout=100)
+        vm.run('ip link set eth1 down; ip link set eth1 name gpon0')
+        config = ["rename network.@device[0]=hg1_bridge", 'set network.lan.ipaddr=192.0.2.1',
+                  'set network.lan.netmask=255.255.255.0', 'set network.wan.proto=pppoe',
+                  'set network.wan.device=gpon0.20', 'set network.wan.username=hg1lab',
+                  'set network.wan.password=synthetic-lab-only', 'set network.wan.mtu=1492',
+                  'set network.wan.keepalive=3,2', 'set network.wan.holdoff=1',
+                  'set hg1.main.mode=router', 'set hg1.main.acceleration=off',
+                  'set hg1.main.ipv6=0', 'set dhcp.lan.start=100', 'set dhcp.lan.limit=1',
+                  'commit network', 'commit hg1', 'commit dhcp']
+        vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in config)+' | uci batch')
+        vm.run('/usr/sbin/hg1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy; '
+               '/etc/init.d/network restart; /etc/init.d/firewall restart; /etc/init.d/dnsmasq restart', timeout=180)
+
+        def wait_wan(address):
+            # Point-to-point ip output places 'peer' after the local address,
+            # not '/prefix'. Use the literal address on this specific device;
+            # command also bypasses the interactive profile's colored alias.
+            vm.run("for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-wan 2>/dev/null | grep -Fq '"+address+"' && break; sleep 1; done; command ip -o -4 addr show dev pppoe-wan | grep -Fq '"+address+"'", timeout=85)
+            vm.run('ubus call network.interface.wan status; ip route; nft list table inet fw4')
+
+        wait_wan('198.51.100.42')
+        check('Target netifd and pppd establish PPPoE over VLAN 20', True)
+        hook = output/'lease.sh'
+        hook.write_text('#!/bin/sh\n[ "$1" = bound ] || exit 0\nprintf "%s %s %s\\n" "$ip" "$subnet" "$router" > '+shlex.quote(str(output/'lease'))+'\n')
+        hook.chmod(0o700)
+        ns(client, 'timeout', '20', 'busybox', 'udhcpc', '-i', 'client0', '-s', str(hook), '-n', '-q', '-t', '6')
+        lease = (output/'lease').read_text().strip()
+        check('Target dnsmasq supplies LAN DHCP address and gateway', lease == '192.0.2.100 255.255.255.0 192.0.2.1', lease=lease)
+        ns(client, 'ip', 'addr', 'add', '192.0.2.100/24', 'dev', 'client0')
+        ns(client, 'ip', 'route', 'add', 'default', 'via', '192.0.2.1')
+        check('LAN ICMP routes through target PPPoE', '0% packet loss' in ns(client, 'ping', '-c', '2', '-W', '3', '203.0.113.8'))
+        check('1492-byte IP packet crosses target PPPoE', '0% packet loss' in ns(client, 'ping', '-c', '1', '-W', '3', '-M', 'do', '-s', '1464', '203.0.113.8'))
+        udp_server = "import socket\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(('203.0.113.8',9999))\nwhile True:\n data,peer=s.recvfrom(4096);s.sendto(peer[0].encode()+b':'+data,peer)\n"
+        spawn(nsargs(ac, sys.executable, '-u', '-c', udp_server), 'udp-server')
+        time.sleep(.2)
+        udp_probe = "import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.settimeout(8);s.sendto(b'hg1',('203.0.113.8',9999));print(s.recv(4096).decode())"
+        check('UDP reply proves target NAT uses the PPP address', ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.42:hg1')
+        tcp_server = """import socket
+s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('203.0.113.8',9998));s.listen(1)
+c,peer=s.accept();data=b''
+while len(data)<131072:
+ part=c.recv(65536)
+ if not part:break
+ data+=part
+c.sendall(peer[0].encode()+b'\\n'+data);c.close()
+"""
+        tcp = spawn(nsargs(ac, sys.executable, '-u', '-c', tcp_server), 'tcp-server')
+        time.sleep(.2)
+        tcp_probe = """import socket
+s=socket.create_connection(('203.0.113.8',9998),15);payload=b'HG1!'*32768;s.sendall(payload);data=b''
+while True:
+ part=s.recv(65536)
+ if not part:break
+ data+=part
+peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo))
+"""
+        check('TCP transfers 128 KiB each way through target NAT', ns(client, sys.executable, '-c', tcp_probe).strip() == '198.51.100.42 131072')
+        tcp.wait(timeout=5)
+        ac_server.terminate()
+        ac_server.wait(timeout=5)
+        # PID namespace contains only this lab. Never pkill in the host namespace.
+        stopped = sp.run(['pkill', '-x', 'pppd'], stdout=sp.PIPE, stderr=sp.PIPE)
+        if stopped.returncode not in (0, 1):
+            raise RuntimeError('Could not stop the lab PPP server')
+        ac_server = server('198.51.100.43')
+        wait_wan('198.51.100.43')
+        check('Target PPPoE reconnects after server loss with a new address', True)
+        check('New sessions use the new NAT address after reconnect', ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+
+        vm.run('uci set hg1.main.mode=passthrough; uci commit hg1; /usr/sbin/hg1-network plan > /tmp/hg1-policy; '
+               'uci batch < /tmp/hg1-policy; /etc/init.d/network restart; /etc/init.d/firewall restart; '
+               '/etc/init.d/dnsmasq restart; /etc/init.d/odhcpd restart', timeout=180)
+        vm.run('for i in $(seq 1 30); do test -e /sys/class/net/br-lan/brif/gpon0 && break; sleep 1; done; '
+               'test -e /sys/class/net/br-lan/brif/gpon0 && test -e /sys/class/net/br-lan/brif/eth0')
+        check('Passthrough policy joins both ports and disables DHCP/WAN',
+              'HG1_POLICY_OK' in vm.run("test \"$(uci get network.wan.auto)\" = 0 && test \"$(uci get dhcp.lan.ignore)\" = 1 && echo HG1_POLICY_OK"))
+        # Execute the exact generic VLAN retirement helper from the installed
+        # policy; the RTL-specific mode gate remains unmodified and untested.
+        vm.run("ip -d link show; sed -n '/^retire_wan_vlan() {$/,/^}$/p' /usr/sbin/hg1-network > /tmp/hg1-retire; . /tmp/hg1-retire; retire_wan_vlan")
+        vm.run('test ! -e /sys/class/net/gpon0.20 && test "$(uci get network.wan.device)" = gpon0.20')
+        check('Passthrough removes the old VLAN device while preserving saved WAN settings', True)
+        ns(ac, 'ip', 'addr', 'add', '192.0.2.2/24', 'dev', 'ac0')
+        check('Management positive control is reachable before guard installation', '0% packet loss' in ns(ac, 'ping', '-c', '1', '-W', '3', '192.0.2.1'))
+        # Use the exact rules shipped in the actual rootfs, without replacing them
+        # with a simplified host model. The program's ASIC gate remains intact.
+        vm.run("sed -n '/^add table bridge hg1_guard$/,/^EOF$/p' /usr/sbin/hg1-network | sed '$d' > /tmp/hg1-guard; nft -f /tmp/hg1-guard; nft -f /tmp/hg1-guard")
+        blocked = sp.run(nsargs(ac, 'ping', '-c', '1', '-W', '2', '192.0.2.1'), stdout=sp.PIPE, stderr=sp.PIPE)
+        check('Actual nft bridge guard blocks upstream management access', blocked.returncode != 0)
+        check('Ethernet management remains reachable with guard active', '0% packet loss' in ns(client, 'ping', '-c', '1', '-W', '3', '192.0.2.1'))
+        vm.run('nft list table bridge hg1_guard; cat /sys/class/net/br-lan/bridge/vlan_filtering')
+        for source, srcdev, dest, dstdev, label in ((ac, 'ac0', client, 'client0', 'upstream-to-Ethernet'),
+                                                  (client, 'client0', ac, 'ac0', 'Ethernet-to-upstream')):
+            result = output/(label+'.json')
+            rx = spawn(nsargs(dest, sys.executable, SELF, '--rx', dstdev, str(result)), label+'-rx')
+            wait_for(lambda: Path(str(result)+'.ready').exists())
+            ns(source, sys.executable, SELF, '--tx', srcdev)
+            rx.wait(timeout=25)
+            counts = json.loads(result.read_text())
+            check(label+': 4094 VIDs, PCP/DEI, VID0, QinQ and untagged bytes preserved',
+                  rx.returncode == 0 and counts['missing'] == 0 and counts['modified'] == 0, **counts)
+        # Exercise the installed target compiler and tc binary on real frames.
+        # These manually configured rules do not synthesize an OLT association.
+        from vlan_packet_lab import suite
+        rules, pairs = suite('downstream')
+        reverse, _ = suite('upstream')
+        rules += reverse
+        config = []
+        for index, rule in enumerate(rules):
+            section = 'hg1.lab_vlan%d' % index
+            config.append('set '+section+'=vlan_rule')
+            config.extend('set '+section+'.'+key+'='+value for key,value in rule.items())
+        config.append('commit hg1')
+        vm.run("printf '%s\\n' " + ' '.join(shlex.quote(line) for line in config) + ' | uci batch', timeout=180)
+        vm.run('hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg1-vlan-plan; '
+               'tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094', timeout=90)
+        packet_file=output/'translation-packets.json'
+        packet_file.write_text(json.dumps(pairs))
+        packet_program=str(Path(__file__).with_name('vlan_packet_lab.py'))
+        for source,srcdev,dest,dstdev,label in ((ac,'ac0',client,'client0','translation-downstream'),
+                                               (client,'client0',ac,'ac0','translation-upstream')):
+            result=output/(label+'.json')
+            rx=spawn(nsargs(dest,sys.executable,packet_program,'rx',dstdev,str(packet_file),str(result)),label+'-rx')
+            wait_for(lambda:Path(str(result)+'.ready').exists())
+            ns(source,sys.executable,packet_program,'tx',srcdev,str(packet_file))
+            rx.wait(timeout=40)
+            counts=json.loads(result.read_text())
+            check(label+': retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames',
+                  rx.returncode==0 and counts['missing']==0 and counts['modified']==0,**counts)
+        vm.run('tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094')
+        cleanup=['delete hg1.lab_vlan%d' % index for index in range(len(rules))]+['commit hg1']
+        vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in cleanup)+' | uci batch; '
+               'hg1-vlan render > /tmp/hg1-vlan-empty; hg1-vlan apply /tmp/hg1-vlan-empty')
+        vm.run('uci set hg1.main.mode=router; uci commit hg1; /usr/sbin/hg1-network plan > /tmp/hg1-policy; '
+               'uci batch < /tmp/hg1-policy; nft delete table bridge hg1_guard; /etc/init.d/network restart; '
+               '/etc/init.d/firewall restart; /etc/init.d/dnsmasq restart', timeout=180)
+        wait_wan('198.51.100.43')
+        check('Saved PPPoE VLAN resumes after returning to router mode',
+              ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+        vm.run('cat /proc/meminfo; logread | tail -n 70')
+        # Provider still offers VLAN 20; the router terminates local VLAN 30.
+        translate=['set network.wan.device=gpon0.30']
+        for name,direction,source_vid,target_vid in (('down','downstream','20','30'),('up','upstream','30','20')):
+            section='hg1.router_translation_'+name
+            translate += ['set '+section+'=vlan_rule']
+            for key,value in dict(enabled='1',direction=direction,depth='1',outer_proto='802.1Q',
+                                  outer_vid=source_vid,operation='retag_outer',new_vid=target_vid).items():
+                translate.append('set '+section+'.'+key+'='+value)
+        translate+=['commit network','commit hg1']
+        vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in translate)+' | uci batch')
+        vm.run('/etc/init.d/network stop; hg1-network plan > /tmp/hg1-policy && uci batch < /tmp/hg1-policy && '
+               'hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg1-vlan-plan && '
+               '/etc/init.d/network start; /etc/init.d/firewall restart; /etc/init.d/dnsmasq restart',timeout=180)
+        wait_wan('198.51.100.43')
+        check('Router PPPoE works with provider VLAN 20 translated to local VLAN 30',True)
+        check('Router NAT works through bidirectional VLAN translation',
+              ns(client,sys.executable,'-c',udp_probe).strip()=='198.51.100.43:hg1')
+        vm.reboot_to_exit()
+        check('No guest kernel panic or OOM during network tests', not any(s in vm.output for s in (b'Kernel panic', b'Out of memory:', b'oom-kill:')))
+        report['status'] = 'PASS'
+    except BaseException as error:
+        report['status'] = 'FAIL'
+        report['error'] = str(error)
+        if vm and vm.proc.poll() is None:
+            try:
+                vm.run('ip addr; ip route; logread | tail -n 100', timeout=15, check=False)
+            except Exception:
+                pass
+        raise
+    finally:
+        if vm:
+            vm.close()
+        for proc in reversed(children):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except sp.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=3)
+        for handle in handles:
+            handle.close()
+        save(output/'qemu-network.json', report)
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--rx':
+        packet_receiver(sys.argv[2], sys.argv[3])
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == '--tx':
+        s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+        s.bind((sys.argv[2], 0))
+        for frame in frames():
+            s.send(frame)
+            time.sleep(.001)
+        return
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--kernel', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--isolated', nargs=2)
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        raise SystemExit('Run as root: the runner creates isolated namespaces before touching networking.')
+    if args.isolated is None:
+        os.execvp('unshare', ['unshare', '--mount', '--net', '--pid', '--fork', '--kill-child=TERM',
+                             '--mount-proc', '--propagation', 'private', sys.executable, SELF,
+                             '--kernel', str(args.kernel.resolve()), '--output', str(args.output.resolve()),
+                             '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')])
+    lab(args.kernel.resolve(), args.output.resolve(), *args.isolated)
+
+
+if __name__ == '__main__':
+    main()

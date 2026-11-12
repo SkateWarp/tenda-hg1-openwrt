@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Fixed, bounded, read-only endpoints. Never read the full GPON dump, which
+// can contain authentication material, or touch optical registers here.
+'use strict';
+import { open, rename, unlink, chmod, popen } from 'fs';
+import { cursor } from 'uci';
+
+function textfile(path, limit) {
+    let f = open(path, 'r');
+    if (!f) return null;
+    let text = f.read(limit + 1);
+    f.close();
+    return text != null && length(text) <= limit ? text : null;
+}
+
+function jsonfile(path, limit) {
+    let text = textfile(path, limit);
+    if (text == null) return null;
+    try { return json(text); } catch (e) { return null; }
+}
+
+function status() {
+    let c = cursor(), health = {}, runtime = jsonfile('/proc/hg1_optics', 4096);
+    for (let line in split(textfile('/proc/gpon_health', 16384) || '', '\n')) {
+        let m = match(line, /^(driver_ready|activation_ready|onu_state|los|init_error|hg1_rx_profile_staged|hg1_identity_staged): (-?[0-9]+)$/);
+        if (m) health[m[1]] = int(m[2]);
+    }
+    let optical = {};
+    let names = [ 'temperature_c', 'voltage_v', 'bias_ma', 'tx_dbm', 'rx_dbm' ];
+    let raw = [ 'temperature_q8', 'vcc_100uv', 'bias_2ua', 'tx_cdbm', 'rx_cdbm' ];
+    let scale = [ 256.0, 10000.0, 500.0, 100.0, 100.0 ];
+    for (let i = 0; i < length(names); i++) {
+        let age = runtime?.age_ms?.[i], value = runtime?.[raw[i]];
+        let valid = runtime?.schema == 1 && runtime.running == 1 && runtime.error == 0 &&
+            runtime.cold_configured == 1 && runtime.post_cold_configured == 1 &&
+            (runtime.valid_channels & (1 << i)) && type(age) == 'int' && age >= 0 && age <= 15000 &&
+            type(value) == 'int';
+        if (i == 3 && !(runtime?.tx_power_01uw > 0)) valid = false;
+        if (i == 4 && !(runtime?.rx_power_01uw > 0)) valid = false;
+        optical[names[i]] = valid ? value / scale[i] : null;
+    }
+    return {
+        board: trim(textfile('/tmp/sysinfo/board_name', 128) || 'unknown'),
+        persistent: match(textfile('/proc/mounts', 32768) || '', /\S+ \/overlay jffs2 rw[, ]/) != null,
+        mode: c.get('hg1', 'main', 'mode'),
+        acceleration_requested: c.get('hg1', 'main', 'acceleration'),
+        hardware_qualified: false,
+        driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),
+        health: health,
+        optical: optical,
+        runtime: runtime,
+        calibration: jsonfile('/var/run/hg1-optics-status.json', 2048),
+        optical_pending: textfile('/tmp/hg1-optics-reboot-required', 64) != null
+    };
+}
+
+// A bounded read of the existing VLAN census, never the full GPON dump.
+function vlan_ranges(value) {
+    if (value == 'none') return [];
+    let ranges = [];
+    for (let part in split(value, ',')) {
+        let m = match(part, /^([0-9]{1,4})(-([0-9]{1,4}))?$/);
+        if (!m || m[0] != part) return null;
+        let first = int(m[1]), last = m[3] != null ? int(m[3]) : first;
+        if (first > last || last > 4094 || length(ranges) >= 128) return null;
+        push(ranges, { first: first, last: last });
+    }
+    return length(ranges) ? ranges : null;
+}
+function overview() {
+    let c = cursor(), data = status(), rules = [];
+    c.foreach('hg1', 'vlan_rule', function(s) {
+        if (length(rules) >= 64) return;
+        let rule = {};
+        for (let key in ['enabled', 'direction', 'depth', 'outer_proto', 'outer_vid', 'inner_proto', 'inner_vid',
+                         'operation', 'new_vid', 'new_proto', 'new_priority'])
+            if (type(s[key]) == 'string' && length(s[key]) <= 32) rule[key] = s[key];
+        push(rules, rule);
+    });
+    let rendered = null, valid = false;
+    // Fixed executable and arguments; configuration only enters its validated
+    // numeric/enum compiler. One bounded child, no register access.
+    let child = popen('/usr/sbin/hg1-vlan render', 'r');
+    if (child) {
+        rendered = child.read(16385);
+        valid = child.close() == 0 && type(rendered) == 'string' && length(rendered) <= 16384;
+    }
+    let installed = textfile('/var/run/hg1-vlan.batch', 16384);
+    data.translation = { rules: rules, valid: valid,
+        installed: valid && installed != null && installed == rendered };
+    let carrier = trim(textfile('/sys/class/net/eth0/carrier', 8) || '');
+    let speed = trim(textfile('/sys/class/net/eth0/speed', 16) || '');
+    data.ethernet = { carrier: carrier == '1' ? true : carrier == '0' ? false : null,
+        speed: index(['10', '100', '1000', '2500', '10000'], speed) >= 0 ? int(speed) : null };
+    data.policy = jsonfile('/var/run/hg1-network-status.json', 2048);
+    data.wan = { protocol: c.get('network', 'wan', 'proto'), device: c.get('network', 'wan', 'device') };
+    let census = textfile('/proc/gpon_vlan', 4096);
+    data.vlans = { available: census != null, provisioned: null, rx: null, tx: null };
+    for (let line in split(census || '', '\n')) {
+        let m = match(line, /^vlan1 (provisioned|rx|tx) ([^ ]+)( untagged ([0-9]+))?$/);
+        if (!m || m[0] != line) continue;
+        data.vlans[m[1]] = vlan_ranges(m[2]);
+        if (m[4] != null && length(m[4]) <= 10) data.vlans[m[1] + '_untagged'] = int(m[4]);
+    }
+    return data;
+}
+
+const telemetry_keys = split('ENABLED TRANSPORT HOST PORT RUTA SN POLL HEARTBEAT MIN_GAP TIMEOUT FIELD_MAP GROUP1 GROUP2 GROUP3 MQTT_HOST MQTT_PORT MQTT_CLIENT MQTT_USER MQTT_PASS MQTT_QOS MQTT_KEEPALIVE MQTT_RETAIN TOPIC_MODE STREAM_MAP TOPIC_SINGLE TOPIC_SNAPSHOT TOPIC_ALARM_STATE TOPIC_ALARM_EVENT TOPIC_AVAILABILITY TOPIC_INVENTORY', ' ');
+
+function telemetry_get() {
+    let values = {};
+    for (let line in split(textfile('/etc/ont/telemetry.conf', 4096) || '', '\n')) {
+        let m = match(line, /^([A-Z0-9_]+)=(.*)$/);
+        if (m && index(telemetry_keys, m[1]) >= 0) values[m[1]] = m[2];
+    }
+    return { values: values };
+}
+
+function telemetry_valid(key, value) {
+    if (match(value, /[^\x20-\x7e]/) || length(value) > 127) return false;
+    if (key == 'ENABLED' || key == 'MQTT_RETAIN' || key == 'MQTT_QOS') return value == '0' || value == '1';
+    if (key == 'TRANSPORT') return value == 'http' || value == 'mqtt';
+    if (key == 'TOPIC_MODE') return value == 'single' || value == 'separate';
+    if (key == 'FIELD_MAP') return match(value, /^([0-4]{20}|[0-4]{25}|[0-4]{69})$/) != null;
+    if (key == 'STREAM_MAP') return match(value, /^[01]{5}$/) != null && index(value, '1') >= 0;
+    if (match(key, /^GROUP[123]$/)) return match(value, /^[A-Za-z_][A-Za-z0-9_-]{0,23}$/) != null;
+    if (key == 'HOST') {
+        if (!match(value, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/)) return false;
+        let octets = split(value, '.');
+        for (let v in octets) if (length(v) > 3 || int(v) > 255) return false;
+        return int(octets[0]) > 0 && int(octets[0]) < 224;
+    }
+    if (key == 'MQTT_HOST') return length(value) > 0 && length(value) < 64 && match(value, /^[A-Za-z0-9][A-Za-z0-9.-]*$/) != null;
+    if (key == 'RUTA') return length(value) > 0 && length(value) < 96 && substr(value, 0, 1) == '/' && index(value, ' ') < 0;
+    if (key == 'PORT' || key == 'MQTT_PORT' || key == 'POLL' || key == 'HEARTBEAT' || key == 'MQTT_KEEPALIVE' || key == 'MIN_GAP' || key == 'TIMEOUT') {
+        let min = key == 'MQTT_KEEPALIVE' ? 15 : key == 'MIN_GAP' ? 0 : 1;
+        let max = key == 'PORT' || key == 'MQTT_PORT' ? 65535 : key == 'HEARTBEAT' ? 86400 : 3600;
+        return match(value, /^[0-9]+$/) != null && int(value) >= min && int(value) <= max;
+    }
+    if (key == 'SN') return length(value) <= 63 && !match(value, /["'`$;|&<>\\]/);
+    if (key == 'MQTT_CLIENT' || key == 'MQTT_USER' || key == 'MQTT_PASS') return length(value) <= 63;
+    if (match(key, /^TOPIC_/)) {
+        if (!length(value) || match(value, /[+#]/)) return false;
+        return !match(replace(value, /\{(station_id|hostname|kind)\}/g, ''), /[{}]/);
+    }
+    return false;
+}
+
+function telemetry_set(req) {
+    let text = req.args.text, seen = {};
+    if (type(text) != 'string' || length(text) > 4096) return { ok: false, error: 'Invalid telemetry size' };
+    for (let line in split(text, '\n')) {
+        if (!length(line)) continue;
+        let m = match(line, /^([A-Z0-9_]+)=(.*)$/);
+        if (!m || index(telemetry_keys, m[1]) < 0 || seen[m[1]] || !telemetry_valid(m[1], m[2]))
+            return { ok: false, error: 'Invalid or repeated telemetry field' };
+        seen[m[1]] = true;
+    }
+    if (!seen.ENABLED || !seen.TRANSPORT) return { ok: false, error: 'Missing telemetry control fields' };
+    const path = '/etc/ont/telemetry.conf', temporary = '/etc/ont/telemetry.conf.luci';
+    unlink(temporary);
+    let file = open(temporary, 'w', 0600);
+    if (!file) return { ok: false, error: 'Cannot create telemetry configuration' };
+    let written = file.write(text) == length(text) && file.flush();
+    let closed = file.close();
+    if (!written || !closed || !chmod(temporary, 0600) || !rename(temporary, path)) {
+        unlink(temporary);
+        return { ok: false, error: 'Cannot save telemetry configuration' };
+    }
+    let sync = popen('/bin/sync', 'r');
+    if (!sync || sync.close() != 0) return { ok: false, error: 'Cannot confirm telemetry persistence' };
+    unlink('/tmp/.st_gpon_diag');
+    return { ok: true };
+}
+
+return { hg1: { status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
+    telemetry_set: { args: { text: '' }, call: telemetry_set } } };

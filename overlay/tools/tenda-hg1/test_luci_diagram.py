@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Check tag-stack and direction semantics in the shipped overview renderer."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+ROOT = Path(__file__).resolve().parents[2]
+NODE = shutil.which('node') or os.environ.get('HG1_TEST_NODE')
+SOURCE = ROOT/'package/utils/luci-app-hg1/htdocs/overview.js'
+
+@unittest.skipUnless(NODE, 'Node is required for the diagram semantics checks')
+class DiagramSemantics(unittest.TestCase):
+    def model(self, rule):
+        script = '''const fs = require('fs');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const factory = new Function('rpc', '_', source.slice(0, source.lastIndexOf('return view.extend(')) + 'return ruleModel;');
+const model = factory({declare: () => () => {}}, text => text);
+console.log(JSON.stringify(model(JSON.parse(process.argv[2]))));'''
+        result = subprocess.run([NODE, '-e', script, str(SOURCE), json.dumps(rule)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_outer_removal_preserves_any_inner_service_vlan(self):
+        result = self.model(dict(depth='2', outer_vid='500', outer_proto='802.1ad', inner_proto='802.1Q', operation='pop_outer'))
+        self.assertEqual(result['input'][0], {'vid':'500','protocol':'802.1ad'})
+        self.assertEqual(result['output'], [{'protocol':'802.1Q'}])
+
+    def test_inner_retag_and_outer_removal_have_distinct_outputs(self):
+        rule = dict(depth='2', outer_vid='500', outer_proto='802.1ad', inner_vid='100', inner_proto='802.1Q', new_vid='200')
+        keep = self.model(dict(rule, operation='retag_inner'))
+        remove = self.model(dict(rule, operation='pop_retag_inner'))
+        self.assertEqual(keep['output'], [{'vid':'500','protocol':'802.1ad'}, {'vid':'200','protocol':'802.1Q'}])
+        self.assertEqual(remove['output'], [{'vid':'200','protocol':'802.1Q'}])
+        self.assertEqual(keep['input'][1]['vid'], '100')
+
+    def test_push_and_single_tag_removal_do_not_invent_inner_tags(self):
+        push = self.model(dict(depth='0', operation='push_outer', new_vid='20', new_proto='802.1Q'))
+        pop = self.model(dict(depth='1', outer_vid='20', operation='pop_outer'))
+        self.assertEqual(push['input'], [])
+        self.assertEqual(push['output'], [{'vid':'20','protocol':'802.1Q'}])
+        self.assertEqual(pop['output'], [])
+
+if __name__ == '__main__':
+    unittest.main()

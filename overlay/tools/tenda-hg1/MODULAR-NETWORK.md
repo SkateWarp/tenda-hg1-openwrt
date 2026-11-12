@@ -1,72 +1,25 @@
-# Red modular del Tenda HG1
+# Modular networking on the HG1
 
-El perfil dedicado conserva IPv6, el puente Ethernet y AF_PACKET como módulos
-para desplazar su código del banco de kernel de 1280 KiB al banco SquashFS.
-La configuración final y los binarios medidos son la evidencia de tamaño;
-esta decisión por sí sola no demuestra que la imagen quepa o arranque.
+The HG1 profile builds IPv6, the Ethernet bridge and AF_PACKET as modules. This originally moved code out of the constrained stock kernel bank and into SquashFS; the current single-image layout has a larger kernel region. Actual binaries and the final image report establish capacity, not the configuration choice alone. Modules still consume RAM after loading.
 
-## Integración
+## Configuration and dependencies
 
-`package/kernel/linux/modules/hg1-network.mk` usa el árbol normal del kernel.
-Incluye `ipv6.ko`, `bridge.ko`, `af_packet.ko` y, cuando son módulos,
-`libsha1.ko`, `llc.ko` y `stp.ko`. La instalación exige que IPV6, BRIDGE y
-PACKET sean `m`.
+`package/kernel/linux/modules/hg1-network.mk` packages `ipv6.ko`, `bridge.ko` and `af_packet.ko`, together with `libsha1.ko`, `llc.ko` and `stp.ko` when those dependencies are modular. Installation requires IPV6, BRIDGE and PACKET to be `m`.
 
-El símbolo oculto `KERNEL_IPV6` es tristate y toma `m` cuando se seleccionan
-el perfil HG1 y este paquete. Los demás perfiles conservan el valor derivado
-de `IPV6`. El espacio de usuario mantiene `CONFIG_IPV6=y`.
-Este ajuste es necesario: la mezcla `kconfig.pl m+` preserva un `y` anterior
-sobre el `m` solicitado por un paquete. El script de compilación exige una
-configuración con sólo el HG1 seleccionado, pues OpenWrt comparte un kernel
-entre las imágenes del mismo target/subtarget.
+The hidden `KERNEL_IPV6` symbol is a tristate. It becomes `m` when the HG1 profile and this package are selected; other profiles retain the value derived from `IPV6`. Userspace keeps `CONFIG_IPV6=y`. This distinction matters because OpenWrt's `kconfig.pl m+` merge retains an earlier `y` over a package's requested `m`. The build therefore requires HG1 to be the only selected device in the subtarget, whose images otherwise share one kernel.
 
-`nf-reject6` y `nft-fib` declaran la dependencia condicional de este paquete:
-sus módulos IPv6 usan símbolos de `ipv6.ko`. El inspector del rootfs comprueba
-la clausura de dependencias de todos los módulos incluidos, además del
-formato ELF, arquitectura y versión del kernel.
+The `nf-reject6` and `nft-fib` packages conditionally depend on the HG1 network package because their IPv6 modules use its symbols. The rootfs inspector checks the dependency closure of every included module, as well as ELF architecture and kernel version.
 
-## Carga y código incorporado
+## Early loading
 
-DHCP y el descubrimiento PPPoE necesitan AF_PACKET. El cargador inicial de
-procd lo carga antes de preinit y del inicio de netifd. La prioridad AUTOLOAD
-08 y su indicador de arranque generan `modules.d` y
-`modules-boot.d`. El cargador estándar resuelve las dependencias; también se
-ejecuta desde el servicio boot, antes de netifd (START=20). No hay un bucle
-propio de insmod ni un segundo servicio de red.
+DHCP and PPPoE discovery need AF_PACKET. The standard procd module loader loads it before preinit and before netifd starts. AUTOLOAD priority 08 with the boot flag generates both `modules.d` and `modules-boot.d` entries. The ordinary loader resolves dependencies and is also invoked by the boot service before netifd, whose start priority is 20. There is no additional network service or custom insmod loop.
 
-`VLAN_8021Q=y` permanece incorporado: `gpon_edge.o` y `rtl9602c_eth.o` llaman
-directamente a funciones VLAN. La infraestructura GPON/Ethernet también
-permanece incorporada porque comparte inicialización del PBO. Su auditoría
-no encontró referencias directas a las implementaciones IPv6/bridge/LLC/STP.
-La dependencia Kconfig `IPV6 || IPV6=n` exige modularizar BRIDGE con IPv6.
+`VLAN_8021Q=y` remains built in because `gpon_edge.o` and `rtl9602c_eth.o` call VLAN helpers directly. GPON and Ethernet initialization also remain built in because they share PBO setup. The static audit found no direct references from those drivers to IPv6, bridge, LLC or STP implementations. The Kconfig condition `IPV6 || IPV6=n` requires bridge to be modular when IPv6 is modular.
 
-`CONFIG_PACKET=m` se fija en el fragmento HG1 y en el paquete. No existe un
-`KERNEL_PACKET` que lo sobrescriba. AF_PACKET no elimina la capa Ethernet:
-es la familia de sockets que usan el cliente DHCP y el descubrimiento PPPoE.
-`af_packet` figura en el autoload de arranque; procd invoca el cargador de
-`modules-boot.d` antes de `preinit()`. La prueba Kconfig conserva GPON,
-Ethernet y VLAN incorporados y PPP/PPPoE como módulos. El único símbolo global
-del objeto AF_PACKET anterior, `fanout_mutex`, solo tiene consumidores en
-PACKET_DIAG, desactivado. La auditoría estática no sustituye una prueba de
-DHCP/PPPoE en hardware: si falla la carga del módulo, esos clientes no podrán
-abrir sus sockets de descubrimiento.
+`CONFIG_PACKET=m` is set in both the HG1 fragment and package. No `KERNEL_PACKET` override changes it. AF_PACKET is the socket family used by discovery clients, not the Ethernet device layer itself. The previous AF_PACKET object's only global symbol, `fanout_mutex`, was consumed only by PACKET_DIAG, which is disabled. A module loading failure would still prevent DHCP and PPPoE discovery on the actual board.
 
-## Evidencia y límites
+## Evidence and limits
 
-`reports/modular-network-staging-tests.json` registra ocho comprobaciones
-locales de Kconfig, de las mezclas reales del repositorio y de las referencias
-de GPON/Ethernet. `reports/modular-network-dependencies.json`, cuando se
-regenera tras compilar, documenta las dependencias de los módulos construidos.
-`reports/packet-module-staging-tests.json` registra las mezclas para PACKET,
-su configuración de arranque y la prueba `olddefconfig` realizada sobre una
-copia temporal de la configuración de pass4. El objeto AF_PACKET de esa
-compilación sumaba 32.380 bytes de texto/datos/BSS; no es una estimación del
-ahorro LZMA ni demuestra que el kernel final quepa.
-El resultado final de `inspect_rootfs.py` comprueba los módulos realmente
-incluidos en el SquashFS; `bank-fit.json` mide ambos componentes completos.
+`reports/modular-network-staging-tests.json` records eight local configuration, merge and source-reference checks. `reports/modular-network-dependencies.json` records built module dependencies when regenerated. `reports/packet-module-staging-tests.json` preserves the PACKET merge, early loading and temporary olddefconfig checks from the earlier pass4 build. That pass's AF_PACKET object contained 32,380 bytes of text, data and BSS; this is neither compressed image savings nor final bank fit.
 
-Mover código al rootfs no elimina su consumo de RAM: se carga durante el
-arranque y añade metadatos de módulos. La carga en hardware, el funcionamiento
-de IPv6/bridge/Ethernet y el consumo de memoria siguen sin probarse. El perfil
-retira apk, uclient y las bibliotecas mbedTLS/libustream para recuperar espacio
-en SquashFS. Mongoose conserva su TLS integrado y su soporte IPv6.
+The current `inspect_rootfs.py` result checks the modules actually included in SquashFS, while `bank-fit.json` measures complete payloads. The image omits the apk executable and uclient. It includes mbedTLS/libustream for LuCI HTTPS and the device-local certificate generator. The optional Mongoose application retains its own TLS implementation but is disabled by default to conserve runtime memory. Physical module loading and memory use remain untested. The Malta control kernel builds the selected networking components in, so its userspace tests do not qualify the HG1 module loader or driver initialization.

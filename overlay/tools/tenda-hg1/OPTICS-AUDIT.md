@@ -1,7 +1,6 @@
-> Historical offline audit. The later hardware-owner integration is documented in
-> [OPTICS-PERSISTENCE.md](OPTICS-PERSISTENCE.md); these earlier guards/results are retained for provenance.
-
 # HG1 optical calibration compatibility
+
+This is a historical offline audit of the hold-only qualification milestone. The current kernel owner and activation sequence are described in [Optics and persistence](OPTICS-PERSISTENCE.md). Statements below about pending integration and unavailable activation describe that earlier milestone, whose reports remain preserved; physical qualification is still outstanding.
 
 The HG1 profile keeps GPON activation disabled while admitting validated
 optical planning and guarded digital identity staging. It is an
@@ -18,19 +17,22 @@ reverse-engineering evidence in the separate `rtl9602c-linux` project.
 It records the inherited parser's limitation before the portable HG1 adapter;
 it is not a report of optical activation by the new adapter.
 
-* The 2021 and 2022 `europa_drv.ko` binaries are identical. The 2026 binary
-  differs, including its APC/FSU and user-parameter routines. The 2026
-  startup sections match the reverse-engineering evidence lock.
-* The historical JFFS2 partition reconstructs a 4096-byte `rtl8290b.data`.
-  The pinned partition/file identity, active directory entry, inode and
-  compressed-data CRCs are checked. This proves archived-file provenance;
-  it does not establish the current calibration of an attached device.
-* A host compilation of this checkout's `rtk_factory` reads identity and
-  authentication fields successfully. Output is captured and discarded.
-  `optical_cal` emits coefficients, without establishing physical correctness.
-* The inherited `laser_cal` command fails because both assumed current words produce DAC codes
-  below its minimum of 16. Neither word exceeds its 50000 threshold.
-  The parser failure is retained; the range is not relaxed.
+The 2021 and 2022 `europa_drv.ko` binaries are identical. The 2026 binary
+differs, including its APC/FSU and user-parameter routines. The 2026
+startup sections match the reverse-engineering evidence lock.
+
+The historical JFFS2 partition reconstructs a 4096-byte `rtl8290b.data`.
+The pinned partition/file identity, active directory entry, inode and
+compressed-data CRCs are checked. This proves archived-file provenance;
+it does not establish the current calibration of an attached device.
+
+A host compilation of this checkout's `rtk_factory` reads identity and
+authentication fields successfully. Output is captured and discarded.
+`optical_cal` emits coefficients, without establishing physical correctness.
+
+The inherited `laser_cal` command fails because both assumed current words produce DAC codes
+below its minimum of 16. Neither word exceeds its 50000 threshold.
+The parser failure is retained; the range is not relaxed.
 
 The stock startup contract explains why interpreting this failure as corrupt
 calibration would be wrong. APC initialization selects either a temperature

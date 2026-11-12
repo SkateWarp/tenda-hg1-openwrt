@@ -1,7 +1,28 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # The v2 HG1 layout supplies a dedicated rootfs_data JFFS2 volume.
 # Use fstools first-boot initialization and its normal persistence path.
-# Its RAM fallback remains available if the NOR cannot be written/mounted.
+# fstools start() can return success even when mount_overlay() failed before
+# pivoting. Check the real root mount, not just its exit status, on this board.
+hg1_overlay_board() {
+	[ -r /sys/firmware/devicetree/base/compatible ] || return 1
+	tr '\000' '\n' < /sys/firmware/devicetree/base/compatible | grep -qx 'tenda,hg1'
+}
+
+hg1_overlay_root_ready() {
+	grep -Eq '^[^ ]+ / overlay rw([, ]|$)' /proc/mounts
+}
+
 mount_root() {
+	local ret
 	/sbin/mount_root "$@"
+	ret=$?
+	case "${1:-start}" in start) ;; *) return "$ret" ;; esac
+	hg1_overlay_board || return "$ret"
+	hg1_overlay_root_ready && return "$ret"
+	echo 'HG1: writable overlay unavailable; trying temporary RAM storage' >&2
+	/sbin/mount_root ram || return $?
+	if ! hg1_overlay_root_ready; then
+		echo 'HG1: RAM overlay unavailable; configuration is not writable' >&2
+		return 1
+	fi
 }

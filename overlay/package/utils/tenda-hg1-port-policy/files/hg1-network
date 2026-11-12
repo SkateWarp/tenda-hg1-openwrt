@@ -11,9 +11,11 @@ accel=$(uci -q get hg1.main.acceleration) || fail 'missing acceleration policy'
 case "$mode" in router|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
 param=/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough
-want=0; [ "$mode" != passthrough ] || want=1
+vlan_count=$(hg1-vlan count) || fail 'invalid VLAN translation rules'
+case "$vlan_count" in ''|*[!0-9]*) fail 'invalid VLAN rule count';; esac
+want=0; [ "$mode" != passthrough ] && [ "$vlan_count" = 0 ] || want=1
 sw=0; hw=0
-if [ "$mode" = router ]; then
+if [ "$mode" = router ] && [ "$vlan_count" = 0 ]; then
     [ "$accel" = off ] || sw=1
     [ "$accel" != hardware ] || hw=1
 fi
@@ -23,7 +25,59 @@ if [ "$action" = status ]; then
     printf 'mode=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nhardware_qualified=false\n' "$mode" "$accel" "$sw" "$hw" "$actual"
     exit 0
 fi
+retire_wan_vlan() {
+    # netifd can leave an unused VLAN netdev after its interface is disabled.
+    # Such a device can consume its VID before the bridge receives the frame.
+    # Remove only the saved WAN's validated VLAN child, while WAN is disabled.
+    [ "$(uci -q get hg1.main.mode)" = passthrough ] || return 0
+    [ "$(uci -q get network.wan.disabled)" = 1 ] || return 1
+    local dev vid parent child
+    dev=$(uci -q get network.wan.device) || return 0
+    case "$dev" in gpon0.*) ;; *) return 0 ;; esac
+    vid=${dev#gpon0.}
+    case "$vid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "${#vid}" -le 4 ] && [ "$vid" -ge 1 ] && [ "$vid" -le 4094 ] || return 1
+    [ -e "/sys/class/net/$dev/iflink" ] || return 0
+    parent=$(cat /sys/class/net/gpon0/ifindex) || return 1
+    child=$(cat "/sys/class/net/$dev/iflink") || return 1
+    [ "$parent" = "$child" ] || return 1
+    ip -d -o link show dev "$dev" | grep -q 'vlan protocol 802.1Q id ' || return 1
+    ip link delete dev "$dev"
+}
+wan_service_vlan() {
+    local dev vid
+    [ "$mode" != passthrough ] || { printf '0\n'; return 0; }
+    vid=$(uci -q get gpon.identity.service_vlan || true)
+    if [ -n "$vid" ]; then
+        case "$vid" in *[!0-9]*) return 1 ;; esac
+        [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
+        printf '%s\n' "$vid"; return 0
+    fi
+    dev=$(uci -q get network.wan.device || echo gpon0)
+    case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) printf '0\n'; return 0 ;; esac
+    case "$vid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "${#vid}" -le 4 ] && [ "$vid" -ge 0 ] && [ "$vid" -le 4094 ] || return 1
+    vid=$(printf '%s' "$vid" | sed 's/^0*//')
+    printf '%s\n' "${vid:-0}"
+}
+dhcp_value() {
+    local field="$1" fallback="$2" value
+    value=$(uci -q get "${3:-dhcp.lan}.$field" || printf '%s' "$fallback")
+    case "$field:$value" in
+        ignore:0|ignore:1|ra:disabled|ra:server|ra:relay|ra:hybrid|dhcpv6:disabled|dhcpv6:server|dhcpv6:relay|dhcpv6:hybrid|ndp:disabled|ndp:relay|ndp:hybrid) ;;
+        *) fail 'invalid LAN DHCP policy' ;;
+    esac
+    printf '%s\n' "$value"
+}
 plan() {
+    # netifd applies interface MTU to an implicitly configured Ethernet device.
+    # PPPoE needs 1500 below PPP for a 1492-byte IP packet. Explicit device
+    # sections separate those MTUs without changing the PPP protocol handler.
+    for section in hg1_pppoe_link hg1_pppoe_parent; do
+        if uci -q get "network.$section" >/dev/null; then
+            printf 'delete network.%s\n' "$section"
+        fi
+    done
     cat <<EOF
 set network.hg1_bridge=device
 set network.hg1_bridge.name=br-lan
@@ -37,10 +91,25 @@ set firewall.@defaults[0].flow_offloading=$sw
 set firewall.@defaults[0].flow_offloading_hw=$hw
 EOF
     if [ "$mode" = passthrough ]; then
+        if ! uci -q get hg1.router_saved >/dev/null; then
+            saved_ignore=$(dhcp_value ignore 0) || return 1
+            saved_ra=$(dhcp_value ra server) || return 1
+            saved_dhcpv6=$(dhcp_value dhcpv6 server) || return 1
+            saved_ndp=$(dhcp_value ndp disabled) || return 1
+            cat <<EOF
+set hg1.router_saved=router_dhcp
+set hg1.router_saved.ignore=$saved_ignore
+set hg1.router_saved.ra=$saved_ra
+set hg1.router_saved.dhcpv6=$saved_dhcpv6
+set hg1.router_saved.ndp=$saved_ndp
+EOF
+        fi
         cat <<EOF
 add_list network.hg1_bridge.ports=gpon0
 set network.wan.auto=0
 set network.wan6.auto=0
+set network.wan.disabled=1
+set network.wan6.disabled=1
 set network.wan.ipv6=0
 set dhcp.lan.ignore=1
 set dhcp.lan.ra=disabled
@@ -49,26 +118,57 @@ set dhcp.lan.ndp=disabled
 EOF
     else
         proto=$(uci -q get network.wan.proto || echo none)
+        if [ "$proto" = pppoe ]; then
+            wan_device=$(uci -q get network.wan.device || echo gpon0)
+            case "$wan_device" in ''|*[!a-zA-Z0-9_.-]*) fail 'invalid WAN device';; esac
+            [ "${#wan_device}" -le 15 ] || fail 'invalid WAN device'
+            cat <<EOF
+set network.hg1_pppoe_link=device
+set network.hg1_pppoe_link.name=$wan_device
+set network.hg1_pppoe_link.mtu=1500
+EOF
+            case "$wan_device" in gpon0.*)
+                cat <<EOF
+set network.hg1_pppoe_parent=device
+set network.hg1_pppoe_parent.name=gpon0
+set network.hg1_pppoe_parent.mtu=1500
+EOF
+                ;;
+            esac
+        fi
         ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
         case "$ipv6" in auto|0) ;; *) fail 'invalid IPv6 policy';; esac
         auto=1; [ "$proto" != none ] || auto=0
-        wan6=0; ra=disabled
+        saved=dhcp.lan
+        if uci -q get hg1.router_saved >/dev/null; then saved=hg1.router_saved; fi
+        ignore=$(dhcp_value ignore 0 "$saved") || return 1
+        ra=$(dhcp_value ra server "$saved") || return 1
+        dhcpv6=$(dhcp_value dhcpv6 server "$saved") || return 1
+        ndp=$(dhcp_value ndp disabled "$saved") || return 1
+        previous_ipv6=$(uci -q get hg1.main.applied_ipv6 || printf '%s' "$ipv6")
+        wan6=0
         if [ "$ipv6" = auto ]; then
-            ra=server
+            if [ "$previous_ipv6" = 0 ]; then ra=server; dhcpv6=server; ndp=disabled; fi
             # PPP creates wan_6 itself; IPoE uses the explicit DHCPv6 interface.
             [ "$proto" != dhcp ] || wan6=1
+        else
+            ra=disabled; dhcpv6=disabled; ndp=disabled
         fi
         cat <<EOF
 set network.wan.auto=$auto
 set network.wan6.auto=$wan6
+set network.wan.disabled=0
+set network.wan6.disabled=0
 set network.wan.ipv6=$ipv6
-set dhcp.lan.ignore=0
+set dhcp.lan.ignore=$ignore
 set dhcp.lan.ra=$ra
-set dhcp.lan.dhcpv6=$ra
-set dhcp.lan.ndp=disabled
+set dhcp.lan.dhcpv6=$dhcpv6
+set dhcp.lan.ndp=$ndp
+set hg1.main.applied_ipv6=$ipv6
 EOF
+        if [ "$saved" = hg1.router_saved ]; then printf '%s\n' 'delete hg1.router_saved'; fi
     fi
-    printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp'
+    printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp' 'commit hg1'
 }
 if [ "$action" = plan ]; then plan; exit 0; fi
 [ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
@@ -80,9 +180,18 @@ current=$(cat "$param")
 change=0
 case "$current:$want" in N:0|0:0|Y:1|1:1) ;; *) change=1;; esac
 backup=$(mktemp -d /tmp/hg1-network.XXXXXX)
-for pkg in network firewall dhcp; do cp "/etc/config/$pkg" "$backup/$pkg"; done
+for pkg in network firewall dhcp hg1; do cp "/etc/config/$pkg" "$backup/$pkg"; done
 # Validate and render the entire request before interrupting the network.
 if ! plan > "$backup/policy"; then rm -rf "$backup"; exit 1; fi
+if ! hg1-vlan render > "$backup/vlan-policy"; then rm -rf "$backup"; fail 'invalid VLAN translation rules'; fi
+hg1-vlan snapshot "$backup/vlan-previous"
+if ! wan_vid=$(wan_service_vlan); then rm -rf "$backup"; fail 'invalid GPON service VLAN'; fi
+wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
+old_vid=
+if [ -w "$wan_param" ]; then
+    old_vid=$(cat "$wan_param")
+    case "$old_vid" in ''|'(null)') old_vid=0 ;; esac
+fi
 old_guard=0
 if nft list table bridge hg1_guard > "$backup/guard" 2>/dev/null; then old_guard=1; fi
 rollback() {
@@ -94,11 +203,12 @@ rollback() {
         set +e
         restored=1
         [ "$action" != apply ] || /etc/init.d/network stop || restored=0
-        for pkg in network firewall dhcp; do
+        for pkg in network firewall dhcp hg1; do
             uci -q revert "$pkg"
             cp "$backup/$pkg" "/etc/config/$pkg" || restored=0
         done
         printf '%s\n' "$current" > "$param" || restored=0
+        [ -z "$old_vid" ] || printf '%s\n' "$old_vid" > "$wan_param" || restored=0
         {
             if nft list table bridge hg1_guard >/dev/null 2>&1; then
                 printf '%s\n' 'delete table bridge hg1_guard'
@@ -106,6 +216,7 @@ rollback() {
             [ "$old_guard" = 0 ] || cat "$backup/guard"
         } > "$backup/restore-guard"
         nft -f "$backup/restore-guard" || restored=0
+        hg1-vlan apply "$backup/vlan-previous" || restored=0
         if [ "$action" = apply ] && [ "$restored" = 1 ]; then
             /etc/init.d/firewall reload || restored=0
             if [ "$restored" = 1 ]; then
@@ -130,8 +241,11 @@ trap 'exit 1' HUP INT TERM
 # driver mode and management protection cannot be observed half-applied.
 if [ "$action" = apply ]; then /etc/init.d/network stop; fi
 if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
+hg1-vlan apply "$backup/vlan-policy"
 uci -q batch < "$backup/policy"
+[ -z "$old_vid" ] || printf '%s\n' "$wan_vid" > "$wan_param"
 if [ "$mode" = passthrough ]; then
+    retire_wan_vlan
     # Only traffic delivered locally is blocked. Bridged frames, including
     # tagged multicast/broadcast, continue through the forwarding hook.
     nft -f - <<'EOF'
@@ -150,4 +264,8 @@ fi
 if [ "$mode" = router ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
     nft delete table bridge hg1_guard
 fi
+# Publish only successful software policy state, never a hardware traffic claim.
+printf '{"schema":1,"mode":"%s","software_offload":%s,"hardware_offload":%s,"translation_rules":%s}\n' \
+    "$mode" "$sw" "$hw" "$vlan_count" > /var/run/hg1-network-status.json.tmp
+mv /var/run/hg1-network-status.json.tmp /var/run/hg1-network-status.json
 logger -t hg1-network "Applied mode=$mode software_offload=$sw hardware_offload=$hw (hardware unqualified)" || true

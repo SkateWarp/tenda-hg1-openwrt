@@ -3,7 +3,7 @@
 This review concerns archived files and the OpenWrt source. It does not identify
 the currently installed loader, validate physical RAM ownership, restore stock,
 change an environment, access an ONT or establish a successful hardware boot.
-The authorized work remains an offline port and bank-size verification.
+The audit concerns offline evidence and bank-size verification.
 
 ## Evidence and accepted kernel format
 
@@ -33,18 +33,11 @@ headers belong to firmware updater commands; they are not required around a
 kernel passed to this `bootm`. The updater commands can write both banks and
 save the environment, so they are outside this validation workflow.
 
-The preserved layout is:
+The archived stock A/B layout was as follows; it is not the current v2 layout:
 
-| Object | Flash offset | Partition bytes | Root argument |
-|---|---:|---:|---|
-| k0 | `0x076000` | `0x140000` | — |
-| r0 | `0x1b6000` | `0x285000` | `root=31:5` |
-| k1 | `0x43b000` | `0x140000` | — |
-| r1 | `0x57b000` | `0x285000` | `root=31:7` |
+Stock `k0` starts at `0x076000` and `k1` at `0x43b000`, each with capacity `0x140000`. Rootfs banks `r0` and `r1` begin at `0x1b6000` and `0x57b000`, each with capacity `0x285000`, using `root=31:5` and `root=31:7` respectively. The early port retained eight MTD indices and reserved the final `0x1000` of each rootfs bank for a historical signed record; this was a conservative port check, not a stock `bootm` requirement.
 
-The port keeps the eight original MTD indices. Its rootfs size check also
-reserves the last `0x1000` of each rootfs bank for the historical signed record;
-this conservative reservation is not a requirement of stock `bootm` itself.
+The current [single-image layout](OPTICS-PERSISTENCE.md) has seven partitions and different payload capacities. It retains the same bootloader and factory-region offsets. Use the generated installation instructions for the current artifact rather than the historical bank values here.
 
 ## Handoff defect corrected in this port
 
@@ -104,22 +97,9 @@ The contract sources are local files in `/home/anyelo/zrvboot-repo/docs/independ
 `UPDATE_CONTRACT.md`. They identify the captured instruction spans and explain
 where this vendor loader differs from generic U-Boot expectations.
 
-- `zrvboot-repo/tools/audit_rtl9602c_stock.py` checks the original capture's
-  pinned hashes, headers, CRCs, LZMA and extracted-loader equality. It passed
-  on the archive above during this review.
-- This port's `build.py`, `check_image.py`, `inspect_rootfs.py` and
-  `check_board_kernel.py` establish build provenance, bank fit, strict LZMA and
-  appended-DT identity, packaged executable/module presence and board geometry.
-  Their PASS does not assert a physical boot or GPON registration.
-- `/home/anyelo/rtl9602c-linux/tools/check_stock_kexec.py` checks the archived
-  syscall table and exact unimplemented return; it passed during this review.
-- That project's `kernel_layout.py` audits ELF load extents, but its own
-  `0x80040000` layout differs from this port. Its assumptions must be adapted
-  before applying it here. `isa_audit.py`, `check_probe.py` and
-  `test_rlx_cpu.py` provide instruction/static or model tests, not silicon proof.
-- `qemu_smoke.py` exercises a software control environment, not HG1 peripherals.
-  `serial_capture.py` is a bounded passive capture helper for a separately
-  authorized hardware session; it was not used here.
+`zrvboot-repo/tools/audit_rtl9602c_stock.py` checked the capture's pinned hashes, headers, CRCs, LZMA and extracted-loader equality and passed for the archive above. This port's build, image, rootfs and board checkers establish provenance, payload fit, bounded decoding, appended-DT identity, packaged modules and geometry; their PASS does not establish physical boot or GPON registration.
+
+The independent `check_stock_kexec.py` verified the archived syscall table and exact unimplemented return. That project's `kernel_layout.py` inspects ELF load extents, but its own `0x80040000` layout differs from this port and cannot be applied unchanged. Its ISA, probe and RLX tests provide static or modeled evidence, not silicon proof. Its QEMU smoke environment likewise does not model HG1 peripherals. The passive serial-capture helper was not used on hardware in this audit.
 
 Recovery remains a separate future scope. Historical documentation reports a
 preloader XMODEM path that erased code while executing from NOR; it must not be

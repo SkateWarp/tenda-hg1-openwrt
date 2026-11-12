@@ -3,19 +3,24 @@ START=95
 STOP=10
 USE_PROCD=1
 start_service() {
-	local port tls url
+	local enabled port tls url listen
 	config_load ont_mongoose
-	config_get port main port 80
+	config_get_bool enabled main enabled 0
+	[ "$enabled" = 1 ] || return 0
+	config_get port main port 8080
+	config_get listen main listen 127.0.0.1
 	config_get_bool tls main tls 0
 	case "$port" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || return 1
-	url="http://0.0.0.0:$port"
+	case "$listen" in 127.0.0.1|0.0.0.0) ;; *) return 1 ;; esac
+	case "$port" in 80|443) logger -t ont-mongoose 'Port reserved for LuCI'; return 1 ;; esac
+	url="http://$listen:$port"
 	if [ "$tls" = 1 ]; then
 		[ -s /etc/ont/cert.pem ] && [ -s /etc/ont/key.pem ] || {
 			logger -t ont-mongoose 'TLS requested but device cert/key are missing'
 			return 1
 		}
-		url="https://0.0.0.0:$port"
+		url="https://$listen:$port"
 	fi
 	procd_open_instance
 	procd_set_param command /usr/sbin/ont-httpd "$url"

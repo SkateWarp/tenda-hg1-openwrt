@@ -12,7 +12,7 @@ INIT = ROOT / 'package/utils/gpon-provision/files/gpon_provision.init'
 
 
 class ProvisionTests(unittest.TestCase):
-    def stage(self, change=None):
+    def stage(self, change=None, options=None):
         with tempfile.TemporaryDirectory(prefix='hg1-staging-') as name:
             d = Path(name)
             params = d / 'params'
@@ -20,7 +20,8 @@ class ProvisionTests(unittest.TestCase):
             for key in ('gpon_hold', 'laser_off', 'skip_bosa'):
                 (params / key).write_text('Y\n')
             for key in ('sn', 'password', 'vendor_id', 'hw_ver', 'sw_ver1',
-                        'sw_ver2', 'model', 'product_code', 'loid', 'loid_passwd'):
+                        'sw_ver2', 'model', 'product_code', 'loid', 'loid_passwd',
+                        'omcc_version', 'farend', 'wan_vlan'):
                 (params / ('onu_' + key)).write_text('untouched')
             (d / 'health').write_text('driver_ready: 1\nhg1_rx_profile_staged: 1\nhg1_identity_staged: 1\n')
             (d / 'identity').write_text('sn=TEST01234567\nploam_passwd=\nvendor_id=TEST\nhw_ver=HG1-test\n'
@@ -34,6 +35,9 @@ case "$3" in
 esac
 ''')
             (d / 'rtk').chmod(0o700)
+            (d / 'options').mkdir()
+            for key, value in (options or {}).items():
+                (d / 'options' / key).write_text(value)
             source = INIT.read_text().replace('. /lib/functions/gpon-cal.sh', ':')
             source = source.replace('. /lib/functions/onu-identity.sh', ':')
             (d / 'init').write_text(source)
@@ -49,11 +53,15 @@ OMCI_ID_DIR="$1/params"
 GPON_HEALTH="$1/health"
 log() { :; }
 config_load() { :; }
+uci() { [ -f "$HG1_TEST/options/wan_device" ] && cat "$HG1_TEST/options/wan_device" || printf gpon0; }
 config_get() {
- case "$3" in
- source) eval "$1=factory" ;;
- config_part) eval "$1=config" ;;
- esac
+ local fixture_value
+ if [ -f "$HG1_TEST/options/$3" ]; then
+  fixture_value=$(cat "$HG1_TEST/options/$3")
+ else
+  case "$3" in source) fixture_value=factory ;; config_part) fixture_value=config ;; *) fixture_value= ;; esac
+ fi
+ export "$1=$fixture_value"
 }
 owrt_version() { printf 'OpenWrt-HG1'; }
 hg1_stage_identity
@@ -122,6 +130,63 @@ hg1_stage_identity
         self.assertNotEqual(rc, 0)
         self.assertEqual(status['reason'], 'driver-rejected')
         self.assertFalse(status['digital_profile_staged'])
+
+    def test_manual_identity_and_password_reach_driver_without_laser_override(self):
+        rc, status, values = self.stage(options={'source': 'manual', 'sn': 'USER89abcdef',
+            'ploam_passwd': '1234567890abcdef0123', 'vendor_id': 'USER', 'loid': 'test-loid',
+            'loid_passwd': 'test-pass', 'model': 'HG1-manual'})
+        self.assertEqual(rc, 0)
+        self.assertTrue(status['digital_profile_staged'])
+        self.assertEqual(values['onu_sn'], 'USER89abcdef')
+        self.assertEqual(values['onu_password'], '1234567890abcdef0123\n')
+        self.assertEqual(values['onu_vendor_id'], 'USER\n')
+        self.assertEqual(values['onu_loid'], 'test-loid\n')
+        self.assertEqual(values['onu_loid_passwd'], 'test-pass\n')
+        self.assertEqual(values['onu_hw_ver'], 'HG1-test\n')
+        self.assertNotIn('laser_bias', values)
+
+    def test_factory_source_ignores_saved_manual_identity(self):
+        rc, _, values = self.stage(options={'source': 'factory', 'sn': 'USER89abcdef',
+            'ploam_passwd': 'different', 'vendor_id': 'USER'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_sn'], 'TEST01234567')
+        self.assertEqual(values['onu_password'], '\n')
+        self.assertEqual(values['onu_vendor_id'], 'TEST\n')
+
+    def test_invalid_manual_identity_is_rejected_before_any_driver_write(self):
+        for key, value in [('sn', 'bad'), ('ploam_passwd', 'too-long-password'),
+                           ('loid', 'line\nbreak'), ('model', 'M' * 21),
+                           ('product_code', '65536'), ('vendor_id', 'LONGER')]:
+            with self.subTest(field=key):
+                rc, status, values = self.stage(options={'source': 'manual', key: value})
+                self.assertNotEqual(rc, 0)
+                self.assertEqual(status['reason'], 'invalid-identity')
+                self.assertTrue(all(value == 'untouched' for key, value in values.items()
+                                    if key.startswith('onu_')))
+
+    def test_manual_identity_still_requires_this_units_valid_calibration(self):
+        rc, status, values = self.stage(lambda d, p: (d / 'invalid').touch(),
+            {'source': 'manual', 'sn': 'USER89abcdef'})
+        self.assertNotEqual(rc, 0)
+        self.assertFalse(status['plan_valid'])
+        self.assertEqual(values['onu_sn'], 'untouched')
+
+    def test_olt_mode_omcc_and_wan_vlan_reach_the_staged_model(self):
+        rc, _, values = self.stage(options={'source': 'manual', 'farend': 'zte',
+                                            'omcc_version': '162', 'wan_device': 'gpon0.20'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_farend'], 'zte\n')
+        self.assertEqual(values['onu_omcc_version'], '162\n')
+        self.assertEqual(values['onu_wan_vlan'], '20\n')
+
+    def test_explicit_provider_service_vlan_is_independent_of_local_translation(self):
+        rc, _, values = self.stage(options={'source': 'factory', 'service_vlan': '100', 'wan_device': 'gpon0.20'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_wan_vlan'], '100\n')
+        rc, status, values = self.stage(options={'service_vlan': '4095'})
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'invalid-identity')
+        self.assertEqual(values['onu_sn'], 'untouched')
 
 
 if __name__ == '__main__':

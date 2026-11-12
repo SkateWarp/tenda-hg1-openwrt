@@ -12,21 +12,9 @@ RTL8365MB mode mask, EIP93 HMAC algorithm selection, and the duplicate
 already present in this stable kernel; removing their duplicate applications
 does not remove those fixes.
 
-The remaining adaptations retain the OpenWrt behavior and the stable fixes:
+The netfilter compatibility patch retains truncation before counters while masking internal flags in the userspace copy. The flow-offload notifier patch unregisters its notifier and retains the newer `rcu_barrier()` at module exit. These changes preserve both the OpenWrt behavior and the stable fixes.
 
-- `610-netfilter_match_bypass_default_checks`: retain compat-copy truncation
-  before counters while masking the internal flags in the userspace copy.
-- `700-netfilter-nft_flow_offload-handle-netdevice-events-f`: unregister the
-  notifier and retain the new `rcu_barrier()` at module exit.
-- `737-02` phylink PCS: preserve `IS_ERR_OR_NULL()` checks for unavailable PCS.
-- `737-09` MediaTek: preserve the upstream RT5350 MAC ops and restricted EEE
-  modes while rebasing PCS discovery and the phylink creation move.
-- `739-03` LynxI: carry upstream register-read error handling into the relocated
-  state reader, before decoding registers or attempting link recovery.
-- `795-05` MediaTek: omit the duplicate declaration of an existing loop index.
-- `804` / `809-01` NVMEM: account for the now externally visible DT cell helper.
-- `200-tools_portability`: define host compiler detection after the upstream
-  tool overrides; preserve both the host and target warning gates.
+The phylink PCS adaptation preserves `IS_ERR_OR_NULL()` checks. The MediaTek changes retain upstream RT5350 MAC operations and restricted EEE modes while rebasing PCS discovery and the phylink creation move; a duplicate loop-index declaration is removed. The LynxI state reader keeps register-read error handling before decoding state or attempting recovery. The NVMEM patches account for the externally visible DT cell helper. Host compiler detection in `200-tools_portability` follows upstream tool overrides while retaining host and target warning gates.
 
 The complete patch sequence is applied both to exported toolchain headers
 and to the HG1 kernel. A successful HG1 compilation does not establish

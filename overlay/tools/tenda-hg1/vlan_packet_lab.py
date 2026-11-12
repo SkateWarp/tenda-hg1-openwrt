@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Independent Ethernet byte oracle for installed HG1 VLAN translation rules."""
+import json
+from pathlib import Path
+import socket
+import struct
+import sys
+import time
+
+TPIDS={'802.1Q':0x8100,'802.1ad':0x88a8}
+
+def suite(direction):
+    rules=[];pairs=[]
+    def add(depth,outer,op,inner=None,outer_proto='802.1ad',inner_proto='802.1Q',new=300):
+        r=dict(enabled='1',direction=direction,depth=str(depth),operation=op,outer_proto=outer_proto,
+               outer_vid=str(outer),inner_proto=inner_proto,new_vid=str(new),new_proto='802.1ad',new_priority='5')
+        if inner is not None:r['inner_vid']=str(inner)
+        rules.append(r)
+        return r
+    def frame(tags,seq):
+        return bytes.fromhex('020000000002020000000001')+b''.join(struct.pack('!HH',p,t) for p,t in tags)+struct.pack('!H',0x88b5)+b'HG1VLAN'+struct.pack('!I',seq)+bytes(70)
+    def case(tags,out):
+        seq=len(pairs);pairs.append([frame(tags,seq).hex(),frame(out,seq).hex()])
+    for proto in TPIDS:
+        tpid=TPIDS[proto]
+        add(1,100,'retag_outer',outer_proto=proto,new=200)
+        add(1,101,'pop_outer',outer_proto=proto)
+        add(1,105,'push_outer',outer_proto=proto,new=500)
+        for bits in range(16):
+            priority=bits<<12
+            case([(tpid,priority|100)],[(tpid,priority|200)])
+            case([(tpid,priority|101)],[])
+            case([(tpid,priority|105)],[(0x88a8,0xa000|500),(tpid,priority|105)])
+        for inner_proto in TPIDS:
+            ipid=TPIDS[inner_proto]
+            add(2,103,'retag_inner',inner=20,outer_proto=proto,inner_proto=inner_proto,new=30)
+            for obits in range(16):
+                for ibits in range(16):
+                    case([(tpid,(obits<<12)|103),(ipid,(ibits<<12)|20)],
+                         [(tpid,(obits<<12)|103),(ipid,(ibits<<12)|30)])
+            case([(tpid,103),(ipid,21)],[(tpid,103),(ipid,21)]) # unmatched customer VLAN
+            case([(tpid,103),(ipid,20),(0x8100,99)],[(tpid,103),(ipid,20),(0x8100,99)])
+    for inner_proto in TPIDS:
+        ipid=TPIDS[inner_proto]
+        add(2,102,'pop_outer',inner_proto=inner_proto)
+        add(2,104,'pop_retag_inner',inner=20,inner_proto=inner_proto,new=40)
+        for inner in (0,1,20,21,100,4094):
+            for bits in range(16):
+                case([(0x88a8,0xf000|102),(ipid,(bits<<12)|inner)],[(ipid,(bits<<12)|inner)])
+        for bits in range(16):
+            case([(0x88a8,0xf000|104),(ipid,(bits<<12)|20)],[(ipid,(bits<<12)|40)])
+    add(0,0,'push_outer',new=600)
+    case([],[(0x88a8,0xa000|600)])
+    case([(0x8100,0xf000|4094)],[(0x8100,0xf000|4094)])
+    assert len(rules)==15
+    return rules,pairs
+
+def receive(iface, source, destination):
+    pairs=json.loads(Path(source).read_text());expected={b for a,b in pairs};received=set();modified=0
+    s=socket.socket(socket.AF_PACKET,socket.SOCK_RAW,socket.htons(3));s.setsockopt(263,8,1)
+    s.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4*1024*1024);s.bind((iface,0));s.settimeout(1)
+    Path(destination+'.ready').touch();deadline=time.monotonic()+35
+    while time.monotonic()<deadline and received!=expected:
+        try:data,anc,flags,addr=s.recvmsg(65535,128)
+        except socket.timeout:continue
+        if b'HG1VLAN' not in data:continue
+        for level,kind,buf in anc:
+            if level==263 and kind==8 and len(buf)>=20:
+                status,length,snaplen,mac,net,tci,tpid=struct.unpack('IIIHHHH',buf[:20])
+                if status & 16:data=data[:12]+struct.pack('!HH',tpid if status & 64 else 0x8100,tci)+data[12:]
+        value=data.hex();received.add(value)
+        if value not in expected:modified+=1
+    result=dict(expected=len(expected),received=len(received),missing=len(expected-received),modified=modified,
+                missing_examples=sorted(expected-received)[:4],unexpected_examples=sorted(received-expected)[:4])
+    Path(destination).write_text(json.dumps(result,indent=2)+'\n');return not result['missing'] and not modified
+
+def send(iface,source):
+    s=socket.socket(socket.AF_PACKET,socket.SOCK_RAW);s.bind((iface,0))
+    for index,(data,expected) in enumerate(json.loads(Path(source).read_text())):
+        s.send(bytes.fromhex(data))
+        if index%8==0:time.sleep(.008)
+
+if __name__=='__main__':
+    if sys.argv[1]=='rx':sys.exit(0 if receive(*sys.argv[2:]) else 1)
+    elif sys.argv[1]=='tx':send(*sys.argv[2:])

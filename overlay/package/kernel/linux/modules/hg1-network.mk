@@ -36,3 +36,16 @@ define KernelPackage/hg1-network/install
 endef
 
 $(eval $(call KernelPackage,hg1-network))
+
+# Only the packet editor is needed in addition to the standard VLAN/flower
+# packages; avoid pulling every optional scheduler into this small NOR image.
+define KernelPackage/hg1-vlan
+  SUBMENU:=Network Support
+  TITLE:=HG1 VLAN translation packet editor
+  DEPENDS:=@TARGET_realtek_luna_taroko +kmod-sched-flower +kmod-sched-act-vlan
+  KCONFIG:=CONFIG_NET_ACT_PEDIT
+  FILES:=$(LINUX_DIR)/net/sched/act_pedit.ko
+  AUTOLOAD:=$(call AutoProbe,act_pedit)
+endef
+
+$(eval $(call KernelPackage,hg1-vlan))

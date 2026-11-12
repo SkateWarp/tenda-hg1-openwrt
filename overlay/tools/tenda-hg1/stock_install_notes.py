@@ -6,47 +6,48 @@ from check_package import inspect,OUT
 r=inspect()
 if r['status']!='PASS':raise SystemExit('Package validation failed')
 crc=r['factory_crc32'];size=r['artifacts']['hg1-stock-migration.bin']['bytes']
-text=f'''Tenda HG1 — migración candidata con el U-Boot ORIGINAL
+text=f'''Tenda HG1: candidate migration with the ORIGINAL U-Boot
 
-No se ha ejecutado en una ONT. Comprobar primero la consola, el modelo y las
-copias de seguridad del propio equipo. No usar esta imagen en la web Tenda.
-No escribir desde offset cero. El archivo cubre 0x76000..0x800000 y tiene
-{size} bytes (0x{size:x}); CRC32 {crc}.
+This procedure has not been executed on an HG1. Confirm the board, the console
+and backups from the actual unit before installation. Do not use the Tenda web
+updater or write this file at offset zero. The payload covers only
+0x76000..0x800000 and contains {size} bytes (0x{size:x}). Its CRC32 is {crc}.
 SHA256: {r['artifacts']['hg1-stock-migration.bin']['sha256']}
 
-El bootloader B1 de referencia es U-Boot 2011.12.NA-svn198 (May 28 2021).
-SHA256 del mtd0 archivado de referencia:
-8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85
-Una revisión diferente exige revisar sus comandos/mapa antes de usar esta receta.
+The captured reference B1 is U-Boot 2011.12.NA-svn198 (May 28 2021). Its archived
+mtd0 SHA256 is 8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85.
+A different revision requires reviewing its command behavior and memory layout
+before using these addresses.
 
-1. Guardar fuera del HG1 un volcado completo de sus 8 MiB y, por separado,
-   boot, env, env2 y config. Guardar printenv. Deben ser de ESA unidad.
-   Mantener una consola serie funcional para recuperación. No interrumpir energía.
-2. Servir hg1-stock-migration.bin por TFTP en una red Ethernet local aislada.
-   Interrumpir el arranque de U-Boot. Ajustar ipaddr/serverip para esa red;
-   no se incluyen direcciones de un operador ni credenciales en este archivo.
-3. Cargar la imagen, comprobar longitud y CRC ANTES de borrar:
+Keep a complete 8 MiB dump, separate boot/env/env2/config backups and printenv
+output outside the ONT. They must belong to this unit. Maintain a working serial
+console and uninterrupted power. Serve hg1-stock-migration.bin by TFTP on an
+isolated local Ethernet network, interrupt U-Boot and set ipaddr/serverip for
+that network. No operator addresses or credentials are supplied here.
+
+Load the image and check length and CRC before erasing anything:
 
    sf probe 0
    tftpboot 80800000 hg1-stock-migration.bin
    printenv filesize
    crc32 80800000 {size:x}
 
-   filesize debe ser {size:x}; CRC debe ser {crc}. Si no coincide, detenerse.
-   Comprobar también el SHA256 en el PC. La consola stock usa números hexadecimales.
-4. Solo con esos resultados correctos, ejecutar UNA línea por vez y comprobar
-   éxito de cada comando. Boot/env/config quedan fuera del rango:
+The hexadecimal filesize must be {size:x} and the CRC must be {crc}. Stop if
+either differs, and verify SHA256 on the computer as well. Only after those
+checks succeed, run each of these commands separately and confirm its success:
 
    sf erase 76000 {size:x}
    sf write 80800000 76000 {size:x}
    sf read 80800000 76000 {size:x}
    crc32 80800000 {size:x}
 
-   La lectura posterior debe dar exactamente {crc}. Si falla, NO cambiar el
-   entorno ni reiniciar: volver a cargar/verificar la imagen y recuperar por
-   consola. La migración sobrescribe ambas imágenes antiguas y crea un solo slot.
-5. Cambiar exclusivamente la política de arranque, manteniendo el binario
-   original del bootloader. No ejecutar los scripts stock b0/b1 ni upimgtar:
+Readback must return exactly {crc}. If it fails, do not change the environment
+or reboot: reload and verify the payload and recover through the console.
+Boot, environments and factory config are outside the payload range, but both
+old firmware images are replaced by one image slot.
+
+After successful readback, change only the boot policy while retaining the
+original bootloader binary. Do not invoke the stock b0/b1 or upimgtar scripts:
 
    setenv boot_slave 0
    setenv verify y
@@ -55,28 +56,33 @@ Una revisión diferente exige revisar sus comandos/mapa antes de usar esta recet
    saveenv
    printenv bootcmd bootargs boot_slave verify
 
-   saveenv actualiza el entorno redundante mediante el U-Boot original. En Linux
-   esos dos sectores permanecerán de solo lectura. Una firma Git verificada no
-   implica una firma de arranque del firmware.
-6. Probar bootcmd con la consola abierta:
+saveenv updates the redundant environment through the original U-Boot. Linux
+keeps both environment sectors read-only. A Verified Git signature does not
+provide a firmware signature understood by this bootloader.
+
+Keep the console open and try the configured boot command:
 
    run bootcmd
 
-   Verificar arranque Linux, siete particiones, LAN 192.168.1.1 y /overlay JFFS2
-   escribible. Establecer contraseña root con passwd antes de usar la web.
-   Los canales ópticos y /proc/gpon_health deben mostrar su estado real.
-   Configurar PPPoE/DHCP y VLAN del servicio en la web. No se incluyen credenciales.
-7. Guardar un cambio, reiniciar y confirmar persistencia. Después validar O5,
-   OMCI, routing/NAT, passthrough y aceleración en condiciones controladas.
-   Si falla el montaje persistente, la interfaz lo muestra: no darlo por estable.
+Check Linux startup, all seven partitions, LAN 192.168.1.1 and a writable JFFS2
+/overlay. Set a root password with passwd before using the web interface.
+Optical channels and /proc/gpon_health must report actual state. Configure the
+service's PPPoE/DHCP and VLAN settings without importing another unit's identity
+or calibration.
 
-Actualizaciones posteriores en el mapa v2:
+Save a configuration change, reboot and verify that it survives. Then qualify
+O5, OMCI, routing/NAT, passthrough and acceleration under controlled conditions.
+The interface reports a failed persistent mount; a temporary RAM overlay is
+not evidence of stable persistent storage.
+
+For later updates on the v2 layout, validate the package before applying it:
+
    sysupgrade -T /tmp/hg1-sysupgrade.bin
    sysupgrade /tmp/hg1-sysupgrade.bin
 
-Conservan el overlay completo. -n lo borra después de verificar ambos componentes.
-Nunca usar -F para saltar las comprobaciones de placa/mapa. Un corte eléctrico
-durante una actualización de un único slot puede exigir recuperación por U-Boot.
+Normal updates preserve the entire overlay. The -n option resets it only after
+both payloads have been verified. Never use -F to bypass board/layout checks.
+Power loss during a single-slot update can require U-Boot console recovery.
 '''
-(OUT/'INSTALACION-UBOOT-ORIGINAL.txt').write_text(text)
+(OUT/'STOCK-UBOOT-INSTALL.txt').write_text(text)
 print('Generated reviewed-address installation notes; no device accessed.')

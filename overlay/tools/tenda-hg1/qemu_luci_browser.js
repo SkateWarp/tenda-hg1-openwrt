@@ -1,0 +1,228 @@
+/* Exercise the installed LuCI with an actual headless browser, not a mock DOM. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
+
+(async () => {
+    const output = process.env.HG1_LUCI_OUTPUT;
+    const report = { status: 'RUNNING', checks: [], javascript_errors: [], expected_validation_errors: [], scope: 'Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation' };
+    const browser = await chromium.launch({ executablePath: process.env.HG1_BROWSER,
+        headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1366, height: 1000 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    let testingInvalidSerial = false;
+    page.on('pageerror', error => {
+        const text = String(error);
+        if (testingInvalidSerial && text === 'TypeError: Option "GPON serial number" contains an invalid input value. Expected a serial such as TEST01234567.')
+            report.expected_validation_errors.push(text);
+        else report.javascript_errors.push(text);
+    });
+    const base = process.env.HG1_LUCI_URL + '/cgi-bin/luci/';
+    const check = (name, pass, details = {}) => {
+        report.checks.push({ name, pass: !!pass, ...details });
+        if (!pass) throw new Error(name);
+    };
+    try {
+        await page.goto(base + 'admin/network/hg1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+        console.log('Login page received');
+        await page.locator('input[name="luci_username"]').fill('root');
+        await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_PASSWORD);
+        await page.getByRole('button', { name: 'Log in', exact: true }).click();
+        await page.waitForSelector('#cbi-hg1');
+        check('LuCI permits first-time local setup without an embedded password', true);
+        console.log('Setting the root password through LuCI');
+        await page.goto(base + 'admin/system/admin/password', {waitUntil: 'domcontentloaded', timeout: 120000});
+        const userSelector = page.locator('[id="cbid.json.data.user"]');
+        await userSelector.click();
+        await userSelector.locator('li[data-value="root"]:visible').first().click();
+        await page.getByLabel('Password', {exact: true}).fill(process.env.HG1_LUCI_NEW_PASSWORD);
+        await page.getByLabel('Confirmation', {exact: true}).fill(process.env.HG1_LUCI_NEW_PASSWORD);
+        await page.getByRole('button', {name: 'Save', exact: true}).click();
+        await page.getByText('The system password has been successfully changed.', {exact: true}).waitFor();
+        await context.clearCookies();
+        await page.goto(base + 'admin/network/hg1', {waitUntil: 'domcontentloaded', timeout: 120000});
+        await page.locator('input[name="luci_username"]').fill('root');
+        await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_NEW_PASSWORD);
+        await page.getByRole('button', {name: 'Log in', exact: true}).click();
+        await page.waitForSelector('#cbi-hg1');
+        check('LuCI sets the root password and accepts a fresh authenticated session', true);
+        const pages = [
+            ['admin/network/hg1_overview', 'HG1 overview', 'hg1-overview'],
+            ['admin/network/hg1', 'Tenda HG1', 'hg1-network'],
+            ['admin/network/hg1_optics', 'GPON identity and optics', 'hg1-optics'],
+            ['admin/network/hg1_vlan', 'VLAN translation', 'hg1-vlan'],
+            ['admin/network/network', 'Interfaces', 'interfaces'],
+            ['admin/network/dhcp', 'DHCP', 'dhcp'],
+            ['admin/network/dns', 'DNS', 'dns'],
+            ['admin/network/firewall/zones', 'Firewall', 'firewall'],
+            ['admin/network/firewall/forwards', 'Port Forwards', 'port-forwards'],
+            ['admin/network/firewall/rules', 'Traffic Rules', 'firewall-rules'],
+            ['admin/system/system', 'System', 'system'],
+            ['admin/system/admin/password', 'Confirmation', 'password'],
+            ['admin/system/flash', 'Backup', 'backup-upgrade'],
+            ['admin/services/hg1_telemetry', 'HG1 telemetry service', 'telemetry']
+        ];
+        for (const [url, text, filename] of pages) {
+            console.log('Opening ' + filename);
+            await page.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+            await page.locator('#view').getByText(text, { exact: false }).first().waitFor({ timeout: 90000 });
+            await page.waitForFunction(() => !document.querySelector('#view .spinning'));
+            const body = await page.locator('#view').innerText();
+            check(filename + ' renders without a LuCI/RPC exception', !/RPC call.*failed|SyntaxError|TypeError|Unable to execute/.test(body), { text_bytes: Buffer.byteLength(body) });
+            if (filename.startsWith('hg1-')) {
+                await page.screenshot({ path: path.join(output, filename + '.png'), fullPage: true });
+                fs.writeFileSync(path.join(output, filename + '.html'), await page.content());
+            }
+        }
+        const denied = await page.request.post(process.env.HG1_LUCI_URL + '/ubus', { data: {
+            jsonrpc: '2.0', id: 1, method: 'call', params: ['0'.repeat(32), 'hg1', 'telemetry_get', {}]
+        }});
+        const deniedBody = await denied.json();
+        check('Unauthenticated clients cannot read HG1 telemetry credentials',
+            deniedBody.error?.code === -32002 || deniedBody.result?.[0] === 6);
+
+        async function readConfig(config, section) {
+            return page.evaluate(async ({config, section}) => {
+                const rpc = await L.require('rpc');
+                return rpc.declare({object: 'uci', method: 'get', params: ['config', 'section'], expect: {values: {}}})(config, section);
+            }, {config, section});
+        }
+        async function apply() {
+            // LuCI confirms the change and then reloads after apply_display.
+            // Waiting only for its spinner races that reload and loses the next edit.
+            await Promise.all([
+                page.waitForNavigation({waitUntil: 'domcontentloaded', timeout: 240000}),
+                page.locator('.cbi-button-apply').click()
+            ]);
+            await page.locator('#view .cbi-map').first().waitFor();
+        }
+        async function navigate(url, map) {
+            await page.goto(base + url, {waitUntil: 'domcontentloaded', timeout: 120000});
+            await page.locator(map).waitFor();
+        }
+
+        console.log('Saving PPPoE settings through LuCI');
+        await navigate('admin/network/hg1', '#cbi-hg1');
+        await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
+        await page.getByLabel('WAN protocol', {exact: true}).selectOption('pppoe');
+        await page.getByLabel('WAN service VLAN', {exact: true}).fill('20');
+        await page.getByLabel('PPPoE username', {exact: true}).fill('hg1-luci-lab');
+        await page.getByLabel('PPPoE password', {exact: true}).fill('synthetic-luci-only');
+        await page.getByLabel('PPP MTU', {exact: true}).fill('1492');
+        await apply();
+        let wan = await readConfig('network', 'wan');
+        check('LuCI Save and Apply commits PPPoE, VLAN, credentials and MTU',
+            wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
+            wan.password === 'synthetic-luci-only' && wan.mtu === '1492');
+        for (const mode of ['passthrough', 'router']) {
+            await navigate('admin/network/hg1', '#cbi-hg1');
+            await page.getByLabel('Operating mode', {exact: true}).selectOption(mode);
+            await apply();
+            const hg1 = await readConfig('hg1', 'main');
+            wan = await readConfig('network', 'wan');
+            check('LuCI saves ' + mode + ' without deleting hidden WAN credentials',
+                hg1.mode === mode && wan.device === 'gpon0.20' && wan.proto === 'pppoe' &&
+                wan.username === 'hg1-luci-lab' && wan.password === 'synthetic-luci-only',
+                { requested_mode: mode, saved_mode: hg1.mode, saved_protocol: wan.proto, saved_device: wan.device,
+                    username_retained: wan.username === 'hg1-luci-lab', password_retained: wan.password === 'synthetic-luci-only' });
+        }
+
+        console.log('Saving optical identity through LuCI');
+        await navigate('admin/network/hg1_optics', '#cbi-gpon');
+        await page.getByLabel('Identity source', {exact: true}).selectOption('manual');
+        testingInvalidSerial = true;
+        await page.getByLabel('GPON serial number', {exact: true}).fill('bad-serial');
+        await page.getByRole('button', {name: 'Save', exact: true}).click();
+        await page.waitForTimeout(300);
+        check('LuCI rejects a malformed GPON serial before saving',
+            (await readConfig('gpon', 'identity')).sn !== 'bad-serial' &&
+            await page.locator('.modal').getByText('Expected a serial such as TEST01234567.', {exact: false}).isVisible());
+        await page.getByRole('button', {name: 'Dismiss', exact: true}).click();
+        testingInvalidSerial = false;
+        await page.getByLabel('GPON serial number', {exact: true}).fill('TEST01234567');
+        await page.getByLabel('PLOAM password', {exact: true}).fill('1234567890');
+        await page.getByLabel('LOID', {exact: true}).fill('synthetic-loid');
+        await page.getByLabel('LOID password', {exact: true}).fill('test-pass');
+        await page.getByLabel('OLT compatibility mode', {exact: true}).selectOption('zte');
+        await page.getByLabel('OMCC version', {exact: true}).selectOption('162');
+        await apply();
+        const identity = await readConfig('gpon', 'identity');
+        check('LuCI commits the requested GPON identity and OLT settings', identity.source === 'manual' &&
+            identity.sn === 'TEST01234567' && identity.loid === 'synthetic-loid' && identity.farend === 'zte' && identity.omcc_version === '162');
+
+        console.log('Saving telemetry through LuCI while delivery stays disabled');
+        await navigate('admin/services/hg1_telemetry', '#cbi-ont_mongoose');
+        await page.getByLabel('Station identifier', {exact: true}).fill('HG1-LUCI-LAB');
+        await page.getByRole('button', {name: 'Save', exact: true}).click();
+        await page.waitForTimeout(700);
+        const telemetry = await page.evaluate(async () => {
+            const rpc = await L.require('rpc');
+            return rpc.declare({object: 'hg1', method: 'telemetry_get', expect: {values: {}}})();
+        });
+        check('LuCI stores telemetry settings without enabling delivery', telemetry.SN === 'HG1-LUCI-LAB' && telemetry.ENABLED === '0');
+        console.log('Saving VLAN translation through LuCI');
+        await navigate('admin/network/hg1_vlan', '#cbi-hg1');
+        await page.getByRole('button', {name: 'Add', exact: true}).click();
+        await page.getByLabel('Received outer VID', {exact: true}).fill('100');
+        await page.getByLabel('New VID', {exact: true}).fill('200');
+        await page.locator('.modal').getByRole('button', {name: 'Save', exact: true}).click();
+        await apply();
+        const vlanRules = await page.evaluate(async () => {
+            const rpc = await L.require('rpc');
+            const all = await rpc.declare({object: 'uci', method: 'get', params: ['config'], expect: {values: {}}})('hg1');
+            return Object.values(all).filter(v => v['.type'] === 'vlan_rule');
+        });
+        check('LuCI commits a VLAN translation rule', vlanRules.length === 1 && vlanRules[0].direction === 'downstream' &&
+            vlanRules[0].outer_vid === '100' && vlanRules[0].new_vid === '200' && vlanRules[0].operation === 'retag_outer');
+        await page.getByRole('button', {name: 'Add', exact: true}).click();
+        await page.getByLabel('Direction', {exact: true}).selectOption('upstream');
+        await page.getByLabel('Received tags', {exact: true}).selectOption('2');
+        await page.getByLabel('Received outer VID', {exact: true}).fill('500');
+        await page.getByLabel('Received inner VID', {exact: true}).fill('200');
+        await page.getByLabel('Operation', {exact: true}).selectOption('retag_inner');
+        await page.getByLabel('New VID', {exact: true}).fill('20');
+        await page.locator('.modal').getByRole('button', {name: 'Save', exact: true}).click();
+        await apply();
+        console.log('Checking the visual overview against the saved rule');
+        await navigate('admin/network/hg1_overview', '.hg1-overview');
+        const rule = page.locator('.hg1-rule').first();
+        await rule.waitFor();
+        check('Overview shows the saved translation and keeps unobserved GPON state unavailable',
+            (await rule.innerText()).includes('VLAN 100') && (await rule.innerText()).includes('VLAN 200') &&
+            (await rule.innerText()).includes('Pending application') &&
+            (await page.locator('.hg1-cards .hg1-card').first().innerText()).includes('Unavailable'));
+        const innerRule = page.locator('.hg1-rule').nth(1);
+        const ends = innerRule.locator('.hg1-end');
+        check('Overview places an upstream QinQ retag on the correct sides',
+            (await innerRule.innerText()).includes('Local network to GPON') &&
+            (await ends.nth(0).innerText()).includes('VLAN 20\n') &&
+            (await ends.nth(1).innerText()).includes('VLAN 200\n') &&
+            (await ends.nth(0).innerText()).includes('VLAN 500') &&
+            (await ends.nth(1).innerText()).includes('VLAN 500'));
+        for (const dark of [false, true]) {
+            await page.evaluate(value => document.documentElement.setAttribute('data-darkmode', String(value)), dark);
+            await page.screenshot({path: path.join(output, 'hg1-overview-' + (dark ? 'dark' : 'light') + '.png'), fullPage: true});
+        }
+        await page.setViewportSize({width: 390, height: 844});
+        check('Overview fits a narrow screen without horizontal overflow', await page.evaluate(() => {
+            const box = document.querySelector('.hg1-overview');
+            return box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
+        }));
+        await page.screenshot({path: path.join(output, 'hg1-overview-mobile.png'), fullPage: true});
+        check('No browser JavaScript exceptions', report.javascript_errors.length === 0);
+        report.status = 'PASS';
+    } catch (error) {
+        report.status = 'FAIL';
+        report.error = String(error);
+        report.url = page.url();
+        report.visible_error = (await page.locator('body').innerText().catch(() => '')).slice(0, 8000);
+        await page.screenshot({ path: path.join(output, 'failure.png'), fullPage: true }).catch(() => {});
+        fs.writeFileSync(path.join(output, 'failure.html'), await page.content().catch(() => ''));
+        process.exitCode = 1;
+    } finally {
+        fs.writeFileSync(path.join(output, 'browser.json'), JSON.stringify(report, null, 2) + '\n');
+        await browser.close();
+    }
+})();
