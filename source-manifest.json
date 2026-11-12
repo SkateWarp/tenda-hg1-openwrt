@@ -652,6 +652,41 @@
       "sha256": "c6f0d142b8c77a649b926371059bfdaf209ccd85ad591fca35269365226699fb"
     },
     {
+      "bytes": 24112,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
+      "sha256": "d6d7bf76fdbca04693700c8cfb81dbd18de6aa8b4f6746662085eefcbaea6ea7"
+    },
+    {
+      "bytes": 9059,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h",
+      "sha256": "de4a903cc251dc7996a5ebf1e396edc1318040fbf62951e4e56e34bf0a0d229f"
+    },
+    {
+      "bytes": 128447,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+      "sha256": "d890d099b2ec9315013b0f01b73065dc9c92fc069726fb8f00d87bd9023f5ef2"
+    },
+    {
+      "bytes": 43507,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
+      "sha256": "722748e5da8a3182dea5d1068faa1e09af3c8f841ec1cc2618c1d9e9489c6f0e"
+    },
+    {
+      "bytes": 47489,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
+      "sha256": "4d7871620e16929f89e95b76072ff730f153f192ef36d333d2cdd0119459ead8"
+    },
+    {
       "bytes": 7149,
       "mode": 493,
       "patch": "patches/020-hg1-platform-and-storage.patch",
@@ -911,6 +946,13 @@
       "source": "overlay/tools/tenda-hg1/MODULARITY.md"
     },
     {
+      "bytes": 7223,
+      "mode": 420,
+      "path": "tools/tenda-hg1/OMCI-VLAN-MODEL.md",
+      "sha256": "ccd4b755e08bb677acab07522ba41a788953cbd6d1598749881a0ee2b53faf4e",
+      "source": "overlay/tools/tenda-hg1/OMCI-VLAN-MODEL.md"
+    },
+    {
       "bytes": 11780,
       "mode": 420,
       "path": "tools/tenda-hg1/OPTICS-AUDIT.md",
@@ -932,10 +974,10 @@
       "source": "overlay/tools/tenda-hg1/QEMU.md"
     },
     {
-      "bytes": 6874,
+      "bytes": 7099,
       "mode": 420,
       "path": "tools/tenda-hg1/README.md",
-      "sha256": "a04964c21f21b408faf07434ee208931c779c1c48d9d07b2d2d8c97910959f51",
+      "sha256": "b299ae0b8611412344e75d1bad9d78e3319440f37c3c4b6df15fe2f709a859bb",
       "source": "overlay/tools/tenda-hg1/README.md"
     },
     {
@@ -953,10 +995,10 @@
       "source": "overlay/tools/tenda-hg1/SERVICE-RECOVERY.md"
     },
     {
-      "bytes": 10665,
+      "bytes": 10737,
       "mode": 420,
       "path": "tools/tenda-hg1/STANDARDS-REVIEW.md",
-      "sha256": "2f5be5623e7989adc1a63f51546b2bbbe49dd0e5666930c0b17d24967e0c19be",
+      "sha256": "0a3c0848e9e3c2c22b5d280bf88324a5f16a10723e5eff3b6f9ddf5888ff8988",
       "source": "overlay/tools/tenda-hg1/STANDARDS-REVIEW.md"
     },
     {
@@ -1098,6 +1140,13 @@
       "path": "tools/tenda-hg1/nor_test.c",
       "sha256": "d844d25a40642ac273752e63e84868a331db03b80454ac38d5d4af77cc8660e8",
       "source": "overlay/tools/tenda-hg1/nor_test.c"
+    },
+    {
+      "bytes": 19184,
+      "mode": 420,
+      "path": "tools/tenda-hg1/omci_vlan_test.c",
+      "sha256": "6d1175dd4a848b05cdb80fa881a86500123ad1c9fc2298d92c54fd21f72c19f8",
+      "source": "overlay/tools/tenda-hg1/omci_vlan_test.c"
     },
     {
       "bytes": 8691,
@@ -1436,6 +1485,13 @@
       "source": "overlay/tools/tenda-hg1/test_nor_transport.py"
     },
     {
+      "bytes": 4218,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_omci_vlan.py",
+      "sha256": "05c5d991ba12a6be7c079da4643433ef5c1ac6c0ebb7ff3d1ccffe84b5959394",
+      "source": "overlay/tools/tenda-hg1/test_omci_vlan.py"
+    },
+    {
       "bytes": 3378,
       "mode": 420,
       "path": "tools/tenda-hg1/test_optics_arithmetic.c",
@@ -1569,15 +1625,20 @@
       ]
     },
     {
-      "bytes": 62073,
+      "bytes": 97225,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "313d19880011a1992aaa404ea7543e4aa12ff7a069f50f9db1fe6e9510d64237",
+      "sha256": "88c02af5b5b05bdfebfe45e9827d0e652d2e75a0ed80435757fca736b0043135",
       "targets": [
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",

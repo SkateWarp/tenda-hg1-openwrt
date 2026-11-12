@@ -1,0 +1,45 @@
+{
+  "status": "PASS_COMPONENT_TESTS",
+  "baseline_commit": "7d59bdbc8f55d2ecb5f6540aec63bfc7d54bb018",
+  "production_sources": [
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h"
+  ],
+  "assertions_per_architecture": 14900,
+  "baseline_message_exchanges_per_architecture": 156,
+  "architectures": [
+    "native ASan/UBSan",
+    "big-endian MIPS32 freestanding QEMU 4Kc"
+  ],
+  "row_capacity": 67,
+  "instance_capacity": 4,
+  "unit_tests_total": 142,
+  "unit_tests_initial_pass": 142,
+  "unit_tests_initial_skipped": 0,
+  "unit_tests_unresolved": 0,
+  "memory": "omci-vlan-memory.json",
+  "protocol_report": "omci-vlan-tests.log",
+  "documentation": "../overlay/tools/tenda-hg1/OMCI-VLAN-MODEL.md",
+  "automatic_packet_installation_implemented": false,
+  "physical_hardware_tested": false,
+  "full_omci_conformance_claimed": false,
+  "limits": [
+    "Downstream packet inversion and association graph reconciliation remain unimplemented",
+    "Luna rule_install and rule_remove still return -EOPNOTSUPP",
+    "Other dynamic ME upload layouts and MIB snapshot lifetime require a separate audit",
+    "No physical HG1, optics or ASIC qualification"
+  ],
+  "production_source_hashes": {
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c": "d6d7bf76fdbca04693700c8cfb81dbd18de6aa8b4f6746662085eefcbaea6ea7",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c": "d890d099b2ec9315013b0f01b73065dc9c92fc069726fb8f00d87bd9023f5ef2",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h": "4d7871620e16929f89e95b76072ff730f153f192ef36d333d2cdd0119459ead8",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h": "de4a903cc251dc7996a5ebf1e396edc1318040fbf62951e4e56e34bf0a0d229f",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h": "722748e5da8a3182dea5d1068faa1e09af3c8f841ec1cc2618c1d9e9489c6f0e"
+  },
+  "final_source_test_log": "omci-unit-tests.log",
+  "unit_tests_scope": "All 142 tests pass without skips with an explicit HG1_TEST_NODE path.",
+  "create_results": "G.988 A.3.2: parameter error with association execution mask for invalid ME171 association; processing error for allocation or bridge companion failure."
+}

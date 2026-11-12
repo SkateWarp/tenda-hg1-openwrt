@@ -1,74 +1,72 @@
 {
   "status": "PASS",
-  "source_files": 217,
+  "source_files": 225,
   "patches": 4,
   "standalone_packages": 3,
   "removed_files": 9,
   "build_source_records": 1085,
   "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.",
-  "documentation_synchronized_after_prepare": [
-    "tools/tenda-hg1/STANDARDS-REVIEW.md"
-  ],
+  "reconstruction_method": "Fresh pinned upstream and pinned feeds; all final patch targets restored to that upstream and the final patch series reapplied, then additive files copied from the exported repository and all modes/hashes verified.",
   "feed_index_warnings": [
     {
       "package": "feeds/packages/admin/bottom",
       "installed": false,
       "missing_include": "rust-package.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/pymysql",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-bcrypt",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-cryptography",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-maturin",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-orjson",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-rpds-py",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/lang/python/python-setuptools-rust",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/net/dufs",
       "installed": false,
       "missing_include": "rust-package.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     },
     {
       "package": "feeds/packages/net/pdns-recursor",
       "installed": false,
       "missing_include": "rust-values.mk",
-      "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+      "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
     }
   ]
 }

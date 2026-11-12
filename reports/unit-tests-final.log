@@ -95,6 +95,21 @@ PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, inject
 ok
 test_actual_transport (test_nor_transport.NorTransportTests) ... PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.
 ok
+test_me171_protocol_and_model (test_omci_vlan.OmciVlanTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16072
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16068
+ok
 test_device_tree_fallback_blocks_without_sysinfo (test_optics_guard.OpticsGuardTests) ... ok
 test_hg1_board_blocks_activation_and_retries (test_optics_guard.OpticsGuardTests) ... ok
 test_other_board_still_provisions_fake_endpoint (test_optics_guard.OpticsGuardTests) ... ok
@@ -133,6 +148,9 @@ test_stock_a (test_prom_cmdline.PromTests) ... ok
 test_stock_b (test_prom_cmdline.PromTests) ... ok
 test_unaligned_table (test_prom_cmdline.PromTests) ... ok
 test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 578 fault and recovery cases passed
+GPON service ownership: MIPS fault and recovery cases passed
+ok
 test_actual_transition_with_faults (test_switch_policy.SwitchPolicy) ... PASS: actual HG1 switch transition, learning, flush selection, readbacks, timeouts and restoration; simulated MMIO
 ok
 test_hg1_check_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
@@ -149,6 +167,6 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 140 tests in 28.220s
+Ran 142 tests in 33.024s
 
 OK

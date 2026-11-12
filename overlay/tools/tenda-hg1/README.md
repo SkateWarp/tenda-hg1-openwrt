@@ -10,6 +10,8 @@ Router mode terminates PPPoE on a service VLAN and provides a private LAN, DHCP,
 
 Passthrough mode joins GPON data and Ethernet in a bridge without VLAN filtering. Local DHCP and router advertisements are disabled, and an nft bridge input rule prevents upstream traffic from reaching local management. The driver policy preserves tags, PCP/DEI and multicast. This applies to service traffic delivered to this ONU's GEM ports, not to arbitrary traffic elsewhere on the PON.
 
+The [OMCI VLAN model](OMCI-VLAN-MODEL.md) retains and validates OLT-provided rules, with protocol tests for defaults, capacity, PPPoE filters and DSCP mapping. Automatic packet application of these rules remains unfinished.
+
 The [VLAN translation page](VLAN-TRANSLATION.md) configures explicit rules in both directions, including QinQ outer removal and inner retagging. These rules operate on the delivered GPON Ethernet path independently of VEIP or PPTP Ethernet UNI association. They force the tag-preserving CPU path and temporarily suppress flow offload.
 
 Processing can use the normal CPU path, software flow offload or the experimental RTL9602C L34 backend. Hardware offload is disabled by default. [Datapath design](DATAPATH.md) explains its supported flow shapes, the ASIC's 16-bit remote discriminator and the evidence still required in both directions. A failed live policy change restores configuration, driver policy and management protection; an incomplete restoration leaves networking stopped.

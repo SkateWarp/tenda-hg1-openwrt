@@ -1,0 +1,22 @@
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1320:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1320 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1316:6: note: ‘me’ declared here
+ 1316 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_vlan_test.c:42: main: Assertion `gpon_ext_vlan_nrow(&onu.vlan, 1) == 3' failed.
+E
+======================================================================
+ERROR: test_me171_protocol_and_model (__main__.OmciVlanTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_omci_vlan.py", line 68, in test_me171_protocol_and_model
+    subprocess.run([str(host)], check=True, timeout=45)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-omci-vlan-iufl2vob/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 3.190s
+
+FAILED (errors=1)

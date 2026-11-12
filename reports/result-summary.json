@@ -6,6 +6,8 @@
   "hardware_tested": false,
   "production_ready": false,
   "standards_review": "standards-review.json",
+  "omci_vlan_model": "omci-vlan.json",
+  "automatic_omci_vlan_installation": false,
   "standards_conformance_claimed": false,
   "package_test_timeout_followup": "qemu-package-timeout/followup.json",
   "optical_runtime_implemented": true,
@@ -21,9 +23,15 @@
   "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
   "service_associations": "Common delivered Ethernet path for VEIP and PPTP Ethernet UNI; OLT qualification pending",
   "tests": {
-    "unittests": 141,
+    "unittests": 142,
+    "initial_skipped": 0,
+    "explicit_node_path_used": true,
+    "unresolved_tests": 0,
+    "omci_vlan_assertions_per_architecture": 14900,
+    "omci_vlan_message_exchanges_per_architecture": 156,
     "gpon_service_recovery_scenarios_per_architecture": 578,
     "blogic_openwrt_backend_tests": 5,
+    "blogic_tests_scope": "Unchanged pinned reference build from the service-recovery review, not an HG1 OMCI daemon or optical qualification",
     "mongoose_checks": 116,
     "mongoose_checks_scope": "Unchanged optional backend from the preceding LuCI candidate; its 116-check report remains applicable to these identical backend sources",
     "optical_runtime_io_faults": 3396,
@@ -41,99 +49,97 @@
     "pppoe_with_vlan_translation_and_nat": true,
     "source_reconstruction": {
       "status": "PASS",
-      "source_files": 217,
+      "source_files": 225,
       "patches": 4,
       "standalone_packages": 3,
       "removed_files": 9,
       "build_source_records": 1085,
       "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build.",
-      "documentation_synchronized_after_prepare": [
-        "tools/tenda-hg1/STANDARDS-REVIEW.md"
-      ],
+      "reconstruction_method": "Fresh pinned upstream and pinned feeds; all final patch targets restored to that upstream and the final patch series reapplied, then additive files copied from the exported repository and all modes/hashes verified.",
       "feed_index_warnings": [
         {
           "package": "feeds/packages/admin/bottom",
           "installed": false,
           "missing_include": "rust-package.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/pymysql",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-bcrypt",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-cryptography",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-maturin",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-orjson",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-rpds-py",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/lang/python/python-setuptools-rust",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/net/dufs",
           "installed": false,
           "missing_include": "rust-package.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         },
         {
           "package": "feeds/packages/net/pdns-recursor",
           "installed": false,
           "missing_include": "rust-values.mk",
-          "reason": "Rust support include absent from the pinned fork; package is outside the selected HG1 dependency set"
+          "reason": "Missing include confirmed in the reconstructed pinned fork; outside the selected HG1 package set."
         }
       ]
     }
   },
   "artifacts": {
     "kernel": {
-      "bytes": 1394572,
+      "bytes": 1396195,
       "path": "unsigned-kernel.bin",
-      "sha256": "c3f30c88a682def1a8834b15d99f6bb08a4b6b0960a720c1cda7ade501730c0e"
+      "sha256": "777fbb1a061508bc721b896e452c02b773f6f93a79f13fe556104e8036aa547e"
     },
     "rootfs": {
-      "bytes": 3829420,
+      "bytes": 3829440,
       "path": "unsigned-rootfs.bin",
-      "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
+      "sha256": "d7953d357539fc33156c06503b5739d0b59168f490c300fbee861eddc9da7f43"
     },
     "sysupgrade": {
       "bytes": 5232895,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "73f66bb896568f9568f644b8ea02d666ea9288ec58372c2ec8332f6db4fa9055"
+      "sha256": "3f43d8d065f5d2d36c3c3c04c851faf8c1002409d053e742d56569a88a5bdcd4"
     },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "386efab08f0f5cab0ce931956add2c30db61faf1a992a02b86ff1f2123ea1671"
+      "sha256": "f4cb134cdf78a3dd882f5eb06e48c0ad7daeee73378a1f7926d3a737eaf319c0"
     }
   },
   "qemu": {
@@ -144,8 +150,8 @@
       "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
     },
     "rootfs": {
-      "bytes": 3829420,
-      "sha256": "505c315ab70ebe58216ef251fe7667f6760f36670798256716125801dddda430"
+      "bytes": 3829440,
+      "sha256": "d7953d357539fc33156c06503b5739d0b59168f490c300fbee861eddc9da7f43"
     },
     "scope": "Malta big-endian MIPS32r1 with Lexra TLS handler; private VirtIO network, read-only root disk and file-backed JFFS2",
     "reports": {

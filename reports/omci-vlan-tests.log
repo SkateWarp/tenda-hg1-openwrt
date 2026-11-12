@@ -1,0 +1,19 @@
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16072
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16068
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.776s
+
+OK

@@ -95,6 +95,21 @@ PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, inject
 ok
 test_actual_transport (test_nor_transport.NorTransportTests) ... PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.
 ok
+test_me171_protocol_and_model (test_omci_vlan.OmciVlanTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16072
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16068
+ok
 test_device_tree_fallback_blocks_without_sysinfo (test_optics_guard.OpticsGuardTests) ... ok
 test_hg1_board_blocks_activation_and_retries (test_optics_guard.OpticsGuardTests) ... ok
 test_other_board_still_provisions_fake_endpoint (test_optics_guard.OpticsGuardTests) ... ok
@@ -152,6 +167,6 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 141 tests in 35.407s
+Ran 142 tests in 33.024s
 
 OK

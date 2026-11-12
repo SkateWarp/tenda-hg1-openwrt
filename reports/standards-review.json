@@ -233,12 +233,12 @@
     },
     {
       "id": "me171_layout",
-      "status": "SELECTED_FIELDS_REVIEWED",
+      "status": "MODEL_AND_BASELINE_PROTOCOL_TESTED",
       "references": [
         "g988-amd2-2025"
       ],
-      "observation": "Inspected filter/treatment bit positions agree with the figure; this is not a full row-semantic audit.",
-      "evidence": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h"
+      "observation": "Corrected PPPoE/EAPOL filters, extended criteria, tag-specific defaults, fixed DSCP storage and two-response ME171 MIB Upload. Actual production C passes 14900 assertions and 156 baseline exchanges per architecture; packet installation remains unfinished.",
+      "evidence": "reports/omci-vlan.json"
     },
     {
       "id": "me171_automatic_installation",
@@ -251,12 +251,12 @@
     },
     {
       "id": "me171_capacity",
-      "status": "CAPACITY_PROFILE_GAP",
+      "status": "STORAGE_TESTED_PACKET_PROFILE_OPEN",
       "references": [
         "tp247-4-0-1"
       ],
-      "observation": "The current advertised table has eight rows. Capacity profile review remains open.",
-      "evidence": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h"
+      "observation": "Advertises and retains 67 rows per instance, four instances; full-table rejection and atomic rollback tested. MIPS ONU context increases by 3776 bytes. No packet-installer or TP-247 profile pass is claimed.",
+      "evidence": "reports/omci-vlan-memory.json"
     },
     {
       "id": "manual_vlan_translation",
@@ -342,6 +342,15 @@
       ],
       "observation": "No HG1 or OLT connected; no standardized test or certification pass claimed.",
       "evidence": "reports/result-summary.json"
+    },
+    {
+      "id": "omci_create_response_codes",
+      "status": "BASELINE_PROTOCOL_TESTED",
+      "references": [
+        "g988-2022"
+      ],
+      "observation": "G.988 A.3.2 does not allow attributes-failed for Create. Invalid ME171 association now returns parameter error with its execution mask; allocation failures use processing error and preserve MIB state. The production message tests verify these ME171 responses.",
+      "evidence": "reports/omci-vlan.json"
     }
   ]
 }

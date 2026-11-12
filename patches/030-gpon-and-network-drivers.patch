@@ -109,6 +109,835 @@ index 09d25b29bc790c8facc56d9760c02801af2f376b..f3f2edaad3a205ade8c15e144c7e7634
  };
  
  /* Fill *e from the live kernel state. @lan and @wan are the ...
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
+index ae27534e5b58de42f162ca7d628adcabf71f4c57..1d62ea7a5dbc9fd2f1ca76b0126e47c0fa8aaf3b 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
+@@ -129,9 +129,17 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+ 	case OMCI_MT_CREATE:
+ 		if (e)
+ 			return OMCI_RC_INST_EXISTS;
++		/* Baseline Create has no attributes-failed result (G.988 A.3.2).
++		 * Invalid SBC values use parameter error and its execution mask;
++		 * allocation/companion failures below use processing error. */
++		if (class_id == OMCI_ME_EXT_VLAN &&
++		    !gpon_ext_vlan_assoc_valid(msg[8])) {
++			omci_put_be16(resp + 9, OMCI_ATTR_BIT(1));
++			return OMCI_RC_PARAM_ERROR;
++		}
+ 		if (!omci_store_create(o, class_id, inst, msg + 8,
+ 				    (len > 8) ? (int)(len - 8) : 0))
+-			return OMCI_RC_ATTR_FAILED;
++			return OMCI_RC_PROCESSING_ERROR;
+ 		/* The bridge port's own table ME, ATOMICALLY: a store with no
+ 		 * room for the companion undoes the port too, rather than
+ 		 * leaving a bridge port whose ME 50 the OLT can never Get. */
+@@ -139,7 +147,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+ 		    !omci_store_put(o, OMCI_ME_MAC_BRIDGE_TABLE, inst,
+ 				    NULL, 0)) {
+ 			omci_store_del(o, class_id, inst);
+-			return OMCI_RC_ATTR_FAILED;
++			return OMCI_RC_PROCESSING_ERROR;
+ 		}
+ 		/* and its filter pre-assign table, the same way and for the
+ 		 * dev/MEASURED-gpon_omci_core.c.md sec 20. */
+@@ -148,7 +156,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+ 				       NULL, 0)) {
+ 			omci_store_del(o, OMCI_ME_MAC_BRIDGE_TABLE, inst);
+ 			omci_store_del(o, class_id, inst);
+-			return OMCI_RC_ATTR_FAILED;
++			return OMCI_RC_PROCESSING_ERROR;
+ 		}
+ 		/* and its MAC filter table, the third companion. Through ...
+ 		 * dev/MEASURED-gpon_omci_core.c.md sec 8. */
+@@ -158,7 +166,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+ 			omci_store_del(o, OMCI_ME_PREASSIGN_FILTER, inst);
+ 			omci_store_del(o, OMCI_ME_MAC_BRIDGE_TABLE, inst);
+ 			omci_store_del(o, class_id, inst);
+-			return OMCI_RC_ATTR_FAILED;
++			return OMCI_RC_PROCESSING_ERROR;
+ 		}
+ 		break;
+ 	case OMCI_MT_DELETE:
+@@ -374,7 +382,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+ 	case OMCI_MT_MIB_UPLOAD:
+ 		/* Row count at contents[8..9], NO result byte (a result byte
+ 		 * here made the OLT read count=0 and never walk, proven). */
+-		omci_put_be16(resp + 8, o->nrows + o->store_n);
++		omci_put_be16(resp + 8, o->nrows + omci_store_upload_count(o));
+ 		break;
+ 	case OMCI_MT_GET:
+ 		if (len < 10)	/* mask missing: a shorter GET would read
+@@ -434,11 +442,12 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+ 			omci_me_fill(o, r->class_id, r->inst, r->mask, false,
+ 				     resp + 14, resp + 40, &wmask, &wknown);
+ 			omci_put_be16(resp + 12, wmask);
+-		} else if (seq < o->nrows + o->store_n) {
++		} else {
+ 			/* Mapped dynamic values use the same encoder as Get.
+ 			 * Other classes retain their present-only rows. */
++			u16 mask = 0;
+ 			const struct omci_me_inst *e =
+-				omci_store_nth(o, seq - o->nrows);
++				omci_store_upload_row(o, seq - o->nrows, &mask);
+ 
+ 			if (e) {
+ 				omci_put_be16(resp + 8, e->class_id);
+@@ -446,7 +455,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+ 				/* ★ EVERY DENSE CLASS, not just ME 268. A row that announces ...
+ 				 * dev/MEASURED-gpon_omci_core.c.md sec 14. */
+ 				if (omci_me_dense_len(e->class_id)) {
+-					omci_me_fill(o, e->class_id, e->inst, 0xffff, false,
++					omci_me_fill(o, e->class_id, e->inst, mask, false,
+ 						     resp + 14, resp + 40, &wmask, &wknown);
+ 					omci_put_be16(resp + 12, wmask);
+ 				}
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h
+index 6b22621688fd3a420434b67f908768e29454430a..167f0e32745a089c5a9263eae6c3e6c43e3e1670 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h
+@@ -64,6 +64,7 @@
+ /* Result codes (G.988 Table 11.2.2-2): the assigned set is the dense 0..7 plus
+  * 9 — 8 and anything above 9 is unassigned and must never be sent. */
+ #define OMCI_RC_OK		0x00
++#define OMCI_RC_PROCESSING_ERROR	0x01
+ #define OMCI_RC_NOT_SUPPORTED	0x02	/* command not supported by this ME */
+ #define OMCI_RC_PARAM_ERROR	0x03
+ #define OMCI_RC_UNKNOWN_ME	0x04
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
+index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..79660ec8b31541425b6dd92ae5e8cef8020ca335 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
+@@ -49,6 +49,44 @@ struct omci_me_inst *omci_store_nth(struct omci_onu *o, u16 idx)
+ 	return NULL;
+ }
+ 
++/* ME 171's scalar attributes need two baseline MIB Upload Next responses:
++ * attributes 1..5 and 7 (10 bytes), then fixed DSCP attribute 8 (24 bytes).
++ * Its row table is excluded, as required by G.988 I.1.3.2. Other dynamic
++ * classes retain their existing single-response representation. */
++u16 omci_store_upload_count(const struct omci_onu *o)
++{
++	u16 i, count = 0;
++
++	for (i = 0; i < OMCI_STORE_MAX; i++)
++		if (o->store[i].used)
++			count += o->store[i].class_id == OMCI_ME_EXT_VLAN ? 2 : 1;
++	return count;
++}
++
++const struct omci_me_inst *omci_store_upload_row(const struct omci_onu *o,
++						u16 seq, u16 *mask)
++{
++	u16 i;
++
++	for (i = 0; i < OMCI_STORE_MAX; i++) {
++		const struct omci_me_inst *e = &o->store[i];
++		u16 n;
++
++		if (!e->used)
++			continue;
++		n = e->class_id == OMCI_ME_EXT_VLAN ? 2 : 1;
++		if (seq < n) {
++			*mask = n == 1 ? 0xffff : seq ? OMCI_ATTR_BIT(8) :
++				OMCI_ATTR_BIT(1) | OMCI_ATTR_BIT(2) |
++				OMCI_ATTR_BIT(3) | OMCI_ATTR_BIT(4) |
++				OMCI_ATTR_BIT(5) | OMCI_ATTR_BIT(7);
++			return e;
++		}
++		seq -= n;
++	}
++	return NULL;
++}
++
+ /* Insert one OLT-created instance. Returns false when the ...
+  * dev/MEASURED-gpon_omci_me.c.md sec 2. */
+ bool omci_store_put(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -737,7 +775,7 @@ static const struct omci_attr omci_attrs[] = {
+ 	A_TBL(171, 6, GPON_EXT_VLAN_ROW_LEN, OMCI_TBL_EXT_VLAN_ROW, 3),
+ 					/* #6  the ROW TABLE       RxFrameVlanTagOperTable */
+ 	A_ST(171, 7, 2, 6, 7),		/* #7  associated ME ptr   AssociatedMePoint */
+-	A_TBL(171, 8, 24, OMCI_TBL_HELD, 3),
++	A_ST(171, 8, 24, 8, 3),
+ 					/* #8  DSCP -> P-bit map   DscpToPbitMapping */
+ 
+ 	/* ---- ME 131 OLT-G: what the OLT writes, stock's values until it does */
+@@ -1609,6 +1647,12 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+ 	u8 dlen = omci_me_dense_len(class_id);
+ 	unsigned int pos = 0;
+ 
++	/* ME 171 owns table slots as well as its fixed attributes. Validate
++	 * its set-by-create association before allocating either resource. */
++	if (class_id == OMCI_ME_EXT_VLAN &&
++	    (!body || blen < 3 || !gpon_ext_vlan_assoc_valid(body[0]) ||
++	     omci_store_find(o, class_id, inst)))
++		return false;
+ 	if (!dlen)
+ 		return omci_store_put(o, class_id, inst, body,
+ 				      blen > sizeof(dense) ? (int)sizeof(dense)
+@@ -1630,7 +1674,14 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+ 		memcpy(dense + a->v, body + pos, a->size);
+ 		pos += a->size;
+ 	}
+-	return omci_store_put(o, class_id, inst, dense, omci_held_len(dlen));
++	if (!omci_store_put(o, class_id, inst, dense, omci_held_len(dlen)))
++		return false;
++	if (class_id == OMCI_ME_EXT_VLAN &&
++	    !gpon_ext_vlan_create(&o->vlan, inst)) {
++		omci_store_del(o, class_id, inst);
++		return false;
++	}
++	return true;
+ }
+ 
+ /* Can this ONU actually realise the value the OLT asks for in ...
+@@ -1641,6 +1692,12 @@ static bool omci_set_value_realisable(const struct omci_onu *o, int pptp_slot,
+ 	u32 want = 0;
+ 	unsigned int i;
+ 
++	if (a->class_id == OMCI_ME_EXT_VLAN) {
++		if (a->attr == 1)
++			return gpon_ext_vlan_assoc_valid(v[0]);
++		if (a->attr == 5)
++			return v[0] <= 8;
++	}
+ 	/* ME 11, G.988 writable: #1 autosense (0) or the type this port is, #8
+ 	 * any size the datapath carries whole, #10 any pause time. */
+ 	if (a->class_id == OMCI_ME_PPTP_ETH_UNI && a->attr == 1)
+@@ -1784,6 +1841,8 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+ 		if (!a->attr || !(mask & OMCI_ATTR_BIT(a->attr)))
+ 			continue;
+ 		if (!omci_set_value_realisable(o, pptp_slot, a, values + pos) ||
++		    (a->class_id == OMCI_ME_EXT_VLAN && a->attr == 6 &&
++		     !gpon_ext_vlan_row_can_set(&o->vlan, inst, values + pos)) ||
+ 		    (a->src == OMCI_SRC_POOL && !omci_pool_slot(o, a, inst))) {	/* the pool is full */
+ 			*failed = mask;
+ 			return OMCI_RC_ATTR_FAILED;
+@@ -2093,13 +2152,13 @@ static u32 omci_tbl_len(const struct omci_onu *o, const struct omci_attr *a,
+ 	return 0;		/* accepted, not held: gpon_vlan_model.attr_owed */
+ }
+ 
+-/* Octet @off of a table @len long, newest row first: stock adds a row at the
+- * head and replaces one in place (X111W stock binary, 2026-10-24); the model
+- * appends, so it is read from the tail. */
++/* ME 171 is stored and read in first-eight-byte key order. ME 49 retains
++ * its existing reverse insertion order; the tables have different keys. */
+ static u8 omci_tbl_byte(const struct omci_onu *o, const struct omci_attr *a,
+ 			u16 inst, u32 len, u32 off)
+ {
+-	u8 row = (u8)(len / a->size - 1 - off / a->size);
++	u8 row = a->v == OMCI_TBL_EXT_VLAN_ROW ? (u8)(off / a->size) :
++		 (u8)(len / a->size - 1 - off / a->size);
+ 	const u8 *raw = a->v == OMCI_TBL_EXT_VLAN_ROW ?
+ 			gpon_ext_vlan_raw(&o->vlan, inst, row) :
+ 			gpon_mac_filter_raw(&o->vlan, inst, row);
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
+index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..1abae33c05980a78373ed5abd2f2ed7c79986cdc 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
+@@ -721,6 +721,9 @@ bool omci_uni_apply_run(const struct omci_uni_apply_ops *ops, void *sh,
+ struct omci_me_inst *omci_store_find(struct omci_onu *o, u16 class_id, u16 inst);
+ bool omci_store_has_class(struct omci_onu *o, u16 class_id);
+ struct omci_me_inst *omci_store_nth(struct omci_onu *o, u16 idx);
++u16 omci_store_upload_count(const struct omci_onu *o);
++const struct omci_me_inst *omci_store_upload_row(const struct omci_onu *o,
++						u16 seq, u16 *mask);
+ bool omci_store_put(struct omci_onu *o, u16 class_id, u16 inst,
+ 		    const u8 *body, int blen);
+ void omci_store_merge(struct omci_me_inst *e, const u8 *val, int vlen);
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h
+index a60c09922291de02e63c1ec77024377c7030b19f..7368a890df79fe0ebdbcee72d2c13e442eeec4b1 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h
+@@ -1,48 +1,14 @@
+ /* SPDX-License-Identifier: GPL-2.0-or-later
+  *
+- * TIER: CORE (prefix gpon_) — decides, never touches hardware, and compiles for
+- * MIPS-BE, ARM64-LE and x86.  Canonical tier rule: see "THE THREE TIERS" in
+- * gpon_common.h (this directory).
++ * Portable OMCI VLAN model. G.988 (2022), clause 9.3.13, as amended in
++ * May 2025, defines ME 171 filtering, ordering and treatment. Firmware
++ * references help locate hardware encodings; they do not override the wire
++ * semantics. tools/tenda-hg1/test_omci_vlan.py compiles this actual header and
++ * the message/ME implementations on native and big-endian MIPS hosts.
+  *
+- * gpon_omci_vlan.h — the VLAN / classification half of the OMCI WAN service
+- * model: G.988 ME 171, 78, 84, 79, 49, 130, 280 and 281.
+- *
+- * ★★★ WHY IT EXISTS.  The GEM Port-ID and the Alloc-ID arrive over OMCI and
+- *     the install is gated on them; everything ABOVE the GEM came from uci.
+- *     The service model the OLT expresses — which VLAN, which admit list,
+- *     which per-protocol filter, which priority maps to which GEM — was not
+- *     modelled at all, and omci_store_create() ACKs any class, so a Create of
+- *     171/84/130 completed the burst and was silently ignored.  That works on
+- *     an OLT that also accepts untagged IPoE, and it is the whole
+- *     compatibility exposure on one that does not.
+- *
+- * ★★ THE ROW LAYOUT IS STOCK'S OWN, NOT A READING OF THE SPEC.  The X111W's
+- *    /lib/omci/mib_ExtVlanTagOperCfgData.so carries debug_ExtVlan() and
+- *    ExtVlanTagOperCfgDataDumpMib(), and the second one decomposes the 16-byte
+- *    ME 171 table row field by field with its own shifts and masks.  Read off
+- *    that disassembly (tier 2), and it AGREES with G.988 Table 9.3.13 — two
+- *    independent sources, which is this project's bar for believing a value.
+- *
+- * ★ THE TRANSLATION IS PURE, WHICH IS THE POINT.  Stock's own ME 171
+- *   translators (omci_SetExtValnClassifyRule, omci_SetClassifyUsRule/Act,
+- *   omci_SetClassifyDsRule/Act, omci_SetDsTagActByUsFilter,
+- *   omci_SetUsRuleInvert2Ds in pf_rg.ko) make NO vendor firmware call at all — the vendor
+- *   had drawn this core/family boundary five years before naming it `_dm_`.
+- *   So this file is x86-fuzzable model code, not driver code, and its host
+- *   coverage is dev/rtl9607c-test/gpon_omci_vlan_test.c.
+- *
+- * ★ HEADER-ONLY, static inline, no .c and no Makefile line — the same shape
+- *   gpon_data_plan.h already uses in this directory.  ⚠ THE CONSEQUENCE MUST
+- *   BE SAID OUT LOUD: the strict-subset host-build gate walks a list of .c
+- *   files and does NOT reach a header, so this file's host coverage IS
+- *   dev/rtl9607c-test/gpon_omci_vlan_test.c — that binary compiles the REAL
+- *   header on x86 and is therefore the purity proof.  Deleting it would
+- *   silently delete one.
+- *
+- * ⚠ WHAT THIS FILE DOES NOT DO, SAID FIRST: it does not install anything.  It
+- *   DECIDES and the family installs, through struct gpon_vlan_ops.  A decision
+- *   nobody installs is COUNTED (gpon_vlan_owed()), never dropped — the silence
+- *   this file exists to end must not come back one layer up.
++ * This model does not install rules. A family adapter must apply the complete
++ * decision, including both PPPoE EtherTypes and extended protocol criteria,
++ * or refuse it. Acceptance into the MIB is not proof of datapath execution.
+  */
+ #ifndef GPON_OMCI_VLAN_H
+ #define GPON_OMCI_VLAN_H
+@@ -53,6 +19,11 @@
+  * dev/MEASURED-gpon_omci_vlan.h.md sec 1. */
+ #define GPON_EXT_VLAN_ROW_LEN	16
+ 
++static inline bool gpon_ext_vlan_assoc_valid(u8 type)
++{
++	return type <= 12 && type != 8;
++}
++
+ /* The RAW row, field by field, exactly as the wire carries it — no meaning
+  * applied yet.  Keeping the raw values is what lets a sentinel be recognised
+  * later instead of being flattened at decode time into a value that cannot be
+@@ -66,6 +37,7 @@ struct gpon_ext_vlan_row {
+ 	u8	f_out_tpid;	/* 3 bits: TPID/DE treatment of the outer tag */
+ 	u8	f_in_tpid;	/* 3 bits */
+ 	u8	f_ethertype;	/* 4 bits, inner-filter word only */
++	u8	f_extended;	/* 8 bits: DHCPv4 / DHCPv6 criteria */
+ 	/* treatment */
+ 	u16	t_out_vid;	/* 13 bits */
+ 	u16	t_in_vid;	/* 13 bits */
+@@ -98,38 +70,51 @@ struct gpon_ext_vlan_row {
+  * emits any filter at all. */
+ #define GPON_VLAN_REMOVE_DISCARD	3
+ 
+-/* The EtherType filter codes, and the wire values they name. ...
+- * dev/MEASURED-gpon_omci_vlan.h.md sec 20. */
+-#define GPON_VLAN_ETYPE_MAX	5	/* ⚠ AND CODES 6..15 ARE A STOCK DEFECT WE
+-					 * DO NOT COPY: its table lookup falls
+-					 * past the end, the EtherType field is
+-					 * left UNWRITTEN, and the valid bit and
+-					 * the 0xFFFF mask are set anyway -- so
+-					 * the entry filters on a stale value,
+-					 * silently.  Nothing clamps the code on
+-					 * the way in either: the producer takes
+-					 * word1 & 0xF and sets the ETHTYPE mode
+-					 * bit for anything non-zero. */
+-#define GPON_VLAN_ETYPE_IPV4	1	/* 0x0800 */
+-#define GPON_VLAN_ETYPE_PPPOE_D	2	/* 0x8863 PPPoE discovery */
+-#define GPON_VLAN_ETYPE_ARP	3	/* 0x0806 */
+-#define GPON_VLAN_ETYPE_IPV6	4	/* 0x86DD */
+-#define GPON_VLAN_ETYPE_PPPOE_S	5	/* 0x8864 PPPoE session */
+-
+-/* -> the EtherType a filter code names, or 0 for "no EtherType filter" and for
+- * a code this model does not know.  A code we cannot name must never become a
+- * filter on EtherType zero, which would match nothing and silently blackhole
+- * the service the OLT asked for. */
++/* G.988 9.3.13: code 2 covers both PPPoE phases; code 5 is EAPOL. */
++#define GPON_VLAN_ETYPE_MAX      5
++#define GPON_VLAN_ETYPE_IPV4     1
++#define GPON_VLAN_ETYPE_PPPOE    2
++#define GPON_VLAN_ETYPE_ARP      3
++#define GPON_VLAN_ETYPE_IPV6     4
++#define GPON_VLAN_ETYPE_EAPOL    5
++#define GPON_VLAN_EXT_DHCP4      1
++#define GPON_VLAN_EXT_DHCP6      2
++
++/* First matching wire value; PPPoE also has an alternative below. */
+ static inline u16 gpon_vlan_etype_of(u8 code)
+ {
+ 	switch (code) {
+-	case GPON_VLAN_ETYPE_IPV4:	return 0x0800;
+-	case GPON_VLAN_ETYPE_PPPOE_D:	return 0x8863;
+-	case GPON_VLAN_ETYPE_ARP:	return 0x0806;
+-	case GPON_VLAN_ETYPE_IPV6:	return 0x86dd;
+-	case GPON_VLAN_ETYPE_PPPOE_S:	return 0x8864;
+-	default:			return 0;
++	case GPON_VLAN_ETYPE_IPV4:  return 0x0800;
++	case GPON_VLAN_ETYPE_PPPOE: return 0x8863;
++	case GPON_VLAN_ETYPE_ARP:   return 0x0806;
++	case GPON_VLAN_ETYPE_IPV6:  return 0x86dd;
++	case GPON_VLAN_ETYPE_EAPOL: return 0x888e;
++	default:                  return 0;
++	}
++}
++
++static inline bool gpon_vlan_etype_matches(u8 code, u16 ethertype)
++{
++	if (code > GPON_VLAN_ETYPE_MAX)
++		return false;
++	return !code || ethertype == gpon_vlan_etype_of(code) ||
++	       (code == GPON_VLAN_ETYPE_PPPOE && ethertype == 0x8864);
++}
++
++/* Fixed 24-octet attribute: DSCP 0 occupies the three most significant bits.
++ * Read individual bits so the last entry cannot overrun the buffer. */
++static inline u8 gpon_vlan_dscp_pbit(const u8 map[24], u8 dscp)
++{
++	unsigned int bit, i;
++	u8 value = 0;
++
++	if (dscp >= 64)
++		return 0;
++	for (i = 0; i < 3; i++) {
++		bit = (unsigned int)dscp * 3 + i;
++		value = (value << 1) | ((map[bit / 8] >> (7 - bit % 8)) & 1);
+ 	}
++	return value;
+ }
+ 
+ /* Decode one 16-octet row. Explicit byte math, never a struct ...
+@@ -153,6 +138,7 @@ static inline void gpon_ext_vlan_row_decode(const u8 *b,
+ 	r->f_in_vid   = (u16)((w1 >> 15) & 0x1fff);
+ 	r->f_in_tpid  = (u8)((w1 >> 12) & 0x7);
+ 	r->f_ethertype = (u8)(w1 & 0xf);
++	r->f_extended = (u8)((w1 >> 4) & 0xff);
+ 	r->t_remove   = (u8)(w2 >> 30);
+ 	r->t_out_pri  = (u8)((w2 >> 16) & 0xf);
+ 	r->t_out_vid  = (u16)((w2 >> 3) & 0x1fff);
+@@ -174,7 +160,8 @@ static inline void gpon_ext_vlan_row_encode(const struct gpon_ext_vlan_row *r,
+ 		 ((u32)(r->f_out_tpid & 0x7) << 12);
+ 	u32 w1 = ((u32)(r->f_in_pri & 0xf) << 28) |
+ 		 ((u32)(r->f_in_vid & 0x1fff) << 15) |
+-		 ((u32)(r->f_in_tpid & 0x7) << 12) | (r->f_ethertype & 0xf);
++		 ((u32)(r->f_in_tpid & 0x7) << 12) |
++		 ((u32)r->f_extended << 4) | (r->f_ethertype & 0xf);
+ 	u32 w2 = ((u32)(r->t_remove & 0x3) << 30) |
+ 		 ((u32)(r->t_out_pri & 0xf) << 16) |
+ 		 ((u32)(r->t_out_vid & 0x1fff) << 3) | (r->t_out_tpid & 0x7);
+@@ -259,7 +246,9 @@ struct gpon_vlan_filter {
+ 				 * an ordinary 0x8100 tag / this ME's input
+ 				 * TPID) and flattening it loses two of them */
+ 	u8	c_tpid;
+-	u16	ethertype;	/* the WIRE value, resolved; 0 = no filter */
++	u16	ethertype;	/* first wire value; 0 = no filter */
++	u16	ethertype_alt;	/* second wire value for PPPoE, else 0 */
++	u8	extended;	/* GPON_VLAN_EXT_* or 0 */
+ 	bool	is_default;	/* the catch-all row */
+ 	bool	is_discard;	/* the row says DROP what it matches */
+ 	bool	outer_is_service_tag;	/* the outer tag's TPID code names this
+@@ -282,17 +271,16 @@ struct gpon_vlan_filter {
+ #define GPON_VLAN_TPRI_DSCP		10	/* via the DSCP -> P-bit map */
+ #define GPON_VLAN_TPRI_NONE		15	/* do not write this tag at all */
+ 
+-/* The TREATMENT VID field.  11..14 on the priority field and every other value
+- * here are ASSIGNED RAW: stock does not reject a reserved value, it uses it,
+- * and refusing where stock assigns would drop a service an OLT provisioned. */
++/* The treatment VID field has two copy sentinels; other values above 4094
++ * are reserved and must not become literal VLAN identifiers. */
+ #define GPON_VLAN_TVID_COPY_INNER	4096
+ #define GPON_VLAN_TVID_COPY_OUTER	4097
+ 
+ /* The 3-bit TPID/DE code, from stock's own name table (0xeb74).  It says BOTH
+  * where the TPID comes from and what happens to the DEI bit, which is why it
+  * cannot be split into two smaller fields. */
+-#define GPON_VLAN_TTPID_COPY_INNER	0	/* input TPID attr, DEI from inner */
+-#define GPON_VLAN_TTPID_COPY_OUTER	1	/* input TPID attr, DEI from outer */
++#define GPON_VLAN_TTPID_COPY_INNER	0	/* received inner TPID and DEI */
++#define GPON_VLAN_TTPID_COPY_OUTER	1	/* received outer TPID and DEI */
+ #define GPON_VLAN_TTPID_OUT_DEI_INNER	2	/* output TPID attr, DEI from inner */
+ #define GPON_VLAN_TTPID_OUT_DEI_OUTER	3	/* output TPID attr, DEI from outer */
+ #define GPON_VLAN_TTPID_8100		4	/* literal 0x8100, DEI 0 */
+@@ -361,14 +349,18 @@ struct gpon_vlan_rule {
+  * dev/MEASURED-gpon_omci_vlan.h.md sec 6. */
+ static inline bool gpon_ext_vlan_row_is_default(const struct gpon_ext_vlan_row *r)
+ {
+-	return r->t_remove == 0 &&
+-	       r->t_out_pri == GPON_VLAN_PRI_NONE &&
+-	       r->t_in_pri == GPON_VLAN_PRI_NONE &&
+-	       r->f_out_vid == GPON_VLAN_VID_ANY &&
++	/* Default status belongs to the filter key, even after its treatment
++	 * is changed to discard or translate. Untagged defaults count too. */
++	if (r->f_out_pri == GPON_VLAN_PRI_DEFAULT ||
++	    (r->f_out_pri == GPON_VLAN_PRI_NONE &&
++	     r->f_in_pri == GPON_VLAN_PRI_DEFAULT))
++		return true;
++	return r->f_out_vid == GPON_VLAN_VID_ANY &&
+ 	       r->f_in_vid == GPON_VLAN_VID_ANY &&
+-	       (r->f_out_pri == GPON_VLAN_PRI_NONE ||
+-		r->f_out_pri == GPON_VLAN_PRI_DEFAULT) &&
+-	       r->f_in_pri == GPON_VLAN_PRI_DEFAULT;
++	       !r->f_out_tpid && !r->f_in_tpid &&
++	       !r->f_ethertype && !r->f_extended &&
++	       r->f_out_pri == GPON_VLAN_PRI_NONE &&
++	       r->f_in_pri == GPON_VLAN_PRI_NONE;
+ }
+ 
+ /* Is this row a DISCARD rule -- the OLT telling us to drop ...
+@@ -396,12 +388,22 @@ static inline u8 gpon_ext_vlan_tag_mode(u8 pri, u16 vid)
+ {
+ 	if (pri == GPON_VLAN_PRI_NONE)
+ 		return GPON_VLANF_NO_TAG;
+-	if (pri == GPON_VLAN_PRI_ANY)
++	if (pri == GPON_VLAN_PRI_ANY || pri == GPON_VLAN_PRI_DEFAULT)
+ 		return vid == GPON_VLAN_VID_ANY ? GPON_VLANF_CARE_TAG
+ 						: GPON_VLANF_VID;
+ 	return vid == GPON_VLAN_VID_ANY ? GPON_VLANF_PRI : GPON_VLANF_TCI;
+ }
+ 
++/* Priority 15 makes the remaining fields of that tag irrelevant. */
++static inline bool gpon_ext_vlan_filter_tag_valid(u8 pri, u16 vid, u8 tpid)
++{
++	if (pri == GPON_VLAN_PRI_NONE)
++		return true;
++	return (pri <= GPON_VLAN_PRI_ANY || pri == GPON_VLAN_PRI_DEFAULT) &&
++	       (vid <= 4094 || vid == GPON_VLAN_VID_ANY) &&
++	       (tpid == 0 || (tpid >= 4 && tpid <= 7));
++}
++
+ /* Turn the FILTER half of a raw row into the decided filter. ...
+  * dev/MEASURED-gpon_omci_vlan.h.md sec 9. */
+ static inline bool gpon_ext_vlan_filter(const struct gpon_ext_vlan_row *r,
+@@ -412,7 +414,14 @@ static inline bool gpon_ext_vlan_filter(const struct gpon_ext_vlan_row *r,
+ 
+ 	for (i = 0; i < sizeof(*f); i++)
+ 		((u8 *)f)[i] = 0;
+-	if (r->f_ethertype > GPON_VLAN_ETYPE_MAX)
++	if (r->f_ethertype > GPON_VLAN_ETYPE_MAX ||
++	    r->f_extended > GPON_VLAN_EXT_DHCP6 ||
++	    !gpon_ext_vlan_filter_tag_valid(r->f_out_pri, r->f_out_vid,
++					  r->f_out_tpid) ||
++	    !gpon_ext_vlan_filter_tag_valid(r->f_in_pri, r->f_in_vid,
++					  r->f_in_tpid) ||
++	    (r->f_in_pri == GPON_VLAN_PRI_NONE &&
++	     r->f_out_pri != GPON_VLAN_PRI_NONE))
+ 		return false;
+ 	f->is_default = gpon_ext_vlan_row_is_default(r);
+ 	f->is_discard = gpon_ext_vlan_row_is_discard(r);
+@@ -423,12 +432,8 @@ static inline bool gpon_ext_vlan_filter(const struct gpon_ext_vlan_row *r,
+ 	f->s_tpid = r->f_out_tpid;
+ 	f->c_tpid = r->f_in_tpid;
+ 	f->ethertype = gpon_vlan_etype_of(r->f_ethertype);
+-	if (f->is_default) {
+-		/* the catch-all matches every frame: neither tag is examined */
+-		f->s_mode = GPON_VLANF_NO_CARE_TAG;
+-		f->c_mode = GPON_VLANF_NO_CARE_TAG;
+-		return true;
+-	}
++	f->ethertype_alt = r->f_ethertype == GPON_VLAN_ETYPE_PPPOE ? 0x8864 : 0;
++	f->extended = r->f_extended;
+ 	f->s_mode = gpon_ext_vlan_tag_mode(r->f_out_pri, r->f_out_vid);
+ 	f->c_mode = gpon_ext_vlan_tag_mode(r->f_in_pri, r->f_in_vid);
+ 	if (r->f_ethertype != GPON_VLAN_ETYPE_ANY)
+@@ -452,24 +457,30 @@ static inline bool gpon_ext_vlan_tag_treat(u8 pri, u16 vid, u8 tpid_code,
+ 	o->pri_act = GPON_VLAN_PRI_ASSIGN;
+ 	if (!o->written)
+ 		return true;
++	if (pri > GPON_VLAN_TPRI_DSCP ||
++	    (vid > 4094 && vid != GPON_VLAN_TVID_COPY_INNER &&
++	     vid != GPON_VLAN_TVID_COPY_OUTER) ||
++	    tpid_code > 7 || tpid_code == GPON_VLAN_TTPID_RESERVED)
++		return false;
++	/* In a single-tag rule the received tag is the inner tag. Never copy
++	 * from a nonexistent outer tag or synthesize its TPID / DEI. */
++	if ((vid == GPON_VLAN_TVID_COPY_INNER && !tags_matched) ||
++	    (vid == GPON_VLAN_TVID_COPY_OUTER && tags_matched < 2) ||
++	    ((tpid_code == 0 || tpid_code == 2) && !tags_matched) ||
++	    ((tpid_code == 1 || tpid_code == 3) && tags_matched < 2))
++		return false;
+ 
+ 	if (pri == GPON_VLAN_TPRI_COPY_INNER) {
+ 		if (!tags_matched)
+ 			return false;
+-		/* a single matched tag has no distinct inner, so copy-inner
+-		 * collapses onto it -- stock's own fold, not a convenience */
+-		o->pri_act = tags_matched >= 2 ? GPON_VLAN_PRI_FROM_INNER
+-					       : GPON_VLAN_PRI_FROM_OUTER;
++		o->pri_act = GPON_VLAN_PRI_FROM_INNER;
+ 	} else if (pri == GPON_VLAN_TPRI_COPY_OUTER) {
+-		if (!tags_matched)
++		if (tags_matched < 2)
+ 			return false;
+ 		o->pri_act = GPON_VLAN_PRI_FROM_OUTER;
+ 	} else if (pri == GPON_VLAN_TPRI_DSCP) {
+ 		o->pri_act = GPON_VLAN_PRI_FROM_DSCP;
+ 	} else {
+-		/* 0..7 AND 11..14: stock assigns a reserved value raw rather
+-		 * than rejecting it, and refusing where stock assigns would
+-		 * drop a service an OLT provisioned */
+ 		o->pri = pri;
+ 	}
+ 
+@@ -495,6 +506,10 @@ static inline bool gpon_ext_vlan_treat(const struct gpon_ext_vlan_row *r,
+ 		t->inner.written = false;
+ 		return true;
+ 	}
++	if (r->t_remove > tags_matched ||
++	    (r->t_out_pri != GPON_VLAN_TPRI_NONE &&
++	     r->t_in_pri == GPON_VLAN_TPRI_NONE))
++		return false;
+ 	return gpon_ext_vlan_tag_treat(r->t_out_pri, r->t_out_vid,
+ 				       r->t_out_tpid, tags_matched,
+ 				       &t->outer) &&
+@@ -533,8 +548,10 @@ static inline bool gpon_ext_vlan_decide(const struct gpon_ext_vlan_row *r,
+ #define GPON_EXT_VLAN_MAX	4
+ #endif
+ #ifndef GPON_EXT_VLAN_ROWS
+-#define GPON_EXT_VLAN_ROWS	8
++#define GPON_EXT_VLAN_ROWS	67 /* 64 operator rules plus three defaults */
+ #endif
++_Static_assert(GPON_EXT_VLAN_ROWS >= 3 && GPON_EXT_VLAN_ROWS <= 255,
++	       "ME 171 row count must fit its storage index");
+ 
+ /* The same, for ME 49: how many bridge ports hold a MAC filter table and how
+  * many addresses each one holds.  Overridable for the same reason. */
+@@ -587,8 +604,8 @@ struct gpon_vlan_model {
+ 	 * both are the failure it was written to end. */
+ 	u16	rows_dropped;
+ 	u16	owed;		/* decisions with no installer */
+-	/* LONG attributes accepted on the wire and not held anywhere: the two
+-	 * DSCP->P-bit maps (ME 171 #8, ME 130 #11) and ME 281's two multicast
++	/* LONG attributes accepted on the wire and not held anywhere: the
++	 * ME 130 #11 DSCP->P-bit map and ME 281's two multicast
+ 	 * address tables.  Accepting them is what keeps the provisioning burst
+ 	 * alive; COUNTING them is what stops that acceptance being a silence. */
+ 	u16	attr_owed;
+@@ -643,68 +660,117 @@ static inline void gpon_ext_vlan_copy_row(u8 *dst, const u8 *src)
+ 		dst[i] = src[i];
+ }
+ 
+-/* Apply one ME 171 table-attribute write.  @body is the 16 octets the OLT sent.
+- * -> true when the model changed (a row added, replaced or deleted).
+- * A delete of a row that is not there is not an error: the OLT is entitled to
+- * clean a table it did not create. */
+-static inline bool gpon_ext_vlan_row_set(struct gpon_vlan_model *m, u16 inst,
+-					 const u8 *body)
++/* Compare the first eight bytes, the OMCI table key. */
++static inline int gpon_ext_vlan_key_cmp(const u8 *a, const u8 *b)
+ {
+-	struct gpon_ext_vlan_row r;
+-	struct gpon_ext_vlan_inst *e;
+-	unsigned int i, j;
++	unsigned int i;
+ 
+-	gpon_ext_vlan_row_decode(body, &r);
+-	(void)r;
+-	if (gpon_ext_vlan_raw_is_delete(body)) {
+-		e = gpon_ext_vlan_find(m, inst);
+-		if (!e)
+-			return false;
+-		for (i = 0; i < e->nrow; i++) {
+-			if (!gpon_ext_vlan_same_key(e->row[i], body))
+-				continue;
+-			/* close the hole: the rows are a list, not a map, and a
+-			 * gap would be served to an auditing OLT as a row of
+-			 * zeros -- a filter that matches untagged frames. */
+-			for (j = i; j + 1 < e->nrow; j++)
+-				gpon_ext_vlan_copy_row(e->row[j],
+-						       e->row[j + 1]);
+-			e->nrow--;
+-			return true;
++	for (i = 0; i < 8; i++)
++		if (a[i] != b[i])
++			return (int)a[i] - (int)b[i];
++	return 0;
++}
++
++/* Create owns all table storage up front. The three default filters are
++ * stored in key order; execution must postpone them until ordinary rules. */
++static inline bool gpon_ext_vlan_create(struct gpon_vlan_model *m, u16 inst)
++{
++	struct gpon_ext_vlan_inst *e = NULL;
++	struct gpon_ext_vlan_row r = {
++		.f_out_vid = GPON_VLAN_VID_ANY,
++		.f_in_vid = GPON_VLAN_VID_ANY,
++		.t_out_pri = GPON_VLAN_TPRI_NONE,
++		.t_in_pri = GPON_VLAN_TPRI_NONE,
++	};
++	unsigned int i;
++
++	if (gpon_ext_vlan_find(m, inst))
++		return false;
++	for (i = 0; i < GPON_EXT_VLAN_MAX; i++)
++		if (!m->ext[i].used) {
++			e = &m->ext[i];
++			break;
+ 		}
++	if (!e)
+ 		return false;
++	gpon_vlan_inst_clear(e);
++	e->inst = inst;
++	e->used = true;
++	e->nrow = 3;
++	for (i = 0; i < 3; i++) {
++		r.f_out_pri = i ? GPON_VLAN_PRI_NONE : GPON_VLAN_PRI_DEFAULT;
++		r.f_in_pri = i == 2 ? GPON_VLAN_PRI_NONE : GPON_VLAN_PRI_DEFAULT;
++		gpon_ext_vlan_row_encode(&r, e->row[i]);
+ 	}
++	return true;
++}
+ 
+-	e = gpon_ext_vlan_find(m, inst);
+-	if (!e) {
+-		for (i = 0; i < GPON_EXT_VLAN_MAX && !e; i++)
+-			if (!m->ext[i].used) {
+-				e = &m->ext[i];
+-				gpon_vlan_inst_clear(e);
+-				e->inst = inst;
+-				e->used = true;
+-			}
+-	}
+-	if (!e) {
++/* Non-mutating preflight lets a masked Set reject ALL of its attributes
++ * before any write. Deleting an absent key remains an idempotent operation. */
++static inline bool gpon_ext_vlan_row_can_set(struct gpon_vlan_model *m,
++					    u16 inst, const u8 *body)
++{
++	struct gpon_ext_vlan_inst *e = gpon_ext_vlan_find(m, inst);
++	struct gpon_ext_vlan_row row;
++	struct gpon_vlan_rule rule;
++	unsigned int i;
++
++	if (!e || !body)
++		return false;
++	if (gpon_ext_vlan_raw_is_delete(body))
++		return true;
++	gpon_ext_vlan_row_decode(body, &row);
++	if (!gpon_ext_vlan_decide(&row, GPON_VLAN_TPID_C, &rule))
++		return false;
++	for (i = 0; i < e->nrow; i++)
++		if (gpon_ext_vlan_same_key(e->row[i], body))
++			return true;
++	return e->nrow < GPON_EXT_VLAN_ROWS;
++}
++
++/* Return whether storage changed. Callers that acknowledge an OMCI Set must
++ * preflight first: an unchanged rewrite is successful, exhaustion is not. */
++static inline bool gpon_ext_vlan_row_set(struct gpon_vlan_model *m, u16 inst,
++					 const u8 *body)
++{
++	struct gpon_ext_vlan_inst *e;
++	unsigned int i, j;
++	bool del;
++
++	if (!gpon_ext_vlan_row_can_set(m, inst, body)) {
+ 		m->rows_dropped++;
+ 		return false;
+ 	}
++	e = gpon_ext_vlan_find(m, inst);
++	del = gpon_ext_vlan_raw_is_delete(body);
+ 	for (i = 0; i < e->nrow; i++) {
+-		if (!gpon_ext_vlan_same_key(e->row[i], body))
++		int order = gpon_ext_vlan_key_cmp(e->row[i], body);
++
++		if (order > 0)
++			break;
++		if (order)
+ 			continue;
+-		for (j = 0; j < GPON_EXT_VLAN_ROW_LEN; j++)
++		if (del) {
++			for (j = i; j + 1 < e->nrow; j++)
++				gpon_ext_vlan_copy_row(e->row[j], e->row[j + 1]);
++			e->nrow--;
++			for (j = 0; j < GPON_EXT_VLAN_ROW_LEN; j++)
++				e->row[e->nrow][j] = 0;
++			return true;
++		}
++		for (j = 8; j < GPON_EXT_VLAN_ROW_LEN; j++)
+ 			if (e->row[i][j] != body[j])
+ 				break;
+ 		if (j == GPON_EXT_VLAN_ROW_LEN)
+-			return false;		/* the OLT re-sent what we hold */
++			return false;
+ 		gpon_ext_vlan_copy_row(e->row[i], body);
+ 		return true;
+ 	}
+-	if (e->nrow >= GPON_EXT_VLAN_ROWS) {
+-		m->rows_dropped++;
++	if (del)
+ 		return false;
+-	}
+-	gpon_ext_vlan_copy_row(e->row[e->nrow], body);
++	for (j = e->nrow; j > i; j--)
++		gpon_ext_vlan_copy_row(e->row[j], e->row[j - 1]);
++	gpon_ext_vlan_copy_row(e->row[i], body);
+ 	e->nrow++;
+ 	return true;
+ }
+@@ -1210,36 +1276,40 @@ gpon_vlan_commit_inst(struct gpon_vlan_model *m,
+ 		      const struct gpon_vlan_inst_attrs *a,
+ 		      struct gpon_vlan_commit_result *res)
+ {
+-	unsigned int i, n;
++	unsigned int i, n, pass;
+ 
+ 	res->installed = res->failed = res->no_installer = res->undecided = 0;
+ 	if (!a)
+ 		return;
+ 	n = gpon_ext_vlan_nrow(m, inst);
+-	for (i = 0; i < n; i++) {
+-		const u8 *raw = gpon_ext_vlan_raw(m, inst, (u8)i);
+-		struct gpon_ext_vlan_row row;
+-		struct gpon_vlan_rule rule;
++	for (pass = 0; pass < 2; pass++) {
++		for (i = 0; i < n; i++) {
++			const u8 *raw = gpon_ext_vlan_raw(m, inst, (u8)i);
++			struct gpon_ext_vlan_row row;
++			struct gpon_vlan_rule rule = { 0 };
+ 
+-		if (!raw)
+-			continue;
+-		gpon_ext_vlan_row_decode(raw, &row);
+-		if (!gpon_ext_vlan_decide(&row, a->in_tpid, &rule)) {
+-			res->undecided++;
+-			continue;
+-		}
+-		rule.me_inst = inst;
+-		rule.row = (u8)i;
+-		rule.dir = a->dir;
+-		rule.assoc_type = a->assoc_type;
+-		rule.assoc_ptr = a->assoc_ptr;
+-		rule.in_tpid = a->in_tpid;
+-		rule.out_tpid = a->out_tpid;
+-		rule.ds_mode = a->ds_mode;
+-		switch (gpon_vlan_rule_emit(m, ops, ctx, &rule)) {
+-		case GPON_VLAN_INSTALLED:	res->installed++; break;
+-		case GPON_VLAN_INSTALL_FAILED:	res->failed++; break;
+-		default:			res->no_installer++; break;
++			if (!raw)
++				continue;
++			gpon_ext_vlan_row_decode(raw, &row);
++			if (gpon_ext_vlan_row_is_default(&row) != (pass != 0))
++				continue;
++			if (!gpon_ext_vlan_decide(&row, a->in_tpid, &rule)) {
++				res->undecided++;
++				continue;
++			}
++			rule.me_inst = inst;
++			rule.row = (u8)i;
++			rule.dir = a->dir;
++			rule.assoc_type = a->assoc_type;
++			rule.assoc_ptr = a->assoc_ptr;
++			rule.in_tpid = a->in_tpid;
++			rule.out_tpid = a->out_tpid;
++			rule.ds_mode = a->ds_mode;
++			switch (gpon_vlan_rule_emit(m, ops, ctx, &rule)) {
++			case GPON_VLAN_INSTALLED:	res->installed++; break;
++			case GPON_VLAN_INSTALL_FAILED:	res->failed++; break;
++			default:			res->no_installer++; break;
++			}
+ 		}
+ 	}
+ }
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig
 index 9d27f676e83bcc3604637d46f84c2b8e765a2512..117ea6f5db01dba5b97642d2fc6490acfdbaf869 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig
