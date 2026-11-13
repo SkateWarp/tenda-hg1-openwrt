@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "baseline_source_commit": "8de0a1f875a2b45dd8943864be18898d780e58d9",
+  "runner_source_sha256": "9d70d71ba3b1fd8fbe369cddaf88489c6fc865299002c59cc5d69145984d99ad",
+  "seeded_stale_note_replaced": true,
+  "note_kernel_hash_matches_json": true,
+  "note_limits_match_current_run": true,
+  "kernel": {
+    "bytes": 6192264,
+    "sha256": "3720d0e937d37febc76e7ffa6fa2f5b886ffc5a77e5feb917bb4fe33c031c30f"
+  },
+  "rootfs": {
+    "bytes": 3831292,
+    "sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3"
+  },
+  "full_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "source_reconstruction": {
+    "status": "PASS",
+    "source_files": 255,
+    "patches": 4,
+    "standalone_packages": 3,
+    "removed_files": 10,
+    "build_source_records": 1093,
+    "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+  },
+  "scope": "Executed the changed QEMU runner with a deliberately stale note in its output directory. Checked regenerated text against the actual JSON run; firmware is unchanged. Updated the runner in the previously independent source reconstruction and rechecked all recorded files."
+}

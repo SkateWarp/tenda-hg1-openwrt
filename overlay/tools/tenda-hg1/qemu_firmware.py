@@ -129,6 +129,16 @@ def main():
                        'Ethernet, L34 or persistence qualification.',
               'upstream_reference': 'https://www.qemu.org/docs/master/system/target-mips.html'}
     (out/'qemu-firmware.json').write_text(json.dumps(report, indent=2)+'\n')
+    # Regenerate the readable note from this same run. Reusing the output
+    # directory must not leave an earlier kernel hash beside a new report.
+    evidence = ['Exact current HG1 kernel attempt; no physical board is emulated.',
+                'Kernel SHA256: ' + report['kernel']['sha256']]
+    for attempt in attempts:
+        evidence.append(attempt['machine'] + ': ' +
+                        attempt.get('observed_limit', 'See qemu-firmware.json'))
+    evidence.append('Target QEMU-user: ' +
+                    userspace.get('observed_limit', 'See qemu-firmware.json'))
+    (out/'evidence.txt').write_text('\n'.join(evidence)+'\n')
     print(json.dumps(report, indent=2))
 
 
