@@ -3710,7 +3710,7 @@ index f711ac8524fa4299a280994d273b20f2487b1b92..33ce67a456d41a0d360e4d71500a3758
  
  /* Arm the GMAC OMCI trap for downstream stream-id @sid (the OMCC). Provided by
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
-index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e5e7cf882 100644
+index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..adfe0d06c46e9e1dcc8f78e9bc581b6775ef911c 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 @@ -4,6 +4,7 @@
@@ -3758,7 +3758,15 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	unsigned int	tx_head, tx_dirty;
  	spinlock_t	tx_lock;	/* serialises tx_head/tx_ring: xmit (process)
  					 * vs OMCI inject (poll-timer softirq) */
-@@ -436,6 +453,10 @@ struct rtl9602c_eth {
+@@ -403,6 +420,7 @@ struct rtl9602c_eth {
+ 					 * and gpon0 ride them whatever eth0's state */
+ 	bool		in_recovery;	/* GMAC block may be power-gated: /proc
+ 					 * diag must not touch its MMIO (bus abort) */
++	int		recovery_error;	/* failed reset retains all DMA ownership */
+ 	u32		dbg_tx_recover;	/* completed GMAC power-cycle recoveries */
+ 
+ 	/* Dedicated US-OMCI TX ring (the stock OMCC TX ring, default ring 4).
+@@ -436,6 +454,10 @@ struct rtl9602c_eth {
  	struct napi_struct napi;
  	int		irq;	/* GMAC0 INTC input (platform_get_irq); <=0 = pure-poll fallback */
  	struct rtl9602c_l34 l34;	/* switch L3/L4 (NAPT) hardware-offload engine */
@@ -3769,7 +3777,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	struct gpon_flow_offload *fo;	/* the COMMON TC lifecycle, drivers/net/gpon/ */
  	struct notifier_block l34_addr_nb;	/* releases the WAN rows when its address leaves */
-@@ -459,6 +480,9 @@ struct rtl9602c_eth {
+@@ -459,6 +481,9 @@ struct rtl9602c_eth {
  	u32		dbg_ctl_rx;	/* frames the control ring delivered */
  	u32		dbg_rxlen;	/* raw length of the last captured RX frame */
  	u8		dbg_rxbuf[48];	/* first bytes of the last RX frame (pre-pull) */
@@ -3779,7 +3787,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  
  	/* OMCI (OMCC stream) trap, armed by the GPON driver once it installs the
  	 * OMCC GEM datapath (rtl9602c_eth_set_omci_sid). */
-@@ -683,19 +707,86 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
+@@ -683,19 +708,86 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
   * names its multicast VLAN to the ONU. The VLANs written after this one take their own entries. */
  static int rtl9602c_wan_vids_admit(struct rtl9602c_eth *ep)
  {
@@ -3871,7 +3879,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  
  	/* Stock switch-init prerequisites (full-init-sequence ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 33. */
-@@ -737,26 +828,32 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -737,26 +829,32 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  			netdev_err(ep->ndev, "control ACL not installed (%d): ARP shares the data ring under a flood\n",
  				   rc);
  	}
@@ -3909,7 +3917,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  			netdev_warn(ep->ndev,
  				    "swcore VLAN table BUSY writing the PON VLAN %u: WAN broadcasts may reach the LAN ports\n",
  				    pon_vid);
-@@ -781,7 +878,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -781,7 +879,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  			 * never from a literal: pon_port is 2 here and 4 on the
  			 * RTL9603CVD, so a hardcoded skip would be wrong on the
  			 * next board. */
@@ -3918,7 +3926,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  			    p != ep->swm->pon_port) {
  				u32 mbr = BIT(p) | BIT(ep->swm->cpu_port);
  
-@@ -799,7 +896,29 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -799,7 +897,29 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  						vid), w);
  		}
  		iowrite32(0xf, ep->sw + SW_VLAN_INGRESS);	/* ingress filter, ports 0-3 */
@@ -3949,7 +3957,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  		luna_gpon_vlan_filter_ok(pon_vid != 0);
  	}
  	/* Force the CPU port link UP. CRITICAL: the bootloader leaves ...
-@@ -820,6 +939,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -820,6 +940,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  	/* Force P2 link UP (0xfff). This is REQUIRED for the DS path ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 43. */
  	iowrite32(0xfff, ep->sw + SW_ABLTY_FORCE_MODE(ep, ep->swm->pon_port));
@@ -3957,7 +3965,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  }
  
  /* THE FIRST RUNG of the declared precedence (bootarg -> ...
-@@ -971,6 +1091,7 @@ static unsigned int txd_take_slot(struct rtl9602c_eth *ep, struct sk_buff *skb,
+@@ -971,6 +1092,7 @@ static unsigned int txd_take_slot(struct rtl9602c_eth *ep, struct sk_buff *skb,
  	ep->tx_skb[i] = skb;		/* the LAN ring reclaim frees it */
  	ep->tx_buf_dma[i] = da;
  	ep->tx_buf_len[i] = len;
@@ -3965,7 +3973,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	ep->tx_ring[i].addr = da | DMA_BUS_WINDOW;
  	return i;
  }
-@@ -1114,23 +1235,21 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1114,23 +1236,21 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	unsigned int i, len;
  	dma_addr_t da;
  	u32 word0;
@@ -3995,7 +4003,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1141,7 +1260,14 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1141,7 +1261,14 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
  				   TX_RING_SIZE, OMCI_RESV)) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
@@ -4011,7 +4019,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1151,7 +1277,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1151,7 +1278,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (i == tx_eor_slot(ep))
  		word0 |= D_EOR;
  	ep->tx_ring[i].opts2 = rtl9602c_omci_txd_word2(0);	/* stock cputag|efid */
@@ -4021,7 +4029,20 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	ep->tx_ring[i].opts4 = 0;
  	txd_publish(ep, i, word0, true);   /* WAN: the throughput A/B may skip it */
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
-@@ -1398,14 +1525,29 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1165,6 +1293,12 @@ static int rtl9602c_eth_wan_open(struct net_device *ndev)
+ {
+ 	struct rtl9602c_eth *ep = *(struct rtl9602c_eth **)netdev_priv(ndev);
+ 
++	if (!ep)
++		return -ENODEV;
++	if (READ_ONCE(ep->recovery_error))
++		return READ_ONCE(ep->recovery_error);
++	if (READ_ONCE(ep->in_recovery))
++		return -EBUSY;
+ 	/* Set the WAN identity the OLT/ISP uses to recognise this ...
+ 	 * dev/MEASURED-rtl9602c_eth.c.md sec 128. */
+ 	/* An assigned MAC (an ISP's original ONU, cloned: operator 2026-10-22) is kept across ifup; the
+@@ -1398,14 +1532,29 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  	while (rx_done < budget) {
  		unsigned int i = q->head;
@@ -4052,7 +4073,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  		ep->dbg_filled++;		/* HW handed this descriptor back */
  
  		/* Secure the REPLACEMENT before consuming the frame: every arm
-@@ -1421,24 +1563,33 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1421,24 +1570,33 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  		/* A frame longer than one buffer spans several descriptors; only a
  		 * whole one (first AND last segment) is a frame, as stock drops the rest. */
@@ -4095,7 +4116,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  			/* DS OMCI on the OMCC. Capture for /proc, then hand the raw G.988
  			 * message (prefix stripped) to the responder. */
  			ep->dbg_omci_rx++;
-@@ -1447,16 +1598,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1447,16 +1605,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			       min_t(unsigned int, fr.len, sizeof(ep->dbg_omci_rxbuf)));
  			rtl9602c_eth_omci_input(ep, skb->data + fr.off, fr.len);
  			dev_kfree_skb_any(skb);
@@ -4120,7 +4141,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  
  			ep->dbg_good++;
  			/* Capture the raw frame (prefix included) for /proc diag; the frame itself
-@@ -1465,22 +1615,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1465,22 +1622,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			memcpy(ep->dbg_rxbuf, skb->data,
  			       min_t(unsigned int, fr.off + fr.len, sizeof(ep->dbg_rxbuf)));
  			eth_rx_frame_put(skb, &fr);
@@ -4147,7 +4168,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  					ep->host_port = sp;
  				/* DS-OFFER diag (find why the WAN DHCP OFFER misses gpon0):
  				 * log any DHCP-to-client (UDP dst port 68) DS frame + where
-@@ -1492,12 +1633,28 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1492,12 +1640,28 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  				    dst[23] == 0x11 &&
  				    dst[36] == 0x00 && dst[37] == 0x44)
  					pr_info("rtl9602c-eth: DHCP-DS sp=%u opts3=%08x dst=%pM -> %s\n",
@@ -4178,7 +4199,29 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  			}
  			if (!netif_running(rdev)) {
  				rdev->stats.rx_dropped++;
-@@ -1906,11 +2063,16 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1896,6 +2060,21 @@ static void rtl9602c_ipsel_cycle(void)
+ 	luna_ipsel_cycle_gmac0();
+ }
+ 
++static int rtl9602c_soft_reset(struct rtl9602c_eth *ep)
++{
++	unsigned int n;
++
++	iowrite8(0x0a | BIT(0), ep->base + R_CMD);
++	for (n = 0; n < 1000; n++) {
++		if (!(ioread8(ep->base + R_CMD) & BIT(0)))
++			return 0;
++		udelay(1);
++	}
++	/* Include completion during the final delay. A timeout grants no right
++	 * to unmap buffers or replace descriptors that hardware may still own. */
++	return ioread8(ep->base + R_CMD) & BIT(0) ? -ETIMEDOUT : 0;
++}
++
+ /* TX-DMA park recovery (process context, scheduled by the ...
+  * dev/MEASURED-rtl9602c_eth.c.md sec 84. */
+ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1906,39 +2085,56 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  	unsigned long flags;
  	unsigned int i, k;
  	bool use_rst = !!recover_rst;	/* snapshot: param is runtime-writable */
@@ -4193,10 +4236,86 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
 +		netdev_warn(ndev, "TX recovery waits for offload retirement (%d)\n", ret);
 +		return;
 +	}
++	/* Both netdevices and the GPON timer share these rings. Close their
++	 * publication paths under the same lock used to submit descriptors. */
++	spin_lock_irqsave(&ep->tx_lock, flags);
++	ep->closing = true;
  	ep->in_recovery = true;
++	ep->recovery_error = 0;
++	spin_unlock_irqrestore(&ep->tx_lock, flags);
  	netdev_warn(ndev,
- 		    "TX-DMA parked (head=%u dirty=%u otx=%u/%u cdo0=%u txok=%u IO_CMD=%08x ISR1=%08x): IP-block power-cycle recovery #%u\n",
-@@ -2128,7 +2290,11 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+-		    "TX-DMA parked (head=%u dirty=%u otx=%u/%u cdo0=%u txok=%u IO_CMD=%08x ISR1=%08x): IP-block power-cycle recovery #%u\n",
++		    "TX-DMA parked (head=%u dirty=%u otx=%u/%u cdo0=%u txok=%u IO_CMD=%08x ISR1=%08x): GMAC recovery #%u (%s)\n",
+ 		    ep->tx_head, ep->tx_dirty, ep->otx_head, ep->otx_dirty,
+ 		    ioread16(ep->base + R_TxCDO(0)), ep_rd(ep, R_TXOKCNT) >> 16,
+ 		    ep_rd(ep, R_IO_CMD), ep_rd(ep, R_ISR1),
+-		    ep->dbg_tx_recover + 1);
++		    ep->dbg_tx_recover + 1, use_rst ? "CMD.RST" : "IP-block cycle");
+ 
+ 	netif_stop_queue(ndev);
++	if (ep->wan_ndev)
++		netif_stop_queue(ep->wan_ndev);
+ 	napi_disable(&ep->napi);
+ 	timer_delete_sync(&ep->poll_timer);
+-	if (!use_rst && ep->irq > 0)
+-		disable_irq(ep->irq);	/* gated block MMIO would bus-abort
+-					 * (ipsel path only; RST is GMAC-local) */
++	if (ep->irq > 0)
++		disable_irq(ep->irq);
+ 
+ 	spin_lock_irqsave(&ep->tx_lock, flags);
+ 	rtl9602c_hw_stop(ep);
+ 	spin_unlock_irqrestore(&ep->tx_lock, flags);
+ 
+ 	if (use_rst) {
+-		/* CMD.RST core soft-reset: microseconds, no IP-block gating.
+-		 * Self-clears on completion; fall through to the reprogram
+-		 * either way (a timeout leaves us no worse than before). */
+-		int n;
+-
+-		iowrite8(0x0A | 0x01, ep->base + R_CMD);
+-		for (n = 0; n < 1000 && (ioread8(ep->base + R_CMD) & 1); n++)
+-			udelay(1);
++		ret = rtl9602c_soft_reset(ep);
++		if (ret) {
++			WRITE_ONCE(ep->recovery_error, ret);
++			netif_carrier_off(ndev);
++			if (ep->wan_ndev)
++				netif_carrier_off(ep->wan_ndev);
++			netdev_err(ndev,
++				   "GMAC reset did not complete (%d); DMA buffers retained, interfaces require reboot\n",
++				   ret);
++			/* Keep NAPI, the timer, IRQ and all producers closed. The
++			 * GPON reset owner remains pending; no completion is owed. */
++			return;
++		}
+ 	} else {
+ 		rtl9602c_ipsel_cycle();
+ 	}
+@@ -1987,12 +2183,18 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+ 	if (!use_rst)
+ 		gpon_pbo_init();	/* an IP-block reset owes its PBO re-init (sec 96) */
+ 
+-	if (!use_rst && ep->irq > 0)
+-		enable_irq(ep->irq);
+-	ep->in_recovery = false;
+ 	napi_enable(&ep->napi);
++	spin_lock_irqsave(&ep->tx_lock, flags);
++	ep->in_recovery = false;
++	ep->closing = false;
++	spin_unlock_irqrestore(&ep->tx_lock, flags);
++	if (ep->irq > 0)
++		enable_irq(ep->irq);
+ 	mod_timer(&ep->poll_timer, jiffies + 1);
+-	netif_wake_queue(ndev);
++	if (netif_running(ndev))
++		netif_wake_queue(ndev);
++	if (ep->wan_ndev && netif_running(ep->wan_ndev))
++		netif_wake_queue(ep->wan_ndev);
+ 	luna_gpon_nic_reset_end();
+ }
+ 
+@@ -2128,7 +2330,11 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  		rtl9602c_eth_free_rings(ep);
  		return ret;
  	}
@@ -4209,7 +4328,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	ep->closing = false;
  	ep->stall_since = 0;
  
-@@ -2229,7 +2395,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2229,7 +2435,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  	rtl9602c_tx_align(ep);	/* SW producer -> live engine position (CDO) */
  
  hw_ready:
@@ -4220,7 +4339,31 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  
  	napi_enable(&ep->napi);
  	/* Clear any IRQ status latched during bring-up before unmasking the line. */
-@@ -2363,6 +2531,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2279,6 +2487,10 @@ static int rtl9602c_eth_open(struct net_device *ndev)
+ 	struct rtl9602c_eth *ep = netdev_priv(ndev);
+ 	int ret;
+ 
++	if (READ_ONCE(ep->recovery_error))
++		return READ_ONCE(ep->recovery_error);
++	if (READ_ONCE(ep->in_recovery))
++		return -EBUSY;
+ 	if (!ep->hw_up) {
+ 		ret = rtl9602c_eth_hw_start(ep);
+ 		if (ret)
+@@ -2318,6 +2530,12 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+ 	/* tx_lock taken first so the ring-full test precedes any skb ...
+ 	 * dev/MEASURED-rtl9602c_eth.c.md sec 137. */
+ 	spin_lock_irqsave(&ep->tx_lock, flags);
++	if (ep->closing || !ep->tx_ring) {
++		spin_unlock_irqrestore(&ep->tx_lock, flags);
++		ndev->stats.tx_dropped++;
++		dev_kfree_skb_any(skb);
++		return NETDEV_TX_OK;
++	}
+ 	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
+ 				   TX_RING_SIZE, OMCI_RESV)) {
+ 		spin_unlock_irqrestore(&ep->tx_lock, flags);
+@@ -2363,6 +2581,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  	ep->tx_buf_dma[i] = da;
  	ep->tx_buf_len[i] = len;
  
@@ -4228,7 +4371,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	ep->tx_ring[i].addr = da | DMA_BUS_WINDOW;	/* TX desc.addr bus window |= 0x20000000 */
  	/* Program the descriptor cpu-tag so the GMAC inserts a cpu-tag carrying a
  	 * NON-ZERO egress portmask; the switch (TAG_AWARE) parses it and directs
-@@ -2409,6 +2578,41 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2409,6 +2628,41 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  #include "rtl9602c_ipmc.c"
  #endif
  
@@ -4270,7 +4413,21 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  static const struct net_device_ops rtl9602c_eth_netdev_ops = {
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	.ndo_setup_tc		= rtl9602c_l34_setup_tc,
-@@ -2479,6 +2683,14 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2462,9 +2716,10 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+ 	unsigned int i, own = 0, hwfilled = 0;
+ 
+ 	if (!ep) { seq_puts(m, "no device\n"); return 0; }
+-	if (ep->in_recovery) {	/* GMAC may be power-gated: MMIO would bus-abort */
+-		seq_printf(m, "GMAC recovery in progress (recovers=%u)\n",
+-			   ep->dbg_tx_recover);
++	if (READ_ONCE(ep->in_recovery)) {
++		/* No GMAC reads while gated or after an unconfirmed reset. */
++		seq_printf(m, "GMAC recovery: error=%d recovers=%u buffers_retained=1\n",
++			   READ_ONCE(ep->recovery_error), ep->dbg_tx_recover);
+ 		return 0;
+ 	}
+ 
+@@ -2479,6 +2734,14 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  		   ep->rxq[0].head, ep->dbg_rx_repoll, ep->ctl_ring_on, ep->dbg_ctl_rx);
  	seq_printf(m, "last RX frame (pre-pull, len=%u): %*ph\n",
  		   ep->dbg_rxlen, (int)sizeof(ep->dbg_rxbuf), ep->dbg_rxbuf);
@@ -4285,7 +4442,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  	seq_printf(m, "omci: trap=%u rx=%u lastlen=%u msg=%*ph\n",
  		   ep->omci_trap_on, ep->dbg_omci_rx, ep->dbg_omci_rxlen,
  		   (int)sizeof(ep->dbg_omci_rxbuf), ep->dbg_omci_rxbuf);
-@@ -2650,13 +2862,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
+@@ -2650,13 +2913,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
  	return rtl9602c_eth_omci_xmit(cookie, msg, len);
  }
  
@@ -4324,7 +4481,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  }
  
  /* Gate ONE copper port: down = its MAC link forced down and its PHY powered
-@@ -2832,6 +3068,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2832,6 +3119,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  	ep->dev = dev;
  	spin_lock_init(&ep->tx_lock);
  	INIT_WORK(&ep->recover_work, rtl9602c_eth_recover_work);
@@ -4337,7 +4494,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  
  	ep->base = devm_platform_ioremap_resource(pdev, 0);
  	if (IS_ERR(ep->base))
-@@ -2922,7 +3164,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2922,7 +3215,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			ep->fo = gpon_flow_offload_new(&rtl9602c_l34_flow_ops, ep);
  			ep->l34_addr_nb.notifier_call = rtl9602c_l34_inetaddr_event;
  			if (ep->fo && register_inetaddr_notifier(&ep->l34_addr_nb)) {
@@ -4348,7 +4505,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..02d37ab2725c3254375b258c4ed94e7e
  				ep->l34_addr_nb.notifier_call = NULL;
  			}
  			if (!ep->fo) {
-@@ -2965,8 +3209,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2965,8 +3260,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  		ep->irq = -1;
  	netif_napi_add(ndev, &ep->napi, rtl9602c_eth_napi_poll);
  

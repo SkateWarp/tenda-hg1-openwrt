@@ -1,0 +1,18 @@
+{
+  "status": "EXPECTED_PREDECESSOR_FAILURE",
+  "baseline_source_commit": "9560827b7ced624fc0e2df27dc0c38a99a9870f3",
+  "source_path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+  "function": "rtl9602c_eth_recover_work",
+  "previous_source_sha256": "6e4f9f6588fa894c42e57d1072a323a05c9bf5117a3590bec684e28903eb05cf",
+  "current_source_sha256": "b91447aae9989b5341d197a3fe7ffa6e388d0a094473bfc09d09cf75ae75751f",
+  "previous_function_sha256": "4874d7ceaf4eb2973478d9b00b98272c397f3405e2dfd26cb2ee3b5ae780724e",
+  "current_function_sha256": "a637dacb2beabf38f825352ae209f24656a88c673055e9d0c30ab89a179e08e8",
+  "test_sources": {
+    "test_nic_recovery.py": "6865b8ab317dc4142d8e005f646de2132a4640c13cbd30e763034d0b4719e817",
+    "nic_recovery_test.c": "c49e8242bc4dc9eaf990e9af70172314ea5986df10c505b6782c867188744f8f"
+  },
+  "runner_exit_code": 1,
+  "native_program_exit_code": -6,
+  "log": "test_reset_completion_and_retained_dma (test_nic_recovery.NicRecoveryTests) ... host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/nic_recovery_test.c:156: dma_unmap_single: Assertion `!hardware_busy && locked && reset_held' failed.\nERROR\n\n======================================================================\nERROR: test_reset_completion_and_retained_dma (test_nic_recovery.NicRecoveryTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_nic_recovery.py\", line 52, in test_reset_completion_and_retained_dma\n    subprocess.run([str(host)], check=True, timeout=45, preexec_fn=no_core)\n  File \"/usr/lib/python3.8/subprocess.py\", line 516, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['/tmp/hg1-nic-recovery-bqy3yg0b/host']' died with <Signals.SIGABRT: 6>.\n\n----------------------------------------------------------------------\nRan 1 test in 0.774s\n\nFAILED (errors=1)\n",
+  "scope": "The preceding recovery worker runs unchanged in the current native ASan/UBSan harness. New publication-closure and IRQ-order boundary assertions are disabled for this comparison so it reaches the original timeout error: unmapping an owned buffer while the modeled reset bit remains asserted. The native abort stops the runner before the MIPS phase. This is not execution of the complete predecessor firmware."
+}

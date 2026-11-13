@@ -284,6 +284,13 @@ static void producer_cases(void)
     reset(); linear_fail=true; CHECK(!send_wan(&packets[0]));
     CHECK(!maps && !ep.tx_head && packets[0].freed); scenarios++;
     reset(); pad_fail=true; CHECK(!send_wan(&packets[0])); CHECK(!maps && !ep.tx_head); scenarios++;
+    for(unsigned closed=0;closed<2;closed++) {
+        reset();
+        if(closed) ep.closing=true; else ep.tx_ring=NULL;
+        CHECK(send_lan(&packets[0])==NETDEV_TX_OK);
+        CHECK(!maps && !kicks && !ep.tx_head && packets[0].freed && consumed==1);
+        CHECK(lan.stats.tx_dropped==1 && !lan.stats.tx_packets); scenarios++;
+    }
 #endif
     /* A WAN descriptor's old owner must not survive reuse for LAN or OMCI. */
     reset(); unsigned i=slot(0); ep.tx_gp_flow[i]=4;

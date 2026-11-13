@@ -1,0 +1,5 @@
+Exact current HG1 kernel attempt; no physical board is emulated.
+Kernel SHA256: 9ed5bd994398dd50be4787eabc6399214eafb01e7ceb75231dc99fdcb9da3ae1
+malta: Malta PROM at physical 0x2000 overlaps the HG1 kernel ELF load segment
+mipssim: Missing RTL9602C MMIO at 0x18001300; data bus exception in prom_init
+Target QEMU-user: SIGILL at Lexra mflxc0 $3,$8 (0x40634000), the target musl TLS access

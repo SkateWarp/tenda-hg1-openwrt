@@ -981,11 +981,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
-      "bytes": 131937,
+      "bytes": 133546,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "6e4f9f6588fa894c42e57d1072a323a05c9bf5117a3590bec684e28903eb05cf"
+      "sha256": "b91447aae9989b5341d197a3fe7ffa6e388d0a094473bfc09d09cf75ae75751f"
     },
     {
       "bytes": 14245,
@@ -1105,6 +1105,13 @@
       "path": "tools/tenda-hg1/MODULARITY.md",
       "sha256": "81017b55e5b0f0007f256d667aec6e0f05425bb1f991edf9e0de3f0447d7a198",
       "source": "overlay/tools/tenda-hg1/MODULARITY.md"
+    },
+    {
+      "bytes": 4179,
+      "mode": 420,
+      "path": "tools/tenda-hg1/NIC-RECOVERY.md",
+      "sha256": "cd71de055d7dcaa2b7fca81db45c5b4db9fc96c9e259c706eec702ef314b74c4",
+      "source": "overlay/tools/tenda-hg1/NIC-RECOVERY.md"
     },
     {
       "bytes": 7139,
@@ -1357,6 +1364,13 @@
       "path": "tools/tenda-hg1/network_lab.py",
       "sha256": "80ca474adbba839037a5e6d86157b98554d914f0a59f69b98790db0330c13629",
       "source": "overlay/tools/tenda-hg1/network_lab.py"
+    },
+    {
+      "bytes": 13350,
+      "mode": 420,
+      "path": "tools/tenda-hg1/nic_recovery_test.c",
+      "sha256": "c49e8242bc4dc9eaf990e9af70172314ea5986df10c505b6782c867188744f8f",
+      "source": "overlay/tools/tenda-hg1/nic_recovery_test.c"
     },
     {
       "bytes": 1120,
@@ -1765,6 +1779,13 @@
       "source": "overlay/tools/tenda-hg1/test_network_policy.py"
     },
     {
+      "bytes": 3565,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_nic_recovery.py",
+      "sha256": "6865b8ab317dc4142d8e005f646de2132a4640c13cbd30e763034d0b4719e817",
+      "source": "overlay/tools/tenda-hg1/test_nic_recovery.py"
+    },
+    {
       "bytes": 2699,
       "mode": 420,
       "path": "tools/tenda-hg1/test_nor.py",
@@ -1912,10 +1933,10 @@
       "source": "overlay/tools/tenda-hg1/test_vlan_translation.py"
     },
     {
-      "bytes": 13223,
+      "bytes": 13563,
       "mode": 420,
       "path": "tools/tenda-hg1/tx_lifetime_test.c",
-      "sha256": "14aaea7be9027600ef09d49d1eed499d4199f51d03cdcce3fae219883912bfe8",
+      "sha256": "533cc560dfccae6baa3b12863fc9adcd9610ef617589e8d1a9f13b62cbd5df09",
       "source": "overlay/tools/tenda-hg1/tx_lifetime_test.c"
     },
     {
@@ -1975,9 +1996,9 @@
       ]
     },
     {
-      "bytes": 194987,
+      "bytes": 200833,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "849d6d56f2e3d12345892bd01881f0864d9103ff8e88afa4f80c6799f61736c9",
+      "sha256": "075050efb72d748f5dc5b55db52d3d59e49e8e189631bf6de4e4ff1c87cc3f08",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
