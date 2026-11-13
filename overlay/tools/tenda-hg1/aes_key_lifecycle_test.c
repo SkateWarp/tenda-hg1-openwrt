@@ -1,0 +1,285 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Actual PLOAM decoder, key service and Luna register functions. The MMIO
+ * boundary models completion and FIFO admission, not physical AES silicon. */
+#include <assert.h>
+#include <errno.h>
+#include <stdio.h>
+#include "gpon_ploam.h"
+
+#define BIT(n) (1u << (n))
+#define READ_ONCE(a) (a)
+#define WRITE_ONCE(a, b) ((a) = (b))
+#define CHECK(x) do { checks++; assert(x); } while (0)
+#define GPON_GTC_DS_SUPERFRAME_CNT 0x1048
+#define GPON_AES_KEY_SWITCH_TIME 0x3014
+#define GPON_GTC_US_PLOAM_IND 0x50c0
+#define GPON_GTC_US_PLOAM_DATA 0x50e0
+#define GPON_GTC_US_PLOAM_CFG 0x5100
+#define GPON_US_PLM_TYPE_SHIFT 8
+#define GPON_US_PLM_ENQ BIT(0)
+#define GPON_US_PLM_URG_FULL BIT(4)
+#define GPON_US_PLM_URG_EMPTY BIT(5)
+#define GPON_US_PLM_NRM_FULL BIT(6)
+#define GPON_US_PLM_NRM_EMPTY BIT(7)
+#define GPON_US_PLM_CFG_REST 0x13
+#define GPON_OLT_US 1
+#define pr_warn_ratelimited(...) do { } while (0)
+static void luna_log(const char *format, ...) { }
+
+static unsigned checks, cases, delays, reads, writes, bank_starts, key_words;
+static unsigned rng_calls, generation, key_messages, ack_messages, captures;
+static unsigned switch_writes, tx_budget, word_number;
+static int bad_word, fault_kind, fault_enabled, busy, entropy_ready, ploam_tx_dbg;
+static bool luna_activation_ready, luna_data_admitted, luna_ds_crypto_ready;
+static unsigned luna_us_ploam_full_drops;
+static u32 regs[0x5204 / 4];
+static u16 bank[8];
+static u8 messages[6][12];
+static bool completed[8];
+static struct gpon_ploam onu;
+enum { NONE, CANCEL_DROP, COUNTER_BACK, DATA_DROP, WORD_TIMEOUT, BANK_WRONG, INDEX_WRONG, ARM_DROP };
+
+static u32 gpon_rd(u32 off)
+{
+    CHECK(!(off & 3) && off < sizeof(regs)); reads++;
+    if (off == 0x50c0) return regs[off / 4] | (busy ? 1 : 0) |
+        (!tx_budget ? BIT(4) : 0);
+    return regs[off / 4];
+}
+static void gpon_wr(u32 off, u32 value)
+{
+    CHECK(!(off & 3) && off < sizeof(regs)); writes++;
+    if (off == 0x3014) {
+        switch_writes++;
+        if (fault_enabled && (fault_kind == CANCEL_DROP || fault_kind == ARM_DROP)) return;
+        if (fault_enabled && fault_kind == COUNTER_BACK)
+            regs[0x1048 / 4] = (value - 5) & 0x3fffffff;
+    }
+    if (off == 0x3010 && (value & BIT(15))) {
+        bank_starts++; word_number = 0; memset(completed, 0, sizeof(completed));
+        if (fault_enabled && fault_kind == BANK_WRONG) value |= BIT(14);
+    }
+    if (off == 0x3024 && fault_enabled && fault_kind == DATA_DROP &&
+        (int)word_number == bad_word) return;
+    regs[off / 4] = value;
+    if (off == 0x50c0) regs[off / 4] &= ~BIT(4); /* fullness is read-only */
+    if (off == 0x3020 && (value & BIT(15))) {
+        unsigned word = value & 7;
+        key_words++; word_number++;
+        if (fault_enabled && fault_kind == WORD_TIMEOUT && (int)word == bad_word) return;
+        bank[word] = regs[0x3024 / 4] & 0xffff; completed[word] = true;
+        regs[off / 4] |= BIT(14);
+        if (fault_enabled && fault_kind == INDEX_WRONG && (int)word == bad_word)
+            regs[off / 4] ^= 1;
+    }
+    if (off == 0x50c0 && (value & 1)) {
+        u8 message[12];
+        CHECK(!busy && tx_budget && luna_activation_ready);
+        for (unsigned i = 0; i < 6; i++) {
+            u32 w = regs[(0x50e0 + i * 4) / 4];
+            message[2 * i] = w >> 8; message[2 * i + 1] = w;
+        }
+        if (message[1] == 5) {
+            CHECK(key_messages < 6 && onu.key_staged);
+            for (unsigned i = 0; i < 8; i++) CHECK(completed[i]);
+            for (unsigned i = 0; i < 4; i++)
+                CHECK(bank[4 * message[3] + i] ==
+                      (((u16)message[4 + 2 * i] << 8) | message[5 + 2 * i]));
+            memcpy(messages[key_messages++], message, 12);
+        } else { CHECK(message[1] == 9); ack_messages++; }
+        tx_budget--; regs[off / 4] &= ~1u;
+    }
+}
+static void gpon_field(u32 off, unsigned hi, unsigned lo, u32 value)
+{
+    u32 mask = (~0u >> (31 - hi)) & (~0u << lo);
+    gpon_wr(off, (gpon_rd(off) & ~mask) | ((value << lo) & mask));
+}
+static void udelay(unsigned us) { delays += us; }
+static bool rng_is_initialized(void) { return entropy_ready; }
+static void get_random_bytes(u8 *out, unsigned len)
+{
+    CHECK(entropy_ready && len == 16); rng_calls++; generation++;
+    for (unsigned i = 0; i < len; i++) out[i] = (generation * 17 + i * 29) & 255;
+}
+static void luna_ploam_capture(int dir, const u8 *m, unsigned len)
+{ CHECK(dir == GPON_OLT_US && len == 12); captures++; }
+static unsigned gpon_us_misc_cnt(int n) { return (unsigned)n; }
+#include "luna_aes.inc"
+#include "key_driver.inc"
+
+static void state(void *s, enum gpon_ostate st) { }
+static void below(void *s) { luna_data_admitted = false; }
+static void set_onu(void *s, u8 id) { }
+static const struct gpon_ploam_cfg cfg = {0};
+static const struct gpon_ploam_ops ops = {
+    .ploam_tx = luna_op_ploam_tx, .rng = luna_op_rng,
+    .aes_cancel_switch = luna_op_aes_cancel_switch,
+    .aes_stage_key = luna_op_aes_stage_key, .aes_arm_switch = luna_op_aes_arm_switch,
+    .set_hw_state = state, .on_below_o5 = below, .set_hw_onu_id = set_onu,
+};
+static void reset(void)
+{
+    memset(regs, 0, sizeof(regs)); memset(bank, 0, sizeof(bank));
+    memset(messages, 0, sizeof(messages)); memset(completed, 0, sizeof(completed));
+    memset(&onu, 0, sizeof(onu)); onu.ops = &ops; onu.cfg = &cfg;
+    onu.onu_id = 7; onu.state = GPON_O5_OPERATION; onu.aes_switch_time = ~0u;
+    memcpy(onu.sn, "TEST1234", 8);
+    delays = reads = writes = bank_starts = key_words = rng_calls = generation = 0;
+    key_messages = ack_messages = captures = switch_writes = word_number = 0;
+    fault_kind = fault_enabled = busy = ploam_tx_dbg = 0; bad_word = -1;
+    entropy_ready = 1; tx_budget = 1000;
+    luna_activation_ready = luna_data_admitted = luna_ds_crypto_ready = true;
+    luna_aes_faults = 0; luna_aes_parked = false;
+    regs[0x1048 / 4] = 100;
+    regs[0x3014 / 4] = 0xc0008000;
+    regs[0x3024 / 4] = 0xa5a50000;
+    cases++;
+}
+static int message(u8 destination, u8 type, u32 frame)
+{
+    u8 m[13] = {destination, type, frame >> 24, frame >> 16, frame >> 8, frame};
+    return gpon_ploam_ds(&onu, m, sizeof(m), 100);
+}
+static int request(void) { return message(7, PLM_DS_REQUEST_KEY, 0); }
+static void wire_key(void)
+{
+    CHECK(key_messages == 6 && onu.key_report_pos == 6 && !onu.key_pending);
+    for (unsigned i = 0; i < 6; i++) {
+        CHECK(messages[i][0] == 7 && messages[i][1] == 5 &&
+              messages[i][2] == onu.key_index && messages[i][3] == i % 2);
+        CHECK(!memcmp(messages[i] + 4, onu.aes_key + (i % 2) * 8, 8));
+    }
+    CHECK((regs[0x3014 / 4] >> 30) == 3);
+    CHECK((regs[0x3024 / 4] >> 16) == 0xa5a5);
+    CHECK(luna_gpon_data_ready());
+}
+static void generations(void)
+{
+    /* Index wraps are valid. The same frame belongs to a new generation and
+     * must be programmed again, even when its numerical value is unchanged. */
+    for (unsigned index = 0; index < 256; index++) {
+        reset(); onu.key_index = index;
+        CHECK(request() == 6); wire_key();
+        CHECK(onu.key_index == (u8)(index + 1) && rng_calls == 1);
+        CHECK(message(7, 0x13, 1000) == 1 && onu.aes_switch_time == 1000);
+        unsigned before = switch_writes;
+        CHECK(message(255, 0x13, 0xc00003e8) == 1 && switch_writes == before);
+        CHECK(!gpon_ploam_poll_keys(&onu) && switch_writes == before);
+        key_messages = 0;
+        CHECK(request() == 6 && onu.aes_switch_time == ~0u);
+        CHECK(rng_calls == 2 && onu.key_index == (u8)(index + 2)); wire_key();
+        before = switch_writes;
+        CHECK(message(7, 0x13, 1000) == 1 && switch_writes == before + 1);
+    }
+    for (unsigned dest = 0; dest < 256; dest++) if (dest != 7) {
+        reset(); CHECK(!message(dest, 0x0d, 0));
+        CHECK(!writes && !rng_calls && !onu.key_pending);
+        if (dest != 255) CHECK(!message(dest, 0x13, 500) && !writes);
+    }
+}
+static void deferred(void)
+{
+    reset(); entropy_ready = 0;
+    CHECK(!request() && onu.key_pending && !onu.key_generated && !onu.key_staged);
+    CHECK(!rng_calls && !key_words && !key_messages && !onu.key_index);
+    CHECK(!gpon_ploam_poll_provision(&onu, 100) && !key_messages);
+    entropy_ready = 1;
+    CHECK(gpon_ploam_poll_provision(&onu, 100) == 6); wire_key();
+    for (unsigned budget = 0; budget < 6; budget++) {
+        reset(); tx_budget = budget;
+        CHECK(request() == (int)budget && onu.key_report_pos == budget);
+        CHECK(onu.key_staged && onu.key_pending && rng_calls == 1);
+        unsigned words = key_words;
+        tx_budget = 1000;
+        if (budget < 2) {
+            unsigned before = switch_writes;
+            CHECK(message(7, 0x13, 900) == 1 && switch_writes == before);
+        } else {
+            CHECK(message(7, 0x13, 900) == 1 && onu.aes_switch_time == 900);
+        }
+        CHECK(gpon_ploam_poll_keys(&onu) == (int)(6 - budget));
+        CHECK(key_words == words && rng_calls == 1); wire_key();
+        CHECK(onu.tx_total == key_messages + ack_messages);
+    }
+    reset(); busy = 1;
+    CHECK(!request() && !key_messages && onu.key_pending);
+    CHECK(delays == 5000 && !regs[0x50e0 / 4]);
+    busy = 0; CHECK(gpon_ploam_poll_keys(&onu) == 6); wire_key();
+    reset(); luna_activation_ready = false;
+    CHECK(!request() && !key_messages && !reads && !writes);
+    luna_activation_ready = true; CHECK(gpon_ploam_poll_keys(&onu) == 6); wire_key();
+}
+static void failures(void)
+{
+    const int faults[] = {CANCEL_DROP, COUNTER_BACK, DATA_DROP, WORD_TIMEOUT, BANK_WRONG, INDEX_WRONG};
+    for (unsigned f = 0; f < sizeof(faults)/sizeof(faults[0]); f++)
+        for (int word = 0; word < 8; word++) {
+            reset(); fault_kind = faults[f]; fault_enabled = 1; bad_word = word;
+            CHECK(!request() && !onu.key_staged && onu.key_pending && !key_messages);
+            CHECK(!luna_gpon_data_ready() && luna_aes_faults);
+            if (fault_kind == CANCEL_DROP || fault_kind == COUNTER_BACK)
+                CHECK(!key_words && !rng_calls && !onu.key_generated);
+            if (fault_kind == WORD_TIMEOUT) CHECK(key_words == (unsigned)word + 1 && delays == 1000);
+            unsigned rng_before = rng_calls;
+            fault_enabled = 0;
+            CHECK(gpon_ploam_poll_keys(&onu) == 6); wire_key();
+            CHECK(rng_calls == (rng_before ? rng_before : 1));
+        }
+    reset(); CHECK(request() == 6); fault_kind = ARM_DROP; fault_enabled = 1;
+    CHECK(message(7, 0x13, 999) == 1 && onu.aes_switch_time == ~0u);
+    CHECK(!luna_gpon_data_ready() && (luna_aes_faults & LUNA_AES_ARM_FAULT));
+    fault_enabled = 0;
+    CHECK(message(7, 0x13, 999) == 1 && onu.aes_switch_time == 999);
+    CHECK(luna_gpon_data_ready());
+    CHECK(gpon_aes_arm_switch(0x40000000) == -EINVAL && !luna_gpon_data_ready());
+    for (unsigned i = 0; i < 3; i++) {
+        reset(); CHECK(request() == 6);
+        unsigned before = switch_writes;
+        const u32 past[] = {99, 100, 0x20000064};
+        CHECK(gpon_aes_arm_switch(past[i]) == -ETIME && !luna_gpon_data_ready());
+        CHECK(switch_writes == before);
+    }
+    reset(); CHECK(request() == 6);
+    regs[0x1048 / 4] = 0x3ffffffe;
+    CHECK(message(7, 0x13, 0) == 1 && onu.aes_switch_time == 0);
+    CHECK(luna_gpon_data_ready());
+}
+static void lifetime(void)
+{
+    const u32 frames[] = {0, 1, 2, 0x1fffffff, 0x20000000, 0x3ffffffe, 0x3fffffff};
+    for (unsigned i = 0; i < sizeof(frames)/sizeof(frames[0]); i++) {
+        reset(); regs[0x1048 / 4] = frames[i];
+        CHECK(request() == 6); wire_key();
+        CHECK((regs[0x3014 / 4] & 0x3fffffff) == ((frames[i]-1) & 0x3fffffff));
+        regs[0x1048 / 4] = (frames[i] + 100) & 0x3fffffff;
+        CHECK(!gpon_ploam_poll_keys(&onu));
+        CHECK((regs[0x3014 / 4] & 0x3fffffff) == ((frames[i]+99) & 0x3fffffff));
+    }
+    reset(); tx_budget = 1; CHECK(request() == 1);
+    tx_budget = 1000;
+    CHECK(!message(7, PLM_DS_DEACTIVATE_ONU, 0));
+    CHECK(!onu.key_pending && !onu.key_generated && !onu.key_staged && !onu.key_report_pos);
+    for (unsigned i = 0; i < 16; i++) CHECK(!onu.aes_key[i]);
+    unsigned before = writes;
+    CHECK(!gpon_ploam_poll_keys(&onu) && writes == before);
+    reset(); CHECK(request() == 6);
+    onu.sn_changed = true;
+    CHECK(!gpon_ploam_sn_changed(&onu, 500) && !onu.key_pending && !onu.key_staged);
+    reset(); CHECK(request() == 6);
+    onu.state = GPON_O6_POPUP;
+    CHECK(!gpon_ploam_poll_keys(&onu) && onu.key_staged);
+}
+static void number(unsigned n)
+{
+    char out[16]; unsigned i = sizeof(out) - 1; out[i] = 0;
+    do { out[--i] = '0' + n % 10; n /= 10; } while (n);
+    puts(out + i);
+}
+int main(void)
+{
+    generations(); deferred(); failures(); lifetime();
+    puts("AES key lifecycle: PASS; assertions / scenarios:");
+    number(checks); number(cases);
+    return 0;
+}

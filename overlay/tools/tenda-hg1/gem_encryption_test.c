@@ -19,6 +19,7 @@
 #define CHECK(x) do { checks++; assert(x); } while (0)
 
 static u32 cam[128], regs[1536];
+static u32 luna_aes_faults;
 static unsigned steps, fault_at, fault_mode, writes, checks, cases, tx_count;
 static u8 last_tx[GPON_PLOAM_US_LEN];
 static bool luna_data_admitted, luna_activation_ready;
@@ -60,10 +61,10 @@ static int luna_cam_xact(unsigned which, unsigned op, u8 flow, void *v, void *hi
 #include "luna_ds_crypto.inc"
 #include "driver_crypto.inc"
 
-static void tx(void *sh, u8 queue, const u8 *m)
+static int tx(void *sh, u8 queue, const u8 *m)
 {
     CHECK(queue == PLM_US_QUEUE_URG);
-    memcpy(last_tx, m, sizeof(last_tx)); tx_count++;
+    memcpy(last_tx, m, sizeof(last_tx)); tx_count++; return 0;
 }
 static void state(void *sh, enum gpon_ostate s) { }
 static void below(void *sh) { luna_activation_ready = false; }

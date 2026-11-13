@@ -1,0 +1,20 @@
+{
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "verified_spans": 30,
+  "shared_timing_spans": 24,
+  "key_bytes": 16,
+  "word_order": "eight big-endian 16-bit words",
+  "switch_mask": "0x3fffffff",
+  "ready_bit": 14,
+  "stock_poll_bound": 4294967295,
+  "scope": "Exact instruction audit including wait and field assembly; field lookup and register I/O are modeled.",
+  "status": "PASS_PINNED_INSTRUCTION_AUDIT",
+  "stock_ignored_wait_error_reproduced": true,
+  "registers": {
+    "bank_select": "0x703010",
+    "key_word": "0x703024",
+    "word_request": "0x703020",
+    "switch_time": "0x703014"
+  },
+  "limits": "The local stock audit uses synthetic input and modeled register I/O. It does not test key RAM, physical completion or decryption."
+}

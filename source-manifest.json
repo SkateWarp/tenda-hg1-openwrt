@@ -750,6 +750,27 @@
       "sha256": "45efd0d1f862fdff285f7f9461585afb12a19115bc3edbbf4037d7ec84823fd3"
     },
     {
+      "bytes": 40846,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
+      "sha256": "0156f9cbb58bde792238bec083d06c09b76cb0c6e3100a279df8422d3046ff43"
+    },
+    {
+      "bytes": 24775,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
+      "sha256": "fdb24cfc41dd74b5967a8fd9a3b41318763b0873597e10dfcb84801d95ebd461"
+    },
+    {
+      "bytes": 16809,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+      "sha256": "ed8e44382e8a7f735717ff9e62c7dd5f171bfc902627fdd2e1860a5048d84f44"
+    },
+    {
       "bytes": 7149,
       "mode": 493,
       "patch": "patches/020-hg1-platform-and-storage.patch",
@@ -883,6 +904,13 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_datapath.h"
     },
     {
+      "bytes": 3748,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_aes.inc",
+      "sha256": "98ecbe909863e870d36c57d86c7489ac2090cb459d4dc3bb75a0e7ad2aae4e46",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_aes.inc"
+    },
+    {
       "bytes": 4931,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc",
@@ -897,11 +925,11 @@
       "sha256": "e101347fb7b73ba9385859d76e6bff748a57c2a92751e72f2ad0901216df00c5"
     },
     {
-      "bytes": 452121,
+      "bytes": 451908,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "2bb4ab92e7ab14a6027118dffe63fe2a16e49d2312ae238bf6ec502686b7c2f2"
+      "sha256": "6ae61b1c5519006fe932437ba7faf3e6e1e19a4b56ffc10193b9a209c152ed20"
     },
     {
       "bytes": 6372,
@@ -981,6 +1009,13 @@
       "source": "overlay/tools/tenda-hg1/.gitignore"
     },
     {
+      "bytes": 5756,
+      "mode": 420,
+      "path": "tools/tenda-hg1/AES-KEY-LIFECYCLE.md",
+      "sha256": "257dbaf404567761a7444fda062440037a15a7e4fdf18131d40e0d6139b1e785",
+      "source": "overlay/tools/tenda-hg1/AES-KEY-LIFECYCLE.md"
+    },
+    {
       "bytes": 7994,
       "mode": 420,
       "path": "tools/tenda-hg1/CALIBRATION-PORT.md",
@@ -995,10 +1030,10 @@
       "source": "overlay/tools/tenda-hg1/DATAPATH.md"
     },
     {
-      "bytes": 5150,
+      "bytes": 5080,
       "mode": 420,
       "path": "tools/tenda-hg1/GEM-ENCRYPTION.md",
-      "sha256": "2b8c9bf7c3401faef8941b13ac2e17eb944df679ff2d97b6ebdffe58dc9a3527",
+      "sha256": "34312cca0c7c5dc8dae9dfa54812f8480fe1f49872a782a2585c47f962b97441",
       "source": "overlay/tools/tenda-hg1/GEM-ENCRYPTION.md"
     },
     {
@@ -1114,10 +1149,10 @@
       "source": "overlay/tools/tenda-hg1/SHARED-ALLOCATIONS.md"
     },
     {
-      "bytes": 11426,
+      "bytes": 11683,
       "mode": 420,
       "path": "tools/tenda-hg1/STANDARDS-REVIEW.md",
-      "sha256": "dde040a6fb1013c97ac7e55623397b0b4938a58086ecc59b8640e8b1940c1224",
+      "sha256": "86f288226094bbaa63aabba07c05a2c241983d00355be08fb161369b6811f0f6",
       "source": "overlay/tools/tenda-hg1/STANDARDS-REVIEW.md"
     },
     {
@@ -1147,6 +1182,13 @@
       "path": "tools/tenda-hg1/VLAN-TRANSLATION.md",
       "sha256": "33a3d53b4c85969121547d3350b13c90ff5d0f60374351c264abbfd041e4f85f",
       "source": "overlay/tools/tenda-hg1/VLAN-TRANSLATION.md"
+    },
+    {
+      "bytes": 12779,
+      "mode": 420,
+      "path": "tools/tenda-hg1/aes_key_lifecycle_test.c",
+      "sha256": "21bb09c470c4c35534820b864857793e3de5d5002f22be7d7040b80d4bd2c3f1",
+      "source": "overlay/tools/tenda-hg1/aes_key_lifecycle_test.c"
     },
     {
       "bytes": 8140,
@@ -1219,10 +1261,10 @@
       "source": "overlay/tools/tenda-hg1/datapath_test.c"
     },
     {
-      "bytes": 10720,
+      "bytes": 10757,
       "mode": 420,
       "path": "tools/tenda-hg1/gem_encryption_test.c",
-      "sha256": "4b3580edc179894d2eeaf57c68e430c81b1fb398b4360414733d9a48e4d96b1c",
+      "sha256": "9a303fc7b2f20278faf39e648db720d06427e8c59980aa2c2903d3a9826e4786",
       "source": "overlay/tools/tenda-hg1/gem_encryption_test.c"
     },
     {
@@ -1548,6 +1590,13 @@
       "source": "overlay/tools/tenda-hg1/sync_optics.py"
     },
     {
+      "bytes": 3710,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_aes_key_lifecycle.py",
+      "sha256": "f0957cb5c9788d2153204313f23dd63eae4c7cbfb15b4f9a56cc098539e59a61",
+      "source": "overlay/tools/tenda-hg1/test_aes_key_lifecycle.py"
+    },
+    {
       "bytes": 5086,
       "mode": 420,
       "path": "tools/tenda-hg1/test_build_manifest.py",
@@ -1835,9 +1884,9 @@
       ]
     },
     {
-      "bytes": 156176,
+      "bytes": 175985,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "d57f18e2802e2a06e574e41d468b263c805ce50a04e58ac72c0c839a927d49ef",
+      "sha256": "890b7ffb9538baf75016896e1821472dbcaea5a29cf99ee7b5dab35898258cff",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
@@ -1852,6 +1901,9 @@
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
+        "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
