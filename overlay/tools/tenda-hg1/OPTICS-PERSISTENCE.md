@@ -1,6 +1,6 @@
 # Optical runtime, persistent configuration and installation
 
-This revision adds per-unit RTL8290B calibration, a JFFS2 configuration volume and migration/update packages while retaining the original bootloader. It is a candidate image. No connected HG1 has established physical boot, O5/OMCI, optical power, reset or power-loss persistence, or sustained PPPoE/NAT/L34 operation.
+This revision adds per-unit RTL8290B calibration, a JFFS2 configuration volume and migration/update packages while retaining the original bootloader. It is a candidate image. The connected HG1 has booted Linux 6.18.63 and the full OpenWrt userspace from RAM, with NOR writes compiled out. Its first optical attempt completed cold and post-cold configuration, then stopped on a failed laser-power GPIO readback during activation. Optical startup is disabled after that attempt, and the failure latch requires a reboot. The unit has Ethernet and serial connections but no connected fibre. O5/OMCI, optical output, physical persistence and sustained GPON PPPoE/NAT/L34 operation remain unqualified.
 
 ## Optical ownership and startup
 

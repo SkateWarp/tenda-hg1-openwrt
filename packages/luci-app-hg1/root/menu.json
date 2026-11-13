@@ -1,10 +1,10 @@
 {
-  "admin/network/hg1": {
-    "title": "HG1 settings",
-    "order": 5,
+  "admin/gpon": {
+    "title": "GPON",
+    "order": 45,
     "action": {
-      "type": "view",
-      "path": "hg1/network"
+      "type": "firstchild",
+      "preferred": "overview"
     },
     "depends": {
       "acl": [
@@ -12,22 +12,22 @@
       ]
     }
   },
-  "admin/services/hg1_telemetry": {
-    "title": "HG1 telemetry",
+  "admin/gpon/overview": {
+    "title": "Connection overview",
+    "order": 10,
+    "action": {
+      "type": "view",
+      "path": "hg1/overview"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/gpon/optics": {
+    "title": "Identity and optics",
     "order": 20,
-    "action": {
-      "type": "view",
-      "path": "hg1/telemetry"
-    },
-    "depends": {
-      "acl": [
-        "luci-app-hg1"
-      ]
-    }
-  },
-  "admin/network/hg1_optics": {
-    "title": "GPON and optics",
-    "order": 6,
     "action": {
       "type": "view",
       "path": "hg1/optics"
@@ -38,9 +38,22 @@
       ]
     }
   },
-  "admin/network/hg1_vlan": {
+  "admin/gpon/internet": {
+    "title": "Internet connection",
+    "order": 30,
+    "action": {
+      "type": "view",
+      "path": "hg1/network"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/gpon/vlan": {
     "title": "VLAN translation",
-    "order": 7,
+    "order": 40,
     "action": {
       "type": "view",
       "path": "hg1/vlan"
@@ -51,13 +64,73 @@
       ]
     }
   },
-  "admin/network/hg1_overview": {
-    "title": "HG1 overview",
-    "order": 4,
+  "admin/gpon/telemetry": {
+    "title": "Telemetry",
+    "order": 50,
     "action": {
       "type": "view",
-      "path": "hg1/overview"
+      "path": "hg1/telemetry"
     },
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_overview": {
+    "action": {
+      "type": "alias",
+      "path": "admin/gpon/overview"
+    },
+    "firstchild_ineligible": true,
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_optics": {
+    "action": {
+      "type": "alias",
+      "path": "admin/gpon/optics"
+    },
+    "firstchild_ineligible": true,
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1": {
+    "action": {
+      "type": "alias",
+      "path": "admin/gpon/internet"
+    },
+    "firstchild_ineligible": true,
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/network/hg1_vlan": {
+    "action": {
+      "type": "alias",
+      "path": "admin/gpon/vlan"
+    },
+    "firstchild_ineligible": true,
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/services/hg1_telemetry": {
+    "action": {
+      "type": "alias",
+      "path": "admin/gpon/telemetry"
+    },
+    "firstchild_ineligible": true,
     "depends": {
       "acl": [
         "luci-app-hg1"

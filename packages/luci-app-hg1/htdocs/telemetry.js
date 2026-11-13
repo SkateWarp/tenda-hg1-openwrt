@@ -20,7 +20,7 @@ var defaults = {
 return view.extend({
     load: function() { return Promise.all([uci.load('ont_mongoose'), getTelemetry()]); },
     render: function(data) {
-        var m = this.serviceMap = new form.Map('ont_mongoose', _('HG1 telemetry service'),
+        var m = this.serviceMap = new form.Map('ont_mongoose', _('Telemetry service'),
             _('The optional service sends measurements to your configured HTTP or MQTT collector. It is disabled by default to conserve memory. LuCI remains the primary management interface.'));
         var s = m.section(form.NamedSection, 'main', 'service'), o;
         o = s.option(form.Flag, 'enabled', _('Run the optional service')); o.rmempty = false;

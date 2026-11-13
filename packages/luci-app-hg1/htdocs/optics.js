@@ -29,8 +29,8 @@ function printable(max) {
 return view.extend({
     load: function() { return Promise.all([uci.load('gpon'), callStatus()]); },
     render: function(data) {
-        var m = new form.Map('gpon', _('GPON identity and optics'),
-            _('Calibration always comes from this HG1’s own factory partition. Identity overrides are stored in the writable configuration and never rewrite factory data. Changes to an active optical identity take effect after reboot.'));
+        var m = new form.Map('gpon', _('Identity and optics'),
+            _('Calibration comes from this device’s factory data. Identity overrides are stored in the writable configuration and never rewrite factory data. Changes to an active optical identity take effect after reboot.'));
         var s = m.section(form.NamedSection, 'optical', 'optical', _('Optical operation')), o;
         o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = '1'; o.rmempty = false;
         o.description = _('Disabling stops optical transmission. Re-enabling after a stop requires reboot; cold initialization is performed once per boot.');
@@ -41,21 +41,21 @@ return view.extend({
         o.retain = true;
         o.description = _('Four vendor characters followed by eight hexadecimal digits. Empty keeps the factory serial.');
         o.validate = function(section, value) { return !value || /^[A-Za-z0-9]{4}[0-9a-fA-F]{8}$/.test(value) ? true : _('Expected a serial such as TEST01234567.'); };
-        o = s.option(form.Value, 'mac', _('LAN MAC address')); o.depends('source', 'manual'); o.datatype = 'macaddr';
-        o.retain = true;
         o = s.option(form.Value, 'ploam_passwd', _('PLOAM password')); o.password = true; o.depends('source', 'manual');
         o.retain = true;
         o.validate = function(section, value) { return !value || /^[\x20-\x7e]{1,10}$/.test(value) || /^[0-9a-fA-F]{20}$/.test(value) ? true : _('Use up to 10 ASCII characters or exactly 20 hexadecimal digits.'); };
         o.description = _('Empty keeps this unit’s factory password.');
-        [[ 'vendor_id', _('OMCI vendor ID'), 4 ], [ 'hw_ver', _('Hardware version'), 14 ], [ 'model', _('Equipment ID'), 20 ],
-         [ 'sw_ver1', _('Software version 0'), 14 ], [ 'sw_ver2', _('Software version 1'), 14 ],
-         [ 'loid', _('LOID'), 24 ], [ 'loid_passwd', _('LOID password'), 12 ]].forEach(function(f) {
+        [[ 'loid', _('LOID'), 24 ], [ 'loid_passwd', _('LOID password'), 12 ],
+         [ 'vendor_id', _('OMCI vendor ID'), 4 ], [ 'hw_ver', _('Hardware version'), 14 ], [ 'model', _('Equipment ID'), 20 ],
+         [ 'sw_ver1', _('Software version 0'), 14 ], [ 'sw_ver2', _('Software version 1'), 14 ]].forEach(function(f) {
             o = s.option(form.Value, f[0], f[1]); o.depends('source', 'manual'); o.validate = printable(f[2]);
             o.retain = true;
             o.password = /passwd/.test(f[0]);
             o.description = _('Empty keeps the factory value, or the firmware version for software fields.');
         });
         o = s.option(form.Value, 'product_code', _('Product code')); o.depends('source', 'manual'); o.datatype = 'range(0,65535)';
+        o.retain = true;
+        o = s.option(form.Value, 'mac', _('LAN MAC address')); o.depends('source', 'manual'); o.datatype = 'macaddr';
         o.retain = true;
         o = s.option(form.ListValue, 'farend', _('OLT compatibility mode'));
         o.value('', _('Automatic')); o.value('generic', _('Generic')); o.value('zte', _('ZTE'));

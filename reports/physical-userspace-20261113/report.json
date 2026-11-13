@@ -1,0 +1,98 @@
+{
+  "status": "PARTIAL_PHYSICAL_VALIDATION",
+  "hardware": "Tenda HG1, RTL9602C, 32 MiB RAM, 8 MiB NOR",
+  "base_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "version": "OpenWrt SNAPSHOT r0-17e9e83, Linux 6.18.63",
+  "runtime_rootfs": {
+    "bytes": 3831772,
+    "sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+    "padded_bytes": 3833856,
+    "padded_sha256": "d1ff307cd94130c6cab4f8261a85d2c98569cf868b97084fe3c5e8910a559581"
+  },
+  "rootfs_mount": "SquashFS on a RAM-backed loop device; temporary 4 MiB overlay; INITRAMFS=1",
+  "native_browser_checks": 20,
+  "neutral_updated_package_browser_checks": 26,
+  "package_update": "Both signed packages verified by the device APK trust keys; configuration and root password remained unchanged.",
+  "optical_attempt": "Cold and post-cold configuration completed; activation rejected GPIO power level readback with -EIO; optical service stopped and all three software guards set. No retry in this boot.",
+  "fiber_connected": false,
+  "nor_writes_compiled_out": true,
+  "bootloader_sha256_after_userspace": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+  "rebuilt_installable_images": {
+    "kernel": {
+      "bytes": 1413407,
+      "path": "unsigned-kernel.bin",
+      "sha256": "2c184eb0ec789b7a763760c76549a949d9b3f93c32a809aa58732ba8c2d31132"
+    },
+    "rootfs": {
+      "bytes": 3831864,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "104377619c62d02a625f604ddb023959842edf2ce2550b82af2d5e10c0e6642b"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "30ffe27fa0c4510557d0b67d28972288fb551852f4e0b8e54a21f98e1ab8cfb2"
+    },
+    "sysupgrade": {
+      "bytes": 5253375,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "99bc2541ef257ee78a2836f77768bb4feab3cf2d277ffa4f1bffa794c9abae8d"
+    }
+  },
+  "rebuilt_images_booted": false,
+  "production_kernel_identical_to_previous_build": true,
+  "limitations": [
+    "No flash migration or physical persistence test",
+    "No OLT activation, live GPON PPPoE/NAT or acceleration qualification",
+    "GPIO activation failure remains under investigation",
+    "Host Linux Chrome launch stalled before contacting the device; native Windows Chrome ran the checks",
+    "First loop mount rejected a non-sector-padded rootfs; zero padding to 4096 bytes resolved it without altering SquashFS contents"
+  ],
+  "runtime_kernel_build_record": {
+    "status": "BUILT_NOT_BOOTED",
+    "purpose": "Minimal physical HG1 RAM console",
+    "install_to_flash": false,
+    "nor_writes_enabled": false,
+    "source_build_id": "2026-11-13T05:56:53.505854+00:00",
+    "firmware_rootfs": {
+      "bytes": 3831772,
+      "sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283"
+    },
+    "kernel_elf": {
+      "bytes": 7881348,
+      "sha256": "f4bced95f84b9a653a361c9852fbaf706892842224d1fc85c67be4a708c54648"
+    },
+    "config": {
+      "bytes": 59173,
+      "sha256": "82baa6f9dae6592c285948777b988290e285f6acb51ec788e5e733d95163b5e2"
+    },
+    "initramfs_spec": {
+      "bytes": 606,
+      "sha256": "319df0a1b3ba1899a088242f258599bc365b0c3226eb3d4a6cff5ae7c61bd641"
+    },
+    "init": {
+      "bytes": 392,
+      "sha256": "5430870a909b7ba1d510802ec9d074204162a4a68dcd60637b804dd28ab019d5"
+    },
+    "dtb": {
+      "bytes": 3729,
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+    },
+    "uimage": {
+      "bytes": 1924811,
+      "sha256": "4f0e9bf44426cf1c5fd03641210911bd0196c2e960b9d4e695cd67e3dac570c9"
+    },
+    "decoded_image": {
+      "bytes": 6346129,
+      "sha256": "e6e93a21d4e9f4bdd10ce05f446ae5887097ace455c1b267873459c333f1c9cb"
+    },
+    "scope": "Separate kernel copy; exact current firmware BusyBox and libraries. No init services, persistent mounts, optical provisioning or flashing. RAM source address and loader workspace must be reviewed before boot."
+  },
+  "runtime_kernel_booted": true,
+  "runtime_kernel_note": "The nested build record describes the initial minimal console. A separate, later switch_root started the full SquashFS userspace in RAM.",
+  "gpon_menu_browser_checks": 37,
+  "package_updates": [
+    "luci-app-hg1 4 to 5",
+    "luci-app-hg1 5 to 6"
+  ]
+}

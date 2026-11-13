@@ -1,0 +1,51 @@
+
+driver_ready: 1
+activation_ready: 0
+init_error: -5
+onu_state: 1
+los: -1
+optics_backend: unknown
+o5_lost: 0
+hg1_rx_profile_staged: 1
+hg1_identity_staged: 1
+Thu Nov 12 12:21:29 2026 authpriv.warn dropbear[3007]: Failed loading /etc/dropbear/dropbear_rsa_host_key
+Thu Nov 12 12:21:30 2026 authpriv.notice dropbear[3007]: Password auth succeeded for 'root' from 192.168.1.7:38226
+Thu Nov 12 12:21:31 2026 authpriv.info dropbear[3007]: Exit (root) from <192.168.1.7:38226>: Exited normally
+Thu Nov 12 12:21:53 2026 authpriv.info dropbear[3012]: Child connection from 192.168.1.7:40352
+Thu Nov 12 12:21:53 2026 authpriv.warn dropbear[3012]: Failed loading /etc/dropbear/dropbear_rsa_host_key
+Thu Nov 12 12:21:54 2026 authpriv.notice dropbear[3012]: Password auth succeeded for 'root' from 192.168.1.7:40352
+Thu Nov 12 12:21:55 2026 authpriv.info dropbear[3012]: Exit (root) from <192.168.1.7:40352>: Exited normally
+Thu Nov 12 12:23:20 2026 authpriv.info dropbear[3023]: Child connection from 192.168.1.7:40436
+Thu Nov 12 12:23:20 2026 authpriv.warn dropbear[3023]: Failed loading /etc/dropbear/dropbear_rsa_host_key
+Thu Nov 12 12:23:21 2026 authpriv.notice dropbear[3023]: Password auth succeeded for 'root' from 192.168.1.7:40436
+Thu Nov 12 12:23:23 2026 user.notice gpon_provision: provisioned: MAC=<device MAC> SN=<device serial> (source=factory)
+Thu Nov 12 12:23:23 2026 user.warn kernel: [ 1018.902024] gpon_provision: provisioned: MAC=<device MAC> SN=<device serial> (source=factory)
+Thu Nov 12 12:23:23 2026 user.notice gpon-provision: wan client-id <device identifier> from gpon0's own MAC
+Thu Nov 12 12:23:25 2026 user.notice gpon_provision: HG1 digital identity staged; optical plan validated; transmission remains inhibited
+Thu Nov 12 12:23:25 2026 user.warn kernel: [ 1021.481091] gpon_provision: HG1 digital identity staged; optical plan validated; transmission remains inhibited
+Thu Nov 12 12:23:27 2026 kern.err kernel: [ 1023.222785] luna-gpon: laser TX power GPIO level 0 failed: -5
+Thu Nov 12 12:23:27 2026 user.notice gpon_provision: HG1 optical startup failed; inspect /proc/hg1_optics before rebooting
+Thu Nov 12 12:23:27 2026 user.warn kernel: [ 1023.237266] gpon_provision: HG1 optical startup failed; inspect /proc/hg1_optics before rebooting
+Thu Nov 12 12:23:27 2026 user.notice gpon_provision: HG1 optics unavailable; inspect calibration/runtime status
+Thu Nov 12 12:23:27 2026 user.warn kernel: [ 1023.252495] gpon_provision: HG1 optics unavailable; inspect calibration/runtime status
+[  390.547832] kmodloader: loading kernel modules from /etc/modules.d/*
+[  390.639103] GACT probability on
+[  390.644171] Mirror/redirect action on
+[  390.673521] u32 classifier
+[  390.673612]     input device check on
+[  390.673638]     Actions configured
+[  390.883940] PPP generic driver version 2.4.2
+[  390.888738] NET: Registered PF_PPPOX protocol family
+[  390.928060] kmodloader: done loading kernel modules from /etc/modules.d/*
+[  422.570078] br-lan: port 1(eth0) entered blocking state
+[  422.570188] br-lan: port 1(eth0) entered disabled state
+[  422.570500] rtl9602c-eth 18012000.ethernet eth0: entered allmulticast mode
+[  422.571260] rtl9602c-eth 18012000.ethernet eth0: entered promiscuous mode
+[  422.585056] br-lan: port 1(eth0) entered blocking state
+[  422.585167] br-lan: port 1(eth0) entered forwarding state
+[ 1018.902024] gpon_provision: provisioned: MAC=<device MAC> SN=<device serial> (source=factory)
+[ 1021.481091] gpon_provision: HG1 digital identity staged; optical plan validated; transmission remains inhibited
+[ 1023.222785] luna-gpon: laser TX power GPIO level 0 failed: -5
+[ 1023.237266] gpon_provision: HG1 optical startup failed; inspect /proc/hg1_optics before rebooting
+[ 1023.252495] gpon_provision: HG1 optics unavailable; inspect calibration/runtime status
+

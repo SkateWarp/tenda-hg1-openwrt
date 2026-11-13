@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-hg1
-PKG_RELEASE:=4
+PKG_RELEASE:=6
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
 
@@ -9,7 +9,7 @@ define Package/luci-app-hg1
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=Tenda HG1 network and optical configuration
+  TITLE:=PON network and optical configuration
   DEPENDS:=+luci-base +luci-mod-network +luci-mod-system +luci-app-firewall +gpon-provision +tenda-hg1-port-policy +rpcd-mod-ucode
   PKGARCH:=all
 endef

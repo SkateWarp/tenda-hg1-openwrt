@@ -75,6 +75,7 @@ exec /bin/busybox sh -i
     fragment.write_text('CONFIG_BLK_DEV_INITRD=y\nCONFIG_INITRAMFS_SOURCE="'+str(spec)+'"\n'
                         'CONFIG_INITRAMFS_COMPRESSION_NONE=y\n'
                         'CONFIG_DEVTMPFS=y\nCONFIG_DEVTMPFS_MOUNT=y\n'
+                        'CONFIG_BLK_DEV_LOOP=y\nCONFIG_BLK_DEV_LOOP_MIN_COUNT=1\n'
                         '# CONFIG_MTD_LUNA_NOR_WRITE is not set\n')
     with (directory/'configure.log').open('w') as log:
         # This is a new copy. Never clean the production source or build.
@@ -85,7 +86,7 @@ exec /bin/busybox sh -i
         sp.run(make+['olddefconfig'], cwd=linux, env=env, stdout=log, stderr=sp.STDOUT, check=True)
     config = (linux/'.config').read_text().splitlines()
     for required in ['CONFIG_REALTEK_LUNA=y', 'CONFIG_BLK_DEV_INITRD=y',
-                     'CONFIG_DEVTMPFS=y', 'CONFIG_MTD_LUNA_NOR=y',
+                     'CONFIG_DEVTMPFS=y', 'CONFIG_BLK_DEV_LOOP=y', 'CONFIG_MTD_LUNA_NOR=y',
                      '# CONFIG_MTD_LUNA_NOR_WRITE is not set',
                      'CONFIG_MIPS_RAW_APPENDED_DTB=y']:
         if required not in config:

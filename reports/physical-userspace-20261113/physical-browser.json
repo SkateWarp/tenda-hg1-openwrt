@@ -1,0 +1,104 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "LuCI permits first-time local setup without an embedded password",
+      "pass": true
+    },
+    {
+      "name": "LuCI sets the root password and accepts a fresh authenticated session",
+      "pass": true
+    },
+    {
+      "name": "hg1-overview renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1611
+    },
+    {
+      "name": "hg1-network renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1628
+    },
+    {
+      "name": "hg1-optics renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 907
+    },
+    {
+      "name": "hg1-vlan renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 502
+    },
+    {
+      "name": "interfaces renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 3234
+    },
+    {
+      "name": "dhcp renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 5809
+    },
+    {
+      "name": "dns renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 7550
+    },
+    {
+      "name": "firewall renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 671
+    },
+    {
+      "name": "port-forwards renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 259
+    },
+    {
+      "name": "firewall-rules renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1793
+    },
+    {
+      "name": "system renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 8309
+    },
+    {
+      "name": "software renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 446
+    },
+    {
+      "name": "password renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 174
+    },
+    {
+      "name": "backup-upgrade renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1136
+    },
+    {
+      "name": "telemetry renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1372
+    },
+    {
+      "name": "Unauthenticated clients cannot read HG1 telemetry credentials",
+      "pass": true
+    },
+    {
+      "name": "Optical startup remains disabled after page navigation",
+      "pass": true
+    },
+    {
+      "name": "No unexpected JavaScript errors",
+      "pass": true
+    }
+  ],
+  "javascript_errors": [],
+  "expected_validation_errors": [],
+  "scope": "Browser against the exact HG1 rootfs on the physical HG1, Linux 6.18.63 RAM kernel with NOR writes compiled out. Optical startup disabled in the volatile overlay. No optical or traffic forwarding qualification.",
+  "elapsed_ms": 62697
+}

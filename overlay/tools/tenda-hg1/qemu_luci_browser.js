@@ -25,7 +25,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         if (!pass) throw new Error(name);
     };
     try {
-        await page.goto(base + 'admin/network/hg1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+        await page.goto(base + 'admin/gpon/internet', { waitUntil: 'domcontentloaded', timeout: 120000 });
         console.log('Login page received');
         await page.locator('input[name="luci_username"]').fill('root');
         await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_PASSWORD);
@@ -42,17 +42,17 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.getByRole('button', {name: 'Save', exact: true}).click();
         await page.getByText('The system password has been successfully changed.', {exact: true}).waitFor();
         await context.clearCookies();
-        await page.goto(base + 'admin/network/hg1', {waitUntil: 'domcontentloaded', timeout: 120000});
+        await page.goto(base + 'admin/gpon/internet', {waitUntil: 'domcontentloaded', timeout: 120000});
         await page.locator('input[name="luci_username"]').fill('root');
         await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_NEW_PASSWORD);
         await page.getByRole('button', {name: 'Log in', exact: true}).click();
         await page.waitForSelector('#cbi-hg1');
         check('LuCI sets the root password and accepts a fresh authenticated session', true);
         const pages = [
-            ['admin/network/hg1_overview', 'HG1 overview', 'hg1-overview'],
-            ['admin/network/hg1', 'Tenda HG1', 'hg1-network'],
-            ['admin/network/hg1_optics', 'GPON identity and optics', 'hg1-optics'],
-            ['admin/network/hg1_vlan', 'VLAN translation', 'hg1-vlan'],
+            ['admin/gpon/overview', 'Connection overview', 'hg1-overview'],
+            ['admin/gpon/internet', 'Internet connection', 'hg1-network'],
+            ['admin/gpon/optics', 'Identity and optics', 'hg1-optics'],
+            ['admin/gpon/vlan', 'VLAN translation', 'hg1-vlan'],
             ['admin/network/network', 'Interfaces', 'interfaces'],
             ['admin/network/dhcp', 'DHCP', 'dhcp'],
             ['admin/network/dns', 'DNS', 'dns'],
@@ -63,7 +63,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             ['admin/system/package-manager', 'Upload Package', 'software'],
             ['admin/system/admin/password', 'Confirmation', 'password'],
             ['admin/system/flash', 'Backup', 'backup-upgrade'],
-            ['admin/services/hg1_telemetry', 'HG1 telemetry service', 'telemetry']
+            ['admin/gpon/telemetry', 'Telemetry service', 'telemetry']
         ];
         for (const [url, text, filename] of pages) {
             console.log('Opening ' + filename);
@@ -77,6 +77,19 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
                 fs.writeFileSync(path.join(output, filename + '.html'), await page.content());
             }
         }
+        await page.goto(base + 'admin/gpon', {waitUntil: 'domcontentloaded', timeout: 120000});
+        await page.locator('.hg1-overview').waitFor();
+        check('Opening GPON selects the connection overview', true);
+        const gponMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^GPON$/})});
+        const menuLabels = (await gponMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
+        check('GPON navigation follows the setup workflow', JSON.stringify(menuLabels) === JSON.stringify([
+            'Connection overview', 'Identity and optics', 'Internet connection', 'VLAN translation', 'Telemetry'
+        ]), {menu: menuLabels});
+        check('Earlier routes do not duplicate the visible navigation', await page.locator('#topmenu a[href*="/hg1"]').count() === 0);
+        await gponMenu.locator('a.menu').hover();
+        await gponMenu.getByRole('link', {name: 'Identity and optics', exact: true}).click();
+        await page.locator('#cbi-gpon').waitFor();
+        check('The GPON menu opens the optical form', page.url().endsWith('/admin/gpon/optics'));
         const denied = await page.request.post(process.env.HG1_LUCI_URL + '/ubus', { data: {
             jsonrpc: '2.0', id: 1, method: 'call', params: ['0'.repeat(32), 'hg1', 'telemetry_get', {}]
         }});
@@ -105,7 +118,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         }
 
         console.log('Saving PPPoE settings through LuCI');
-        await navigate('admin/network/hg1', '#cbi-hg1');
+        await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
         await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('329');
@@ -122,20 +135,20 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         let service = await readConfig('hg1', 'main');
         check('LuCI saves automatic OMCI treatment and the VEIP endpoint',
             service.omci_policy === 'auto' && service.omci_endpoint === '329');
-        await navigate('admin/network/hg1', '#cbi-hg1');
+        await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('manual');
         await apply();
         service = await readConfig('hg1', 'main');
         check('LuCI keeps the selected endpoint when manual treatment hides the field',
             service.omci_policy === 'manual' && service.omci_endpoint === '329');
-        await navigate('admin/network/hg1', '#cbi-hg1');
+        await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
         await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('11');
         await apply();
         service = await readConfig('hg1', 'main');
         check('LuCI saves the Ethernet UNI endpoint', service.omci_policy === 'auto' && service.omci_endpoint === '11');
         for (const mode of ['passthrough', 'router']) {
-            await navigate('admin/network/hg1', '#cbi-hg1');
+            await navigate('admin/gpon/internet', '#cbi-hg1');
             await page.getByLabel('Operating mode', {exact: true}).selectOption(mode);
             await apply();
             const hg1 = await readConfig('hg1', 'main');
@@ -148,7 +161,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         }
 
         console.log('Saving optical identity through LuCI');
-        await navigate('admin/network/hg1_optics', '#cbi-gpon');
+        await navigate('admin/gpon/optics', '#cbi-gpon');
         await page.getByLabel('Identity source', {exact: true}).selectOption('manual');
         testingInvalidSerial = true;
         await page.getByLabel('GPON serial number', {exact: true}).fill('bad-serial');
@@ -171,7 +184,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             identity.sn === 'TEST01234567' && identity.loid === 'synthetic-loid' && identity.farend === 'zte' && identity.omcc_version === '162');
 
         console.log('Saving telemetry through LuCI while delivery stays disabled');
-        await navigate('admin/services/hg1_telemetry', '#cbi-ont_mongoose');
+        await navigate('admin/gpon/telemetry', '#cbi-ont_mongoose');
         await page.getByLabel('Station identifier', {exact: true}).fill('HG1-LUCI-LAB');
         await page.getByRole('button', {name: 'Save', exact: true}).click();
         await page.waitForTimeout(700);
@@ -181,7 +194,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         });
         check('LuCI stores telemetry settings without enabling delivery', telemetry.SN === 'HG1-LUCI-LAB' && telemetry.ENABLED === '0');
         console.log('Saving VLAN translation through LuCI');
-        await navigate('admin/network/hg1_vlan', '#cbi-hg1');
+        await navigate('admin/gpon/vlan', '#cbi-hg1');
         await page.getByRole('button', {name: 'Add', exact: true}).click();
         await page.getByLabel('Received outer VID', {exact: true}).fill('100');
         await page.getByLabel('New VID', {exact: true}).fill('200');
@@ -204,7 +217,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.locator('.modal').getByRole('button', {name: 'Save', exact: true}).click();
         await apply();
         console.log('Checking the visual overview against the saved rule');
-        await navigate('admin/network/hg1_overview', '.hg1-overview');
+        await navigate('admin/gpon/overview', '.hg1-overview');
         const rule = page.locator('.hg1-rule').first();
         await rule.waitFor();
         check('Overview shows the saved translation and keeps unobserved GPON state unavailable',
@@ -255,7 +268,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
                 await route.fulfill({response, json: body});
             });
             await page.setViewportSize({width: 1366, height: 1000});
-            await navigate('admin/network/hg1_overview', '.hg1-overview');
+            await navigate('admin/gpon/overview', '.hg1-overview');
             await page.getByText('Provisioned; policy not installed', {exact: true}).waitFor();
             const text = await page.locator('.hg1-overview').innerText();
             check('Synthetic production-formatted OMCI service renders as provisioned, not installed',

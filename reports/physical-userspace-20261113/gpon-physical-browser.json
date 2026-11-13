@@ -1,0 +1,201 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "LuCI accepts the existing password after the signed package update",
+      "pass": true
+    },
+    {
+      "name": "hg1-overview renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1630
+    },
+    {
+      "name": "hg1-overview uses neutral visible labels",
+      "pass": true
+    },
+    {
+      "name": "hg1-network renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1653
+    },
+    {
+      "name": "hg1-network uses neutral visible labels",
+      "pass": true
+    },
+    {
+      "name": "Connection fields follow the configuration workflow",
+      "pass": true,
+      "labels": [
+        "Operating mode",
+        "WAN protocol",
+        "WAN service VLAN",
+        "PPPoE username",
+        "PPPoE password",
+        "PPP MTU",
+        "Static IPv4 address",
+        "IPv4 netmask",
+        "IPv4 gateway",
+        "IPv6",
+        "Operator VLAN rules",
+        "OMCI service endpoint",
+        "Forwarding acceleration"
+      ]
+    },
+    {
+      "name": "hg1-optics renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 898
+    },
+    {
+      "name": "hg1-optics uses neutral visible labels",
+      "pass": true
+    },
+    {
+      "name": "hg1-vlan renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 502
+    },
+    {
+      "name": "hg1-vlan uses neutral visible labels",
+      "pass": true
+    },
+    {
+      "name": "interfaces renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 3245
+    },
+    {
+      "name": "dhcp renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 5809
+    },
+    {
+      "name": "dns renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 7550
+    },
+    {
+      "name": "firewall renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 671
+    },
+    {
+      "name": "port-forwards renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 259
+    },
+    {
+      "name": "firewall-rules renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1793
+    },
+    {
+      "name": "system renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 8309
+    },
+    {
+      "name": "software renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 446
+    },
+    {
+      "name": "password renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 174
+    },
+    {
+      "name": "backup-upgrade renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1136
+    },
+    {
+      "name": "telemetry renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1368
+    },
+    {
+      "name": "telemetry uses neutral visible labels",
+      "pass": true
+    },
+    {
+      "name": "Unauthenticated clients cannot read HG1 telemetry credentials",
+      "pass": true
+    },
+    {
+      "name": "Optical startup remains disabled after page navigation",
+      "pass": true
+    },
+    {
+      "name": "Opening GPON selects the connection overview",
+      "pass": true
+    },
+    {
+      "name": "The main GPON menu contains the five pages in setup order",
+      "pass": true,
+      "menu": [
+        "Connection overview",
+        "Identity and optics",
+        "Internet connection",
+        "VLAN translation",
+        "Telemetry"
+      ]
+    },
+    {
+      "name": "Old locations do not create duplicate menu entries",
+      "pass": true
+    },
+    {
+      "name": "GPON is a main tab before Network",
+      "pass": true,
+      "top": [
+        "Status",
+        "System",
+        "GPON",
+        "Network",
+        "Log out"
+      ]
+    },
+    {
+      "name": "Selecting the GPON optical menu opens its form",
+      "pass": true
+    },
+    {
+      "name": "Existing bookmark still works: admin/network/hg1_overview",
+      "pass": true
+    },
+    {
+      "name": "Existing bookmark still works: admin/network/hg1_optics",
+      "pass": true
+    },
+    {
+      "name": "Existing bookmark still works: admin/network/hg1",
+      "pass": true
+    },
+    {
+      "name": "Existing bookmark still works: admin/network/hg1_vlan",
+      "pass": true
+    },
+    {
+      "name": "Existing bookmark still works: admin/services/hg1_telemetry",
+      "pass": true
+    },
+    {
+      "name": "Overview shortcuts use the new GPON routes",
+      "pass": true
+    },
+    {
+      "name": "The overview fits a narrow display",
+      "pass": true
+    },
+    {
+      "name": "No unexpected JavaScript errors",
+      "pass": true
+    }
+  ],
+  "javascript_errors": [],
+  "expected_validation_errors": [],
+  "scope": "Browser against the exact HG1 rootfs on the physical HG1, Linux 6.18.63 RAM kernel with NOR writes compiled out. Optical startup disabled in the volatile overlay after a separately recorded initialization failure. This run checks the signed version 6 application update. No optical or traffic forwarding qualification.",
+  "elapsed_ms": 92762
+}

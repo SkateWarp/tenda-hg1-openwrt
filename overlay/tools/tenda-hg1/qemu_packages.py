@@ -15,7 +15,7 @@ import time
 
 from qemu_control import ROOT, VM, inputs, record, save
 
-PACKAGES = [('luci-app-hg1', '3', '4'), ('tenda-hg1-port-policy', '2', '3')]
+PACKAGES = [('luci-app-hg1', '4', '6'), ('tenda-hg1-port-policy', '2', '3')]
 
 
 def version_check(name, version):

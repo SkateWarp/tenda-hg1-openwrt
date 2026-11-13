@@ -50,7 +50,7 @@ function node(symbol, title, detail, state) {
     return E('div', { 'class': 'hg1-node' }, [E('span', { 'class': 'hg1-symbol ' + (state || ''), 'aria-hidden': 'true' }, symbol),
         E('strong', {}, title), E('small', {}, detail)]);
 }
-function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-button-neutral', href: L.url('admin', 'network', path) }, label); }
+function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-button-neutral', href: L.url('admin', 'gpon', path) }, label); }
 
 function serviceModel(route, active) {
     var locked = !!(route.flags & 8), blocked = !!route.blocked;
@@ -125,10 +125,10 @@ function snapshot(data) {
         card(_('Configuration storage'), st.persistent ? _('Persistent') : _('Temporary / unavailable'),
             st.persistent ? _('Writable JFFS2 overlay mounted') : _('Persistent storage is not confirmed'), st.persistent ? 'hg1-good' : 'hg1-warning')
     ]);
-    var topology = E('div', { 'class': 'hg1-topology', 'aria-label': _('Connection from GPON through HG1 to Ethernet') }, [
+    var topology = E('div', { 'class': 'hg1-topology', 'aria-label': _('Connection from GPON through this device to Ethernet') }, [
         node('PON', _('GPON network'), registered ? _('Registered · O5') : signal, registered ? 'hg1-good' : ''),
         E('span', { 'class': 'hg1-wire', 'aria-hidden': 'true' }, _('Fibre')),
-        node('HG1', _('Tenda HG1'), mode),
+        node('ONT', _('This device'), mode),
         E('span', { 'class': 'hg1-wire', 'aria-hidden': 'true' }, _('Cable')),
         node('LAN', _('Ethernet'), eth.carrier === true ? (eth.speed ? eth.speed + ' Mbit/s' : _('Link detected')) : eth.carrier === false ? _('No link') : _('Link state unknown'), eth.carrier === true ? 'hg1-good' : '')
     ]);
@@ -155,7 +155,7 @@ function snapshot(data) {
         _('No VLAN translation rules are configured. The WAN interface selects the local service VLAN.')));
     var services = E('section', { 'class': 'hg1-panel' }, [
         E('h3', {}, _('VLAN paths')), E('p', { 'class': 'hg1-muted' }, _('Read each row in the direction of its arrow. Rules are evaluated in order; the first match in each direction wins.')),
-        E('div', { 'class': 'hg1-flow hg1-column-labels' }, [E('strong', {}, _('GPON side')), E('strong', {}, _('HG1 action')), E('strong', {}, _('Local side'))]),
+        E('div', { 'class': 'hg1-flow hg1-column-labels' }, [E('strong', {}, _('GPON side')), E('strong', {}, _('VLAN handling')), E('strong', {}, _('Local side'))]),
         E('div', { 'class': 'hg1-rules' }, rows),
         E('p', { 'class': 'hg1-legend' }, _('Solid lines mean the configuration matches the last successful rule application. Dashed lines mean disabled or pending rules. Neither line style confirms live traffic. Unmatched frames keep their tags.'))
     ]);
@@ -184,8 +184,8 @@ return view.extend({
         }, 20);
         return E('div', { 'class': 'hg1-overview' }, [
             E('link', { 'rel': 'stylesheet', 'href': L.resource('view/hg1/overview.css') }),
-            E('div', { 'class': 'hg1-title' }, [E('div', {}, [E('h2', {}, _('HG1 overview')), E('p', { 'class': 'hg1-muted' }, _('Connection state and VLAN handling at a glance.'))]),
-                E('div', { 'class': 'hg1-links' }, [settingLink('hg1', _('Network settings')), settingLink('hg1_optics', _('GPON and optics')), settingLink('hg1_vlan', _('Edit VLAN rules'))])]),
+            E('div', { 'class': 'hg1-title' }, [E('div', {}, [E('h2', {}, _('Connection overview')), E('p', { 'class': 'hg1-muted' }, _('Connection state and VLAN handling at a glance.'))]),
+                E('div', { 'class': 'hg1-links' }, [settingLink('internet', _('Internet connection')), settingLink('optics', _('Identity and optics')), settingLink('vlan', _('Edit VLAN rules'))])]),
             content, feedback
         ]);
     },
