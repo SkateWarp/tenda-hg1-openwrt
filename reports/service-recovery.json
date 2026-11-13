@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scenarios_per_architecture": 895,
+  "scenarios_per_architecture": 907,
   "architectures": [
     "native x86_64 with address and undefined-behavior sanitizers",
     "freestanding MIPS32 big-endian under QEMU 4Kc"
@@ -18,11 +18,12 @@
   ],
   "physical_hardware_tested": false,
   "sources": {
-    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "ec99a654654aab178093cabb464aa42551e1772d019655845aa652f91de3cddb",
-    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "96af77c9b65fbceda23f7ee66d4aaee98451fafa3fdf624454f25e5c00a78747",
-    "tools/tenda-hg1/service_pool_test.c": "5bd3ef249f00bfee25637287250370f17d6c9766ddec13c0e3d3282227beaf72",
-    "tools/tenda-hg1/test_service_pool.py": "55006079b7d6c22247755884fffc197d5154a14241776aa3437ceabfcd797d5e",
-    "tools/tenda-hg1/mips_test_runtime.c": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5"
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2bb4ab92e7ab14a6027118dffe63fe2a16e49d2312ae238bf6ec502686b7c2f2",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "f37bb9dd7e328fafc3c11082386996569fa6026729626ed9763b60538528c0d6",
+    "tools/tenda-hg1/service_pool_test.c": "410c5921456ae1455d282143446ae73d90f1eb6d1f10c6108004fed8383345d3",
+    "tools/tenda-hg1/test_service_pool.py": "cb424a5abec1fec450d276869e064ab35338a19cbb61093f205c4a6dace79c43",
+    "tools/tenda-hg1/mips_test_runtime.c": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc": "8eb717d94efa969c80142e98fa6af21d2946a1ecdcdc0801fd51efaf1063e98d"
   },
   "cpu_dma_pending_retains_owner": true,
   "shared_allocation_ownership": true,
@@ -33,5 +34,7 @@
   "primary_reserved_queues": 2,
   "software_auxiliary_flow_slots": 60,
   "typed_policy_connected": false,
-  "scope": "Production service include and extracted driver functions with bounded hardware adapters; native sanitizers and MIPS 4Kc. No switch/PON timing or hardware-offload quiescence claim."
+  "scope": "Production service include and extracted driver functions with bounded hardware adapters; native sanitizers and MIPS 4Kc. No switch/PON timing or hardware-offload quiescence claim.",
+  "current_log": "unit-tests-final.log",
+  "encrypted_auxiliary_installation_and_reset_tested": true
 }

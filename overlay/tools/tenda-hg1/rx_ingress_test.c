@@ -65,6 +65,8 @@ static unsigned alloc_fail, unmaps, rearms, barriers, consumed, omci_frames, rep
 static unsigned notes, untags, lan_frames, wan_frames, checks, scenarios;
 static bool barrier_pending, metadata_after_barrier, invalidate_after_unmap;
 static bool hg1_vlan_passthrough = true;
+static bool data_admitted = true;
+static bool luna_gpon_data_ready(void) { return data_admitted; }
 static unsigned magic = 0xabc123; /* ordinary .data for QEMU 4.2 ELF loading */
 static u32 publish_opts2, publish_opts3;
 static u8 delivered[RX_BUF_SIZE], omci_delivered[OMCI_LEN];
@@ -181,6 +183,7 @@ static void reset(void)
     notes=untags=lan_frames=wan_frames=delivered_len=omci_len=0;
     metadata_after_barrier=invalidate_after_unmap=barrier_pending=false;
     hg1_vlan_passthrough=true;
+    data_admitted=true;
     omci_onu_init(&onu,(const u8 *)"TEST0000",0);
     scenarios++;
 }
@@ -311,6 +314,27 @@ static void descriptor_lifetime(void)
 }
 
 #ifndef HG1_RX_BEFORE
+static void admission_paths(void)
+{
+    u8 frame[96], req[OMCI_LEN];
+    for (unsigned napi = 0; napi < 2; napi++) {
+        reset(); ethernet(frame); data_admitted=false;
+        packet(frame,96,0,2,0,1); drain(napi);
+        CHECK(!wan_frames && !lan_frames && !omci_frames && !notes && !untags);
+        CHECK(wan.stats.rx_dropped==1);
+        /* Recovery can resume on the same ring without leaking or reusing an skb. */
+        data_admitted=true; rearms=unmaps=0;
+        packet(frame,96,0,2,0,1); drain(napi);
+        CHECK(wan_frames==1 && !lan_frames);
+        reset(); ethernet(frame); data_admitted=false;
+        packet(frame,96,0,0,0,0); drain(napi);
+        CHECK(lan_frames==1 && !wan_frames);
+        reset(); omci_create(req); data_admitted=false;
+        packet(req,48,0x4000,2,0,64); drain(napi);
+        CHECK(omci_frames==1 && replies==1 && !wan_frames && !lan_frames);
+    }
+}
+
 static void stream_fields(void)
 {
     struct luna_rx_layout invalid={0};
@@ -347,7 +371,7 @@ int main(void)
 {
     packet_paths(); descriptor_lifetime();
 #ifndef HG1_RX_BEFORE
-    stream_fields();
+    stream_fields(); admission_paths();
 #endif
     puts("HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:");
     number(checks); number(scenarios);

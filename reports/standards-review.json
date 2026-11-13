@@ -19,7 +19,10 @@
       "review_scope": [
         "Alloc-ID definition",
         "9.2.3.5-9.2.3.6",
-        "10.2 activation"
+        "10.2 activation",
+        "9.2.3.8 Encrypted_Port-ID",
+        "12.3 key exchange",
+        "12.4 key switch-over and replacement"
       ],
       "historical_only": false
     },
@@ -33,7 +36,10 @@
       "review": "SELECTED_CLAUSES",
       "review_scope": [
         "Amendment scope and Class D extension",
-        "Alloc-ID and activation cross-check"
+        "Alloc-ID and activation cross-check",
+        "9.2.3.8 Encrypted_Port-ID",
+        "12.3 key exchange",
+        "12.4 key switch-over and replacement"
       ],
       "historical_only": false
     },
@@ -50,7 +56,10 @@
         "10.2.1",
         "Activation state descriptions",
         "5.5.5 GEM identifiers",
-        "8.3.1-8.3.2 GEM header and idle-frame distinction"
+        "8.3.1-8.3.2 GEM header and idle-frame distinction",
+        "9.2.3.8 Encrypted_Port-ID",
+        "12.3 key exchange",
+        "12.4 key switch-over and replacement"
       ],
       "historical_only": false
     },
@@ -352,5 +361,6 @@
       "observation": "G.988 A.3.2 does not allow attributes-failed for Create. Invalid ME171 association now returns parameter error with its execution mask; allocation failures use processing error and preserve MIB state. The production message tests verify these ME171 responses.",
       "evidence": "reports/omci-vlan.json"
     }
-  ]
+  ],
+  "gem_encryption_review": "gem-encryption.json"
 }

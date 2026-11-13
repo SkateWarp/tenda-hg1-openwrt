@@ -5,12 +5,12 @@
   "exact_cpu_model_available": false,
   "exact_board_model_available": false,
   "kernel": {
-    "bytes": 6192132,
-    "sha256": "2ab9cf3ad856d93f496633e80a421fd49669533da09c20812318bcea2985e03d"
+    "bytes": 6192264,
+    "sha256": "3720d0e937d37febc76e7ffa6fa2f5b886ffc5a77e5feb917bb4fe33c031c30f"
   },
   "rootfs": {
-    "bytes": 3831200,
-    "sha256": "3887ae7d4cbb48bf2240f85ef6f3fed4a7910f397cbf6fee6bd8135ebbab5479"
+    "bytes": 3831292,
+    "sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3"
   },
   "full_firmware_boot_verified": false,
   "hardware_tested": false,
@@ -49,11 +49,11 @@
       ],
       "exit_code": 1,
       "termination": "exited",
-      "elapsed_seconds": 0.083,
+      "elapsed_seconds": 0.062,
       "linux_banner_on_console": false,
       "console": "hg1-malta.log",
       "trace": "hg1-malta.trace",
-      "console_tail": "rom: requested regions overlap (rom prom. free=0x00000000005b174c, addr=0x0000000000002000)\nqemu-system-mips: rom check and register reset failed\n",
+      "console_tail": "rom: requested regions overlap (rom prom. free=0x00000000005b1b4c, addr=0x0000000000002000)\nqemu-system-mips: rom check and register reset failed\n",
       "machine": "malta",
       "cpu": "4Kc",
       "ram_mib": 32,
@@ -92,11 +92,11 @@
       ],
       "exit_code": 0,
       "termination": "trace_limit",
-      "elapsed_seconds": 0.454,
+      "elapsed_seconds": 0.428,
       "linux_banner_on_console": false,
       "console": "hg1-mipssim.log",
       "trace": "hg1-mipssim.trace",
-      "console_tail": "qemu-system-mips: terminating on signal 15 from pid 4153717 (python3)\n",
+      "console_tail": "qemu-system-mips: terminating on signal 15 from pid 148080 (python3)\n",
       "machine": "mipssim",
       "cpu": "4Kc",
       "ram_mib": 32,
@@ -121,7 +121,7 @@
     ],
     "exit_code": -4,
     "termination": "exited",
-    "elapsed_seconds": 0.285,
+    "elapsed_seconds": 0.204,
     "linux_banner_on_console": false,
     "console": "hg1-busybox.log",
     "trace": "hg1-busybox.trace",

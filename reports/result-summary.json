@@ -24,15 +24,15 @@
   "vlan_translation": "Directional outer retag/pop/push and inner retag; first match wins; CPU path with offload suppressed",
   "service_associations": "Typed VEIP/PPTP, bridge and mapper policy compilation and component execution; common delivered Ethernet path unchanged; NIC integration pending.",
   "tests": {
-    "unittests": 152,
-    "rx_ingress_assertions_per_architecture": 265458,
-    "rx_ingress_scenarios_per_architecture": 16469,
+    "unittests": 153,
+    "rx_ingress_assertions_per_architecture": 265604,
+    "rx_ingress_scenarios_per_architecture": 16475,
     "initial_skipped": 0,
     "explicit_node_path_used": true,
     "unresolved_tests": 0,
     "omci_vlan_assertions_per_architecture": 14900,
     "omci_vlan_message_exchanges_per_architecture": 156,
-    "gpon_service_recovery_scenarios_per_architecture": 895,
+    "gpon_service_recovery_scenarios_per_architecture": 907,
     "blogic_openwrt_backend_tests": 5,
     "blogic_tests_scope": "Unchanged pinned reference build from the service-recovery review, not an HG1 OMCI daemon or optical qualification",
     "mongoose_checks": 116,
@@ -52,11 +52,11 @@
     "pppoe_with_vlan_translation_and_nat": true,
     "source_reconstruction": {
       "status": "PASS",
-      "source_files": 251,
+      "source_files": 255,
       "patches": 4,
       "standalone_packages": 3,
       "removed_files": 10,
-      "build_source_records": 1092,
+      "build_source_records": 1093,
       "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
     },
     "omci_service_native_assertions": 58236,
@@ -74,29 +74,31 @@
     "omci_queue_scenarios_per_architecture": 65607,
     "luci_browser_scope": "Retained policy candidate run, rootfs 7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe. Application files and configuration are unchanged; the firewall default and its APK bookkeeping differ. Not a new browser run.",
     "apk_upgrade_scope": "Retained policy candidate application upgrade/reboot and unsigned-rejection run. All three application APK metadata, scripts and extracted payloads match; all current APK and index signatures are verified. The base-files startup change is validated by fresh rootfs boot/network tests, not that retained application-upgrade run.",
-    "qemu_smoke_network_scope": "Fresh runs on current rootfs ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666. Six boot/persistence checks and 23 network checks include two firewall-startup regressions. Substitute Malta kernel; no Realtek hardware qualification.",
-    "unittests_scope": "Retained 152-test run from 57f40f9aebf0cf359258420a3e53979e75f02d41; tested component sources are unchanged. The new firewall default is exercised by the current QEMU network run, not by that retained unit log."
+    "qemu_smoke_network_scope": "Retained six boot/persistence and 23 network checks from firewall-startup rootfs ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666. Current extracted files/modes/links match except compressed APK archive-size records in lib/apk/db/installed. See gem-encryption-rootfs.json; no whole-image equivalence or fresh execution is claimed. The substitute Malta kernel does not execute the changed Realtek cipher or RX code.",
+    "unittests_scope": "Fresh complete component suite; unit-tests-final.log. Native sanitizers and freestanding big-endian MIPS execute the changed driver functions.",
+    "gem_encryption_assertions_per_architecture": 391270,
+    "gem_encryption_scenarios_per_architecture": 4380
   },
   "artifacts": {
     "kernel": {
-      "bytes": 1403595,
+      "bytes": 1403611,
       "path": "unsigned-kernel.bin",
-      "sha256": "b7882169651417b2c83f52a95863170d19535213ae3c4a8b3231aa525be54dc4"
+      "sha256": "57d002b5ec53570fdbf257e66b901f73f98440cc861cd9027c32c69509e25deb"
     },
     "rootfs": {
-      "bytes": 3831284,
+      "bytes": 3831292,
       "path": "unsigned-rootfs.bin",
-      "sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
+      "sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3"
     },
     "sysupgrade": {
       "bytes": 5243135,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "570caba3ed89e4510fda9a995b0d2a37c2a946eb0702d046b86d71dfc3daab80"
+      "sha256": "ba5684c16e511e5960725a59ffc9f799bccde514ee3e75ede29b3c2d1221b58d"
     },
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "e187f311dcc4d9cdd13fc4606a6b9eeadd02c0cc55e1425a9840f61b71e3370a"
+      "sha256": "b95c562e4cbfcecad493b8e214a717cfc0a9cd97b14194a43aef4757dc960f12"
     }
   },
   "qemu": {
@@ -110,7 +112,7 @@
       "bytes": 3831284,
       "sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
     },
-    "scope": "Fresh Malta boot/persistence and network runs on the current rootfs. Browser/application-upgrade reports retain their earlier rootfs hashes. This kernel does not emulate the Realtek optical or acceleration hardware.",
+    "scope": "Fresh attempts with the rebuilt physical HG1 kernel still encounter unavailable Realtek machine/MMIO support. Retained Malta boot/network runs keep the preceding rootfs hash. Current files match except APK compressed-size records. Browser and application-upgrade reports retain their earlier hashes. No optical or ASIC qualification.",
     "reports": {
       "qemu-control": "qemu-control/qemu-control.json",
       "qemu-network": "qemu-network/qemu-network.json",
@@ -123,8 +125,10 @@
       "qemu-luci": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe",
       "qemu-packages": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe"
     },
-    "current_image_fresh_boot_executed": true,
-    "current_rootfs_sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
+    "current_image_fresh_boot_executed": false,
+    "current_rootfs_sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3",
+    "current_rootfs_previously_executed_byte_identical": false,
+    "current_rootfs_payload_matches_retained_run_except_apk_archive_sizes": true
   },
   "hardware_validation_outstanding": [
     "Original-U-Boot migration, cold boot and memory margin on HG1",
@@ -143,7 +147,8 @@
     "NIC RX/TX execution of immutable OMCI packet policies",
     "Switch/PON and hardware-offload retirement synchronization and coherent policy publication",
     "Legacy VLAN, complete bridge/FDB and multicast address-table/replication support",
-    "Preservation of explicit passthrough/translation boundaries and mandatory offload exclusion"
+    "Preservation of explicit passthrough/translation boundaries and mandatory offload exclusion",
+    "Checked AES key loading before announcement and coordinated replacement/completion of scheduled key switches"
   ],
   "cpu_dma_retirement_implemented": true,
   "tx_lifetime": "tx-lifetime.json",
@@ -154,5 +159,9 @@
   "qemu_loader_initial_failure": "qemu-loader-alignment/README.md",
   "shared_allocation_ownership_implemented": true,
   "shared_allocation_limits": "Physical T-CONTs 8..15 share 32 HG1 data queues; primary reserves two. Software flow slots 4..63 do not increase hardware queue capacity.",
-  "firewall_startup": "firewall-startup.json"
+  "firewall_startup": "firewall-startup.json",
+  "gem_encryption": "gem-encryption.json",
+  "gem_encryption_policy_implemented": true,
+  "encrypted_gpon_service_hardware_verified": false,
+  "retained_boot_network_comparison": "gem-encryption-rootfs.json"
 }

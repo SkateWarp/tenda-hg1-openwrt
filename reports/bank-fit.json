@@ -17,30 +17,30 @@
     "uimage_stock_load_and_entry": true
   },
   "decompressed_kernel": {
-    "bytes": 4678737,
+    "bytes": 4678801,
     "limit": 33554432,
-    "sha256": "000f8b4c60d845e70536f361faca9c8387001f22e99db66382f581a08d69baf2"
+    "sha256": "99929aa5494feb10ffdd988182157a6f3d82d3b4aee1dfd1b46b6b12930ba34e"
   },
   "expected_dtb_sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351",
   "kernel": {
-    "bytes": 1402736,
-    "headroom": 735376,
+    "bytes": 1403611,
+    "headroom": 734501,
     "limit": 2138112,
     "path": "/home/anyelo/tenda-hg1-20261112-build/artifacts/hg1/unsigned-kernel.bin",
-    "sha256": "2d6b5b484fc179c9488df0d1d6733389999ece76c83a48f6751d1aa1b3ccdf23"
+    "sha256": "57d002b5ec53570fdbf257e66b901f73f98440cc861cd9027c32c69509e25deb"
   },
   "layout": "hg1-stock-single-v2",
   "rootfs": {
-    "bytes": 3831200,
-    "headroom": 887392,
+    "bytes": 3831292,
+    "headroom": 887300,
     "limit": 4718592,
     "path": "/home/anyelo/tenda-hg1-20261112-build/artifacts/hg1/unsigned-rootfs.bin",
-    "sha256": "5405aebb97834e41e126e50d32eba91685c36dd5dfa50a1c2eca6f32d7d1f375"
+    "sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3"
   },
   "scope": "Offline bank fit, uImage CRC and bounded LZMA decoding, optional appended-DTB identity, and SquashFS superblock only; filesystem contents and hardware are checked separately.",
   "signed_record_reserved_bytes": 0,
   "squashfs": {
-    "bytes_used": 3831200,
+    "bytes_used": 3831292,
     "compression_id": 4,
     "version": "4.0"
   },
@@ -50,6 +50,6 @@
     "entry": "0x80000000",
     "load": "0x80000000",
     "name": "MIPS OpenWrt Linux-6.18.63",
-    "payload_bytes": 1402672
+    "payload_bytes": 1403547
   }
 }

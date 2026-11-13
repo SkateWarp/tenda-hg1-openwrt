@@ -11,7 +11,7 @@
  A:mips_mips32
 -S:83074
 -I:226246
-+S:83184
++S:83183
 +I:226527
  T:This package contains a base filesystem and system scripts for OpenWrt.
  U:https://openwrt.org/
@@ -42,25 +42,16 @@
  V:6.18.0-r2
  A:mips_mips32
 -S:217022
-+S:217024
++S:217020
  I:563170
  T:Routing control utility (full)
  U:https://wiki.linuxfoundation.org/networking/iproute2
-@@ -1418,7 +1419,7 @@
- P:kernel
- V:6.18.63~d4b762164fe2c47d9ea285923d1b7d96-r1
- A:mips_mips32
--S:1662
-+S:1661
- I:2152
- T:Virtual kernel package
- U:https://www.kernel.org/
 @@ -1444,7 +1445,7 @@
  P:kmod-gpio-button-hotplug
  V:6.18.63-r5
  A:mips_mips32
 -S:6469
-+S:6477
++S:6473
  I:12589
  T:This is a replacement for the following in-kernel drivers: 1) gpio_keys (KEYBOARD_GPIO) 2) gpio_keys_polled (KEYBOARD_GPIO_POLLED) Instead of generating input events (like in-kernel drivers do) it generates uevent-s and broadcasts them. This allows disabling input subsystem which is an overkill for OpenWrt simple needs.
  U:
@@ -69,7 +60,7 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:327810
-+S:327808
++S:327809
  I:750817
  T:Preserve IPv6, software bridge and packet socket support while moving their code from the bounded HG1 kernel partition to SquashFS. The boot module loader resolves dependencies before preinit and netifd, including packet sockets used by DHCP and PPPoE discovery. LLC/STP are included only when the final kernel configuration builds them as modules. Requires the accompanying HG1-specific KERNEL_IPV6 Kconfig adjustment.
  U:
@@ -78,7 +69,7 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:6680
-+S:6679
++S:6677
  I:12180
  T:HG1 VLAN translation packet editor
  U:
@@ -96,25 +87,16 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:43531
-+S:43533
++S:43532
  I:101147
  T:Netfilter connection tracking
- U:
-@@ -1609,7 +1610,7 @@
- P:kmod-nf-flow
- V:6.18.63-r1
- A:mips_mips32
--S:18916
-+S:18915
- I:38596
- T:Netfilter flowtable support
  U:
 @@ -1637,7 +1638,7 @@
  P:kmod-nf-log
  V:6.18.63-r1
  A:mips_mips32
 -S:7936
-+S:7937
++S:7938
  I:16830
  T:Netfilter Logging
  U:
@@ -123,7 +105,7 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:784
-+S:786
++S:789
  I:1
  T:Netfilter IPV6 Logging
  U:
@@ -132,7 +114,7 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:14223
-+S:14221
++S:14226
  I:29240
  T:Netfilter NAT
  U:
@@ -141,54 +123,36 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:3934
-+S:3932
++S:3933
  I:6115
  T:Netfilter IPv4 reject support
  U:
-@@ -1769,7 +1770,7 @@
- P:kmod-nfnetlink
+@@ -1741,7 +1742,7 @@
+ P:kmod-nf-reject6
  V:6.18.63-r1
  A:mips_mips32
--S:5307
-+S:5306
- I:10073
- T:Kernel modules support for a netlink-based userspace interface
+-S:4253
++S:4250
+ I:6728
+ T:Netfilter IPv6 reject support
  U:
 @@ -1797,7 +1798,7 @@
  P:kmod-nft-bridge
  V:6.18.63-r1
  A:mips_mips32
 -S:6843
-+S:6842
++S:6841
  I:16002
  T:Netfilter nf_tables bridge table support
- U:
-@@ -1829,7 +1830,7 @@
- P:kmod-nft-core
- V:6.18.63-r1
- A:mips_mips32
--S:115244
-+S:115245
- I:275592
- T:Kernel module support for nftables
  U:
 @@ -1879,7 +1880,7 @@
  P:kmod-nft-fib
  V:6.18.63-r1
  A:mips_mips32
 -S:6264
-+S:6261
++S:6263
  I:16189
  T:Netfilter nf_tables fib support
- U:
-@@ -1913,7 +1914,7 @@
- P:kmod-nft-nat
- V:6.18.63-r1
- A:mips_mips32
--S:5035
-+S:5039
- I:13033
- T:Netfilter nf_tables NAT support
  U:
 @@ -1945,7 +1946,7 @@
  P:kmod-nft-offload
@@ -199,21 +163,12 @@
  I:8079
  T:Netfilter nf_tables routing/NAT offload support
  U:
-@@ -1975,7 +1976,7 @@
- P:kmod-ppp
- V:6.18.63-r1
- A:mips_mips32
--S:22259
-+S:22260
- I:48027
- T:Kernel modules for PPP support
- U:
 @@ -2005,7 +2006,7 @@
  P:kmod-pppoe
  V:6.18.63-r1
  A:mips_mips32
 -S:8032
-+S:8034
++S:8031
  I:15621
  T:Kernel module for PPPoE (PPP over Ethernet) support
  U:
@@ -222,7 +177,7 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:2379
-+S:2378
++S:2382
  I:3902
  T:Kernel helper module for PPPoE and PPTP support
  U:
@@ -240,18 +195,9 @@
  V:6.18.63-r1
  A:mips_mips32
 -S:21189
-+S:21187
++S:21191
  I:45766
  T:Allows to classify packets based on a configurable combination of packet keys and masks.
- U:
-@@ -2167,7 +2168,7 @@
- P:kmod-slhc
- V:6.18.63-r1
- A:mips_mips32
--S:3971
-+S:3969
- I:5993
- T:Serial Line Header Compression
  U:
 @@ -2714,7 +2715,7 @@
  P:libucode20230711
@@ -285,7 +231,7 @@
  V:27
  A:mips_mips32
 -S:10330
-+S:10329
++S:10327
  I:20527
  T:This package contains an utility useful to upgrade from other firmware or older OpenWrt releases.
  U:
@@ -294,7 +240,7 @@
  V:2.5.2-r3
  A:mips_mips32
 -S:135737
-+S:135734
++S:135735
  I:324479
  T:This package contains the PPP (Point-to-Point Protocol) daemon.
  U:https://ppp.samba.org/
@@ -303,18 +249,9 @@
  V:2.5.2-r3
  A:mips_mips32
 -S:12401
-+S:12402
++S:12400
  I:29753
  T:This package contains a PPPoE (PPP over Ethernet) plugin for ppp.
- U:https://ppp.samba.org/
-@@ -4126,7 +4127,7 @@
- P:pppoe-discovery
- V:2.5.2-r3
- A:mips_mips32
--S:9007
-+S:9009
- I:20782
- T:This tool performs the same discovery process as pppoe, but does not initiate a session. Can be useful to debug pppoe.
  U:https://ppp.samba.org/
 @@ -4419,7 +4420,7 @@
  P:tc-tiny
@@ -330,7 +267,7 @@
  V:2026.04.24~0beaa9dc-r1
  A:mips_mips32
 -S:7111
-+S:7107
++S:7110
  I:16447
  T:ucode is a tiny script interpreter featuring an ECMAScript oriented script language and Jinja-inspired templating.
  U:
@@ -357,7 +294,7 @@
  V:2026.04.24~0beaa9dc-r1
  A:mips_mips32
 -S:16916
-+S:16915
++S:16917
  I:45523
  T:The ubus module allows ucode template scripts to enumerate and invoke ubus procedures.
  U:
@@ -366,16 +303,7 @@
  V:2026.04.24~0beaa9dc-r1
  A:mips_mips32
 -S:7980
-+S:7981
++S:7986
  I:20830
  T:The uci module allows templates to read and modify uci configuration.
- U:
-@@ -4816,7 +4817,7 @@
- P:ucode-mod-uloop
- V:2026.04.24~0beaa9dc-r1
- A:mips_mips32
--S:9034
-+S:9032
- I:25012
- T:The uloop module allows ucode scripts to interact with OpenWrt uloop event loop implementation.
  U:

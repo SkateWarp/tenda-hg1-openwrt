@@ -148,15 +148,9 @@ static int luna_svc_teardown(unsigned int i)
 	pi_packed_set(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits, qmap);
 	if (pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) != qmap)
 		return -EIO;
-	rc = luna_cam_xact(LUNA_CAM_PORT, GPON_GTC_CAM_OP_CLEAN, flow, NULL, NULL);
+	rc = gpon_ds_cam_clean(flow);
 	if (rc)
 		return rc;
-	rc = gpon_ds_cam_read(flow);
-	if (rc < 0 || (rc & BIT(16)))
-		return rc < 0 ? rc : -EIO;
-	gpon_field(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE, 4, 0, 0);
-	if (gpon_rd(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE) & 0x1f)
-		return -EIO;
 	luna_svc_owned[i] = false;
 	luna_svc_gem[i] = 0;
 	luna_svc_tcont[i] = luna_svc_queue[i] = 0;
@@ -202,16 +196,16 @@ static int luna_svc_install(unsigned int i, u8 tcont, u16 gem)
 	if ((gpon_rd(reg_at(luna_gpon_chip.gtc.gem_us_port_map) +
 		     flow * luna_gpon_chip.gtc.gem_us_port_stride) & 0xfff) != gem)
 		return -EIO;
-	rc = luna_port_cam_write(flow, gem);
+	rc = luna_ds_port_install(flow, gem, 0x2);
 	if (rc)
 		return rc;
 	rc = gpon_ds_cam_read(flow);
 	if (rc < 0 || !(rc & BIT(16)) || (rc & 0xfff) != gem)
 		return rc < 0 ? rc : -EIO;
-	gpon_wr(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE, 0x2);
 	pi_packed_set(PI_PON_SID2QID, flow, 7, qid);
 	pi_packed_set(PI_PON_SID_Q_MAP_DS, flow, 2, 0);
-	if ((gpon_rd(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE) & 0x1f) != 0x2 ||
+	if ((gpon_rd(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE) & 0x1f) !=
+	    (0x2 | (luna_ds_encrypted(gem) ? LUNA_DS_AES : 0)) ||
 	    pi_packed_get(PI_PON_SID2QID, flow, 7) != (u32)qid ||
 	    pi_packed_get(PI_PON_SID_Q_MAP_DS, flow, 2))
 		return -EIO;

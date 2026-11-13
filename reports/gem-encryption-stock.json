@@ -1,0 +1,136 @@
+{
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "verified_spans": 58,
+  "shared_keys_spans": 30,
+  "shared_timing_spans": 24,
+  "gem_slots": 128,
+  "sid_threshold_rows": 65,
+  "port_bits": 12,
+  "attribute_mask": "0x17",
+  "scope": "Exact GEM/SID/count, generic array and CAM wait instructions; physical I/O, scalar fields, roots and classification are modeled.",
+  "set": [
+    [
+      "write",
+      7344384,
+      383
+    ],
+    [
+      "field_write",
+      7344388,
+      4095,
+      0
+    ],
+    [
+      "write",
+      7344384,
+      33151
+    ],
+    [
+      "read",
+      7344384,
+      57727
+    ],
+    [
+      "read",
+      7345660,
+      2779077210
+    ],
+    [
+      "write",
+      7345660,
+      2779077207
+    ]
+  ],
+  "get": [
+    4095,
+    0,
+    1,
+    0,
+    1
+  ],
+  "delete": [
+    [
+      "write",
+      7344384,
+      895
+    ],
+    [
+      "write",
+      7344384,
+      33663
+    ],
+    [
+      "read",
+      7344384,
+      50047
+    ],
+    [
+      "read",
+      7345660,
+      2779077210
+    ],
+    [
+      "write",
+      7345660,
+      2779077184
+    ]
+  ],
+  "sid127": [
+    [
+      "read",
+      15737160,
+      2779077210
+    ],
+    [
+      "write",
+      15737160,
+      631593562
+    ]
+  ],
+  "count64": [
+    [
+      "read",
+      15737944,
+      9830530
+    ],
+    [
+      "read",
+      15737944,
+      9830530
+    ],
+    [
+      "field_write",
+      15737940,
+      2000,
+      16
+    ],
+    [
+      "field_write",
+      15737940,
+      1840,
+      0
+    ]
+  ],
+  "status": "PASS_EXACT_STOCK_INSTRUCTIONS_WITH_MODELED_IO",
+  "spans": [
+    {
+      "name": "ds_delete",
+      "address": "0x8013fab0",
+      "size": 348,
+      "sha256": "61e41d6670dc2ee5af95c717195f4627b92ab5dded37b6ee0c901fe0c4f098ac"
+    },
+    {
+      "name": "ds_set",
+      "address": "0x8013fc0c",
+      "size": 504,
+      "sha256": "26e5d45e5af83f0b378f7b4079c3f1a5ce3038e115a91a87ec9c7b0a9b44af13"
+    },
+    {
+      "name": "ds_get",
+      "address": "0x8013fe04",
+      "size": 452,
+      "sha256": "4c27819a52e44800bd5d0fa735e03e1e70a861cb6139a67db44780caece72f0e"
+    }
+  ],
+  "private_firmware_bytes_distributed": false
+}

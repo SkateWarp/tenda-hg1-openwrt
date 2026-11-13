@@ -42,7 +42,7 @@ enum { PI_PON_SIDVALID, PI_PON_SCH_QMAP, PI_PON_TCONT_EN,
 #define PI_PON_QID_PIR_RATE 0x1000
 #define PI_PON_QID_CIR_RATE 0x1200
 #define PI_QID_RATE_STRIDE 4
-#define GPON_GTC_DS_TRAFFIC_CFG 0x100
+#define GPON_GTC_DS_TRAFFIC_CFG 0x400
 #define DS_TRAFFIC_CFG_STRIDE 4
 static struct {
     unsigned omcc_phys_qid, scratch_phys_qid, classify_sid_num;
@@ -72,7 +72,7 @@ static struct {
 } luna_ploam;
 struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
 static struct { int (*tx_idle)(void *, u8); void *cookie; } luna_omci;
-static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[256];
+static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[512];
 static u32 alloc_cam[32], gem_cam[128];
 static unsigned steps, fail_at, fail_mode, cases, fences, writes;
 static unsigned main_alloc_writes;
@@ -126,7 +126,10 @@ static void gpon_wr(unsigned reg, u32 value)
     writes++;
 }
 static void gpon_field(unsigned reg, unsigned hi, unsigned lo, u32 value)
-{ gpon_wr(reg, value); }
+{
+    u32 mask = (~0u >> (31 - hi)) & (~0u << lo);
+    gpon_wr(reg, (gpon_rd(reg) & ~mask) | ((value << lo) & mask));
+}
 static int luna_alloc_cam_write(u8 t, u16 alloc)
 {
     bool hit = fail();
@@ -140,7 +143,7 @@ static int luna_alloc_cam_write(u8 t, u16 alloc)
 static int luna_port_cam_write(u8 flow, u16 gem)
 {
     bool hit = fail();
-    assert(flow < 64);
+    assert(flow < 128);
     if (flow >= 4 && flow < 64) assert(luna_svc_owned[flow - 4] && luna_svc_gem[flow - 4] == gem);
     if (!hit || fail_mode == 2) gem_cam[flow] = BIT(16) | gem;
     writes++;
@@ -175,6 +178,8 @@ static u8 luna_tcont_phys_qid(u8 t);
 static u8 luna_svc_flow(unsigned i);
 static u8 luna_svc_qid(unsigned i);
 static int luna_data_retire(void);
+static int gpon_ds_cam_clean(unsigned int f);
+#include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "driver_functions.inc"
 
@@ -184,6 +189,7 @@ static void reset(unsigned family)
     memset(gtc_regs, 0, sizeof(gtc_regs)); memset(alloc_cam, 0, sizeof(alloc_cam));
     memset(gem_cam, 0, sizeof(gem_cam)); memset(&luna_data, 0, sizeof(luna_data));
     memset(&luna_ploam, 0, sizeof(luna_ploam));
+    memset(&luna_ds_crypto, 0, sizeof(luna_ds_crypto)); luna_ds_crypto_ready = true;
     memset(luna_idle_alloc, 0, sizeof(luna_idle_alloc));
     memset(luna_idle_owned, 0, sizeof(luna_idle_owned));
     memset(luna_idle_ready, 0, sizeof(luna_idle_ready));
@@ -244,7 +250,7 @@ static void primary(u16 alloc, u16 gem)
     luna_data.armed.gem=gem; luna_data.armed.installed=true;
     luna_data.gem_dirty=luna_data.sid_dirty=luna_data.stamp_dirty=true;
     luna_data_admitted=true;
-    gem_cam[1]=BIT(16)|gem;
+    assert(!luna_ds_port_install(1, gem, 2));
     gtc_regs[0x204/4]=gtc_regs[0x20c/4]=gem;
     packed[PI_PON_SIDVALID][1]=packed[PI_PON_SIDVALID][3]=1;
 }
@@ -529,6 +535,27 @@ static void foreign_bindings(unsigned family)
     cases += 2;
 }
 
+static void encrypted_services(unsigned family)
+{
+    reset(family);
+    luna_ds_encrypt_port(223, true);
+    assert(!luna_idle_install(0, 1024));
+    assert(!luna_svc_install(0, 8, 223));
+    assert_service(0, 223);
+    assert(gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG + 4 * 4) / 4] == 0x12);
+    assert(!luna_svc_install(1, 8, 224));
+    luna_ds_encrypt_port(223, false);
+    assert(gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG + 4 * 4) / 4] == 2);
+    luna_ds_encrypt_port(224, true);
+    assert(gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG + 5 * 4) / 4] == 0x12);
+    luna_ds_crypto_reset();
+    assert(!luna_ds_crypto_ready);
+    assert(!luna_ds_crypto_reconcile() && luna_ds_crypto_ready);
+    assert(gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG + 5 * 4) / 4] == 2);
+    assert(!luna_idle_retire_all());
+    all_clear(); cases++;
+}
+
 static void full_flow_pool(void)
 {
     /* The 8-queue family can exercise all 60 flow slots. This is a geometry
@@ -588,6 +615,7 @@ int main(void)
         allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
         shared_and_capacity(family); pending_and_foreign(family);
         allocation_reconciliation(family); foreign_bindings(family);
+        encrypted_services(family);
     }
     full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS

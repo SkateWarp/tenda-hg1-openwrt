@@ -18,6 +18,7 @@ class ServicePoolTests(unittest.TestCase):
             # Extract actual driver functions, without keeping a test-only copy
             # that can silently diverge from the firmware implementation.
             signatures = [
+                'static int gpon_ds_cam_clean(unsigned int f)',
                 'static u8 luna_tcont_phys_qid(u8 tcont)',
                 'static u8 luna_svc_flow(unsigned int i)',
                 'static u8 luna_svc_qid(unsigned int i)',

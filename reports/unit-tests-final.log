@@ -22,6 +22,13 @@ test_truncated_squashfs (test_check_image.Limits) ... ok
 test_actual_driver_logic_on_two_architectures (test_datapath.DatapathTests) ... PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
 PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
 ok
+test_wire_policy_register_failures_and_activation_lifetime (test_gem_encryption.GemEncryptionTests) ... GPON GEM encryption: PASS; assertions / scenarios:
+391270
+4380
+GPON GEM encryption: PASS; assertions / scenarios:
+391270
+4380
+ok
 test_each_guard_required_before_identity (test_hg1_provision.ProvisionTests) ... ok
 test_explicit_provider_service_vlan_is_independent_of_local_translation (test_hg1_provision.ProvisionTests) ... ok
 test_factory_source_ignores_saved_manual_identity (test_hg1_provision.ProvisionTests) ... ok
@@ -182,13 +189,13 @@ test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /hom
  1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
       |      ^~
 HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
-265458
-16469
+265604
+16475
 HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
-265458
-16469
+265604
+16475
 ok
-test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON shared allocation ownership: 895 fault and recovery cases passed
+test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON shared allocation ownership: 907 fault and recovery cases passed
 /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_ashldi3.o): warning: linking abicalls files with non-abicalls files
 GPON shared allocation ownership: MIPS fault and recovery cases passed
 ok
@@ -218,7 +225,7 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 152 tests in 60.013s
+Ran 153 tests in 59.070s
 
 OK
 Production OMCI service graph: PASS; assertions / exchanges / policy bytes:

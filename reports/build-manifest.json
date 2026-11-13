@@ -3,7 +3,7 @@
     "bank_report": {
       "bytes": 1896,
       "path": "bank-fit.json",
-      "sha256": "fdaae8cba2753f83a3b2e3880c0e5565d2987c0d2c0d292c9aed06b79cd22965"
+      "sha256": "45600caf8817a7a06338d790e68ff30bc934566532084da247a9b22707485bb4"
     },
     "board_report": {
       "bytes": 7262,
@@ -18,7 +18,7 @@
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "e187f311dcc4d9cdd13fc4606a6b9eeadd02c0cc55e1425a9840f61b71e3370a"
+      "sha256": "b95c562e4cbfcecad493b8e214a717cfc0a9cd97b14194a43aef4757dc960f12"
     },
     "httpd": {
       "bytes": 217221,
@@ -26,9 +26,9 @@
       "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
     },
     "kernel": {
-      "bytes": 1403595,
+      "bytes": 1403611,
       "path": "unsigned-kernel.bin",
-      "sha256": "b7882169651417b2c83f52a95863170d19535213ae3c4a8b3231aa525be54dc4"
+      "sha256": "57d002b5ec53570fdbf257e66b901f73f98440cc861cd9027c32c69509e25deb"
     },
     "kernel_config": {
       "bytes": 57990,
@@ -46,14 +46,14 @@
       "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
     },
     "rootfs": {
-      "bytes": 3831284,
+      "bytes": 3831292,
       "path": "unsigned-rootfs.bin",
-      "sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
+      "sha256": "62f8a3cd428636fcbc50a4b5eed9625e189e1c2cc9799f92cb1ff1dd58645cc3"
     },
     "rootfs_report": {
       "bytes": 35323,
       "path": "rootfs-inspection.json",
-      "sha256": "29110af545751dd993046338cc9e0dce83ad687dcb1f91ee588c80c2007100e9"
+      "sha256": "950070c9bd43e4cec5076f657ec09a5217860e92c0c50a1c2ea125aa8a19787d"
     },
     "rtk_factory": {
       "bytes": 49173,
@@ -63,17 +63,17 @@
     "staging_report": {
       "bytes": 74,
       "path": "staged-sources.json",
-      "sha256": "c344dc2b1f8cd595347cbdb0bf1e30090637947efb7fc32a69e3542a7e0c15db"
+      "sha256": "1faf27d9b75c190082e6f0f4de052b819c50ae7d1c6e360351be13f696152cdd"
     },
     "sysupgrade": {
       "bytes": 5243135,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "570caba3ed89e4510fda9a995b0d2a37c2a946eb0702d046b86d71dfc3daab80"
+      "sha256": "ba5684c16e511e5960725a59ffc9f799bccde514ee3e75ede29b3c2d1221b58d"
     }
   },
   "build_complete": true,
   "build_exit_code": 0,
-  "build_id": "2026-11-13T02:00:34.365544+00:00",
+  "build_id": "2026-11-13T02:26:14.504753+00:00",
   "checks": {
     "bank_structure_and_fit": true,
     "board_and_effective_kernel_config": true,
@@ -83,7 +83,7 @@
     "sources_unchanged_during_build": true
   },
   "configuration_persistence_configured": true,
-  "finished_at_utc": "2026-11-13T02:01:26.989269+00:00",
+  "finished_at_utc": "2026-11-13T02:29:49.970926+00:00",
   "firmware_layout": "hg1-stock-single-v2",
   "flash_written": false,
   "hardware_boot_tested": false,
@@ -5031,6 +5031,11 @@
       "sha256": "2d29e185a94938bb006efbcaff43617bb2422d97fbee03aea429efcfad51bd0b"
     },
     {
+      "bytes": 4931,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc",
+      "sha256": "8eb717d94efa969c80142e98fa6af21d2946a1ecdcdc0801fd51efaf1063e98d"
+    },
+    {
       "bytes": 108881,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
       "sha256": "e101347fb7b73ba9385859d76e6bff748a57c2a92751e72f2ad0901216df00c5"
@@ -5071,9 +5076,9 @@
       "sha256": "6bd9995fd5fabb409bd595bf8890a69a02a0588e861d5c4899905d82959b5f21"
     },
     {
-      "bytes": 452061,
+      "bytes": 452121,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "ec99a654654aab178093cabb464aa42551e1772d019655845aa652f91de3cddb"
+      "sha256": "2bb4ab92e7ab14a6027118dffe63fe2a16e49d2312ae238bf6ec502686b7c2f2"
     },
     {
       "bytes": 268,
@@ -5136,9 +5141,9 @@
       "sha256": "f6b0fc77ca9ac57376f4eb4b232c71341b32a61b244b9424afafc06b62ed4f20"
     },
     {
-      "bytes": 15127,
+      "bytes": 14808,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc",
-      "sha256": "96af77c9b65fbceda23f7ee66d4aaee98451fafa3fdf624454f25e5c00a78747"
+      "sha256": "f37bb9dd7e328fafc3c11082386996569fa6026729626ed9763b60538528c0d6"
     },
     {
       "bytes": 1526,
@@ -5146,9 +5151,9 @@
       "sha256": "723b2f5b0ce97657cb3f7ac604bfc4575af08237520c8a1a4776af4abd56337c"
     },
     {
-      "bytes": 130175,
+      "bytes": 130296,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "39a22338a881437cc78c84a4a00d996e8d0a6789a5dab62a199fec86f640bed8"
+      "sha256": "3fd491e143522bbd8ce13f323d5dba35f302c59fcebbce1787764485a8cfbb7c"
     },
     {
       "bytes": 13095,
@@ -5571,7 +5576,7 @@
       "sha256": "6804291c46c3acda39a687861ee8eefc5f1fba730621251514d828cd904de1d9"
     }
   ],
-  "started_at_utc": "2026-11-13T02:00:34.365580+00:00",
+  "started_at_utc": "2026-11-13T02:26:14.504767+00:00",
   "status": "PASS",
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
 }
