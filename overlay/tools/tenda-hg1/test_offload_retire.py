@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Execute the production offload withdrawal worker and register gate."""
+from pathlib import Path
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+ETH = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+
+
+class OffloadRetirementTests(unittest.TestCase):
+    def test_multicast_ownership_after_failed_programming(self):
+        source = (ETH / 'rtl9602c_ipmc.c').read_text()
+        with tempfile.TemporaryDirectory(prefix='hg1-ipmc-retire-') as name:
+            tmp = Path(name)
+            functions = []
+            for signature in ('static void ipmc_apply(', 'static int rtl9602c_ipmc_quiesce('):
+                start = source.index(signature)
+                end = source.index('\n}\n', start) + 3
+                functions.append(source[start:end])
+            (tmp / 'ipmc_ownership.inc').write_text('\n'.join(functions))
+            definitions = []
+            for macro in ('IPMC_TRAN', 'LUT_CFG_IPMC_DIP_HASH'):
+                definitions.append(re.search(r'^#define\s+' + macro + r'[^\n]+',
+                                             source, re.M).group(0))
+            registers = (ETH / 'luna_eth_regs.h').read_text()
+            definitions.append(re.search(r'^#define\s+SW_LUT_CFG\s+[^\n]+',
+                                         registers, re.M).group(0))
+            (tmp / 'ipmc_registers.inc').write_text('\n'.join(definitions) + '\n')
+            self.run_component(tmp, 'ipmc_retire_test.c')
+
+    def test_ownership_gate_and_pending_install(self):
+        source = (ETH / 'rtl9602c_l34.c').read_text()
+        with tempfile.TemporaryDirectory(prefix='hg1-offload-retire-') as name:
+            tmp = Path(name)
+            functions = []
+            for signature in ('static int l34_engine_on(', 'int rtl9602c_l34_quiesce('):
+                start = source.index(signature)
+                end = source.index('\n}\n', start) + 3
+                functions.append(source[start:end])
+            (tmp / 'offload_engine.inc').write_text('\n'.join(functions))
+            # Use the driver's register definitions, including chip offsets;
+            # duplicated constants would let the modeled boundary drift.
+            names = ('L34_CLR', 'L34_GLB_CFG', 'L34_SWTCR0',
+                     'L34_SWTCR0_NATMODE_SH', 'L34_SWTCR0_LIMDBC_SH',
+                     'L34_SWTCR0_V4FLRT_EN', 'L34_SWTCR0_V6FLRT_EN',
+                     'L34_SWTCR0_TTL_MINUS', 'L34_SWTCR0_FRAG2CPU')
+            header = (ETH / 'rtl9602c_l34.h').read_text()
+            definitions = [re.search(r'^#define\s+' + name + r'\s+[^\n]+',
+                                     header, re.M).group(0) for name in names]
+            (tmp / 'offload_registers.inc').write_text('\n'.join(definitions) + '\n')
+            gpon = (ETH / 'luna_gpon.c').read_text()
+            resets = []
+            for signature in ('static int luna_data_offload_quiesce(',
+                              'int luna_gpon_nic_reset_begin(',
+                              'void luna_gpon_nic_reset_end('):
+                start = gpon.index(signature)
+                end = gpon.index('\n}\n', start) + 3
+                resets.append(gpon[start:end])
+            (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
+            self.run_component(tmp, 'offload_retire_test.c')
+
+    def run_component(self, tmp, filename):
+        flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+                 '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                 '-I' + str(tmp), '-I' + str(ETH)]
+        test = str(ROOT / 'tools/tenda-hg1' / filename)
+        host = tmp / 'host'
+        subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                        '-pthread', *flags, test, '-o', str(host)], check=True)
+        subprocess.run([str(host)], check=True, timeout=45)
+        cc = ROOT / 'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'
+        mips = tmp / 'mips'
+        subprocess.run([str(cc), '-DHG1_OFFLOAD_MIPS', '-static', '-nostdlib',
+                        '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
+                        '-fno-pic', '-mno-abicalls', '-G0', '-Wl,-e,_start',
+                        '-Wl,--section-start=.bss=0x500000',
+                        '-msoft-float', '-mips32', '-mfix-rlx',
+                        '-mno-branch-likely', '-fno-schedule-insns2', *flags,
+                        test, str(ROOT / 'tools/tenda-hg1/mips_test_runtime.c'),
+                        '-lgcc', '-o', str(mips)], check=True,
+                       env=dict(os.environ, STAGING_DIR=str(ROOT / 'staging_dir/target-mips_mips32_musl')))
+        subprocess.run(['qemu-mips', '-cpu', '4Kc', str(mips)], check=True, timeout=45)
+
+
+if __name__ == '__main__':
+    unittest.main()

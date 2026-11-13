@@ -1,0 +1,250 @@
+test_wire_exchange_register_faults_and_retry (test_aes_key_lifecycle.AesKeyLifecycleTests) ... AES key lifecycle: PASS; assertions / scenarios:
+180600
+583
+AES key lifecycle: PASS; assertions / scenarios:
+180600
+583
+ok
+test_changed_payload_rejected_before_validators (test_build_manifest.ManifestTests) ... ok
+test_changed_source_rejected (test_build_manifest.ManifestTests) ... ok
+test_configure_failure_invalidates_old_success (test_build_manifest.ManifestTests) ... ok
+test_current_config_does_not_replace_saved_config (test_build_manifest.ManifestTests) ... ok
+test_failed_validator_prevents_recheck_pass (test_build_manifest.ManifestTests) ... ok
+test_in_progress_build_cannot_reuse_previous_artifacts (test_build_manifest.ManifestTests) ... ok
+test_matching_success_manifest_rechecks (test_build_manifest.ManifestTests) ... ok
+test_missing_manifest_is_not_an_unproven_success (test_build_manifest.ManifestTests) ... ok
+test_nonzero_build_cannot_be_promoted_to_pass (test_build_manifest.ManifestTests) ... ok
+test_staging_comparison_rejects_old_compiler_inputs (test_build_manifest.ManifestTests) ... ok
+test_corrupt_payload_crc (test_check_image.Limits) ... ok
+test_decompressed_size_is_bounded (test_check_image.Limits) ... ok
+test_exact_single_slot_limits (test_check_image.Limits) ... ok
+test_expected_dtb_is_bound_to_kernel_payload (test_check_image.Limits) ... ok
+test_header_crc_cannot_make_non_lzma_valid (test_check_image.Limits) ... ok
+test_kernel_one_byte_over (test_check_image.Limits) ... ok
+test_rootfs_cannot_exceed_flash_end (test_check_image.Limits) ... ok
+test_trailing_data_rejected (test_check_image.Limits) ... ok
+test_truncated_files (test_check_image.Limits) ... ok
+test_truncated_lzma_stream (test_check_image.Limits) ... ok
+test_truncated_squashfs (test_check_image.Limits) ... ok
+test_actual_driver_logic_on_two_architectures (test_datapath.DatapathTests) ... PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
+PASS: actual RTL9602C source; remote restriction, PPPoE SID, /32 CPU route, MTU, rollback, port isolation
+ok
+test_wire_policy_register_failures_and_activation_lifetime (test_gem_encryption.GemEncryptionTests) ... GPON GEM encryption: PASS; assertions / scenarios:
+391270
+4380
+GPON GEM encryption: PASS; assertions / scenarios:
+391270
+4380
+ok
+test_each_guard_required_before_identity (test_hg1_provision.ProvisionTests) ... ok
+test_explicit_provider_service_vlan_is_independent_of_local_translation (test_hg1_provision.ProvisionTests) ... ok
+test_factory_source_ignores_saved_manual_identity (test_hg1_provision.ProvisionTests) ... ok
+test_failed_parameter_stops_before_serial (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_calibration_never_stages_identity (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_manual_identity_is_rejected_before_any_driver_write (test_hg1_provision.ProvisionTests) ... ok
+test_manual_identity_and_password_reach_driver_without_laser_override (test_hg1_provision.ProvisionTests) ... ok
+test_manual_identity_still_requires_this_units_valid_calibration (test_hg1_provision.ProvisionTests) ... ok
+test_missing_password_never_inherits_default (test_hg1_provision.ProvisionTests) ... ok
+test_olt_mode_omcc_and_wan_vlan_reach_the_staged_model (test_hg1_provision.ProvisionTests) ... ok
+test_receiver_profile_must_have_passed_readback (test_hg1_provision.ProvisionTests) ... ok
+test_staging_requires_kernel_acknowledgement (test_hg1_provision.ProvisionTests) ... ok
+test_valid_unit_stages_identity_and_never_laser_values (test_hg1_provision.ProvisionTests) ... ok
+test_bad_readback_stops_before_kernel (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_corrupt_payload_rejected_before_flash (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_duplicate_archive_member_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_each_partition_geometry_and_protection_is_checked (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_good_image_preflight_has_no_writes (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_old_layout_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_package_preserves_entire_protected_region_by_exclusion (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_reset_erases_only_overlay_after_image_verification (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_unsafe_archive_member_rejected (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_upgrade_keeps_overlay_and_all_boot_factory_bytes (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_write_failure_does_not_touch_kernel_or_overlay (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_writes_refused_outside_ram_stage (test_hg1_upgrade.Hg1UpgradeTests) ... ok
+test_inner_retag_and_outer_removal_have_distinct_outputs (test_luci_diagram.DiagramSemantics) ... ok
+test_outer_removal_preserves_any_inner_service_vlan (test_luci_diagram.DiagramSemantics) ... ok
+test_push_and_single_tag_removal_do_not_invent_inner_tags (test_luci_diagram.DiagramSemantics) ... ok
+test_service_graph_never_treats_provisioning_as_installed_traffic (test_luci_diagram.DiagramSemantics) ... ok
+test_changed_identity_marks_a_reboot_without_live_replacement (test_luci_optical_reload.OpticalReload) ... ok
+test_disabling_a_running_optic_requests_stop (test_luci_optical_reload.OpticalReload) ... ok
+test_invalid_enable_setting_cannot_touch_the_optic (test_luci_optical_reload.OpticalReload) ... ok
+test_reenable_after_a_stop_requires_a_reboot (test_luci_optical_reload.OpticalReload) ... ok
+test_unchanged_reload_never_replays_initialization (test_luci_optical_reload.OpticalReload) ... ok
+test_ethernet_carrier_and_speed_are_independent_of_wan_session (test_luci_rpc.LuCIRpc) ... ok
+test_expired_channels_are_not_reported_as_measurements (test_luci_rpc.LuCIRpc) ... ok
+test_failed_service_compilation_never_exposes_partial_routes (test_luci_rpc.LuCIRpc) ... ok
+test_invalid_or_truncated_census_is_not_shown_as_complete (test_luci_rpc.LuCIRpc) ... ok
+test_invalid_requests_leave_previous_file_unchanged (test_luci_rpc.LuCIRpc) ... ok
+test_invalid_service_snapshot_is_not_used_as_traffic_evidence (test_luci_rpc.LuCIRpc) ... ok
+test_malformed_runtime_is_unknown (test_luci_rpc.LuCIRpc) ... ok
+test_missing_hardware_stays_unknown (test_luci_rpc.LuCIRpc) ... ok
+test_oversized_request_cannot_replace_configuration (test_luci_rpc.LuCIRpc) ... ok
+test_overview_compares_saved_rules_with_last_successful_application (test_luci_rpc.LuCIRpc) ... ok
+test_overview_exposes_only_whitelisted_rule_fields (test_luci_rpc.LuCIRpc) ... ok
+test_overview_keeps_absent_hardware_and_unapplied_rules_unknown (test_luci_rpc.LuCIRpc) ... ok
+test_overview_parses_census_without_inventing_service_associations (test_luci_rpc.LuCIRpc) ... ok
+test_service_graph_preserves_typed_zero_identifiers_and_uninstalled_state (test_luci_rpc.LuCIRpc) ... ok
+test_telemetry_uses_fixed_file_and_ignores_unknown_keys_on_read (test_luci_rpc.LuCIRpc) ... ok
+test_valid_settings_are_saved_atomically_with_private_permissions (test_luci_rpc.LuCIRpc) ... ok
+test_boot_does_not_start_services (test_network_policy.PolicyTransaction) ... ok
+test_early_and_late_failures_restore_all_active_state (test_network_policy.PolicyTransaction) ... ok
+test_failed_rollback_leaves_network_stopped (test_network_policy.PolicyTransaction) ... ok
+test_failed_router_change_restores_previous_guard (test_network_policy.PolicyTransaction) ... ok
+test_failed_vlan_retirement_rolls_back_policy (test_network_policy.PolicyTransaction) ... ok
+test_invalid_policy_cannot_interrupt_active_network (test_network_policy.PolicyTransaction) ... ok
+test_invalid_render_does_not_stop_network (test_network_policy.PolicyTransaction) ... ok
+test_invalid_translation_does_not_stop_network (test_network_policy.PolicyTransaction) ... ok
+test_invalid_wan_device_cannot_inject_policy_or_stop_network (test_network_policy.PolicyTransaction) ... ok
+test_ipoe_ipv6_and_explicit_disable (test_network_policy.PolicyTransaction) ... ok
+test_leaving_pppoe_removes_owned_lower_device_overrides (test_network_policy.PolicyTransaction) ... ok
+test_passthrough_applies_guard_before_network_and_disables_routing (test_network_policy.PolicyTransaction) ... ok
+test_passthrough_retires_only_saved_wan_vlan_before_network_start (test_network_policy.PolicyTransaction) ... ok
+test_passthrough_saves_then_router_restores_custom_dhcp_policy (test_network_policy.PolicyTransaction) ... ok
+test_plan_has_no_mutations (test_network_policy.PolicyTransaction) ... ok
+test_pppoe_separates_ethernet_and_ppp_mtu (test_network_policy.PolicyTransaction) ... ok
+test_router_keeps_custom_lan_dhcp_settings (test_network_policy.PolicyTransaction) ... ok
+test_router_removes_guard_and_can_enable_software (test_network_policy.PolicyTransaction) ... ok
+test_translation_failure_rolls_back_before_restarting (test_network_policy.PolicyTransaction) ... ok
+test_translation_forces_cpu_and_tag_preservation_in_router_mode (test_network_policy.PolicyTransaction) ... ok
+test_vanished_vlan_does_not_need_a_delete (test_network_policy.PolicyTransaction) ... ok
+test_vlan_with_another_parent_is_never_deleted (test_network_policy.PolicyTransaction) ... ok
+test_actual_driver_logic_on_two_architectures (test_nor.NorTests) ... PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, injected I/O and interrupted operations; simulated chip
+PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, injected I/O and interrupted operations; simulated chip
+ok
+test_actual_transport (test_nor_transport.NorTransportTests) ... PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.
+ok
+test_multicast_ownership_after_failed_programming (test_offload_retire.OffloadRetirementTests) ... Multicast retirement: 9 ownership and fault scenarios passed
+Multicast retirement: MIPS ownership and fault scenarios passed
+ok
+test_ownership_gate_and_pending_install (test_offload_retire.OffloadRetirementTests) ... Offload retirement: 16 lifecycle, fault and concurrency scenarios passed
+Offload retirement: MIPS lifecycle and fault scenarios passed
+ok
+test_packet_interpreter (test_omci_packets.OmciPacketTests) ... Production OMCI packet interpreter: PASS; assertions / scenarios:
+186290
+34566
+Production OMCI packet interpreter: PASS; assertions / scenarios:
+186290
+34566
+ok
+test_held_length_and_queue_consumers (test_omci_queue.OmciQueueTests) ... OMCI queue assertions: 2341582
+OMCI queue scenarios: 65607
+OMCI queue assertions: 2341582
+OMCI queue scenarios: 65607
+ok
+test_service_protocol_and_graph (test_omci_services.OmciServiceTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+55313
+5333
+8914
+ok
+test_me171_protocol_and_model (test_omci_vlan.OmciVlanTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16072
+Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
+14900
+156
+16068
+ok
+test_device_tree_fallback_blocks_without_sysinfo (test_optics_guard.OpticsGuardTests) ... ok
+test_hg1_board_blocks_activation_and_retries (test_optics_guard.OpticsGuardTests) ... ok
+test_other_board_still_provisions_fake_endpoint (test_optics_guard.OpticsGuardTests) ... ok
+test_prefix_does_not_match_another_board (test_optics_guard.OpticsGuardTests) ... ok
+test_reload_finishes_without_omci_activation (test_optics_guard.OpticsGuardTests) ... ok
+test_lifecycle_and_failures (test_optics_runtime.OpticsRuntimeTests) ... Optical runtime: PASS; 3396 injected I/O failures; lifecycle, cache age, FSU timeout, capture, and refusal tests. Simulated boundaries only.
+/home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_udivdi3.o): warning: linking abicalls files with non-abicalls files
+Optical runtime on big-endian MIPS: PASS; simulated hardware boundaries; target libc/CP0 not emulated.
+ok
+test_luci_upgrade_preserves_deleted_optical_section (test_package_defaults.PackageDefaults) ... ok
+test_network_upgrade_preserves_removed_or_renamed_bridge (test_package_defaults.PackageDefaults) ... ok
+test_default_command_and_options_survive (test_preinit.PreinitTests) ... ok
+test_done_stop_and_ram_do_not_trigger_recovery (test_preinit.PreinitTests) ... ok
+test_explicit_mount_failure_uses_ram (test_preinit.PreinitTests) ... ok
+test_false_ram_success_is_not_accepted (test_preinit.PreinitTests) ... ok
+test_false_success_without_overlay_uses_ram (test_preinit.PreinitTests) ... ok
+test_first_boot_ram_is_not_mounted_twice (test_preinit.PreinitTests) ... ok
+test_healthy_jffs2_is_preserved (test_preinit.PreinitTests) ... ok
+test_other_board_and_prefix_are_unchanged (test_preinit.PreinitTests) ... ok
+test_ram_failure_propagates (test_preinit.PreinitTests) ... ok
+test_bounded_no_nul (test_prom_cmdline.PromTests) ... ok
+test_embedded_null (test_prom_cmdline.PromTests) ... ok
+test_empty_argument (test_prom_cmdline.PromTests) ... ok
+test_excessive_argc (test_prom_cmdline.PromTests) ... ok
+test_full_cmdline (test_prom_cmdline.PromTests) ... ok
+test_kseg0 (test_prom_cmdline.PromTests) ... ok
+test_maximum_argc (test_prom_cmdline.PromTests) ... ok
+test_negative_argc (test_prom_cmdline.PromTests) ... ok
+test_null_table (test_prom_cmdline.PromTests) ... ok
+test_one_byte_left (test_prom_cmdline.PromTests) ... ok
+test_only_null (test_prom_cmdline.PromTests) ... ok
+test_ordinary_argv0 (test_prom_cmdline.PromTests) ... ok
+test_physical (test_prom_cmdline.PromTests) ... ok
+test_preserve_existing (test_prom_cmdline.PromTests) ... ok
+test_stock_a (test_prom_cmdline.PromTests) ... ok
+test_stock_b (test_prom_cmdline.PromTests) ... ok
+test_unaligned_table (test_prom_cmdline.PromTests) ... ok
+test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265604
+16475
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265604
+16475
+ok
+test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON shared allocation ownership: 1030 fault and recovery cases passed
+/home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_ashldi3.o): warning: linking abicalls files with non-abicalls files
+GPON shared allocation ownership: MIPS fault and recovery cases passed
+ok
+test_polling_occupancy_and_serialization (test_sid_pages.SidPageTests) ... SID page counter: 314 scenarios, 60000 concurrent operations passed
+SID page counter: MIPS polling, range and occupancy scenarios passed
+ok
+test_actual_transition_with_faults (test_switch_policy.SwitchPolicy) ... PASS: actual HG1 switch transition, learning, flush selection, readbacks, timeouts and restoration; simulated MMIO
+ok
+test_family_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... TX lifetime assertions: 31458
+TX lifetime scenarios: 2832
+TX lifetime assertions: 31458
+TX lifetime scenarios: 2832
+ok
+test_rtl9602c_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... TX lifetime assertions: 31603
+TX lifetime scenarios: 2834
+TX lifetime assertions: 31603
+TX lifetime scenarios: 2834
+ok
+test_hg1_check_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
+test_hg1_forced_upgrade_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
+test_other_board_dispatch_is_retained (test_update_safety.UpgradeTests) ... ok
+test_policy_removes_services_only_inside_staging_root (test_update_safety.UpgradeTests) ... ok
+test_bounded_rule_count (test_vlan_translation.VlanCompiler) ... ok
+test_empty_and_disabled_rules_leave_no_filter (test_vlan_translation.VlanCompiler) ... ok
+test_inner_retag_normalizes_outer_and_preserves_tci_bits (test_vlan_translation.VlanCompiler) ... ok
+test_invalid_configuration_never_emits_partial_batch (test_vlan_translation.VlanCompiler) ... ok
+test_multiple_customer_vlans_share_an_outer_tag (test_vlan_translation.VlanCompiler) ... ok
+test_pop_outer_wildcard_matches_all_inner_vids (test_vlan_translation.VlanCompiler) ... ok
+test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
+test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
+
+----------------------------------------------------------------------
+Ran 157 tests in 64.707s
+
+OK
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+58236
+5333
+8914

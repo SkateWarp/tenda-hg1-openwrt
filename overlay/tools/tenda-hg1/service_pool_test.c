@@ -71,7 +71,16 @@ static struct {
     bool data_tcont_installed;
 } luna_ploam;
 struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
-static struct { int (*tx_idle)(void *, u8); void *cookie; } luna_omci;
+struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); };
+static struct { int (*tx_idle)(void *, u8); void *cookie; const struct luna_offload_ops *offload; bool offload_retry; } luna_omci;
+static int offload_status;
+static unsigned offload_queries, offload_resumes;
+static int offload_quiesce(void *cookie, bool wait)
+{ (void)cookie; assert(!wait); offload_queries++; return offload_status; }
+static void offload_resume(void *cookie) { (void)cookie; offload_resumes++; }
+static const struct luna_offload_ops offload_ops = { offload_quiesce, offload_resume };
+static int luna_data_offload_quiesce(bool wait);
+static bool luna_gpon_data_ready(void) { return luna_data_admitted; }
 static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[512];
 static u32 alloc_cam[32], gem_cam[128];
 static u32 queued_pages[128], inflight_pages[128], drains[128];
@@ -235,6 +244,9 @@ static void reset(unsigned family)
     steps = fail_at = fail_mode = fences = writes = main_alloc_writes = 0;
     ctrl_queue = true; relatch_us = true; sidvalid_last = false;
     luna_omci.tx_idle = tx_idle;
+    luna_omci.offload = &offload_ops;
+    luna_omci.offload_retry = false;
+    offload_status = 0; offload_queries = offload_resumes = 0;
     pending_flow = -1; queried_flows = 0;
     /* A failed zero write must be distinguishable from reset defaults. */
     for (unsigned q = 0; q < 128; q++) {
@@ -729,6 +741,72 @@ static void retirement_geometry(unsigned family)
     }
 }
 
+static void offload_retirement(unsigned family)
+{
+    install_setup(family);
+    unsigned before = writes;
+    offload_status = -EAGAIN;
+    assert(luna_svc_install(0, 8, 223) == -EAGAIN);
+    assert(writes == before && !luna_svc_owned[0]);
+    /* Closure completes after the attempt, before end-of-poll reconciliation.
+     * Its acknowledgement must survive until the unowned service retries. */
+    offload_status = 0;
+    luna_data_offload_reconcile();
+    assert(!offload_resumes);
+    assert(!luna_svc_install(0, 8, 223));
+    luna_data_offload_reconcile();
+    assert(offload_resumes == 1);
+    all_clear(); cases++;
+
+    install_setup(family);
+    before = writes; offload_status = -EIO;
+    for (unsigned repeat = 0; repeat < 4; repeat++) {
+        assert(luna_svc_install(0, 8, 223) == -EIO);
+        luna_data_offload_reconcile();
+        assert(writes == before && !luna_svc_owned[0] && !offload_resumes);
+    }
+    offload_status = 0;
+    assert(!luna_svc_install(0, 8, 223));
+    all_clear(); cases++;
+
+    for (unsigned main = 0; main < 2; main++) {
+        install_setup(family);
+        assert(!luna_svc_install(0, 8, 223));
+        unsigned f = main ? 1 : 4;
+        queued_pages[f] = 5;
+        unsigned before = writes;
+        for (unsigned repeat = 0; repeat < 4; repeat++) {
+            offload_status = repeat & 1 ? -EIO : -EAGAIN;
+            assert((main ? luna_data_retire() : luna_svc_teardown(0)) == offload_status);
+            assert(writes == before && queued_pages[f] == 5);
+            assert(packed[PI_PON_SIDVALID][f] == 1);
+            assert(main ? luna_data.gem_dirty : luna_svc_owned[0]);
+        }
+        offload_status = 0;
+        assert(!(main ? luna_data_retire() : luna_svc_teardown(0)));
+        assert(!queued_pages[f]); all_clear(); cases++;
+    }
+    install_setup(family);
+    luna_data_offload_reconcile();
+    assert(offload_resumes == 1);
+    luna_svc_ready[1] = false;
+    before = offload_queries;
+    luna_data_offload_reconcile();
+    assert(offload_resumes == 1 && offload_queries == before + 1);
+    luna_svc_ready[1] = true;
+    luna_idle_ready[0] = false;
+    luna_data_offload_reconcile();
+    assert(offload_resumes == 1 && offload_queries == before + 2);
+    luna_idle_ready[0] = true;
+    luna_data_admitted = false;
+    luna_data_offload_reconcile();
+    assert(offload_resumes == 1 && offload_queries == before + 3);
+    luna_omci.offload = NULL;
+    luna_data_offload_reconcile();
+    assert(offload_queries == before + 3);
+    all_clear(); cases++;
+}
+
 static void invalid_geometry(void)
 {
     for (unsigned shape = 0; shape < 6; shape++) {
@@ -757,6 +835,7 @@ int main(void)
         allocation_reconciliation(family); foreign_bindings(family);
         encrypted_services(family);
         pages_pending(family); omcc_shared_pages(family); retirement_geometry(family);
+        offload_retirement(family);
     }
     full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS

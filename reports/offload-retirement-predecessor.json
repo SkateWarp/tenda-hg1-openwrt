@@ -1,0 +1,8 @@
+{
+  "status": "EXPECTED_FAILURE",
+  "old_source_commit": "35a2c60aa8fe7a6c3a68ec1c2f6eec4bce7a696b",
+  "exit_code": -6,
+  "failure": "old: tools/tenda-hg1/service_pool_test.c:749: offload_retirement: Assertion `luna_svc_install(0, 8, 223) == -EAGAIN' failed.",
+  "predecessor_source_sha256": "9edeed35503b5f01acba14349950c18fcab5bf6d63942798918d9156c82bf8ef",
+  "scope": "Current production resource harness and support helpers with the previous luna_svc_install function substituted. Its install proceeds while offload closure is pending. Synthetic MMIO; not a complete old-firmware run."
+}

@@ -144,6 +144,9 @@ static int luna_svc_teardown(unsigned int i)
 	if (!luna_svc_geometry_ok(i))
 		return -EBUSY;
 	tcont = luna_svc_tcont[i]; flow = luna_svc_flow(i); qid = luna_svc_qid(i);
+	rc = luna_data_offload_quiesce(false);
+	if (rc)
+		return rc;
 	if (!luna_omci.tx_idle)
 		return -ENODEV;
 	rc = luna_omci.tx_idle(luna_omci.cookie, flow);
@@ -197,6 +200,9 @@ static int luna_svc_install(unsigned int i, u8 tcont, u16 gem)
 	qid = luna_pick_queue(tcont, false);
 	if (qid < 0)
 		return qid;
+	rc = luna_data_offload_quiesce(false);
+	if (rc)
+		return rc;
 	luna_svc_ready[i] = false;
 	luna_svc_gem[i] = gem;
 	luna_svc_tcont[i] = tcont;
@@ -310,6 +316,33 @@ static int luna_svc_release_gem(u16 gem)
 				return rc;
 		}
 	return 0;
+}
+
+static void luna_data_offload_reconcile(void)
+{
+	unsigned int i;
+
+	if (!luna_omci.offload)
+		return;
+	/* The worker can finish between a deferred install and this callback.
+	 * Keep its acknowledgement for the next poll instead of reopening an
+	 * engine which the unclaimed service would immediately need to close. */
+	if (luna_omci.offload_retry) {
+		luna_omci.offload_retry = false;
+		goto close;
+	}
+	if (!luna_gpon_data_ready())
+		goto close;
+	for (i = 0; i < LUNA_SVC_N; i++)
+		if (luna_svc_owned[i] && !luna_svc_ready[i])
+			goto close;
+	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
+		if (luna_idle_owned[i] && !luna_idle_ready[i])
+			goto close;
+	luna_omci.offload->resume(luna_omci.cookie);
+	return;
+close:
+	luna_data_offload_quiesce(false);
 }
 
 static int luna_idle_slot_free(unsigned int i)
