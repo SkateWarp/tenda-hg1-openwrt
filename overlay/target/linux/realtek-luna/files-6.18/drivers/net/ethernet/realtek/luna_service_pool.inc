@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* Auxiliary GPON service ownership. Included by luna_gpon.c after the hardware
- * adapters are defined; the same code runs in the fault-injection laboratory.
- * The optical worker serializes owners. TX reads only the published VID map.
- * An owner is recorded before an uncertain write and forgotten only after
- * confirmed withdrawal. Ready flags never stand in for ownership. */
+/* Allocation, queue and GEM lifetimes are independent. The optical worker
+ * serializes this ledger; TX reads only a published map and uses tx_idle before
+ * an owner can be retired. Uncertain hardware writes retain their owner. */
 
 static bool luna_queue_armed(u8 qid)
 {
@@ -13,13 +11,89 @@ static bool luna_queue_armed(u8 qid)
 	       pi_packed_get(PI_PON_WFQ_WEIGHT, qid, 10) == 1;
 }
 
+static int luna_alloc_slot(u8 tcont)
+{
+	return tcont >= LUNA_IDLE_TCONT_FIRST &&
+	       tcont < LUNA_IDLE_TCONT_FIRST + LUNA_IDLE_TCONT_N ?
+	       tcont - LUNA_IDLE_TCONT_FIRST : -EINVAL;
+}
+
+static int luna_alloc_find(u16 alloc)
+{
+	unsigned int i;
+
+	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
+		if (luna_idle_owned[i] && luna_idle_alloc[i] == alloc)
+			return i;
+	return -ENOENT;
+}
+
+/* Scheduler queue bits are shared by every T-CONT in a physical group.
+ * Include hardware members we do not own, plus submitted-but-uncertain owners.
+ * The OMCI queue ME number is never a physical queue index. */
+static bool luna_queue_geometry(u8 tcont, unsigned int *base, unsigned int *n)
+{
+	if (luna_alloc_slot(tcont) < 0 || !swc->tcont_group ||
+	    swc->tcont_group > 32 || !swc->tcont_queue_max ||
+	    swc->tcont_queue_max > 32 || swc->sch_qmap_bits < swc->tcont_queue_max)
+		return false;
+	*n = swc->tcont_queue_max;
+	*base = *n * (tcont / swc->tcont_group);
+	return *base + *n <= 128 &&
+	       (tcont / swc->tcont_group + 1) * swc->tcont_group <= 32;
+}
+
+static int luna_pick_queue(u8 tcont, bool pair)
+{
+	unsigned int base, n, group, i, q;
+	u32 used = 0;
+
+	if (!luna_queue_geometry(tcont, &base, &n))
+		return -EINVAL;
+	group = tcont / swc->tcont_group * swc->tcont_group;
+	for (i = group; i < group + swc->tcont_group; i++)
+		used |= pi_packed_get(PI_PON_SCH_QMAP, i, swc->sch_qmap_bits);
+	for (q = 0; q < n; q++) {
+		unsigned int physical = base + q;
+
+		if (physical == GPON_OMCC_PHYS_QID || physical == swc->scratch_phys_qid ||
+		    (luna_data.queue_dirty &&
+		     (physical == luna_data_qid || physical == (unsigned int)luna_data_qid + 1)))
+			used |= BIT(q);
+		for (i = 0; i < LUNA_SVC_N; i++)
+			if (luna_svc_owned[i] && luna_svc_qid(i) == physical)
+				used |= BIT(q);
+	}
+	for (q = 0; q + (pair ? 1 : 0) < n; q++)
+		if (!(used & BIT(q)) && (!pair || !(used & BIT(q + 1))))
+			return base + q;
+	return -ENOSPC;
+}
+
 static bool luna_svc_geometry_ok(unsigned int i)
 {
-	u8 qid = luna_svc_qid(i);
+	u8 qid;
+	unsigned int base, n;
 
-	return qid != GPON_OMCC_PHYS_QID && qid != swc->scratch_phys_qid &&
-	       qid != luna_data_qid && qid != luna_data_qid + 1 && qid <= 0x7f &&
-	       luna_svc_flow(i) < swc->classify_sid_num;
+	if (i >= LUNA_SVC_N || luna_alloc_slot(luna_svc_tcont[i]) < 0 ||
+	    luna_svc_flow(i) >= swc->classify_sid_num)
+		return false;
+	qid = luna_svc_qid(i);
+	if (!luna_queue_geometry(luna_svc_tcont[i], &base, &n))
+		return false;
+	return qid >= base && qid < base + n && qid <= 0x7f &&
+	       qid != GPON_OMCC_PHYS_QID && qid != swc->scratch_phys_qid &&
+	       (!luna_data.queue_dirty || (qid != luna_data_qid && qid != luna_data_qid + 1));
+}
+
+static void luna_svc_unpublish(unsigned int i)
+{
+	unsigned int k;
+
+	luna_svc_ready[i] = false;
+	for (k = 0; k < LUNA_SVC_VIDS; k++)
+		if ((READ_ONCE(luna_svc_vid_flow[k]) & 0xff) == luna_svc_flow(i))
+			WRITE_ONCE(luna_svc_vid_flow[k], 0);
 }
 
 static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
@@ -27,32 +101,32 @@ static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n
 	unsigned int i, k, m = 0;
 
 	for (k = 0; k < n; k++)
-		for (i = 0; i < LUNA_IDLE_TCONT_N && m < LUNA_SVC_VIDS; i++)
-			if (luna_svc_ready[i] && luna_idle_ready[i] && svc[k].alloc_known &&
-			    luna_idle_alloc[i] == svc[k].alloc_id &&
-			    luna_svc_gem[i] && luna_svc_gem[i] == svc[k].gem_port)
+		for (i = 0; i < LUNA_SVC_N && m < LUNA_SVC_VIDS; i++) {
+			int a = luna_alloc_slot(luna_svc_tcont[i]);
+
+			if (luna_svc_owned[i] && luna_svc_ready[i] && a >= 0 &&
+			    luna_idle_owned[a] && luna_idle_ready[a] && svc[k].alloc_known &&
+			    luna_idle_alloc[a] == svc[k].alloc_id && luna_svc_gem[i] == svc[k].gem_port)
 				WRITE_ONCE(luna_svc_vid_flow[m++], (u32)svc[k].vid << 8 | luna_svc_flow(i));
+		}
 	while (m < LUNA_SVC_VIDS)
 		WRITE_ONCE(luna_svc_vid_flow[m++], 0);
 }
 
 static int luna_svc_teardown(unsigned int i)
 {
-	u8 tcont = LUNA_IDLE_TCONT_FIRST + i, flow = luna_svc_flow(i), qid = luna_svc_qid(i);
-	unsigned int k;
+	u8 tcont, flow, qid;
 	u32 qmap;
 	int rc;
 
-	luna_svc_ready[i] = false;
-	for (k = 0; k < LUNA_SVC_VIDS; k++)
-		if ((READ_ONCE(luna_svc_vid_flow[k]) & 0xff) == flow)
-			WRITE_ONCE(luna_svc_vid_flow[k], 0);
-	if (!luna_svc_gem[i])
+	if (i >= LUNA_SVC_N)
+		return -EINVAL;
+	luna_svc_unpublish(i);
+	if (!luna_svc_owned[i])
 		return 0;
 	if (!luna_svc_geometry_ok(i))
 		return -EBUSY;
-	/* Serialize with selection and wait for this flow's submitted CPU DMA.
-	 * A pending descriptor must not outlive its GEM/queue ownership. */
+	tcont = luna_svc_tcont[i]; flow = luna_svc_flow(i); qid = luna_svc_qid(i);
 	if (!luna_omci.tx_idle)
 		return -ENODEV;
 	rc = luna_omci.tx_idle(luna_omci.cookie, flow);
@@ -83,35 +157,42 @@ static int luna_svc_teardown(unsigned int i)
 	gpon_field(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE, 4, 0, 0);
 	if (gpon_rd(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE) & 0x1f)
 		return -EIO;
-	luna_log("service GEM %u off T-CONT %u\n", luna_svc_gem[i], tcont);
+	luna_svc_owned[i] = false;
 	luna_svc_gem[i] = 0;
+	luna_svc_tcont[i] = luna_svc_queue[i] = 0;
 	return 0;
 }
 
-static int luna_svc_install(unsigned int i, u16 gem)
+static int luna_svc_install(unsigned int i, u8 tcont, u16 gem)
 {
-	u8 tcont = LUNA_IDLE_TCONT_FIRST + i, flow = luna_svc_flow(i), qid = luna_svc_qid(i);
 	unsigned int k;
-	u32 qmap = BIT(qid % swc->tcont_queue_max);
-	int rc;
+	u8 flow;
+	u32 qmap;
+	int a = luna_alloc_slot(tcont), qid, rc;
 
-	if (!luna_idle_ready[i] || !luna_idle_owned[i] || !gem || gem > 0xfff)
+	if (i >= LUNA_SVC_N || a < 0 || !luna_idle_ready[a] || !luna_idle_owned[a] || gem > 0xfff)
 		return -EINVAL;
-	if (luna_svc_gem[i] || (luna_data.gem_dirty && luna_data.armed.gem == gem) ||
-	    !luna_svc_geometry_ok(i) ||
-	    pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits))
+	flow = luna_svc_flow(i);
+	if (luna_svc_owned[i] || flow >= swc->classify_sid_num ||
+	    (luna_data.gem_dirty && luna_data.armed.gem == gem))
 		return -EBUSY;
-	/* A GEM moving to another allocation must wait for its previous owner,
-	 * including an owner whose CAM transaction did not complete. */
-	for (k = 0; k < LUNA_IDLE_TCONT_N; k++)
-		if (k != i && luna_svc_gem[k] == gem)
+	for (k = 0; k < LUNA_SVC_N; k++)
+		if (luna_svc_owned[k] && luna_svc_gem[k] == gem)
 			return -EBUSY;
+	qid = luna_pick_queue(tcont, false);
+	if (qid < 0)
+		return qid;
 	luna_svc_ready[i] = false;
 	luna_svc_gem[i] = gem;
+	luna_svc_tcont[i] = tcont;
+	luna_svc_queue[i] = qid;
+	luna_svc_owned[i] = true;
 	rc = luna_queue_drain(qid);
 	if (rc)
 		return rc;
 	luna_queue_arm(qid);
+	qmap = pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) |
+	       BIT(qid % swc->tcont_queue_max);
 	pi_packed_set(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits, qmap);
 	if (!luna_queue_armed(qid) ||
 	    pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) != qmap)
@@ -131,7 +212,7 @@ static int luna_svc_install(unsigned int i, u16 gem)
 	pi_packed_set(PI_PON_SID2QID, flow, 7, qid);
 	pi_packed_set(PI_PON_SID_Q_MAP_DS, flow, 2, 0);
 	if ((gpon_rd(GPON_GTC_DS_TRAFFIC_CFG + flow * DS_TRAFFIC_CFG_STRIDE) & 0x1f) != 0x2 ||
-	    pi_packed_get(PI_PON_SID2QID, flow, 7) != qid ||
+	    pi_packed_get(PI_PON_SID2QID, flow, 7) != (u32)qid ||
 	    pi_packed_get(PI_PON_SID_Q_MAP_DS, flow, 2))
 		return -EIO;
 	pi_packed_set(PI_PON_SIDVALID, flow, 1, 1);
@@ -140,30 +221,64 @@ static int luna_svc_install(unsigned int i, u16 gem)
 	if (pi_packed_get(PI_PON_SIDVALID, flow, 1) != 1)
 		return -EIO;
 	luna_svc_ready[i] = true;
-	luna_log("service GEM %u on T-CONT %u (alloc 0x%x) flow %u queue %u\n",
-		 gem, tcont, luna_idle_alloc[i], flow, qid);
 	return 0;
+}
+
+/* Conflicting requests for one wire GEM cannot acquire a second owner. */
+static bool luna_svc_request(const struct omci_vlan_service *svc, unsigned int n,
+			     u16 gem, u16 *alloc)
+{
+	unsigned int k;
+	bool found = false;
+
+	for (k = 0; k < n; k++)
+		if (svc[k].gem_port == gem && svc[k].alloc_known) {
+			if (found && *alloc != svc[k].alloc_id)
+				return false;
+			*alloc = svc[k].alloc_id;
+			found = true;
+		}
+	return found;
 }
 
 static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int n)
 {
 	unsigned int i, k;
 
-	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
-		u16 want = 0;
-		int rc;
+	for (i = 0; i < LUNA_SVC_N; i++) {
+		u16 alloc = 0;
+		int a = luna_alloc_slot(luna_svc_tcont[i]);
 
-		for (k = 0; k < n && luna_idle_ready[i] && !want; k++)
-			if (svc[k].alloc_known && svc[k].alloc_id == luna_idle_alloc[i])
-				want = svc[k].gem_port;
-		if (luna_svc_gem[i] == want && (!want || luna_svc_ready[i]))
+		if (!luna_svc_owned[i])
 			continue;
-		rc = luna_svc_teardown(i);
-		if (!rc && want)
-			rc = luna_svc_install(i, want);
+		if (luna_svc_ready[i] && a >= 0 && luna_idle_ready[a] &&
+		    luna_svc_request(svc, n, luna_svc_gem[i], &alloc) && luna_idle_alloc[a] == alloc)
+			continue;
+		luna_svc_teardown(i);
+	}
+	for (k = 0; k < n; k++) {
+		u16 alloc = 0, gem = svc[k].gem_port;
+		int a, rc;
+
+		if (!luna_svc_request(svc, n, gem, &alloc) ||
+		    (luna_data.gem_dirty && luna_data.armed.gem == gem))
+			continue;
+		a = luna_alloc_find(alloc);
+		if (a < 0 || !luna_idle_ready[a])
+			continue;
+		for (i = 0; i < LUNA_SVC_N; i++)
+			if (luna_svc_owned[i] && luna_svc_gem[i] == gem)
+				break;
+		if (i != LUNA_SVC_N)
+			continue;
+		for (i = 0; i < LUNA_SVC_N && luna_svc_owned[i]; i++)
+			;
+		if (i == LUNA_SVC_N)
+			break;
+		rc = luna_svc_install(i, LUNA_IDLE_TCONT_FIRST + a, gem);
 		if (rc && rc != -EAGAIN)
-			pr_warn_ratelimited("luna-gpon: service GEM %u on T-CONT %u failed (%d); owner retained\n",
-					    want, LUNA_IDLE_TCONT_FIRST + i, rc);
+			pr_warn_ratelimited("luna-gpon: service GEM %u allocation %u install failed (%d); owner retained\n",
+					    gem, alloc, rc);
 	}
 	luna_svc_publish(svc, n);
 }
@@ -173,8 +288,8 @@ static int luna_svc_release_gem(u16 gem)
 	unsigned int i;
 	int rc;
 
-	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
-		if (gem && luna_svc_gem[i] == gem) {
+	for (i = 0; i < LUNA_SVC_N; i++)
+		if (luna_svc_owned[i] && luna_svc_gem[i] == gem) {
 			rc = luna_svc_teardown(i);
 			if (rc)
 				return rc;
@@ -185,13 +300,28 @@ static int luna_svc_release_gem(u16 gem)
 static int luna_idle_slot_free(unsigned int i)
 {
 	u8 tcont = LUNA_IDLE_TCONT_FIRST + i;
+	unsigned int k;
 	int rc;
 
+	if (i >= LUNA_IDLE_TCONT_N)
+		return -EINVAL;
 	luna_idle_ready[i] = false;
-	rc = luna_svc_teardown(i);
-	if (rc || !luna_idle_owned[i])
-		return rc;
-	/* Another queue is not ours to strand by deleting its allocation. */
+	for (k = 0; k < LUNA_SVC_N; k++)
+		if (luna_svc_owned[k] && luna_svc_tcont[k] == tcont)
+			luna_svc_unpublish(k);
+	if (luna_data.alloc_dirty && luna_data.tcont == tcont) {
+		rc = luna_data_retire();
+		if (rc)
+			return rc;
+	}
+	for (k = 0; k < LUNA_SVC_N; k++)
+		if (luna_svc_owned[k] && luna_svc_tcont[k] == tcont) {
+			rc = luna_svc_teardown(k);
+			if (rc)
+				return rc;
+		}
+	if (!luna_idle_owned[i])
+		return 0;
 	if (pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits))
 		return -EBUSY;
 	pi_packed_set(PI_PON_TCONT_EN, tcont, 1, 0);
@@ -223,36 +353,35 @@ static int luna_idle_retire_all(void)
 
 static int luna_idle_release(u16 alloc)
 {
-	unsigned int i;
-	int rc;
+	int i = luna_alloc_find(alloc);
 
-	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
-		if (luna_idle_owned[i] && luna_idle_alloc[i] == alloc) {
-			rc = luna_idle_slot_free(i);
-			if (rc)
-				return rc;
-		}
-	return 0;
+	return i < 0 ? 0 : luna_idle_slot_free(i);
 }
 
 static bool luna_idle_holds(u16 alloc)
 {
-	unsigned int i;
-
-	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
-		if (luna_idle_owned[i] && luna_idle_alloc[i] == alloc)
-			return true;
-	return false;
+	return luna_alloc_find(alloc) >= 0;
 }
 
 static int luna_idle_install(unsigned int i, u16 alloc)
 {
 	u8 tcont = LUNA_IDLE_TCONT_FIRST + i;
+	unsigned int k, base, n;
 	int rc;
 
-	if (!gpon_data_alloc_valid(alloc) || luna_idle_owned[i] || luna_svc_gem[i] ||
+	if (i >= LUNA_IDLE_TCONT_N || !gpon_data_alloc_valid(alloc) ||
+	    luna_idle_owned[i] || luna_idle_holds(alloc) ||
+	    !luna_queue_geometry(tcont, &base, &n) ||
 	    pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits))
 		return -EBUSY;
+	for (k = 0; k < LUNA_SVC_N; k++)
+		if (luna_svc_owned[k] && luna_svc_tcont[k] == tcont)
+			return -EBUSY;
+	/* An untracked CAM entry still belongs to somebody. Only the explicit
+	 * reset path may clear it; allocation must not overwrite it. */
+	rc = gpon_alloc_cam_read(tcont);
+	if (rc < 0 || (rc & BIT(16)))
+		return rc < 0 ? rc : -EBUSY;
 	luna_idle_alloc[i] = alloc;
 	luna_idle_owned[i] = true;
 	luna_idle_ready[i] = false;
@@ -269,6 +398,85 @@ static int luna_idle_install(unsigned int i, u16 alloc)
 	return 0;
 }
 
+/* Skip unavailable physical slots without changing their queue maps or CAMs.
+ * A failed write keeps its ledger entry and stops this attempt for recovery. */
+static int luna_alloc_acquire(u16 alloc)
+{
+	int i = luna_alloc_find(alloc), rc;
+
+	if (!gpon_data_alloc_valid(alloc))
+		return -EINVAL;
+	if (i >= 0)
+		return luna_idle_ready[i] ? i : -EAGAIN;
+	/* A foreign binding of this Alloc-ID cannot gain a duplicate here. */
+	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
+		if (luna_idle_owned[i])
+			continue;
+		rc = gpon_alloc_cam_read(LUNA_IDLE_TCONT_FIRST + i);
+		if (rc < 0)
+			return rc;
+		if ((rc & BIT(16)) && (rc & 0xfff) == alloc)
+			return -EBUSY;
+	}
+	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
+		if (luna_idle_owned[i])
+			continue;
+		rc = luna_idle_install(i, alloc);
+		if (!rc)
+			return i;
+		if (rc != -EBUSY)
+			return rc;
+	}
+	return -ENOSPC;
+}
+
+/* The primary joins an existing allocation instead of moving its other GEMs.
+ * alloc_dirty means this flow holds a reference; the ledger owns the CAM. */
+static int luna_data_alloc_bind(u16 alloc)
+{
+	int i, qid, rc;
+	u8 tcont;
+	u32 qmap, own;
+
+	if (!gpon_data_alloc_valid(alloc) ||
+	    (luna_data.alloc_dirty && luna_data_tcont_alloc != alloc))
+		return -EBUSY;
+	i = luna_alloc_acquire(alloc);
+	if (i < 0)
+		return i;
+	tcont = LUNA_IDLE_TCONT_FIRST + i;
+	luna_data.armed.alloc = alloc;
+	luna_data.armed.rides_omcc = false;
+	luna_data.alloc_dirty = true;
+	luna_data.tcont = tcont;
+	luna_data_tcont_alloc = alloc;
+	if (!luna_data.queue_dirty) {
+		qid = luna_pick_queue(tcont, true);
+		if (qid < 0)
+			return qid;
+		luna_data_qid = qid;
+		luna_data.queue_dirty = true;
+	}
+	qid = luna_data_qid;
+	own = BIT(qid % swc->tcont_queue_max);
+	if (ctrl_queue)
+		own |= BIT((qid + 1) % swc->tcont_queue_max);
+	rc = luna_queue_drain(qid);
+	if (!rc && ctrl_queue)
+		rc = luna_queue_drain(qid + 1);
+	if (rc)
+		return rc;
+	luna_queue_arm(qid);
+	if (ctrl_queue)
+		luna_queue_arm(qid + 1);
+	qmap = pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) | own;
+	pi_packed_set(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits, qmap);
+	if (!luna_queue_armed(qid) || (ctrl_queue && !luna_queue_armed(qid + 1)) ||
+	    pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) != qmap)
+		return -EIO;
+	return 0;
+}
+
 static void luna_idle_tconts_sync(void)
 {
 	u16 omcc = gpon_omcc_alloc ? gpon_omcc_alloc : luna_ploam.onu_id;
@@ -276,10 +484,11 @@ static void luna_idle_tconts_sync(void)
 
 	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
 		u16 a = luna_idle_alloc[i];
+		bool primary = luna_data.alloc_dirty &&
+			       luna_data.tcont == LUNA_IDLE_TCONT_FIRST + i;
 
 		if (luna_idle_owned[i] && (!luna_idle_ready[i] || a == omcc ||
-			  (luna_data.alloc_dirty && a == luna_data_tcont_alloc) ||
-			  !gpon_ploam_data_alloc_known(&luna_ploam, a)))
+		    (!primary && !gpon_ploam_data_alloc_known(&luna_ploam, a))))
 			luna_idle_slot_free(i);
 	}
 	for (w = 0; w < ARRAY_SIZE(luna_ploam.data_alloc_assigned); w++) {
@@ -287,18 +496,17 @@ static void luna_idle_tconts_sync(void)
 
 		while (bits) {
 			u16 a = (u16)(w * 32 + __ffs(bits));
+			int rc;
 
 			bits &= bits - 1;
-			if (a == omcc || (luna_data.alloc_dirty && a == luna_data_tcont_alloc) ||
-			    luna_idle_holds(a))
+			if (a == omcc || luna_idle_holds(a))
 				continue;
-			for (i = 0; i < LUNA_IDLE_TCONT_N && luna_idle_owned[i]; i++)
-				;
-			if (i == LUNA_IDLE_TCONT_N) {
-				pr_warn_ratelimited("luna-gpon: alloc 0x%x granted, no idle T-CONT left to answer it\n", a);
+			rc = luna_alloc_acquire(a);
+			if (rc == -ENOSPC) {
+				pr_warn_ratelimited("luna-gpon: alloc 0x%x granted, no T-CONT available\n", a);
 				return;
 			}
-			if (luna_idle_install(i, a))
+			if (rc < 0)
 				return;
 		}
 	}

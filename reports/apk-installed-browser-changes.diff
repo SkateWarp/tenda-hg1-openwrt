@@ -1,0 +1,281 @@
+--- browser
++++ current
+@@ -39,7 +39,7 @@
+ P:base-files
+ V:1~17e9e83
+ A:mips_mips32
+-S:83074
++S:83073
+ I:226246
+ T:This package contains a base filesystem and system scripts for OpenWrt.
+ U:https://openwrt.org/
+@@ -1306,7 +1306,7 @@
+ P:ip-full
+ V:6.18.0-r2
+ A:mips_mips32
+-S:217022
++S:217024
+ I:563170
+ T:Routing control utility (full)
+ U:https://wiki.linuxfoundation.org/networking/iproute2
+@@ -1418,7 +1418,7 @@
+ P:kernel
+ V:6.18.63~d4b762164fe2c47d9ea285923d1b7d96-r1
+ A:mips_mips32
+-S:1662
++S:1659
+ I:2152
+ T:Virtual kernel package
+ U:https://www.kernel.org/
+@@ -1444,7 +1444,7 @@
+ P:kmod-gpio-button-hotplug
+ V:6.18.63-r5
+ A:mips_mips32
+-S:6469
++S:6477
+ I:12589
+ T:This is a replacement for the following in-kernel drivers: 1) gpio_keys (KEYBOARD_GPIO) 2) gpio_keys_polled (KEYBOARD_GPIO_POLLED) Instead of generating input events (like in-kernel drivers do) it generates uevent-s and broadcasts them. This allows disabling input subsystem which is an overkill for OpenWrt simple needs.
+ U:
+@@ -1574,7 +1574,7 @@
+ P:kmod-nf-conntrack
+ V:6.18.63-r1
+ A:mips_mips32
+-S:43531
++S:43532
+ I:101147
+ T:Netfilter connection tracking
+ U:
+@@ -1609,7 +1609,7 @@
+ P:kmod-nf-flow
+ V:6.18.63-r1
+ A:mips_mips32
+-S:18916
++S:18913
+ I:38596
+ T:Netfilter flowtable support
+ U:
+@@ -1665,7 +1665,7 @@
+ P:kmod-nf-log6
+ V:6.18.63-r1
+ A:mips_mips32
+-S:784
++S:785
+ I:1
+ T:Netfilter IPV6 Logging
+ U:
+@@ -1685,7 +1685,7 @@
+ P:kmod-nf-nat
+ V:6.18.63-r1
+ A:mips_mips32
+-S:14223
++S:14222
+ I:29240
+ T:Netfilter NAT
+ U:
+@@ -1713,7 +1713,7 @@
+ P:kmod-nf-reject
+ V:6.18.63-r1
+ A:mips_mips32
+-S:3934
++S:3937
+ I:6115
+ T:Netfilter IPv4 reject support
+ U:
+@@ -1769,7 +1769,7 @@
+ P:kmod-nfnetlink
+ V:6.18.63-r1
+ A:mips_mips32
+-S:5307
++S:5306
+ I:10073
+ T:Kernel modules support for a netlink-based userspace interface
+ U:
+@@ -1797,7 +1797,7 @@
+ P:kmod-nft-bridge
+ V:6.18.63-r1
+ A:mips_mips32
+-S:6843
++S:6844
+ I:16002
+ T:Netfilter nf_tables bridge table support
+ U:
+@@ -1829,7 +1829,7 @@
+ P:kmod-nft-core
+ V:6.18.63-r1
+ A:mips_mips32
+-S:115244
++S:115245
+ I:275592
+ T:Kernel module support for nftables
+ U:
+@@ -1913,7 +1913,7 @@
+ P:kmod-nft-nat
+ V:6.18.63-r1
+ A:mips_mips32
+-S:5035
++S:5037
+ I:13033
+ T:Netfilter nf_tables NAT support
+ U:
+@@ -1945,7 +1945,7 @@
+ P:kmod-nft-offload
+ V:6.18.63-r1
+ A:mips_mips32
+-S:3893
++S:3896
+ I:8079
+ T:Netfilter nf_tables routing/NAT offload support
+ U:
+@@ -1975,7 +1975,7 @@
+ P:kmod-ppp
+ V:6.18.63-r1
+ A:mips_mips32
+-S:22259
++S:22257
+ I:48027
+ T:Kernel modules for PPP support
+ U:
+@@ -2033,7 +2033,7 @@
+ P:kmod-pppox
+ V:6.18.63-r1
+ A:mips_mips32
+-S:2379
++S:2381
+ I:3902
+ T:Kernel helper module for PPPoE and PPTP support
+ U:
+@@ -2057,7 +2057,7 @@
+ P:kmod-sched-act-vlan
+ V:6.18.63-r1
+ A:mips_mips32
+-S:4672
++S:4675
+ I:8108
+ T:Allows to configure rules to push or pop vlan headers.
+ U:
+@@ -2085,7 +2085,7 @@
+ P:kmod-sched-core
+ V:6.18.63-r1
+ A:mips_mips32
+-S:58930
++S:58926
+ I:154823
+ T:Core kernel scheduler support for IP traffic
+ U:
+@@ -2139,7 +2139,7 @@
+ P:kmod-sched-flower
+ V:6.18.63-r1
+ A:mips_mips32
+-S:21189
++S:21188
+ I:45766
+ T:Allows to classify packets based on a configurable combination of packet keys and masks.
+ U:
+@@ -2167,7 +2167,7 @@
+ P:kmod-slhc
+ V:6.18.63-r1
+ A:mips_mips32
+-S:3971
++S:3973
+ I:5993
+ T:Serial Line Header Compression
+ U:
+@@ -2886,7 +2886,7 @@
+ P:luci-app-hg1
+ V:3
+ A:noarch
+-S:17931
++S:17927
+ I:57839
+ T:Tenda HG1 network and optical configuration
+ U:
+@@ -3684,7 +3684,7 @@
+ P:mtd
+ V:27
+ A:mips_mips32
+-S:10330
++S:10329
+ I:20527
+ T:This package contains an utility useful to upgrade from other firmware or older OpenWrt releases.
+ U:
+@@ -4035,7 +4035,7 @@
+ P:ppp
+ V:2.5.2-r3
+ A:mips_mips32
+-S:135737
++S:135734
+ I:324479
+ T:This package contains the PPP (Point-to-Point Protocol) daemon.
+ U:https://ppp.samba.org/
+@@ -4098,7 +4098,7 @@
+ P:ppp-mod-pppoe
+ V:2.5.2-r3
+ A:mips_mips32
+-S:12401
++S:12402
+ I:29753
+ T:This package contains a PPPoE (PPP over Ethernet) plugin for ppp.
+ U:https://ppp.samba.org/
+@@ -4126,7 +4126,7 @@
+ P:pppoe-discovery
+ V:2.5.2-r3
+ A:mips_mips32
+-S:9007
++S:9009
+ I:20782
+ T:This tool performs the same discovery process as pppoe, but does not initiate a session. Can be useful to debug pppoe.
+ U:https://ppp.samba.org/
+@@ -4419,7 +4419,7 @@
+ P:tc-tiny
+ V:6.18.0-r2
+ A:mips_mips32
+-S:159767
++S:159769
+ I:417538
+ T:Traffic control utility (minimal)
+ U:https://wiki.linuxfoundation.org/networking/iproute2
+@@ -4649,7 +4649,7 @@
+ P:ucode
+ V:2026.04.24~0beaa9dc-r1
+ A:mips_mips32
+-S:7111
++S:7107
+ I:16447
+ T:ucode is a tiny script interpreter featuring an ECMAScript oriented script language and Jinja-inspired templating.
+ U:
+@@ -4681,7 +4681,7 @@
+ P:ucode-mod-fs
+ V:2026.04.24~0beaa9dc-r1
+ A:mips_mips32
+-S:11605
++S:11607
+ I:37385
+ T:The filesystem plugin module allows interaction with the local file system.
+ U:
+@@ -4735,7 +4735,7 @@
+ P:ucode-mod-log
+ V:2026.04.24~0beaa9dc-r1
+ A:mips_mips32
+-S:4503
++S:4505
+ I:12462
+ T:The log plugin module provides access to the syslog and libubox ulog APIs.
+ U:
+@@ -4762,7 +4762,7 @@
+ P:ucode-mod-ubus
+ V:2026.04.24~0beaa9dc-r1
+ A:mips_mips32
+-S:16916
++S:16915
+ I:45523
+ T:The ubus module allows ucode template scripts to enumerate and invoke ubus procedures.
+ U:
+@@ -4789,7 +4789,7 @@
+ P:ucode-mod-uci
+ V:2026.04.24~0beaa9dc-r1
+ A:mips_mips32
+-S:7980
++S:7979
+ I:20830
+ T:The uci module allows templates to read and modify uci configuration.
+ U:

@@ -27,10 +27,11 @@ typedef uint32_t u32;
 #define GPON_OMCC_FLOW 0
 #define GPON_DATA_FLOW 1
 #define GPON_CTRL_FLOW 3
-#define LUNA_IDLE_TCONT_FIRST 9
-#define LUNA_IDLE_TCONT_N 7
+#define LUNA_IDLE_TCONT_FIRST 8
+#define LUNA_IDLE_TCONT_N 8
+#define LUNA_SVC_N 60
 #define LUNA_SVC_FLOW_FIRST 4
-#define LUNA_SVC_VIDS 12
+#define LUNA_SVC_VIDS 64
 #define GPON_GTC_CAM_OP_CLEAN 0
 #define GPON_UNSUP_RANGE 0
 #define LUNA_CAM_ALLOC 0
@@ -49,9 +50,11 @@ static struct {
 } chip, *swc = &chip;
 static struct { struct { unsigned gem_us_port_map, gem_us_port_stride; } gtc; } luna_gpon_chip;
 static int gpon_io;
-static u16 luna_idle_alloc[LUNA_IDLE_TCONT_N], luna_svc_gem[LUNA_IDLE_TCONT_N];
+static u16 luna_idle_alloc[LUNA_IDLE_TCONT_N], luna_svc_gem[LUNA_SVC_N];
+static u8 luna_svc_tcont[LUNA_SVC_N], luna_svc_queue[LUNA_SVC_N];
+static bool luna_svc_owned[LUNA_SVC_N];
 static bool luna_idle_owned[LUNA_IDLE_TCONT_N], luna_idle_ready[LUNA_IDLE_TCONT_N];
-static bool luna_svc_ready[LUNA_IDLE_TCONT_N];
+static bool luna_svc_ready[LUNA_SVC_N];
 static u32 luna_svc_vid_flow[LUNA_SVC_VIDS];
 static u16 luna_data_tcont_alloc, gpon_omcc_alloc;
 static u8 luna_data_qid;
@@ -60,6 +63,7 @@ static bool gpon_data_installed, gpon_data_tcont_installed;
 static struct {
     struct { u16 alloc, gem; bool installed, rides_omcc; } armed;
     bool alloc_dirty, queue_dirty, gem_dirty, sid_dirty, stamp_dirty;
+    u8 tcont;
 } luna_data;
 static struct {
     u16 onu_id;
@@ -69,19 +73,19 @@ static struct {
 struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
 static struct { int (*tx_idle)(void *, u8); void *cookie; } luna_omci;
 static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[256];
-static u32 alloc_cam[32], gem_cam[32];
+static u32 alloc_cam[32], gem_cam[128];
 static unsigned steps, fail_at, fail_mode, cases, fences, writes;
 static unsigned main_alloc_writes;
 static int pending_flow;
-static u32 queried_flows;
+static uint64_t queried_flows;
 /* Mode 1: refuse before effect; 2: uncertain completion after effect;
  * mode 3: acknowledge a dropped write, caught by the production readback. */
 static bool fail(void) { return ++steps == fail_at; }
 static int tx_idle(void *cookie, u8 flow)
 {
     (void)cookie;
-    assert(flow < 32);
-    fences++; queried_flows |= BIT(flow);
+    assert(flow < 64);
+    fences++; queried_flows |= (1ull << flow);
     return pending_flow == flow ? -EAGAIN : 0;
 }
 static unsigned reg_at(unsigned reg) { return reg; }
@@ -128,8 +132,7 @@ static int luna_alloc_cam_write(u8 t, u16 alloc)
     bool hit = fail();
     assert(t < 32);
     /* Ownership must already exist when a submitted write can take effect. */
-    if (t == GPON_DATA_TCONT) { assert(luna_data.alloc_dirty); main_alloc_writes++; }
-    if (t >= 9 && t <= 15) assert(luna_idle_owned[t - 9]);
+    if (t >= 8 && t <= 15) { assert(luna_idle_owned[t - 8] && luna_idle_alloc[t - 8] == alloc); main_alloc_writes++; }
     if (!hit || fail_mode == 2) alloc_cam[t] = BIT(16) | alloc;
     writes++;
     return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
@@ -137,8 +140,8 @@ static int luna_alloc_cam_write(u8 t, u16 alloc)
 static int luna_port_cam_write(u8 flow, u16 gem)
 {
     bool hit = fail();
-    assert(flow < 32);
-    if (flow >= 4 && flow <= 10) assert(luna_svc_gem[flow - 4] == gem);
+    assert(flow < 64);
+    if (flow >= 4 && flow < 64) assert(luna_svc_owned[flow - 4] && luna_svc_gem[flow - 4] == gem);
     if (!hit || fail_mode == 2) gem_cam[flow] = BIT(16) | gem;
     writes++;
     return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
@@ -148,7 +151,7 @@ static int gpon_ds_cam_read(u8 f) { return fail() ? -EIO : (int)gem_cam[f]; }
 static int luna_cam_xact(unsigned which, unsigned op, u8 i, void *value, void *valid)
 {
     bool hit = fail();
-    assert(i < 32 && op == GPON_GTC_CAM_OP_CLEAN);
+    assert(i < (which == LUNA_CAM_ALLOC ? 32 : 128) && op == GPON_GTC_CAM_OP_CLEAN);
     if (!hit || fail_mode == 2) (which == LUNA_CAM_ALLOC ? alloc_cam : gem_cam)[i] = 0;
     writes++;
     return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
@@ -186,12 +189,15 @@ static void reset(unsigned family)
     memset(luna_idle_ready, 0, sizeof(luna_idle_ready));
     memset(luna_svc_gem, 0, sizeof(luna_svc_gem));
     memset(luna_svc_ready, 0, sizeof(luna_svc_ready));
+    memset(luna_svc_owned, 0, sizeof(luna_svc_owned));
+    memset(luna_svc_tcont, 0, sizeof(luna_svc_tcont));
+    memset(luna_svc_queue, 0, sizeof(luna_svc_queue));
     memset(luna_svc_vid_flow, 0, sizeof(luna_svc_vid_flow));
     chip.omcc_phys_qid = family == 1 ? 127 : family == 2 ? 120 : 64;
     chip.tcont_queue_max = family == 1 ? 8 : 32;
     chip.tcont_group = family == 1 ? 1 : 8;
     chip.sch_qmap_bits = family == 1 ? 8 : 32;
-    chip.classify_sid_num = 32; chip.scratch_phys_qid = 126;
+    chip.classify_sid_num = 65; chip.scratch_phys_qid = 126;
     luna_gpon_chip.gtc.gem_us_port_map = 0x200;
     luna_gpon_chip.gtc.gem_us_port_stride = 4;
     luna_ploam.onu_id = 7; gpon_omcc_alloc = 0;
@@ -213,216 +219,381 @@ static struct omci_vlan_service service(u16 a, u16 g, u16 v)
 static void assert_idle(unsigned i, u16 a)
 {
     assert(luna_idle_owned[i] && luna_idle_ready[i] && luna_idle_alloc[i] == a);
-    assert(alloc_cam[9 + i] == (BIT(16) | a));
-    assert(packed[PI_PON_TCONT_EN][9 + i] == 1);
+    assert(alloc_cam[8 + i] == (BIT(16) | a));
+    assert(packed[PI_PON_TCONT_EN][8 + i] == 1);
 }
 static void assert_service(unsigned i, u16 g)
 {
     unsigned f = luna_svc_flow(i), q = luna_svc_qid(i);
-    assert(luna_svc_gem[i] == g && luna_svc_ready[i]);
+    assert(luna_svc_owned[i] && luna_svc_gem[i] == g && luna_svc_ready[i]);
     assert(gem_cam[f] == (BIT(16) | g));
     assert(gtc_regs[(0x200 + f * 4) / 4] == g);
     assert(packed[PI_PON_SIDVALID][f] == 1 && packed[PI_PON_SID2QID][f] == q);
-    assert(packed[PI_PON_SCH_QMAP][9 + i] & BIT(q % swc->tcont_queue_max));
+    assert(packed[PI_PON_SCH_QMAP][luna_svc_tcont[i]] & BIT(q % swc->tcont_queue_max));
 }
 static void assert_empty(unsigned i)
 {
-    unsigned f = luna_svc_flow(i);
-    assert(!luna_idle_owned[i] && !luna_idle_ready[i] && !luna_svc_gem[i] && !luna_svc_ready[i]);
-    assert(!alloc_cam[9 + i] && !gem_cam[f] && !packed[PI_PON_TCONT_EN][9 + i]);
-    assert(!packed[PI_PON_SIDVALID][f] && !packed[PI_PON_SCH_QMAP][9 + i]);
-    assert(!gtc_regs[(0x200 + f * 4) / 4]);
+    assert(!luna_idle_owned[i] && !luna_idle_ready[i] && !alloc_cam[8+i]);
+    assert(!packed[PI_PON_TCONT_EN][8+i] && !packed[PI_PON_SCH_QMAP][8+i]);
+    for(unsigned f=0;f<LUNA_SVC_N;f++) assert(!luna_svc_owned[f] || luna_svc_tcont[f]!=8+i);
 }
 
-static void run_faults(unsigned family)
+static void primary(u16 alloc, u16 gem)
 {
-    unsigned limit;
-    struct omci_vlan_service svc = service(0, 3000, 500);
-    reset(family); assert(!luna_idle_install(0, 0)); limit = steps;
-    for (unsigned mode = 1; mode <= 3; mode++) for (unsigned fault = 1; fault <= limit; fault++) {
-        reset(family); fail_mode = mode; fail_at = fault;
-        int rc = luna_idle_install(0, 0);
-        fail_at = 0;
-        if (!rc) assert_idle(0, 0);
-        if (luna_idle_owned[0]) {
-            assert(luna_idle_holds(0));
-            assert(!luna_idle_release(0));
+    assert(!gpon_install_tcont(GPON_DATA_TCONT,alloc));
+    luna_data.armed.gem=gem; luna_data.armed.installed=true;
+    luna_data.gem_dirty=luna_data.sid_dirty=luna_data.stamp_dirty=true;
+    luna_data_admitted=true;
+    gem_cam[1]=BIT(16)|gem;
+    gtc_regs[0x204/4]=gtc_regs[0x20c/4]=gem;
+    packed[PI_PON_SIDVALID][1]=packed[PI_PON_SIDVALID][3]=1;
+}
+static void invariants(void)
+{
+    for(unsigned a=0;a<LUNA_IDLE_TCONT_N;a++) if(luna_idle_owned[a]) {
+        for(unsigned b=a+1;b<LUNA_IDLE_TCONT_N;b++)
+            assert(!luna_idle_owned[b] || luna_idle_alloc[a]!=luna_idle_alloc[b]);
+        if(luna_idle_ready[a]) assert_idle(a,luna_idle_alloc[a]);
+    }
+    for(unsigned f=0;f<LUNA_SVC_N;f++) if(luna_svc_owned[f]) {
+        int a=luna_alloc_slot(luna_svc_tcont[f]);
+        assert(a>=0 && luna_idle_owned[a]);
+        assert(luna_svc_geometry_ok(f));
+        for(unsigned g=f+1;g<LUNA_SVC_N;g++) if(luna_svc_owned[g]) {
+            assert(luna_svc_gem[f]!=luna_svc_gem[g]);
+            assert(luna_svc_queue[f]!=luna_svc_queue[g]);
         }
-        assert_empty(0);
-        assert(!luna_idle_install(0, 0)); assert_idle(0, 0); cases++;
-    }
-    reset(family); assert(!luna_idle_install(0, 0)); steps = 0;
-    assert(!luna_svc_install(0, 3000)); limit = steps;
-    for (unsigned mode = 1; mode <= 3; mode++) for (unsigned fault = 1; fault <= limit; fault++) {
-        reset(family); assert(!luna_idle_install(0, 0)); steps = 0;
-        fail_mode = mode; fail_at = fault;
-        int rc = luna_svc_install(0, 3000);
-        fail_at = 0;
-        luna_svc_publish(&svc, 1);
-        if (!rc) assert_service(0, 3000);
-        else assert(!luna_svc_ready[0] && !luna_svc_vid_flow[0]);
-        /* Same desired GEM after a partial install must still be retried. */
-        luna_services_sync(&svc, 1);
-        assert_service(0, 3000); assert(luna_svc_vid_flow[0] == (500u << 8 | 4));
-        assert(!luna_idle_release(0)); assert_empty(0); cases++;
-    }
-    reset(family); assert(!luna_idle_install(0, 0)); assert(!luna_svc_install(0, 3000));
-    luna_svc_publish(&svc, 1); steps = 0; assert(!luna_idle_release(0)); limit = steps;
-    for (unsigned mode = 1; mode <= 3; mode++) for (unsigned fault = 1; fault <= limit; fault++) {
-        reset(family); assert(!luna_idle_install(0, 0)); assert(!luna_svc_install(0, 3000));
-        luna_svc_publish(&svc, 1); steps = 0; fail_mode = mode; fail_at = fault;
-        int rc = luna_idle_release(0); fail_at = 0;
-        assert(!luna_svc_ready[0] && !luna_svc_vid_flow[0]);
-        if (rc) assert(luna_idle_owned[0]);
-        assert(!luna_idle_release(0)); assert_empty(0); cases++;
+        if(luna_data.gem_dirty) assert(luna_data.armed.gem!=luna_svc_gem[f]);
+        if(luna_svc_ready[f]) assert_service(f,luna_svc_gem[f]);
     }
 }
-
-static void main_handoff_faults(unsigned family)
+static void all_clear(void)
 {
-    unsigned limit;
-    reset(family); assert(!luna_idle_install(0, 0)); assert(!luna_svc_install(0, 3000));
-    steps = 0; assert(!gpon_install_tcont(GPON_DATA_TCONT, 0)); limit = steps;
-    for (unsigned mode = 1; mode <= 3; mode++) for (unsigned fault = 1; fault <= limit; fault++) {
-        reset(family); assert(!luna_idle_install(0, 0)); assert(!luna_svc_install(0, 3000));
-        steps = 0; fail_at = fault; fail_mode = mode;
-        int rc = gpon_install_tcont(GPON_DATA_TCONT, 0); fail_at = 0;
-        if (luna_idle_owned[0]) assert(!main_alloc_writes && !luna_data.alloc_dirty);
-        if (!rc) assert(luna_data.alloc_dirty && alloc_cam[8] == BIT(16));
-        assert(!luna_data_retire()); assert(!luna_idle_retire_all());
-        assert(!alloc_cam[8] && !luna_data_dirty()); assert_empty(0);
-        assert(!gpon_install_tcont(GPON_DATA_TCONT, 0));
-        assert(luna_data.alloc_dirty && luna_data_tcont_alloc == 0);
-        assert(!luna_data_retire()); cases++;
+    fail_at=0; pending_flow=-1; luna_omci.tx_idle=tx_idle;
+    assert(!luna_data_retire()); assert(!luna_idle_retire_all());
+    for(unsigned a=0;a<LUNA_IDLE_TCONT_N;a++) assert_empty(a);
+    for(unsigned f=0;f<LUNA_SVC_N;f++) assert(!luna_svc_owned[f] && !gem_cam[4+f]);
+    assert(!luna_data_dirty());
+}
+static void allocation_faults(unsigned family)
+{
+    reset(family); assert(!luna_idle_install(0,0)); unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        reset(family); fail_mode=mode; fail_at=fault;
+        int rc=luna_idle_install(0,0); fail_at=0;
+        if(!rc) assert_idle(0,0);
+        assert(luna_idle_owned[0] == luna_idle_holds(0));
+        if (!luna_idle_owned[0]) assert(!alloc_cam[8] && !writes);
+        invariants(); all_clear(); assert(!luna_idle_install(0,0)); assert_idle(0,0); cases++;
     }
-    /* Exercise the production data-retirement readback and both US stamps. */
-    reset(family); assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024));
-    luna_data.gem_dirty = luna_data.stamp_dirty = luna_data.sid_dirty = true;
-    gem_cam[1] = BIT(16) | 3000;
-    gtc_regs[0x204 / 4] = gtc_regs[0x20c / 4] = 3000;
-    packed[PI_PON_SIDVALID][1] = packed[PI_PON_SIDVALID][3] = 1;
-    steps = 0; assert(!luna_data_retire()); limit = steps;
-    for (unsigned mode = 1; mode <= 3; mode++) for (unsigned fault = 1; fault <= limit; fault++) {
-        reset(family); assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024));
-        luna_data.gem_dirty = luna_data.stamp_dirty = luna_data.sid_dirty = true;
-        gem_cam[1] = BIT(16) | 3000;
-        gtc_regs[0x204 / 4] = gtc_regs[0x20c / 4] = 3000;
-        packed[PI_PON_SIDVALID][1] = packed[PI_PON_SIDVALID][3] = 1;
-        steps = 0; fail_mode = mode; fail_at = fault;
-        int rc = luna_data_retire(); fail_at = 0;
-        if (rc) assert(luna_data_dirty());
+}
+static void install_setup(unsigned family)
+{
+    reset(family); assigned(0); assert(!luna_idle_install(0,0));
+    assert(!luna_svc_install(1,8,3001)); primary(0,3002);
+}
+static void gem_install_faults(unsigned family)
+{
+    struct omci_vlan_service svc[2]={service(0,0,500),service(0,3001,400)};
+    install_setup(family); steps=0; assert(!luna_svc_install(0,8,0)); unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        install_setup(family); unsigned alloc_writes=main_alloc_writes;
+        u8 sibling_queue=luna_svc_queue[1], main_queue=luna_data_qid;
+        steps=0; fail_mode=mode; fail_at=fault;
+        int rc=luna_svc_install(0,8,0); fail_at=0;
+        luna_svc_publish(svc,2);
+        if(!rc) assert_service(0,0);
+        else assert(!luna_svc_ready[0] && luna_svc_vid_flow[0]!=(500u<<8|4));
+        assert(luna_svc_owned[0]); assert_service(1,3001);
+        assert(luna_data.armed.installed && luna_data_qid==main_queue);
+        assert(luna_svc_queue[1]==sibling_queue && main_alloc_writes==alloc_writes);
+        invariants(); luna_services_sync(svc,2); assert_service(0,0); assert_service(1,3001);
+        assert(luna_svc_vid_flow[0]==(500u<<8|4));
+        invariants(); all_clear(); cases++;
+    }
+}
+static void gem_retire_faults(unsigned family)
+{
+    install_setup(family); assert(!luna_svc_install(0,8,0));
+    steps=0; assert(!luna_svc_release_gem(0)); unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        install_setup(family); assert(!luna_svc_install(0,8,0));
+        unsigned sibling_q=luna_svc_qid(1), alloc_writes=main_alloc_writes;
+        steps=0; fail_mode=mode; fail_at=fault;
+        int rc=luna_svc_release_gem(0); fail_at=0;
+        if(rc) assert(luna_svc_owned[0]);
+        assert(!luna_svc_ready[0]); assert_service(1,3001);
+        assert(luna_svc_qid(1)==sibling_q && luna_data.armed.installed);
+        assert(luna_idle_owned[0] && luna_idle_ready[0] && main_alloc_writes==alloc_writes);
+        assert(!luna_svc_release_gem(0)); assert(!luna_svc_owned[0]);
+        invariants(); all_clear(); cases++;
+    }
+}
+static void allocation_retire_faults(unsigned family)
+{
+    install_setup(family); assert(!luna_svc_install(0,8,0));
+    steps=0; assert(!luna_idle_release(0)); unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        install_setup(family); assert(!luna_svc_install(0,8,0));
+        struct omci_vlan_service svc[2]={service(0,0,500),service(0,3001,400)};
+        luna_svc_publish(svc,2); steps=0; fail_mode=mode; fail_at=fault;
+        int rc=luna_idle_release(0); fail_at=0;
+        if(rc) assert(luna_idle_owned[0]);
+        assert(!luna_idle_ready[0] && !luna_svc_ready[0] && !luna_svc_ready[1]);
+        assert(!luna_svc_vid_flow[0] && !luna_svc_vid_flow[1]);
+        assert(!luna_data_admitted); all_clear(); cases++;
+    }
+}
+static void primary_bind_faults(unsigned family)
+{
+    for(unsigned existing=0;existing<2;existing++) {
+        reset(family);
+        if(existing) { assert(!luna_idle_install(1,1024)); assert(!luna_svc_install(1,9,0)); }
+        steps=0; assert(!gpon_install_tcont(8,1024)); unsigned limit=steps;
+        for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+            reset(family);
+            if(existing) { assert(!luna_idle_install(1,1024)); assert(!luna_svc_install(1,9,0)); }
+            unsigned before=main_alloc_writes;
+            steps=0; fail_mode=mode; fail_at=fault;
+            int rc=gpon_install_tcont(8,1024); fail_at=0;
+            if(!rc) assert(luna_data.alloc_dirty && luna_data.queue_dirty);
+            if(existing) {
+                assert_service(1,0); assert(main_alloc_writes==before);
+                assert(luna_data.tcont==9 && !luna_idle_owned[0]);
+            }
+            invariants(); assert(!luna_data_retire());
+            if(existing) { assert_service(1,0); assert_idle(1,1024); }
+            all_clear(); cases++;
+        }
+    }
+}
+static void primary_retire_faults(unsigned family)
+{
+    install_setup(family); steps=0; assert(!luna_data_retire()); unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        install_setup(family); unsigned q=luna_svc_qid(1);
+        steps=0; fail_mode=mode; fail_at=fault;
+        int rc=luna_data_retire(); fail_at=0;
+        if(rc) assert(luna_data_dirty());
+        assert_service(1,3001); assert_idle(0,0);
         assert(!luna_data_retire()); assert(!luna_data_dirty());
-        assert(!gem_cam[1] && !alloc_cam[8]);
-        assert(!gtc_regs[0x204 / 4] && !gtc_regs[0x20c / 4]); cases++;
+        assert(luna_svc_qid(1)==q && packed[PI_PON_SCH_QMAP][8]==BIT(q%swc->tcont_queue_max));
+        assert_service(1,3001); all_clear(); cases++;
     }
 }
-
-static void ownership_cases(void)
+static void shared_and_capacity(unsigned family)
 {
-    struct omci_vlan_service svc[2] = {service(1024, 3000, 500), service(1025, 3001, 400)};
-    reset(0); assigned(0); assigned(1024); assigned(1025); assigned(4095);
+    reset(family); assigned(1024); assigned(1025);
+    assert(!luna_idle_install(1,1024)); assert(!luna_svc_install(0,9,0));
+    primary(1024,3000); assert(luna_data.tcont==9 && !luna_idle_owned[0]);
+    assert(!luna_svc_install(1,9,3001));
+    unsigned q0=luna_svc_qid(0),q1=luna_svc_qid(1),before=main_alloc_writes;
+    assert(!luna_data_retire()); assert_service(0,0); assert_service(1,3001);
+    primary(1025,3002); assert(luna_data.tcont==8);
+    assert(luna_svc_qid(0)==q0 && luna_svc_qid(1)==q1 && main_alloc_writes==before+1);
+    assert(!luna_svc_release_gem(0)); assert_service(1,3001);
+    assert(luna_idle_owned[1] && alloc_cam[9]==(BIT(16)|1024));
+    invariants(); all_clear(); cases++;
+
+    /* A whole physical group has one queue namespace across its T-CONTs. */
+    reset(family); primary(1024,3000);
+    unsigned capacity=swc->tcont_queue_max-2;
+    for(unsigned i=0;i<capacity;i++) { assert(!luna_svc_install(i,8,i)); invariants(); }
+    before=writes; assert(luna_svc_install(capacity,8,100)==-ENOSPC);
+    assert(!luna_svc_owned[capacity] && writes==before);
+    unsigned freed=luna_svc_qid(1); assert(!luna_svc_release_gem(1));
+    assert(!luna_svc_install(1,8,100)); assert(luna_svc_qid(1)==freed);
+    invariants(); all_clear(); cases++;
+
+    reset(family); assert(!luna_idle_install(0,0)); assert(!luna_idle_install(1,1024));
+    assert(luna_idle_install(2,0)==-EBUSY);
+    struct omci_vlan_service svc[3]={service(0,0,500),service(0,3001,400),service(1024,3002,200)};
+    luna_services_sync(svc,3); assert_service(0,0); assert_service(1,3001); assert_service(2,3002);
+    svc[0].alloc_id=1024; luna_services_sync(svc,3);
+    assert(luna_svc_tcont[0]==9 && luna_svc_tcont[1]==8); invariants();
+    svc[2].gem_port=0; svc[2].alloc_id=0; luna_services_sync(svc,3);
+    assert(!luna_svc_owned[0] && !luna_svc_owned[2]); assert_service(1,3001);
+    all_clear(); cases++;
+}
+static void pending_and_foreign(unsigned family)
+{
+    for(unsigned flow=1;flow<=3;flow+=2) {
+        install_setup(family); unsigned before=writes; pending_flow=flow;
+        for(unsigned repeat=0;repeat<4;repeat++) {
+            assert(luna_data_retire()==-EAGAIN); assert(writes==before);
+            assert(luna_data.alloc_dirty && luna_data.queue_dirty && luna_data.gem_dirty);
+            assert_service(1,3001); assert(queried_flows&(1ull<<flow));
+        }
+        pending_flow=-1; assert(!luna_data_retire()); assert_service(1,3001); all_clear(); cases++;
+    }
+    install_setup(family); assert(!luna_svc_install(0,8,0));
+    unsigned before=writes; pending_flow=4;
+    for(unsigned repeat=0;repeat<4;repeat++) {
+        assert(luna_svc_release_gem(0)==-EAGAIN && writes==before);
+        assert(luna_svc_owned[0] && !luna_svc_ready[0]);
+        assert(luna_svc_install(2,8,0)==-EBUSY); assert_service(1,3001);
+    }
+    pending_flow=-1; assert(!luna_svc_release_gem(0)); assert_service(1,3001); all_clear(); cases++;
+    install_setup(family); luna_omci.tx_idle=NULL; before=writes;
+    assert(luna_data_retire()==-ENODEV && writes==before);
+    assert(luna_svc_release_gem(3001)==-ENODEV && writes==before); all_clear(); cases++;
+
+    reset(family); assert(!luna_idle_install(0,1024));
+    unsigned base=luna_tcont_phys_qid(8);
+    chip.scratch_phys_qid=base; chip.omcc_phys_qid=base+1;
+    assert(!luna_svc_install(0,8,0)); assert(luna_svc_qid(0)==base+2);
+    assert(!luna_svc_teardown(0));
+    packed[PI_PON_SCH_QMAP][8]=BIT(4);
+    assert(!luna_svc_install(0,8,1)); assert(luna_svc_qid(0)==base+2);
+    assert(luna_idle_release(1024)==-EBUSY);
+    assert(packed[PI_PON_SCH_QMAP][8]==BIT(4) && luna_idle_owned[0]);
+    packed[PI_PON_SCH_QMAP][8]=0; all_clear(); cases++;
+}
+static void allocation_reconciliation(unsigned family)
+{
+    reset(family);
+    assigned(0);
+    assigned(1024);
+    assigned(luna_ploam.onu_id);
     luna_idle_tconts_sync();
-    assert(luna_idle_holds(0) && luna_idle_holds(1024) && luna_idle_holds(1025) && luna_idle_holds(4095));
-    assert(!luna_idle_retire_all());
-    reset(0); assert(!luna_idle_install(0, 1024)); assert(!luna_idle_install(1, 1025));
-    luna_services_sync(svc, 2); assert_service(0, 3000); assert_service(1, 3001);
-    svc[0].gem_port = 3001; svc[1].gem_port = 3000;
-    luna_services_sync(svc, 2); luna_services_sync(svc, 2);
-    assert_service(0, 3001); assert_service(1, 3000);
-    /* Only the owned queue bit may be removed; a foreign member prevents
-     * freeing its allocation and must survive a failed global reset. */
-    packed[PI_PON_SCH_QMAP][9] |= BIT(20);
-    assert(luna_idle_release(1024) == -EBUSY);
-    assert(packed[PI_PON_SCH_QMAP][9] == BIT(20));
-    assert(luna_idle_owned[0] && alloc_cam[9]);
-    assert(gpon_alloc_cam_clear_others(16) == -EBUSY);
-    assert(alloc_cam[9] && luna_idle_owned[0]);
-    packed[PI_PON_SCH_QMAP][9] = 0;
-    assert(!gpon_alloc_cam_clear_others(16)); assert_empty(0); assert_empty(1);
-    /* GEM handoff and uncertain old ownership block duplicate CAM entries. */
-    reset(0); assert(!luna_idle_install(0, 1024)); assert(!luna_idle_install(1, 1025));
-    assert(!luna_svc_install(0, 3000)); assert(luna_svc_install(1, 3000) == -EBUSY);
-    fail_mode = 1; fail_at = steps + 1;
-    assert(luna_svc_release_gem(3000)); fail_at = 0;
-    assert(luna_svc_gem[0] == 3000 && luna_svc_install(1, 3000) == -EBUSY);
-    assert(!luna_svc_release_gem(3000)); assert(!luna_svc_install(1, 3000));
-    luna_data.armed.gem = 3001; luna_data.gem_dirty = true;
-    assert(luna_svc_install(0, 3001) == -EBUSY);
-    /* Resource geometry must never alias management, data or scratch. */
-    reset(0); assert(!luna_idle_install(0, 1024));
-    chip.scratch_phys_qid = luna_svc_qid(0);
-    assert(luna_svc_install(0, 3000) == -EBUSY);
-    chip.scratch_phys_qid = 126; chip.omcc_phys_qid = luna_svc_qid(0);
-    assert(luna_svc_install(0, 3000) == -EBUSY);
-    chip.omcc_phys_qid = 64; luna_data_qid = luna_svc_qid(0);
-    assert(luna_svc_install(0, 3000) == -EBUSY);
-    reset(0); packed[PI_PON_SCH_QMAP][8] = BIT(20);
-    assert(gpon_install_tcont(8, 1024) == -EBUSY);
-    assert(!main_alloc_writes && packed[PI_PON_SCH_QMAP][8] == BIT(20));
-    /* A falsely acknowledged global CAM clean cannot authorize activation. */
-    reset(0); alloc_cam[0] = BIT(16) | 4095; fail_mode = 3; fail_at = 2;
-    assert(gpon_alloc_cam_clear_others(16) == -EIO);
-    assert(alloc_cam[0]); fail_at = 0;
-    assert(!gpon_alloc_cam_clear_others(16)); assert(!alloc_cam[0]);
-    cases += 11;
+    assert_idle(0, 0);
+    assert_idle(1, 1024);
+    assert(!luna_idle_holds(luna_ploam.onu_id));
+
+    struct omci_vlan_service svc[2] = {
+        service(0, 2000, 500), service(0, 2001, 400)
+    };
+    luna_services_sync(svc, 2);
+    primary(0, 2002);
+    unsigned before = writes;
+    luna_idle_tconts_sync();
+    luna_services_sync(svc, 2);
+    assert(writes == before);
+
+    /* Dropping one GEM leaves the allocation and its remaining services. */
+    luna_services_sync(svc, 1);
+    assert_service(0, 2000);
+    assert(!luna_svc_owned[1]);
+    assert_idle(0, 0);
+    assert(luna_data.armed.installed);
+    assert(!luna_data_retire());
+
+    /* PLOAM withdrawal removes the last users before the allocation. */
+    luna_ploam.data_alloc_assigned[0] &= ~BIT(0);
+    luna_idle_tconts_sync();
+    assert_empty(0);
+    assert_idle(1, 1024);
+    assert(!luna_svc_vid_flow[0]);
+
+    /* Fill the ledger, retain identities at exhaustion, then reuse a slot. */
+    for (unsigned a = 1025; a <= 1032; a++)
+        assigned(a);
+    luna_idle_tconts_sync();
+    assert(!luna_idle_holds(1032));
+    for (unsigned a = 1024; a < 1032; a++)
+        assert(luna_idle_holds(a));
+    luna_ploam.data_alloc_assigned[1027 / 32] &= ~BIT(1027 % 32);
+    luna_idle_tconts_sync();
+    assert(!luna_idle_holds(1027) && luna_idle_holds(1032));
+    invariants();
+    assert(!gpon_alloc_cam_clear_others(GPON_OMCC_TCONT));
+    all_clear();
+    cases++;
 }
 
-static void pending_dma_cases(unsigned family)
+static void foreign_bindings(unsigned family)
 {
-    struct omci_vlan_service svc = service(1024, 3000, 500);
-    for (unsigned flow = GPON_DATA_FLOW; flow <= GPON_CTRL_FLOW; flow += 2) {
-        reset(family); assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024));
-        luna_data.gem_dirty = luna_data.stamp_dirty = luna_data.sid_dirty = true;
-        luna_data.armed.installed = luna_data_admitted = true;
-        gem_cam[1] = BIT(16) | 3000;
-        gtc_regs[0x204 / 4] = gtc_regs[0x20c / 4] = 3000;
-        packed[PI_PON_SIDVALID][1] = packed[PI_PON_SIDVALID][3] = 1;
-        unsigned before = writes;
-        pending_flow = flow;
-        for (unsigned retry = 0; retry < 4; retry++) {
-            assert(luna_data_retire() == -EAGAIN);
-            assert(!luna_data_admitted && !luna_data.armed.installed);
-            assert(writes == before && luna_data.alloc_dirty && luna_data.gem_dirty);
-            assert(luna_data.stamp_dirty && luna_data.sid_dirty && luna_data.queue_dirty);
-            assert(queried_flows & BIT(flow));
+    reset(family);
+    alloc_cam[8] = BIT(16) | 3000;
+    packed[PI_PON_SCH_QMAP][9] = BIT(3);
+    assert(!gpon_install_tcont(8, 1024));
+    assert(luna_data.tcont == 10);
+    assert(alloc_cam[8] == (BIT(16) | 3000));
+    assert(packed[PI_PON_SCH_QMAP][9] == BIT(3));
+    assert(!luna_idle_owned[0] && !luna_idle_owned[1]);
+    assert(!luna_data_retire());
+    assert(!luna_idle_retire_all());
+    assert(alloc_cam[8] == (BIT(16) | 3000));
+    assert(packed[PI_PON_SCH_QMAP][9] == BIT(3));
+    alloc_cam[8] = packed[PI_PON_SCH_QMAP][9] = 0;
+    all_clear();
+
+    reset(family);
+    alloc_cam[8] = BIT(16) | 1024;
+    assert(gpon_install_tcont(8, 1024) == -EBUSY);
+    assert(!writes && !luna_data_dirty());
+    for (unsigned i = 0; i < LUNA_IDLE_TCONT_N; i++)
+        assert(!luna_idle_owned[i]);
+    alloc_cam[8] = 0;
+    all_clear();
+    cases += 2;
+}
+
+static void full_flow_pool(void)
+{
+    /* The 8-queue family can exercise all 60 flow slots. This is a geometry
+     * test, not a claim that the HG1 has 60 available physical data queues. */
+    reset(1);
+    primary(1024, 3000);
+    for (unsigned a = 1; a < LUNA_IDLE_TCONT_N; a++)
+        assert(!luna_idle_install(a, 1024 + a));
+    struct omci_vlan_service svc[LUNA_SVC_N + 1];
+    unsigned a = 0;
+    for (unsigned i = 0; i < LUNA_SVC_N; i++) {
+        int rc;
+        while ((rc = luna_svc_install(i, 8 + a, i)) == -ENOSPC) {
+            a++;
+            assert(a < LUNA_IDLE_TCONT_N);
         }
-        pending_flow = -1;
-        assert(!luna_data_retire()); assert(!luna_data_dirty());
-        assert(!gem_cam[1] && !alloc_cam[8]); cases++;
+        assert(!rc);
+        svc[i] = service(1024 + a, i, 100 + i);
     }
-    reset(family); assert(!luna_idle_install(0, 1024)); assert(!luna_svc_install(0, 3000));
-    luna_svc_publish(&svc, 1); pending_flow = luna_svc_flow(0);
+    luna_svc_publish(svc, LUNA_SVC_N);
+    svc[0].vid = 650;
+    svc[LUNA_SVC_N] = service(1024, 4000, 700);
     unsigned before = writes;
-    for (unsigned retry = 0; retry < 4; retry++) {
-        assert(luna_idle_release(1024) == -EAGAIN);
-        assert(!luna_svc_ready[0] && !luna_svc_vid_flow[0]);
-        assert(writes == before && luna_idle_owned[0] && luna_svc_gem[0] == 3000);
-        assert(gem_cam[4] == (BIT(16) | 3000) && alloc_cam[9] == (BIT(16) | 1024));
-        assert(gpon_install_tcont(GPON_DATA_TCONT, 1024) == -EAGAIN);
-        assert(!main_alloc_writes);
+    luna_services_sync(svc, ARRAY_SIZE(svc));
+    assert(luna_svc_vid_flow[0] == (650u << 8 | 4));
+    assert(writes == before);
+    for (unsigned i = 0; i < LUNA_SVC_N; i++)
+        assert_service(i, i);
+    invariants();
+    all_clear();
+    cases++;
+}
+
+static void invalid_geometry(void)
+{
+    for (unsigned shape = 0; shape < 6; shape++) {
+        reset(0);
+        switch (shape) {
+        case 0: chip.tcont_group = 0; break;
+        case 1: chip.tcont_group = 33; break;
+        case 2: chip.tcont_queue_max = 0; break;
+        case 3: chip.tcont_queue_max = 33; break;
+        case 4: chip.sch_qmap_bits = 8; break;
+        case 5: chip.tcont_group = 1; break;
+        }
+        assert(luna_pick_queue(8, true) == -EINVAL);
+        assert(luna_idle_install(0, 1024) == -EBUSY);
+        assert(!writes && !luna_idle_owned[0]);
+        cases++;
     }
-    pending_flow = -1; assert(!luna_idle_release(1024)); assert_empty(0); cases++;
-    /* A missing NIC completion callback cannot erase an outstanding owner. */
-    reset(family); assert(!luna_idle_install(0, 1024)); assert(!luna_svc_install(0, 3000));
-    luna_omci.tx_idle = NULL; before = writes;
-    assert(luna_idle_release(1024) == -ENODEV && writes == before);
-    luna_omci.tx_idle = tx_idle; assert(!luna_idle_release(1024)); cases++;
-    assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024)); before = writes;
-    luna_omci.tx_idle = NULL;
-    assert(luna_data_retire() == -ENODEV && writes == before);
-    luna_omci.tx_idle = tx_idle; assert(!luna_data_retire()); cases++;
 }
 
 int main(void)
 {
-    for (unsigned family = 0; family < 3; family++) {
-        run_faults(family); main_handoff_faults(family); pending_dma_cases(family);
+    for(unsigned family=0;family<3;family++) {
+        allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
+        allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
+        shared_and_capacity(family); pending_and_foreign(family);
+        allocation_reconciliation(family); foreign_bindings(family);
     }
-    ownership_cases();
+    full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS
-    printf("GPON service ownership: %u fault and recovery cases passed\n", cases);
+    printf("GPON shared allocation ownership: %u fault and recovery cases passed\n",cases);
 #else
-    puts("GPON service ownership: MIPS fault and recovery cases passed");
+    puts("GPON shared allocation ownership: MIPS fault and recovery cases passed");
 #endif
     return 0;
 }
