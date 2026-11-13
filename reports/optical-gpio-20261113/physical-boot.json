@@ -1,0 +1,59 @@
+{
+  "status": "PHYSICAL_RAM_BOOT_PASSED_OPTICAL_START_FAILED",
+  "source_commit": "0fbf1b6c6c1d441571437590df1a19359f48b72d",
+  "recorded_at": "2026-11-13T23:12:48.413184+00:00",
+  "cpu": "RTL9602C / Lexra RLX5281",
+  "kernel_version": "6.18.63",
+  "kernel": {
+    "bytes": 1924898,
+    "sha256": "7969ed616620bad0a459e49312735f1527ad245f2067f31a9a58b017d79ca591"
+  },
+  "production_rootfs": {
+    "bytes": 3832384,
+    "sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b"
+  },
+  "rootfs_padding": {
+    "rootfs_sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b",
+    "rootfs_bytes": 3832384,
+    "padding_bytes": 1472,
+    "padded_sha256": "d2de6c9dc2ee89b478706b5987d139d03d0b48fdbc9ca8f972887c64414f3f3c",
+    "padded_bytes": 3833856
+  },
+  "bootloader": {
+    "reported_version": "U-Boot 2011.12.NA-svn198",
+    "stock_loader_seen_on_reboot": true,
+    "flash_rewritten": false,
+    "environment_saved": false
+  },
+  "transfer": {
+    "method": "Restricted native TFTP to RAM",
+    "load_address": "0x81000000",
+    "full_image_crc32": "009b9600",
+    "crc_checked_on_device": true,
+    "uimage_checksum_checked_on_device": true
+  },
+  "initial_ram_boot_marker_seen": true,
+  "userspace": "Production SquashFS on a read-only RAM loop device; 4 MiB tmpfs overlay; procd started after restoring prior RAM settings.",
+  "access_credentials_retained": true,
+  "optical_attempts_this_boot": 1,
+  "same_saved_device_identity_and_calibration": true,
+  "fibre_connected": false,
+  "configuration_persistence_tested_on_nor": false,
+  "nor_writes_compiled_out": true,
+  "preparation_failures": [
+    {
+      "step": "Initial rootfs TCP transfer",
+      "result": "Host unreachable before Ethernet carrier was established"
+    },
+    {
+      "step": "Mount after incomplete transfer",
+      "result": "Invalid argument; the partial RAM file was not used as the full root"
+    },
+    {
+      "step": "TCP transfer retry with a timeout option",
+      "result": "BusyBox nc rejected unsupported -w; no transfer"
+    }
+  ],
+  "recovery_from_preparation_failures": "Ethernet carrier checked; plain nc transfer completed; original rootfs SHA-256 verified before padding and mounting.",
+  "limits": "Diagnostic kernel, not the production kernel. No flash installation or physical persistence qualification. Optical startup failed; no OLT registration or service traffic."
+}

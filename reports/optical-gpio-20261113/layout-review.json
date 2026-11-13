@@ -1,0 +1,52 @@
+{
+  "status": "PASS_STATIC_LAYOUT_REVIEW",
+  "hardware_boot_verified": false,
+  "source_address": "0x81000000",
+  "source_bytes": 1924898,
+  "full_kernel_end": "0x807467d0",
+  "decoded_end": "0x8060d571",
+  "uimage_sha256": "7969ed616620bad0a459e49312735f1527ad245f2067f31a9a58b017d79ca591",
+  "stock_loader_sha256": "5e71e8219cec7a1d837b09467b30db4f747d901137d6e819a6ba2bef54dc435a",
+  "stock_initial_sp": "0x81bffff8",
+  "stock_malloc_range": [
+    "0x81afdf98",
+    "0x81bfff98"
+  ],
+  "stock_malloc_bytes": 1056768,
+  "stock_malloc_evidence": "B1 +0x408..0x418 sets SP. +0x17f4 reserves 104 bytes. +0x1894..0x18a8 allocates 0x102008 stack bytes and passes SP+16 and 0x102000 to mem_malloc_init. +0x18ac..0x18d0 reserves board/global data and 0x20008 boot parameter storage below it.",
+  "lzma_workspace_evidence": "B1 +0x170a0..0x170b4 calls ordinary malloc/free. Decoder uses output destination as dictionary; probability allocations stay in stock heap. Source header declares exact known decoded size.",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807467d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d5f22"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "scope": "Reviewed bounds and stock instruction path, not proof of CPU, cache, DMA or driver correctness. NOR writes compiled out; no persistent filesystem mounts. No updater, saveenv or preloader recovery command.",
+  "device_crc32_expected": "009b9600"
+}

@@ -1,0 +1,25 @@
+--- a/luna_gpon.c
++++ b/luna_gpon.c
+@@ -9937,15 +9937,17 @@
+  * level before the direction, so TX_DISABLE never glitches. Read back. */
+ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
+ {
+-	int ret;
++	int ret, level, direction;
+ 
+ 	if (!pin)
+-		return 0; /* Boards without this GPIO keep their existing mechanism. */
++		return 0;
+ 	ret = gpiod_direction_output_raw(pin, high);
+-	if (!ret && (gpiod_get_raw_value(pin) != high || gpiod_get_direction(pin) != 0 /* output */))
++	level = gpiod_get_raw_value(pin);
++	direction = gpiod_get_direction(pin);
++	if (!ret && (level != high || direction != 0))
+ 		ret = -EIO;
+-	if (ret)
+-		pr_err("luna-gpon: %s GPIO level %u failed: %d\n", what, high, ret);
++	pr_info("luna-gpon: RAM diagnostic %s GPIO requested=%u observed=%d direction=%d result=%d\n",
++		what, high, level, direction, ret);
+ 	return ret;
+ }
+ 

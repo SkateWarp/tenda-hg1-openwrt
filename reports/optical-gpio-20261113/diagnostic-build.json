@@ -1,0 +1,51 @@
+{
+  "status": "BUILT_NOT_BOOTED",
+  "purpose": "Minimal physical HG1 RAM console",
+  "install_to_flash": false,
+  "nor_writes_enabled": false,
+  "diagnostic": {
+    "kind": "GPIO readback observation only",
+    "driver_before_sha256": "0848c0b53d2a47af1201c7defc9b4dc22176cb131ca457ee3d7e94279b154030",
+    "driver_after_sha256": "e49c9e545f9ea2d5e4665ac10240eb52734e6531f2a4a234331a3ba04f4d6787",
+    "patch": {
+      "bytes": 882,
+      "sha256": "d6edc34559bd3c9672b5f1a66e72d042f978b5fa7dd4bf9f27b128caafea9af8"
+    },
+    "failure_checks_retained": true,
+    "automatic_optical_retry": false
+  },
+  "source_build_id": "2026-11-13T22:36:15.599754+00:00",
+  "firmware_rootfs": {
+    "bytes": 3832384,
+    "sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b"
+  },
+  "kernel_elf": {
+    "bytes": 7881324,
+    "sha256": "9f3ff9c4e8b8cb04370408899522cab96e1580d4526a0b9ee29f5b1b89184721"
+  },
+  "config": {
+    "bytes": 59180,
+    "sha256": "9b5400b39cc8a95961c4f97b693fc11f9d94e7f72b17e56fb94127bf9e426b06"
+  },
+  "initramfs_spec": {
+    "bytes": 634,
+    "sha256": "1a00ec3404a798e46cf595a7a8b8f91d32ca7876c0370203438bdd77df6ea834"
+  },
+  "init": {
+    "bytes": 392,
+    "sha256": "5430870a909b7ba1d510802ec9d074204162a4a68dcd60637b804dd28ab019d5"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1924898,
+    "sha256": "7969ed616620bad0a459e49312735f1527ad245f2067f31a9a58b017d79ca591"
+  },
+  "decoded_image": {
+    "bytes": 6346097,
+    "sha256": "6118918ca69020a48d7936970b7316dcf286102ed7fe47b71fe587b82e22fc75"
+  },
+  "scope": "Separate kernel copy; exact current firmware BusyBox and libraries. No init services, persistent mounts, optical provisioning or flashing. RAM source address and loader workspace must be reviewed before boot."
+}

@@ -1,0 +1,72 @@
+{
+  "scope": "One physical optical attempt without fibre, using the preserved saved identity and same-unit calibration. GPIO observation kernel; NOR writes compiled out.",
+  "before_stop": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "after_stop": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "optical_disabled_after_test": true,
+  "gpio_log": [
+    "[    0.839173] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[    1.351895] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  481.211856] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  481.455704] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  481.456003] luna-gpon: RAM diagnostic HG1 optical power GPIO requested=0 observed=0 direction=0 result=0",
+    "[  483.025713] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  483.026341] luna-gpon: RAM diagnostic laser TX power GPIO requested=0 observed=1 direction=0 result=-5",
+    "[  483.026450] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  483.026603] luna-gpon: RAM diagnostic TX_DISABLE inhibit GPIO requested=1 observed=1 direction=0 result=0",
+    "[  483.026675] luna-gpon: RAM diagnostic HG1 TX power off GPIO requested=1 observed=1 direction=0 result=0"
+  ]
+}
