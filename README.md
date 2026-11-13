@@ -2,7 +2,7 @@
 
 This repository contains the Tenda HG1 board support, standalone OpenWrt packages and a reproducible source preparation procedure. The HG1 uses an RTL9602C/RLX5281 processor, 32 MiB RAM and 8 MiB NOR. The base is [alphaonex86/openwrt (OpenXpon)](https://github.com/alphaonex86/openwrt/tree/17e9e8348e529798e09430a290796ec37ebb1290), pinned to `17e9e8348e529798e09430a290796ec37ebb1290`, with Linux 6.18.63. Its OpenWrt revision is SNAPSHOT `r0-17e9e83`, rather than a numbered stable release.
 
-The image retains the original U-Boot and provides the OpenWrt networking stack, official LuCI over HTTPS, persistent configuration and a per-unit optical initialization path. It is a development candidate. No HG1 is connected to this environment, so physical boot, optical registration, encrypted traffic, power-loss recovery and sustained performance remain unqualified. Hardware acceleration is experimental and disabled by default.
+The image retains the original U-Boot and provides the OpenWrt networking stack, official LuCI over HTTPS, persistent configuration and a per-unit optical initialization path. It is a development candidate. The connected HG1's original U-Boot has been restored, and Linux 6.18.63 has reached a BusyBox console in a separate RAM diagnostic with NOR writes compiled out. This first physical kernel boot is documented in [the RAM boot report](reports/ram-console-20261113.json). The complete installed OpenWrt system, optical registration, encrypted traffic, power-loss recovery and sustained performance remain separate qualification steps. Hardware acceleration is experimental and disabled by default.
 
 ## Network and administration
 
@@ -10,9 +10,9 @@ Router mode terminates PPPoE on `gpon0` or a local service VLAN and provides rou
 
 LuCI supplies the standard interface, DHCP, DNS, firewall, port forwarding, system, password, backup and upgrade pages. The HG1 package adds operating mode, optical identity and status, VLAN translation and optional telemetry settings. The overview separates GPON registration, WAN connectivity, optical measurements and storage state. It shows directional VLAN paths and preserves unavailable values as unknown. The layout follows the installed theme and adapts to narrow screens. [The LuCI guide](overlay/tools/tenda-hg1/LUCI.md) explains these controls.
 
-![HG1 overview from the QEMU browser laboratory; VLAN settings are synthetic](reports/qemu-luci/hg1-overview-dark.png)
+![HG1 overview from the current QEMU browser laboratory; VLAN settings are synthetic](reports/downstream-services-qemu-luci/hg1-overview-dark.png)
 
-The screenshot above belongs to the recorded earlier browser run. It demonstrates the layout, not a physical optical connection. The latest browser evidence is identified separately in the development report.
+The screenshot above belongs to the current browser run with the exact delivered rootfs. It demonstrates the layout, not a physical optical connection. Synthetic service fixtures and their separate checks are identified in the development report.
 
 Passthrough carries the service VLANs delivered to this ONU between GPON data and Ethernet, preserving tags when no translation is configured. It disables the local WAN, DHCP and router advertisements, retires the former WAN VLAN device and blocks management access from GPON. Ethernet management and the saved router configuration remain available. Forwarding uses the CPU bridge; it neither obtains other ONUs' traffic nor establishes complete ASIC bridge offload.
 
@@ -26,7 +26,7 @@ LuCI offers automatic endpoint selection, VEIP or Ethernet UNI. Automatic select
 
 Manual operation, passthrough and enabled user translation bypass automatic NIC treatment so that the same frame is not transformed twice. Automatic OMCI policy inhibits L34 hardware offload because the current hardware rules cannot represent its complete filters and treatments. Software flow offload still traverses the NIC policy. Manual router mode retains the experimental hardware option with the restrictions in [the datapath guide](overlay/tools/tenda-hg1/DATAPATH.md).
 
-The implementation remains incomplete for downstream-only resource creation beyond the default multicast owner, multicast replication, learned-address-dependent bridge operations and legacy ME 78 treatment. Physical packet retirement before downstream SID reuse and AES active-bank completion also remain open. The CPU interpreter does not establish hardware VLAN acceleration or standards conformance.
+[Downstream resources](overlay/tools/tenda-hg1/DOWNSTREAM-SERVICES.md) are now installed without requiring an upstream allocation. This includes a supported bidirectional route waiting for its grant and non-default multicast GEMs. The implementation remains incomplete for multicast replication, learned-address-dependent bridge operations and legacy ME 78 treatment. Manual/passthrough resource selection still uses the older installer. Physical packet retirement before downstream SID reuse and AES active-bank completion also remain open. The CPU interpreter does not establish hardware VLAN acceleration or standards conformance.
 
 ## Optical state and resource ownership
 
@@ -46,9 +46,11 @@ Existing upstream changes are isolated in [four patch groups](patches/), while n
 
 ## Installation and recovery
 
+The connected test unit's [stock restoration record](overlay/tools/tenda-hg1/STOCK-RESTORATION.md) documents complete backup verification, 37 checked boot-partition block replacements and a successful normal restart with original U-Boot. Both firmware banks were preserved. This restoration did not install the modern image. The separately built `ram_boot.py` diagnostic disables NOR writes and starts a minimal console without mounting persistent storage; it is a qualification artifact, not an installable firmware.
+
 The `hg1-stock-single-v2` layout protects the original bootloader, environments and factory data below `0x76000`. Kernel `k0` occupies `0x076000..0x280000`, SquashFS `r0` occupies `0x280000..0x700000`, and the persistent JFFS2 overlay occupies `0x700000..0x800000`. If persistent storage cannot be mounted and verified writable, the system attempts a checked RAM fallback and reports it in LuCI.
 
-Initial migration uses `hg1-stock-migration.bin` through the original U-Boot console. It requires backups from the actual unit, writes only from `0x76000` and updates the boot environment without replacing the loader binary. It must never be written at offset zero or uploaded through the stock web updater. Use the instructions shipped with the exact image; [the current development instructions](reports/omci-packet-path-stock-uboot-install.txt) and earlier releases have different hashes, lengths and CRCs.
+Initial migration uses `hg1-stock-migration.bin` through the original U-Boot console. It requires backups from the actual unit, writes only from `0x76000` and updates the boot environment without replacing the loader binary. It must never be written at offset zero or uploaded through the stock web updater. Use the instructions shipped with the exact image; [the current development instructions](reports/downstream-services-stock-uboot-install.txt) and earlier releases have different hashes, lengths and CRCs.
 
 `hg1-sysupgrade.bin` is intended only for an HG1 already using the complete v2 layout. The updater validates the board, all seven partitions and payload hashes, writes rootfs before kernel from RAM, then checks readback. Normal updates preserve the overlay; `-n` resets it after verification. This layout has one firmware slot, so an interrupted update can require console recovery. A Verified Git commit is not a signature enforced by U-Boot.
 
@@ -73,11 +75,13 @@ python3 tools/tenda-hg1/stock_install_notes.py
 
 ## Validation and outstanding work
 
-[The current development report](reports/omci-packet-path.json) identifies the packet-policy integration, component results, linked kernel routines, image hashes and QEMU evidence. Its [build manifest](reports/omci-packet-path-build-manifest.json) records the actual build inputs. Native sanitizer and big-endian MIPS tests exercise production parsers, policy evaluation, NIC functions and ownership transitions with modeled hardware and kernel services. Source reconstruction checks the pinned upstream, patches, file contents, modes and removals; it is not an independent binary rebuild.
+[The current development report](reports/downstream-services.json) identifies downstream resource installation, component results, linked kernel routines and image hashes. Fresh QEMU control, browser, networking and signed package-upgrade runs use the current rootfs. Its [build manifest](reports/downstream-services-build-manifest.json) records the actual build inputs. Native sanitizer and big-endian MIPS tests exercise production parsers, policy evaluation, NIC functions and ownership transitions with modeled hardware and kernel services. Source reconstruction checks the pinned upstream, patches, file contents, modes and removals; it is not an independent binary rebuild.
 
 The exact HG1 kernel does not boot on the available QEMU board models. MIPSsim reaches unmodeled RTL9602C MMIO; Malta conflicts with its load layout. A separate Malta control kernel handles the Lexra TLS instruction and boots the actual HG1 SquashFS with virtual Ethernet and a private JFFS2 image. The control, browser and network laboratories check local software behavior, including PPPoE/NAT and user translation. They do not execute the HG1 GPON hardware or qualify its optics, NOR, switch and L34 engine. Synthetic browser service fixtures are labelled and hashed separately. [The QEMU guide](overlay/tools/tenda-hg1/QEMU.md) records the substitutions.
 
-Each historical report retains its original image hash and test scope. The next physical session must establish boot and recovery, safe optical behavior, activation and management synchronization, then service traffic with the intended OLT. Outstanding implementation work is described in the packet-policy and standards guides rather than treated as passing hardware coverage.
+The first current network run passed 20 checks, then timed out during PPPoE discovery on a translated service. The diagnostic rerun passed all 23 checks without a firmware or deadline change. A final run passed 24 checks after disabling the virtual NIC's hardware VLAN filter to match the HG1 driver's capabilities and explicitly removing an unused VLAN device before that case. The original failure and both reruns remain recorded; its cause has not been conclusively attributed to either harness change.
+
+Each historical report retains its original image hash and test scope. Physical work must establish modern kernel boot and recovery, safe optical behavior, activation and management synchronization, then service traffic with the intended OLT. Outstanding implementation work is described in the packet-policy and standards guides rather than treated as passing hardware coverage.
 
 ## References
 

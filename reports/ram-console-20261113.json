@@ -1,0 +1,65 @@
+{
+  "status": "PASS_MINIMAL_RAM_BOOT",
+  "date": "2026-11-13",
+  "physical_hg1": true,
+  "original_stock_uboot": true,
+  "modern_kernel_booted": true,
+  "busybox_shell_reached": true,
+  "full_openwrt_services_started": false,
+  "flash_writes_compiled_out": true,
+  "persistent_storage_mounted": false,
+  "optical_activation_requested": false,
+  "gpon_hardware_validated": false,
+  "hardware_network_traffic_validated": true,
+  "kernel": "6.18.63",
+  "busybox": "1.37.0",
+  "uimage_sha256": "6f952b458c982dea06b223f7728a92e383101d6fbbc074115107cc21883b7047",
+  "transfer": {
+    "method": "Stock U-Boot loady, YMODEM over COM8 at 115200",
+    "bytes": 1920222,
+    "ram_address": "0x81000000",
+    "device_crc32": "2293c59a",
+    "legacy_uimage_check": "PASS"
+  },
+  "observed": {
+    "nor": "BY25Q64AS, 8 MiB, read-only",
+    "optical_controller": "RTL8290B detected; no per-unit programming or activation",
+    "gpon_state": "O1, no serial provisioned, upstream inhibited",
+    "cpu_cache": "Stock RLX geometry selected after zero Config0/Config1"
+  },
+  "warnings": [
+    "PONIC_INITRDY was not set after the 200 ms poll; the shared initialization proceeded. This is retained as an unresolved observation, not GPON validation.",
+    "The RAM shell has no controlling terminal/job control.",
+    "The kernel has no hardware memory protection.",
+    "eth0 reported 129 RX drops in the final snapshot. End-to-end TCP bytes matched; the drop counter has not yet been attributed."
+  ],
+  "scope": "The modern physical kernel and a minimal subset of the exact firmware userspace executed on the HG1. This is not a complete installed OpenWrt, a network throughput result, optical activation or production qualification.",
+  "tcp_roundtrip": {
+    "status": "PASS_TCP_ROUNDTRIP",
+    "bytes_each_direction": 1048576,
+    "sha256": "ef67af68739b326e26d37c16904c1f421e4fc0d0a2bbf36e020d7f989544e38b",
+    "flash_written": false,
+    "host_to_hg1_seconds": 0.0,
+    "hg1_to_host_seconds": 0.219,
+    "scope": "One 1 MiB deterministic TCP stream received in RAM and returned byte-for-byte. Host sendall timing is socket-buffer submission, not wire throughput. This is not sustained performance qualification."
+  },
+  "network_scope": "Three ICMP replies and a byte-exact 1 MiB TCP roundtrip on eth0 only; no GPON traffic.",
+  "boot_hash_read_under_modern_kernel": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+  "boot_mtd_flags_under_modern_kernel": "0x0 (MTD_CAP_ROM)",
+  "physical_readonly_inspection": {
+    "cpu": "Realtek Taroko (RLX) V0.2",
+    "mem_total_kib": 25628,
+    "mem_available_before_network_kib": 18168,
+    "mounts": [
+      "rootfs",
+      "proc",
+      "sysfs",
+      "devtmpfs"
+    ],
+    "optics_attempted": false,
+    "optics_running": false,
+    "uptime_after_tcp_seconds": 272.25,
+    "gpon_packets": 0,
+    "eth0_rx_dropped_counter": 129
+  }
+}

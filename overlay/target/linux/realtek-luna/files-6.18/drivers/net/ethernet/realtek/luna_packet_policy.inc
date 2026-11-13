@@ -173,6 +173,72 @@ static bool luna_packet_ds_owner(u8 flow, u16 gem)
 	return valid;
 }
 
+static u8 luna_packet_downstream_attributes(u16 gem)
+{
+	unsigned int i;
+	u8 attributes = 0;
+
+	if (!READ_ONCE(luna_packet_enabled) || luna_packet_error)
+		return 0;
+	for (i = 0; i < luna_packet_candidate.routes; i++) {
+		const struct omci_policy_route *r = &luna_packet_candidate.route[i];
+
+		if (r->blocked || (r->path.flags & OMCI_SERVICE_LOCKED) ||
+		    !(r->path.direction & 2) || r->path.gem_port != gem ||
+		    r->path.uni_class != luna_packet_class || r->path.uni_inst != luna_packet_inst)
+			continue;
+		attributes |= 2;
+		if ((r->path.flags & (OMCI_SERVICE_MULTICAST | OMCI_SERVICE_BROADCAST)) ||
+		    gem == GPON_MCAST_GEM)
+			attributes |= 1;
+	}
+	return attributes;
+}
+
+/* A downstream path does not depend on an upstream allocation grant. Existing
+ * bidirectional/default owners take precedence, so a wire GEM has one CAM.
+ * Limit new installation to one per poll; failed owners stay reserved. */
+static void luna_packet_downstream_sync(void)
+{
+	unsigned int i, k;
+
+	for (i = 0; i < LUNA_SVC_N; i++) {
+		u8 attributes;
+
+		if (!luna_svc_owned[i] || !luna_svc_downstream[i])
+			continue;
+		attributes = luna_packet_downstream_attributes(luna_svc_gem[i]);
+		if (!luna_svc_ready[i] || !attributes ||
+		    attributes != luna_ds_crypto.attributes[luna_svc_flow(i)])
+			luna_svc_teardown(i);
+	}
+	if (!READ_ONCE(luna_packet_enabled) || luna_packet_error)
+		return;
+	for (k = 0; k < luna_packet_candidate.routes; k++) {
+		u16 gem = luna_packet_candidate.route[k].path.gem_port;
+		u8 attributes = luna_packet_downstream_attributes(gem);
+		int rc;
+
+		if (!attributes)
+			continue;
+		for (i = 0; i < LUNA_DS_FLOWS; i++)
+			if (luna_ds_crypto.state[i] != LUNA_DS_UNUSED && luna_ds_crypto.port[i] == gem)
+				break;
+		if (i != LUNA_DS_FLOWS)
+			continue;
+		for (i = 0; i < LUNA_SVC_N; i++) {
+			if (luna_svc_owned[i])
+				continue;
+			rc = luna_svc_downstream_install(i, gem, attributes);
+			if (rc == -EBUSY)
+				continue;
+			if (rc && rc != -EAGAIN)
+				pr_warn_ratelimited("luna-gpon: downstream GEM %u install failed (%d)\n", gem, rc);
+			return;
+		}
+	}
+}
+
 /* Resource readback is performed by the existing owners. A model route alone
  * never grants admission. No hardware or NIC calls run under packet_lock. */
 static bool luna_packet_publish(void)
@@ -195,6 +261,14 @@ static bool luna_packet_publish(void)
 	for (i = 0; i < LUNA_SVC_N; i++) {
 		int a = luna_alloc_slot(luna_svc_tcont[i]);
 
+		if (luna_svc_owned[i] && luna_svc_ready[i] && luna_svc_downstream[i]) {
+			if (luna_svc_gem[i] != gpon_omcc_gem_port &&
+			    luna_packet_ds_owner(luna_svc_flow(i), luna_svc_gem[i]))
+				owners[n++] = (struct omci_runtime_owner) {
+					luna_svc_gem[i], 0, luna_svc_flow(i), 2
+				};
+			continue;
+		}
 		if (!luna_svc_owned[i] || !luna_svc_ready[i] || a < 0 ||
 		    !luna_idle_owned[a] || !luna_idle_ready[a] ||
 		    luna_svc_gem[i] == gpon_omcc_gem_port || luna_svc_gem[i] == GPON_MCAST_GEM)

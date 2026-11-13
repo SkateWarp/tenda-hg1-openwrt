@@ -1,0 +1,75 @@
+/bin/busybox cat /proc/cpuinfo /proc/meminfo /proc/net/dev /proc/mounts; /bi
+n/busybox sha256sum /dev/mtd0; /bin/busybox cat /sys/class/mtd/mtd0/flags /proc/
+hg1_optics
+system type		: Realtek RTL960xC (Luna/Taroko)
+machine			: Tenda HG1 (stock bootloader, persistent configuration)
+processor		: 0
+cpu model		: Realtek Taroko (RLX) V0.2
+BogoMIPS		: 298.59
+wait instruction	: no
+microsecond timers	: no
+tlb_entries		: 64
+extra interrupt vector	: no
+hardware watchpoint	: no
+isa			: mips1 mips2 mips32r1
+ASEs implemented	:
+Options implemented	: tlb 4k_cache dc_aliases userlocal nofpuex
+shadow register sets	: 1
+kscratch registers	: 0
+package			: 0
+core			: 0
+VCED exceptions		: not available
+VCEI exceptions		: not available
+
+MemTotal:          25628 kB
+MemFree:           19068 kB
+MemAvailable:      18168 kB
+Buffers:               0 kB
+Cached:             1508 kB
+SwapCached:            0 kB
+Active:                4 kB
+Inactive:             40 kB
+Active(anon):          4 kB
+Inactive(anon):       40 kB
+Active(file):          0 kB
+Inactive(file):        0 kB
+Unevictable:        1508 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                 0 kB
+Writeback:             0 kB
+AnonPages:            88 kB
+Mapped:             1288 kB
+Shmem:                 0 kB
+KReclaimable:          0 kB
+Slab:               1408 kB
+SReclaimable:          0 kB
+SUnreclaim:         1408 kB
+KernelStack:         184 kB
+PageTables:           48 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       12812 kB
+Committed_AS:        340 kB
+VmallocTotal:    1048372 kB
+VmallocUsed:         320 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+Balloon:               0 kB
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ gpon0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+gponmon0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+rootfs / rootfs rw 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=11460k,nr_inodes=2865,mode=755 0 0
+8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85  /dev/mtd0
+0x0
+{"schema":1,"attempted":0,"running":0,"error":0,"cold_configured":0,"post_cold_configured":0,"fsu_pending":0,"supervision":"polled","valid_channels":0,"temperature_q8":0,"vcc_100uv":0,"bias_2ua":0,"tx_power_01uw":0,"rx_power_01uw":0,"tx_cdbm":0,"rx_cdbm":0,"event_cycles":0,"bandwidth_cycles":0,"ddm_cycles":0,"age_ms":[null,null,null,null,null]}
+~ # 

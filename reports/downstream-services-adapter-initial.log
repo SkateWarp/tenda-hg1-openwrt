@@ -1,0 +1,41 @@
+test_packet_adapter_publication_and_owned_resources (test_omci_services.OmciServiceTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+ERROR
+test_service_protocol_and_graph (test_omci_services.OmciServiceTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+55313
+5333
+8914
+ok
+
+======================================================================
+ERROR: test_packet_adapter_publication_and_owned_resources (test_omci_services.OmciServiceTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_omci_services.py", line 21, in test_packet_adapter_publication_and_owned_resources
+    self.run_service('packet_adapter_test.c')
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_omci_services.py", line 88, in run_service
+    result.check_returncode()
+  File "/usr/lib/python3.8/subprocess.py", line 448, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/tmp/hg1-omci-services-vrvnp1f6/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 2 tests in 13.217s
+
+FAILED (errors=1)
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/packet_adapter_test.c:229: downstream_policy: Assertion `!luna_packet_compile(requested,64) && !luna_packet_error' failed.
+
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+58236
+5333
+8914

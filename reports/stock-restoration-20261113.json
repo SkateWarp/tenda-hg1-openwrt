@@ -1,0 +1,109 @@
+{
+  "status": "PASS_STOCK_BOOT_RESTORATION",
+  "date": "2026-11-13",
+  "unit_identity_checked": true,
+  "raw_unit_identity_redacted": true,
+  "backup": {
+    "nonoverlapping_partitions": 8,
+    "bytes": 8388608,
+    "repeat_reads_equal": true,
+    "second_local_copy_verified": true
+  },
+  "restoration": {
+    "status": "PASS",
+    "bootloader_restored": true,
+    "bootloader_boot_verified": false,
+    "bootloader_sha256": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+    "partitions": {
+      "mtd0": {
+        "sha256": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+        "bytes": 262144,
+        "matches_expected": true
+      },
+      "mtd1": {
+        "sha256": "6f54051c8ef1aa5cce5c46ec48f775c04268285e1aeda25a921017e8eb6f16d7",
+        "bytes": 8192,
+        "matches_expected": true
+      },
+      "mtd2": {
+        "sha256": "abead470bfc50bfe7ec11dbf64d3b3cdf92b3a90a765f9212b2ad6651db4a711",
+        "bytes": 8192,
+        "matches_expected": true
+      },
+      "mtd3": {
+        "sha256": "25115db59cbbeb537e71c33c5929e6aaec480f87117a39ff5b1a6a33af8379bd",
+        "bytes": 204800,
+        "matches_expected": true
+      },
+      "mtd4": {
+        "sha256": "f6fc8ded55d49a2549b65888a402c9544d742c1b1c773f665a455150b5bce5a5",
+        "bytes": 1310720,
+        "matches_expected": true
+      },
+      "mtd5": {
+        "sha256": "a688de0e1134792253e8a24c0c4baca1b321739f53b3360323f5ab76ae678952",
+        "bytes": 2641920,
+        "matches_expected": true
+      },
+      "mtd6": {
+        "sha256": "8a9e12e599bfa33c8d86d7f12852d349ca8bac21805422c3a89b97cdd8240e5d",
+        "bytes": 1310720,
+        "matches_expected": true
+      },
+      "mtd7": {
+        "sha256": "33ae54dd48af504a65bf1bb814375da24e7f5c626a3f8ff80b690cfb90508381",
+        "bytes": 2641920,
+        "matches_expected": true
+      }
+    },
+    "boot_write_protected": true,
+    "write_window_module_unloaded": true,
+    "boot_repeat_read_equal": true,
+    "environments_and_configuration_unchanged": true,
+    "firmware_banks_unchanged": true
+  },
+  "normal_restart": {
+    "status": "PASS_STOCK_BOOT",
+    "original_bootloader_normal_boot_verified": true,
+    "firmware_bank": "B",
+    "running_kernel": "2.6.30.9",
+    "http_available": true,
+    "ssh_available": true,
+    "serial_stock_uboot_banner": "U-Boot 2011.12.NA-svn198 (May 28 2021 - 17:01:35)",
+    "boot_sha256": "8c8aacb9c49a4e98cfbc2ec587455743611ee3ee561d9780b0eda0653aea4e85",
+    "zrvboot_installed": false,
+    "temporary_write_module_unloaded": true,
+    "boot_mtd_flags_after_restart": "0xc00",
+    "environment_bytes_unchanged": true,
+    "configuration_bytes_unchanged": false,
+    "modern_openwrt_hardware_boot_verified": false,
+    "serial_capture_sha256": "3027511d9798a20c3281d7a25aa8e498c4039ef190516921416a67b55e5b7374",
+    "write_protection_scope": "The module was unloaded and mtd0 returned to 0x800 before reboot. Original stock boot arguments contain 256K(boot) without ro; after normal stock restart the vendor kernel exposes flags 0xc00. No environment change was made to hide that behavior. The modern OpenWrt DT marks boot and factory regions read-only."
+  },
+  "native_sanitizer_tests": 7,
+  "hardware_ram_simulation": {
+    "status": "PASS",
+    "scope": "Seven simulated NOR transactions in RAM on the physical CPU, no real MTD writes.",
+    "binary_sha256": "f0b1c66f7d87662be98efb8f5fe0314d45930295c51c34c67f7eb36df9a88ec5",
+    "boot_unchanged": true,
+    "test_fixture_change": "Cast already nonnegative fake lseek offset to uint64_t for the 32-bit uClibc off_t; preserves the bound and compiles with -Werror."
+  },
+  "hardware_dry_run": {
+    "exit_code": 0,
+    "boot_unchanged": true,
+    "write_protection": "0x800",
+    "output": "STOCK_BOOT_PHASE=0\nSTOCK_BOOT_OFFSET=0x3f000\nSTOCK_BOOT_PLANNED_BLOCKS=37\nSTOCK_BOOT_VERIFIED_BLOCKS=0\nSTOCK_BOOT_ERASE_ATTEMPTS=0\nSTOCK_BOOT_ALREADY_ORIGINAL=0\nSTOCK_BOOT_DRY_RUN_OK=1\n",
+    "error": ""
+  },
+  "earlier_static_binary": {
+    "sha256": "a2049efa158130a1ca798598ec64b5167efee9586ee9336862aa13ab3371ad1a",
+    "result": "SIGSEGV during read-only dry run; flash unchanged; cause not isolated."
+  },
+  "successful_binary": {
+    "bytes": 16356,
+    "sha256": "7d5bb5726e73f1291b2854c321549666b34380d527b54ae70be6ce2b8aa7953b",
+    "link": "dynamic uClibc, MIPS-I, Bootlin GCC 10.3"
+  },
+  "physical_modern_openwrt_boot_verified": false,
+  "scope": "Restoration of the original U-Boot and restart of the already installed vendor-based bank B. Raw firmware, calibration, environment contents and console captures are excluded."
+}

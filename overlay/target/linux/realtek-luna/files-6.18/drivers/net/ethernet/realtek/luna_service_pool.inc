@@ -61,7 +61,7 @@ static int luna_pick_queue(u8 tcont, bool pair)
 		     (physical == luna_data_qid || physical == (unsigned int)luna_data_qid + 1)))
 			used |= BIT(q);
 		for (i = 0; i < LUNA_SVC_N; i++)
-			if (luna_svc_owned[i] && luna_svc_qid(i) == physical)
+			if (luna_svc_owned[i] && !luna_svc_downstream[i] && luna_svc_qid(i) == physical)
 				used |= BIT(q);
 	}
 	for (q = 0; q + (pair ? 1 : 0) < n; q++)
@@ -75,7 +75,7 @@ static bool luna_svc_geometry_ok(unsigned int i)
 	u8 qid;
 	unsigned int base, n;
 
-	if (i >= LUNA_SVC_N || luna_alloc_slot(luna_svc_tcont[i]) < 0 ||
+	if (i >= LUNA_SVC_N || luna_svc_downstream[i] || luna_alloc_slot(luna_svc_tcont[i]) < 0 ||
 	    luna_svc_flow(i) >= swc->classify_sid_num)
 		return false;
 	qid = luna_svc_qid(i);
@@ -97,7 +97,7 @@ static bool luna_data_queue_geometry_ok(void)
 	    qid == swc->scratch_phys_qid || qid + 1 == swc->scratch_phys_qid)
 		return false;
 	for (i = 0; i < LUNA_SVC_N; i++)
-		if (luna_svc_owned[i] &&
+		if (luna_svc_owned[i] && !luna_svc_downstream[i] &&
 		    (luna_svc_qid(i) == qid || luna_svc_qid(i) == qid + 1))
 			return false;
 	return true;
@@ -142,6 +142,16 @@ static int luna_svc_teardown(unsigned int i)
 	luna_svc_unpublish(i);
 	if (!luna_svc_owned[i])
 		return 0;
+	if (luna_svc_downstream[i]) {
+		/* This owner never publishes an upstream SID or acquires a queue.
+		 * Its CAM identity still remains owned after uncertain completion. */
+		rc = luna_data_offload_quiesce(false);
+		if (!rc)
+			rc = gpon_ds_cam_clean(luna_svc_flow(i));
+		if (rc)
+			return rc;
+		goto released;
+	}
 	if (!luna_svc_geometry_ok(i))
 		return -EBUSY;
 	tcont = luna_svc_tcont[i]; flow = luna_svc_flow(i); qid = luna_svc_qid(i);
@@ -176,7 +186,9 @@ static int luna_svc_teardown(unsigned int i)
 	rc = gpon_ds_cam_clean(flow);
 	if (rc)
 		return rc;
+released:
 	luna_svc_owned[i] = false;
+	luna_svc_downstream[i] = false;
 	luna_svc_gem[i] = 0;
 	luna_svc_tcont[i] = luna_svc_queue[i] = 0;
 	return 0;
@@ -205,6 +217,7 @@ static int luna_svc_install(unsigned int i, u8 tcont, u16 gem)
 	if (rc)
 		return rc;
 	luna_svc_ready[i] = false;
+	luna_svc_downstream[i] = false;
 	luna_svc_gem[i] = gem;
 	luna_svc_tcont[i] = tcont;
 	luna_svc_queue[i] = qid;
@@ -273,6 +286,20 @@ static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int
 
 		if (!luna_svc_owned[i])
 			continue;
+		if (luna_svc_downstream[i]) {
+			/* Keep reception while an added upstream direction waits for
+			 * its allocation. A ready allocation permits an explicit handoff. */
+			int next;
+
+			if (!luna_svc_request(svc, n, luna_svc_gem[i], &alloc))
+				continue;
+			next = luna_alloc_find(alloc);
+			if (next < 0 || !luna_idle_ready[next] ||
+			    luna_pick_queue(LUNA_IDLE_TCONT_FIRST + next, false) < 0)
+				continue;
+			luna_svc_teardown(i);
+			continue;
+		}
 		if (luna_svc_ready[i] && a >= 0 && luna_idle_ready[a] &&
 		    luna_svc_request(svc, n, luna_svc_gem[i], &alloc) && luna_idle_alloc[a] == alloc)
 			continue;
@@ -396,6 +423,14 @@ static int luna_idle_retire_all(void)
 	unsigned int i;
 	int rc;
 
+	/* Global management reconfiguration also retires owners without a
+	 * T-CONT. Releasing one allocation alone must not touch these services. */
+	for (i = 0; i < LUNA_SVC_N; i++)
+		if (luna_svc_owned[i] && luna_svc_downstream[i]) {
+			rc = luna_svc_teardown(i);
+			if (rc)
+				return rc;
+		}
 	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
 		rc = luna_idle_slot_free(i);
 		if (rc)

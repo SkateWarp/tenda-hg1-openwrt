@@ -1,0 +1,208 @@
+bootm 81000000
+## Booting kernel from Legacy Image at 81000000 ...
+   Image Name:   HG1 RAM console
+   Created:      2026-11-13  21:31:34 UTC
+   Image Type:   MIPS Linux Kernel Image (lzma compressed)
+   Data Size:    1920158 Bytes = 1.8 MB
+   Load Address: 80000000
+   Entry Point:  80000000
+   Verifying Checksum ... OK
+   Uncompressing Kernel Image ... OK
+
+Starting kernel ...
+
+[    0.000000] printk: debug: ignoring loglevel setting.
+[    0.000000] printk: debug: ignoring loglevel setting.
+[    0.000000] Initrd not found or empty - disabling initrd
+[    0.000000] Initrd not found or empty - disabling initrd
+[    0.000000] OF: reserved mem: 0x016ff000..0x017fffff (1028 KiB) nomap non-reusable stock-reserved@16ff000
+[    0.000000] OF: reserved mem: 0x016ff000..0x017fffff (1028 KiB) nomap non-reusable stock-reserved@16ff000
+[    0.000000] OF: reserved mem: 0x01eff000..0x01ffffff (1028 KiB) nomap non-reusable stock-reserved@1eff000
+[    0.000000] OF: reserved mem: 0x01eff000..0x01ffffff (1028 KiB) nomap non-reusable stock-reserved@1eff000
+[    0.000000] RLX cache probe: Config0=00000000 Config1=00000000
+[    0.000000] RLX cache probe: Config0=00000000 Config1=00000000
+[    0.000000] RLX: Config1 cache fields bogus (ic=0 dc=0) -> stock geometry
+[    0.000000] RLX: Config1 cache fields bogus (ic=0 dc=0) -> stock geometry
+[    0.000000] RLX cache: icache 64K/32B/4way dcache 32K/32B/4way
+[    0.000000] RLX cache: icache 64K/32B/4way dcache 32K/32B/4way
+[    0.000000] Primary instruction cache 64kB, VIPT, 4-way, linesize 32 bytes.
+[    0.000000] Primary instruction cache 64kB, VIPT, 4-way, linesize 32 bytes.
+[    0.000000] Primary data cache 32kB, 4-way, VIPT, cache aliases, linesize 32 bytes
+[    0.000000] Primary data cache 32kB, 4-way, VIPT, cache aliases, linesize 32 bytes
+[    0.000000] Zone ranges:
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000000000000-0x0000000001efefff]
+[    0.000000]   Normal   [mem 0x0000000000000000-0x0000000001efefff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x00000000016fefff]
+[    0.000000]   node   0: [mem 0x0000000000000000-0x00000000016fefff]
+[    0.000000]   node   0: [mem 0x0000000001800000-0x0000000001efefff]
+[    0.000000]   node   0: [mem 0x0000000001800000-0x0000000001efefff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000001efefff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000001efefff]
+[    0.000000] On node 0, zone Normal: 257 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 257 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 257 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 257 pages in unavailable ranges
+[    0.000000] pcpu-alloc: s0 r0 d32768 u32768 alloc=1*32768
+[    0.000000] pcpu-alloc: s0 r0 d32768 u32768 alloc=1*32768
+[    0.000000] pcpu-alloc: [0] 0 
+[    0.000000] pcpu-alloc: [0] 0 
+[    0.000000] Kernel command line: console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0 console=ttyS0,115200 rdinit=/init panic=5
+[    0.000000] Kernel command line: console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0 console=ttyS0,115200 rdinit=/init panic=5
+[    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+[    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+[    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 7678
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 7678
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=32, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] SLUB: HWalign=32, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] NR_IRQS: 256
+[    0.000000] rtl960x-intc: RTL9602C aggregator, 64 inputs, 3 parent line(s)
+[    0.000000] rtl960x-intc: RTL9602C aggregator, 64 inputs, 3 parent line(s)
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] clocksource: realtek_otto_timer: mask: 0xfffffff max_cycles: 0xfffffff, max_idle_ns: 38225208801 ns
+[    0.000000] clocksource: realtek_otto_timer: mask: 0xfffffff max_cycles: 0xfffffff, max_idle_ns: 38225208801 ns
+[    0.000004] sched_clock: 28 bits at 3125kHz, resolution 320ns, wraps every 42949672800ns
+[    0.000004] sched_clock: 28 bits at 3125kHz, resolution 320ns, wraps every 42949672800ns
+[    0.018403] Calibrating delay loop... 298.59 BogoMIPS (lpj=1492992)
+[    0.018403] Calibrating delay loop... 298.59 BogoMIPS (lpj=1492992)
+[    0.102070] pid_max: default: 4096 minimum: 301
+[    0.102070] pid_max: default: 4096 minimum: 301
+[    0.112627] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.112627] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.128981] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.128981] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.152017] Memory: 22584K/30712K available (3801K kernel code, 185K rwdata, 532K rodata, 2704K init, 217K bss, 7788K reserved, 0K cma-reserved)
+[    0.152017] Memory: 22584K/30712K available (3801K kernel code, 185K rwdata, 532K rodata, 2704K init, 217K bss, 7788K reserved, 0K cma-reserved)
+[    0.182342] devtmpfs: initialized
+[    0.182342] devtmpfs: initialized
+[    0.195479] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+[    0.195479] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+[    0.211678] futex hash table entries: 16 (192 bytes on 1 NUMA nodes, total 0 KiB, linear).
+[    0.211678] futex hash table entries: 16 (192 bytes on 1 NUMA nodes, total 0 KiB, linear).
+[    0.232563] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.232563] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.259936] clocksource: Switched to clocksource realtek_otto_timer
+[    0.259936] clocksource: Switched to clocksource realtek_otto_timer
+[    0.279740] NET: Registered PF_INET protocol family
+[    0.279740] NET: Registered PF_INET protocol family
+[    0.291340] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.291340] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.309488] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.309488] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.328460] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.328460] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.345815] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.345815] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.362961] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.362961] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.378714] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.378714] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.393213] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.393213] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.407836] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.407836] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.423848] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.423848] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.458780] workingset: timestamp_bits=30 max_order=13 bucket_order=0
+[    0.458780] workingset: timestamp_bits=30 max_order=13 bucket_order=0
+[    0.473431] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.473431] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.486505] jffs2: version 2.2 (NAND) (SUMMARY) (ZLIB) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.486505] jffs2: version 2.2 (NAND) (SUMMARY) (ZLIB) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.513050] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[    0.513050] Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+[    0.534659] printk: legacy console [ttyS0] disabled
+[    0.534659] printk: legacy console [ttyS0] disabled
+[    0.546837] 18002000.serial: ttyS0 at MMIO 0x18002000 (irq = 49, base_baud = 12327200) is a 16550A
+[    0.546837] 18002000.serial: ttyS0 at MMIO 0x18002000 (irq = 49, base_baud = 12327200) is a 16550A
+[    0.567024] printk: legacy console [ttyS0] enabled
+[    0.567024] printk: legacy console [ttyS0] enabled
+[    0.567024] printk: legacy console [ttyS0] enabled
+[    0.582875] printk: legacy bootconsole [early0] disabled
+[    0.582875] printk: legacy bootconsole [early0] disabled
+[    0.582875] printk: legacy bootconsole [early0] disabled
+[    0.610179] printk: legacy bootconsole [ns16550a0] disabled
+[    0.610179] printk: legacy bootconsole [ns16550a0] disabled
+[    0.632565] luna-spi-nor 14000000.flash: HG1 BY25Q64AS; boot/env/factory write exclusion enforced
+[    0.642481] luna-spi-nor 14000000.flash: 8 MiB SPI-NOR, read-only
+[    0.652603] 7 fixed-partitions partitions found on MTD device 14000000.flash
+[    0.660532] Creating 7 MTD partitions on "14000000.flash":
+[    0.666579] 0x000000000000-0x000000040000 : "boot"
+[    0.675059] 0x000000040000-0x000000042000 : "env"
+[    0.683445] 0x000000042000-0x000000044000 : "env2"
+[    0.691904] 0x000000044000-0x000000076000 : "config"
+[    0.700618] 0x000000076000-0x000000280000 : "k0"
+[    0.708756] 0x000000280000-0x000000700000 : "r0"
+[    0.717063] 0x000000700000-0x000000800000 : "rootfs_data"
+[    0.744341] rtl9602c-eth 18012000.ethernet: MAC <unit-mac> from the MAC engine
+[    0.753208] rtl9602c-eth 18012000.ethernet: L34 hw-nat engine initialised
+[    0.760877] rtl9602c-eth 18012000.ethernet: L34: no multicast route notifier; the CPU routes every group
+[    0.771518] rtl9602c-eth 18012000.ethernet (unnamed net_device) (uninitialized): ethtool -S: 182 switch counters
+[    0.784748] rtl9602c-eth 18012000.ethernet: RTL9602C NIC at [mem 0x18012000-0x18013fff], MAC <unit-mac> (inherited IO_CMD 400f3330)
+[    0.800525] luna-gpon: PBO pools from DT: US 0x01eff000 DS 0x016ff000
+[    0.807730] luna-gpon: this board's device tree forbids the laser (realtek,laser-off): receive only
+[    0.817908] luna-gpon: /pon-optics: tx-disable=gpio tx-power=gpio i2c-bus=1 gpio-pads=none (bootloader's kept) optics=host-calibrated
+[    0.831191] luna-gpon: SWCORE map = RTL9602C (io_mode_en=0x23018 i2c_en_bus0=13 oem_en=19 gpio_en=0x00048 fib_status=0x001e4 sds_reg0=0x22800)
+[    0.845290] luna-gpon: OEM_EN (optical pads) bit19: io_mode_en 0x01020040 -> 0x010a0040
+[    0.854151] luna-gpon: MAC @0x1b700000 ver=0x20 reset=0x00000000 test=0x12345678
+[    0.862328] luna-gpon: register R/W OK (scratch verified)
+[    0.868258] luna-gpon: GPIO optical-SD pad recipe skipped (RTL9602C: this board declares no realtek,gpio-pads)
+[    0.880297] luna-gpon: sc_ldo_init BEFORE: 0xfdca=0x00000002 THERMAL(0x130)=0x00ec0005 (stock 0x130=0x00ec0005)
+[    0.893416] luna-gpon: sc_ldo_init AFTER: 0x130=0x00ec0005
+[    1.039375] luna-gpon: PON SerDes up (family-lib 9602C, analog ready)
+[    1.055802] luna-gpon: BOSA RTL8290B num=0x8290 vid=0x01 detected | w41=0x2b(rxpwdn=0) ctrl2=0x4d(los_tri=1) status2=0xc8(rx_los=0)
+[    1.068928] luna-gpon: an RTL8290B answers, but its support is not built (CONFIG_GPON_OPTIC_RTL8290B): nothing written, laser stays off
+[    1.082348] luna-gpon: RTL boot programming skipped; GN awaits per-unit calibration
+[    1.301201] luna-gpon: PON_IPSTS_US.PONIC_INITRDY not set after 200000us; proceeding
+[    1.309723] luna-gpon: PON-IP datapath configured (ctl_us=0x00000002 ctl_ds=0x00000081)
+[    1.318556] luna-gpon: MAC reset done, ONU state O1
+[    1.326006] luna-gpon: optical-LOS monitor enabled (los_cfg=0x00000103)
+[    1.335034] luna-gpon: US_CFG burst-enable polarity set at init: 0x00000008
+[    1.342921] luna-gpon: PLOAM FSM start with NO serial provisioned -- parked at O1 until onu_sn is written
+[    1.353480] luna-gpon: upstream inhibited, activation pending: -6
+[    1.363906] rtl960x-wdt 18003260.watchdog: Luna WDT at 0x18003260 on a 200000000 Hz clock: 42 s timeout (max 42 s), full-chip reset, stopped at kernel entry (INTR 0x00000000), armed, phase-1 pretimeout -> crash record
+[    1.385545] luna-cpufreq: 300 MHz, DRAM 325, SPI-F 250 MHz, CR 0x00000200: down to /1
+[    1.394967] 8021q: 802.1Q VLAN Support v1.8
+[    1.585130] printk: legacy console [ttyS0] enabled
+[    1.590605] printk: legacy console [ttyS0] disabled
+[    1.585130] printk: legacy console [ttyS0] enabled
+[    1.590605] printk: legacy console [ttyS0] disabled
+[    1.600104] luna-console: ttyS0 asynchronous, 65536-byte ring
+[    1.600791] clk: Disabling unused clocks
+[    1.617463] Freeing unused kernel image (initmem) memory: 2704K
+[    1.617560] This architecture does not have kernel memory protection.
+[    1.617635] Run /init as init process
+[    1.617664]   with arguments:
+[    1.617688]     /init
+[    1.617713]   with environment:
+HG1_RAM_CONSOLE_READY
+Minimal RAM console. NOR writes are compiled out. No persistent mounts or optical provisioning.
+Linux version 6.18.63 (hg1-ram@local) (mips-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r0-17e9e83) 14.3.0, GNU ld (GNU Binutils) 2.44) #1 Fri Nov 13 00:00:00 UTC 2026
+console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0 console=ttyS0,115200 rdinit=/init panic=5
+dev:    size   erasesize  name
+mtd0: 00040000 00001000 "boot"
+mtd1: 00002000 00001000 "env"
+mtd2: 00002000 00001000 "env2"
+mtd3: 00032000 00001000 "config"
+mtd4: 0020a000 00001000 "k0"
+mtd5: 00480000 00001000 "r0"
+mtd6: 00100000 00001000 "rootfs_data"
+
+
+BusyBox v1.37.0 (2026-11-12 12:12:52 UTC) built-in shell (ash)
+
+sh: can't access tty; job control turned off
+~ # [    1.617737]     HOME=/
+[    1.617762]     TERM=linux

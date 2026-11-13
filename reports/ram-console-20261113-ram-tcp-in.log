@@ -1,0 +1,5 @@
+/bin/busybox nc 192.168.1.7 18888 > /tmp/tcp-test.bin; /bin/busybox sha256su
+m /tmp/tcp-test.bin; /bin/busybox wc -c /tmp/tcp-test.bin
+ef67af68739b326e26d37c16904c1f421e4fc0d0a2bbf36e020d7f989544e38b  /tmp/tcp-test.bin
+1048576 /tmp/tcp-test.bin
+~ # 

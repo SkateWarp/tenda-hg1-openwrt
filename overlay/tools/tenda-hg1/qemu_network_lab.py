@@ -46,6 +46,8 @@ def lab(kernel, output, parent_net, parent_mnt):
     run('mount', '-t', 'tmpfs', '-o', 'size=4m', 'tmpfs', '/etc/ppp')
     rootfs, overlay, report = inputs(kernel, output)
     report.update({'checks': [], 'network_isolated': True,
+                   'virtual_nic': {'model': 'virtio-net-pci', 'ctrl_vlan': False,
+                                   'reason': 'The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing.'},
                    'policy_scope': 'Target hg1-network plan, UCI/netifd/firewall and exact nft '
                                    'guard rules; hardware-gated apply and ASIC mode switch are not exercised'})
     vm = None
@@ -109,10 +111,16 @@ def lab(kernel, output, parent_net, parent_mnt):
                                 '-q', '/usr/sbin/pppd', '-Q', '/usr/sbin/pppoe'), 'ac-'+address)
 
         ac_server = server('198.51.100.42')
+        # Observe discovery on the isolated provider link. This distinguishes
+        # an AC failure from missing or incorrectly tagged client traffic.
+        spawn(nsargs(ac, 'tcpdump', '-U', '-n', '-i', 'ac0', '-s', '192',
+                     '-w', str(output/'pppoe-discovery.pcap'),
+                     'ether proto 0x8863 or (vlan and ether proto 0x8863)'),
+              'pppoe-discovery')
         network = []
         for index, label in enumerate(('lan', 'wan')):
             network += ['-netdev', 'tap,id='+label+',ifname=tap-'+label+',script=no,downscript=no',
-                        '-device', 'virtio-net-pci,netdev='+label+',mac=52:54:00:12:34:0'+str(index+1)+',romfile=']
+                        '-device', 'virtio-net-pci,netdev='+label+',mac=52:54:00:12:34:0'+str(index+1)+',romfile=,ctrl_vlan=off']
         vm = VM(kernel, rootfs, output/'boot', overlay, network=network)
         vm.boot()
         vm.run("for i in $(seq 1 80); do grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof netifd >/dev/null && break; sleep 1; done; grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts", timeout=100)
@@ -286,6 +294,14 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
         vm.run('/etc/init.d/network stop; hg1-network plan > /tmp/hg1-policy && uci batch < /tmp/hg1-policy && '
                'hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg1-vlan-plan && '
                '/etc/init.d/network start; /etc/init.d/firewall restart; /etc/init.d/dnsmasq restart',timeout=180)
+        # A retained local VLAN 20 device can hide a virtual NIC receive-filter
+        # mismatch. The provider tag must be accepted only through translation.
+        vm.run('if test -e /sys/class/net/gpon0.20; then ip link delete dev gpon0.20; fi; '
+               'test ! -e /sys/class/net/gpon0.20 && test -e /sys/class/net/gpon0.30')
+        check('Translated router uses local VLAN 30 without a retained VLAN 20 device', True)
+        vm.run('ip -d link show dev gpon0; ip -d link show dev gpon0.30; '
+               'tc -s filter show dev gpon0 ingress chain 4094; '
+               'tc -s filter show dev gpon0 egress chain 4094')
         wait_wan('198.51.100.43')
         check('Router PPPoE works with provider VLAN 20 translated to local VLAN 30',True)
         check('Router NAT works through bidirectional VLAN translation',
@@ -296,9 +312,17 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
     except BaseException as error:
         report['status'] = 'FAIL'
         report['error'] = str(error)
+        report['lab_processes'] = [dict(command=proc.args, returncode=proc.poll())
+                                   for proc in children]
         if vm and vm.proc.poll() is None:
             try:
-                vm.run('ip addr; ip route; logread | tail -n 100', timeout=15, check=False)
+                vm.run('ip addr; ip route; tc qdisc show dev gpon0; '
+                       'tc -s filter show dev gpon0 ingress; '
+                       'tc -s filter show dev gpon0 egress; '
+                       'tc -s filter show dev gpon0 ingress chain 4094; '
+                       'tc -s filter show dev gpon0 egress chain 4094; '
+                       'cat /var/run/hg1-vlan.batch; '
+                       'logread | tail -n 100', timeout=15, check=False)
             except Exception:
                 pass
         raise

@@ -34,6 +34,7 @@ static int kstrtou16(const char *s,unsigned base,u16 *value)
 static struct {struct omci_onu *onu;} luna_omci;
 static struct {struct {u16 gem,alloc;bool installed;} armed;} luna_data;
 static bool luna_packet_enabled, data_ready;
+static bool luna_svc_downstream[60];
 static bool luna_svc_owned[60],luna_svc_ready[60],luna_idle_owned[8],luna_idle_ready[8];
 static u16 luna_svc_gem[60],luna_idle_alloc[8];
 static u8 luna_svc_tcont[60];
@@ -44,6 +45,31 @@ static u16 luna_rx_gem[128];
 static int luna_alloc_slot(u8 t) {return t>=8&&t<16?t-8:-EINVAL;}
 static u8 luna_svc_flow(unsigned i) {return 4+i;}
 static bool luna_gpon_data_ready(void) {return data_ready;}
+#define LUNA_DS_FLOWS 128
+#define LUNA_DS_UNUSED 0
+#define LUNA_DS_APPLIED 2
+#define pr_warn_ratelimited(...) ((void)0)
+static struct {u8 state[128],attributes[128];u16 port[128];} luna_ds_crypto;
+static unsigned ds_installs,ds_retires;
+static int ds_error;
+static int luna_svc_downstream_install(unsigned i,u16 gem,u8 attributes)
+{
+    CHECK(!lock_depth && !luna_svc_owned[i] && attributes>=2 && attributes<=3);
+    ds_installs++;
+    if(ds_error)return ds_error;
+    luna_svc_owned[i]=luna_svc_ready[i]=luna_svc_downstream[i]=true;
+    luna_svc_gem[i]=gem;luna_svc_tcont[i]=0;
+    luna_ds_crypto.state[4+i]=LUNA_DS_APPLIED;luna_ds_crypto.port[4+i]=gem;
+    luna_ds_crypto.attributes[4+i]=attributes;
+    luna_rx_valid[4+i]=true;luna_rx_gem[4+i]=gem;return 0;
+}
+static int luna_svc_teardown(unsigned i)
+{
+    CHECK(!lock_depth && luna_svc_downstream[i]);ds_retires++;
+    luna_svc_ready[i]=false;luna_rx_valid[4+i]=false;
+    if(ds_error)return ds_error;
+    luna_svc_owned[i]=luna_svc_downstream[i]=false;luna_ds_crypto.state[4+i]=LUNA_DS_UNUSED;return 0;
+}
 #include "luna_packet_policy.inc"
 
 static struct omci_vlan_service requested[64];
@@ -58,6 +84,8 @@ static void fresh(bool veip)
     set(171,1,OMCI_ATTR_BIT(5),&mode,1,OMCI_RC_OK);
     memset(&luna_packet_runtime,0,sizeof(luna_packet_runtime));
     memset(&luna_data,0,sizeof(luna_data));
+    memset(luna_svc_downstream,0,sizeof(luna_svc_downstream));
+    memset(&luna_ds_crypto,0,sizeof(luna_ds_crypto));ds_installs=ds_retires=0;ds_error=0;
     memset(luna_svc_owned,0,sizeof(luna_svc_owned));memset(luna_svc_ready,0,sizeof(luna_svc_ready));
     memset(luna_idle_owned,0,sizeof(luna_idle_owned));memset(luna_idle_ready,0,sizeof(luna_idle_ready));
     memset(luna_rx_valid,0,sizeof(luna_rx_valid));
@@ -188,9 +216,46 @@ static void allocation_authority(void)
     u8 locked=1;set(329,OMCI_VEIP_INST,OMCI_ATTR_BIT(1),&locked,1,OMCI_RC_OK);
     CHECK(!luna_packet_compile(requested,64) && !luna_packet_requests_alloc(1000));cases++;
 }
+static void downstream_policy(void)
+{
+    for(unsigned veip=0;veip<2;veip++) for(unsigned kind=0;kind<4;kind++) {
+        struct omci_packet_decision d;u8 bytes[64],dir=2,gem[2]={0,0},unknown[2]={0xff,0xff};
+        fresh(veip);
+        if(kind==0)gem[1]=0;else if(kind==1){gem[0]=15;gem[1]=255;}else{gem[0]=1;gem[1]=244;}
+        set(268,1,OMCI_ATTR_BIT(1),gem,2,OMCI_RC_OK);
+        set(268,1,OMCI_ATTR_BIT(3),&dir,1,OMCI_RC_OK);
+        set(262,0x8001,OMCI_ATTR_BIT(1),unknown,2,OMCI_RC_OK);
+        if(kind==3){del(266,1);iw(281,1,1,0,0);del(47,1);port(1,1,6,1);}
+        CHECK(!luna_packet_compile(requested,64) && !luna_packet_error);
+        u16 id=(u16)gem[0]<<8|gem[1];
+        CHECK(luna_packet_downstream_attributes(id)==((kind==1||kind==3)?3:2));
+        CHECK(!luna_packet_requests_alloc(1000));
+        ds_error=-EAGAIN;luna_packet_downstream_sync();CHECK(!luna_packet_publish());
+        ds_error=0;luna_packet_downstream_sync();CHECK(luna_svc_downstream[0]);
+        CHECK(luna_packet_publish() && luna_packet_route_state(&luna_packet_candidate,0)==2);
+        unsigned before=ds_installs;luna_packet_downstream_sync();CHECK(ds_installs==before);
+        frame(bytes,500);CHECK(luna_gpon_packet_prepare(bytes,64,true,id,&d) && d.flow==4);
+        frame(bytes,100);CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d));
+        luna_svc_ready[0]=false;CHECK(!luna_packet_publish());luna_packet_downstream_sync();
+        CHECK(luna_packet_publish());
+        /* Removing the MIB path retires even a downstream owner with no allocation. */
+        del(kind==3?281:266,1);CHECK(!luna_packet_compile(requested,64));
+        luna_packet_candidate_withdraw();CHECK(!luna_gpon_packet_validate(&d));
+        ds_error=-EIO;luna_packet_downstream_sync();CHECK(luna_svc_owned[0] && !luna_svc_ready[0]);
+        ds_error=0;luna_packet_downstream_sync();CHECK(!luna_svc_owned[0]);cases++;
+    }
+    fresh(true);luna_packet_downstream_sync();CHECK(luna_svc_owned[0]);
+    /* This bidirectional service receives before its allocation is granted. */
+    CHECK(luna_packet_publish() && luna_packet_route_state(&luna_packet_candidate,0)==2);
+    luna_gpon_packet_enable(false);luna_packet_downstream_sync();CHECK(!luna_svc_owned[0]);cases++;
+    fresh(true);
+    luna_ds_crypto.state[1]=LUNA_DS_APPLIED;luna_ds_crypto.port[1]=500;
+    luna_packet_downstream_sync();CHECK(!ds_installs);cases++;
+}
+
 int main(void)
 {
-    owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
+    downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;
 }

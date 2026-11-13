@@ -1,0 +1,40 @@
+{
+  "status": "BUILT_NOT_BOOTED",
+  "purpose": "Minimal physical HG1 RAM console",
+  "install_to_flash": false,
+  "nor_writes_enabled": false,
+  "source_build_id": "2026-11-13T05:56:53.505854+00:00",
+  "firmware_rootfs": {
+    "bytes": 3831772,
+    "sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283"
+  },
+  "kernel_elf": {
+    "bytes": 7869512,
+    "sha256": "9d4468b1096201eec169febd552ca870ceb183943e7e7aa6f57099b9026494cc"
+  },
+  "config": {
+    "bytes": 59147,
+    "sha256": "ea38dca5dc4f0d7bbc733df4cde8b306517bbddcb4327ee21cf58ee02b4f1b4c"
+  },
+  "initramfs_spec": {
+    "bytes": 586,
+    "sha256": "c035fa408e708d2b670a3385990c2c0becbc4746410d28ddd9938b74aa395b59"
+  },
+  "init": {
+    "bytes": 392,
+    "sha256": "5430870a909b7ba1d510802ec9d074204162a4a68dcd60637b804dd28ab019d5"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1920222,
+    "sha256": "6f952b458c982dea06b223f7728a92e383101d6fbbc074115107cc21883b7047"
+  },
+  "decoded_image": {
+    "bytes": 6337489,
+    "sha256": "8b6e3d01e34a1c177180172a4c3dd83c61f03f3956e2af60429132e3bc5b0882"
+  },
+  "scope": "Separate kernel copy; exact current firmware BusyBox and libraries. No init services, persistent mounts, optical provisioning or flashing. RAM source address and loader workspace must be reviewed before boot."
+}

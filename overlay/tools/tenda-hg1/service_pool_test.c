@@ -57,6 +57,8 @@ static u8 luna_svc_tcont[LUNA_SVC_N], luna_svc_queue[LUNA_SVC_N];
 static bool luna_svc_owned[LUNA_SVC_N];
 static bool luna_idle_owned[LUNA_IDLE_TCONT_N], luna_idle_ready[LUNA_IDLE_TCONT_N];
 static bool luna_svc_ready[LUNA_SVC_N];
+static bool luna_svc_downstream[LUNA_SVC_N];
+static u16 gpon_omcc_gem_port = 7;
 static u32 luna_svc_vid_flow[LUNA_SVC_VIDS];
 static u16 luna_data_tcont_alloc, gpon_omcc_alloc;
 static u8 luna_data_qid;
@@ -221,6 +223,7 @@ static int gpon_ds_cam_clean(unsigned int f);
 #include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
+#include "luna_downstream_pool.inc"
 #include "driver_functions.inc"
 
 static void reset(unsigned family)
@@ -240,6 +243,7 @@ static void reset(unsigned family)
     memset(luna_svc_gem, 0, sizeof(luna_svc_gem));
     memset(luna_svc_ready, 0, sizeof(luna_svc_ready));
     memset(luna_svc_owned, 0, sizeof(luna_svc_owned));
+    memset(luna_svc_downstream, 0, sizeof(luna_svc_downstream));
     memset(luna_svc_tcont, 0, sizeof(luna_svc_tcont));
     memset(luna_svc_queue, 0, sizeof(luna_svc_queue));
     memset(luna_svc_vid_flow, 0, sizeof(luna_svc_vid_flow));
@@ -863,10 +867,101 @@ static void packet_policy_resources(unsigned family)
     assert_empty(0); all_clear(); cases++;
 }
 
+static void assert_downstream(unsigned i, u16 gem, u8 attributes)
+{
+    unsigned flow=luna_svc_flow(i);
+    assert(luna_svc_owned[i] && luna_svc_downstream[i] && luna_svc_ready[i]);
+    assert(luna_svc_gem[i]==gem && !luna_svc_tcont[i] && !luna_svc_queue[i]);
+    assert(gem_cam[flow]==(BIT(16)|gem));
+    assert((gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG+4*flow)/4]&0x1f)==
+           (attributes|(luna_ds_encrypted(gem)?16:0)));
+    assert(!packed[PI_PON_SIDVALID][flow] && !packed[PI_PON_SID_Q_MAP_DS][flow]);
+    assert(!gtc_regs[(0x200+flow*4)/4] && !main_alloc_writes && !fences);
+}
+
+static void downstream_resources(unsigned family)
+{
+    reset(family);
+    luna_ds_encrypt_port(0,true);
+    assert(!luna_svc_downstream_install(0,0,2));
+    assert_downstream(0,0,2);
+    unsigned limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        reset(family); luna_ds_encrypt_port(0,true);
+        packed[PI_PON_SID_Q_MAP_DS][4]=3;
+        fail_mode=mode; fail_at=fault;
+        int rc=luna_svc_downstream_install(0,0,2);fail_at=0;
+        if(!rc) assert_downstream(0,0,2);
+        if(luna_svc_owned[0]) {
+            unsigned before=writes;
+            assert(luna_svc_downstream_install(1,0,2)==-EADDRINUSE);
+            assert(writes==before && !luna_svc_owned[1]);
+        } else assert(!gem_cam[4] && !writes);
+        assert(!luna_svc_teardown(0));
+        assert(!luna_svc_owned[0] && !luna_svc_downstream[0] && !gem_cam[4]);
+        assert(!luna_svc_downstream_install(0,0,2));assert_downstream(0,0,2);
+        assert(!luna_idle_retire_all()); all_clear(); cases++;
+    }
+    reset(family); assert(!luna_svc_downstream_install(0,4095,3));
+    packet_flows=1ull<<4;steps=0;
+    assert(!luna_svc_teardown(0));limit=steps;
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
+        reset(family);assert(!luna_svc_downstream_install(0,4095,3));
+        packet_flows=1ull<<4;steps=0;fail_mode=mode;fail_at=fault;
+        int rc=luna_svc_teardown(0);fail_at=0;
+        assert(!packet_flows && !luna_svc_ready[0]);
+        if(rc) assert(luna_svc_owned[0] && luna_svc_downstream[0]);
+        assert(!luna_svc_teardown(0));all_clear();cases++;
+    }
+    reset(family);
+    for(unsigned i=0;i<LUNA_SVC_N;i++) {
+        assert(!luna_svc_downstream_install(i,1000+i,i&1?3:2));
+        assert_downstream(i,1000+i,i&1?3:2);
+    }
+    for(unsigned a=0;a<LUNA_IDLE_TCONT_N;a++) assert(!luna_idle_owned[a]);
+    assert(luna_pick_queue(8,false)==luna_tcont_phys_qid(8));
+    assert(!luna_idle_install(0,1024));
+    assert(!luna_idle_release(1024));
+    for(unsigned i=0;i<LUNA_SVC_N;i++) assert(luna_svc_owned[i] && luna_svc_ready[i]);
+    all_clear();cases++;
+    /* Reception persists until the upstream allocation and a queue exist. */
+    reset(family);assert(!luna_svc_downstream_install(0,500,2));
+    struct omci_vlan_service svc=service(1000,500,100);
+    luna_services_sync(&svc,1);assert_downstream(0,500,2);
+    assert(!luna_idle_install(0,1000));
+    unsigned base=luna_tcont_phys_qid(8);
+    u32 full=swc->tcont_queue_max==32?~0u:255;
+    packed[PI_PON_SCH_QMAP][8]=full;
+    luna_services_sync(&svc,1);assert(luna_svc_downstream[0] && !packed[PI_PON_SIDVALID][4]);
+    packed[PI_PON_SCH_QMAP][8]=0;
+    luna_services_sync(&svc,1);assert(!luna_svc_downstream[0]);assert_service(0,500);
+    assert(luna_svc_queue[0]==base);all_clear();cases++;
+    /* Unowned CAM identities and valid upstream SIDs are never overwritten. */
+    for(unsigned shape=0;shape<6;shape++) {
+        reset(family);
+        switch(shape) {
+        case 0: gem_cam[4]=BIT(16)|555;break;
+        case 1: gem_cam[90]=BIT(16)|500;break;
+        case 2: packed[PI_PON_SIDVALID][4]=1;break;
+        case 3: luna_data.gem_dirty=true;luna_data.armed.gem=500;break;
+        case 4: luna_ds_crypto.state[90]=LUNA_DS_INSTALLING;luna_ds_crypto.port[90]=500;break;
+        case 5: offload_status=-EAGAIN;break;
+        }
+        assert(luna_svc_downstream_install(0,500,2)<0);
+        assert(!writes && !luna_svc_owned[0]);cases++;
+    }
+    reset(family);
+    assert(luna_svc_downstream_install(0,7,2)==-EINVAL);
+    assert(luna_svc_downstream_install(60,100,2)==-EINVAL);
+    assert(luna_svc_downstream_install(0,4096,2)==-EINVAL);
+    assert(luna_svc_downstream_install(0,500,4)==-EINVAL);
+    assert(!writes);all_clear();cases++;
+}
+
 int main(void)
 {
     for(unsigned family=0;family<3;family++) {
-        allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
+        downstream_resources(family); allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
         allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
         shared_and_capacity(family); pending_and_foreign(family);
         allocation_reconciliation(family); foreign_bindings(family);

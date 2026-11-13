@@ -1,0 +1,21 @@
+/bin/busybox ip link set lo up; /bin/busybox ip addr add 192.168.1.1/24 dev 
+eth0; /bin/busybox ip link set eth0 up; /bin/busybox ip -s link show eth0
+[  127.210064] luna-gpon: datapath_tables_init done (tbl_ok=1)
+[  127.420617] luna-gpon: PON_IPSTS_US.PONIC_INITRDY not set after 200000us; proceeding
+BusyBox v1.37.0 (2026-11-12 12:12:52 UTC) multi-call binary.
+
+Usage: ip [OPTIONS] address|route|link|neigh|rule [ARGS]
+
+OPTIONS := -f[amily] inet|inet6|link | -o[neline]
+
+ip addr add|del IFADDR dev IFACE | show|flush [dev IFACE] [to PREFIX]
+ip route list|flush|add|del|change|append|replace|test ROUTE
+ip link set IFACE [up|down] [arp on|off] [multicast on|off]
+	[promisc on|off] [mtu NUM] [name NAME] [qlen NUM] [address MAC]
+	[master IFACE | nomaster] [netns PID]
+ip neigh show|flush [to PREFIX] [dev DEV] [nud STATE]
+ip rule [list] | add|del SELECTOR ACTION
+~ # [  127.426476] rtl9602c-eth 18012000.ethernet eth0: port 0: auto-negotiation
+[  127.426583] rtl9602c-eth 18012000.ethernet eth0: port 1: auto-negotiation
+[  127.426663] rtl9602c-eth 18012000.ethernet eth0: loop detection: switch engine (ethertype 0x8899) on LAN ports 0x3, on=1
+[  127.426805] rtl9602c-eth 18012000.ethernet eth0: flow-block: command=0 binder=0 rc=-122

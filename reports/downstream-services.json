@@ -1,0 +1,247 @@
+{
+  "status": "PASS_LOCAL_BUILD_AND_COMPONENTS",
+  "baseline_source_commit": "209b767c2269c219c182d3dce171bf9260f76fbc",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt": "SNAPSHOT r0-17e9e83",
+  "kernel": "6.18.63",
+  "change": "Install downstream-only GEM owners independently of upstream allocations for supported automatic OMCI routes, and hand off to a bidirectional owner once an allocation and queue are available.",
+  "tests": {
+    "discovered": 164,
+    "passed": 164,
+    "unexecuted_after_followup": 0,
+    "initial_skips": 4,
+    "log": "downstream-services-unit-tests.log",
+    "followup": "downstream-services-diagram-followup.log",
+    "resource_scenarios_per_architecture": 2275,
+    "packet_adapter_per_architecture": {
+      "assertions": 2680,
+      "scenarios": 17
+    },
+    "scope": "Production downstream installer and shared owner teardown with modeled CAM/MMIO/offload, native ASan/UBSan and freestanding big-endian MIPS QEMU. Production packet adapter with real MIB transactions and modeled resource callbacks. The complete suite ran 160 tests and skipped four missing-Node visual checks; those same four passed after selecting the existing Node executable."
+  },
+  "history": [
+    "The initial multicast fixture deleted the UNI bridge port and correctly produced no route. The fixture was corrected to replace the ANI bridge port; all adapter scenarios then passed on both architectures.",
+    "The first complete suite did not discover Node. The four skipped checks were rerun with its explicit installed path; no test deadline or expected result changed."
+  ],
+  "resources": {
+    "flow_pool": 60,
+    "downstream_only_upstream_queues": 0,
+    "new_installs_per_poll": 1,
+    "manual_passthrough_selector": "Earlier installer; complete downstream resource selection remains outstanding.",
+    "handoff": "Wait for allocation and available queue, withdraw packet admission, clean receive-only CAM, then install bidirectional owner.",
+    "uncertain_completion": "Retain intended GEM and slot until checked cleanup.",
+    "reserved_identity": "Management GEM rejected; default multicast GEM receives no upstream owner."
+  },
+  "source_manifest_sha256": "671d5f4e0edce9110e8372028a39032c84e83cf1fcdbeae1db4000434df69677",
+  "source_reconstruction": "downstream-services-source-reconstruction.json",
+  "recorded_sources": "downstream-services-recorded-sources.json",
+  "build_manifest": "downstream-services-build-manifest.json",
+  "artifacts": {
+    "bank_report": {
+      "bytes": 1896,
+      "path": "bank-fit.json",
+      "sha256": "35eb45336dbc02fa1a278394443de8eaa37e33b2641bc17bdcecf4f0895c0075"
+    },
+    "board_report": {
+      "bytes": 7262,
+      "path": "board-kernel-check.json",
+      "sha256": "f978826589c5dee71c3cb73714a03cd00016e820059b8973e0dd6328065765c9"
+    },
+    "dtb": {
+      "bytes": 3729,
+      "path": "board.dtb",
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "a6eaafb955261d5bcaaa3f2a5dcde5e4e8f1cbf9d721b7ea5f7c5eec17085079"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "kernel": {
+      "bytes": 1413407,
+      "path": "unsigned-kernel.bin",
+      "sha256": "2c184eb0ec789b7a763760c76549a949d9b3f93c32a809aa58732ba8c2d31132"
+    },
+    "kernel_config": {
+      "bytes": 57990,
+      "path": "kernel.config",
+      "sha256": "27d760c8d49961b4791e16151df9875fdc678e5d350f570e2d89e43f3ad35a9a"
+    },
+    "openwrt_config": {
+      "bytes": 176625,
+      "path": "openwrt.config",
+      "sha256": "b1df2a0390015d6bd683c1a9959df5a6874ecd0492ebc3b14ffb8141aa679f0d"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3831772,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283"
+    },
+    "rootfs_report": {
+      "bytes": 35323,
+      "path": "rootfs-inspection.json",
+      "sha256": "31082263e5c1c4913368381d40e24b408b5598ed04c53337df465b0e71319c19"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "aec8cda19616e6669e0d5f25f0da8777ae3d5af42e7147b7f1465a88a397000e"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "da5c7d813696d055002cccf960bdc8e7b49fbe9b7a106f4e6a1dc8628a0d9ddd"
+    },
+    "sysupgrade": {
+      "bytes": 5253375,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "55f7e844a6e3000560d101e017747c592e1099116d9a8e9c91123376f4be44da"
+    }
+  },
+  "packaging_checks": {
+    "exact_archive_members": true,
+    "only_plain_files": true,
+    "kernel_exact": true,
+    "rootfs_exact": true,
+    "layout": true,
+    "member_hashes": true,
+    "openwrt_metadata_board": true,
+    "factory_size_and_kernel": true,
+    "factory_rootfs": true,
+    "factory_erased_gaps": true,
+    "overlay_first_boot_marker": true,
+    "kernel_bss_below_loader_buffer": true,
+    "transfer_buffer_below_reserved_memory": true,
+    "kernel_stored_buffer_below_reserved_memory": true
+  },
+  "manifest_recheck": {
+    "checked_at_utc": "2026-11-13T06:01:10.756432+00:00",
+    "checks": {
+      "bank_structure_and_fit": true,
+      "board_and_effective_kernel_config": true,
+      "rootfs_contents_and_expected_httpd": true
+    },
+    "status": "PASS",
+    "verified_build_id": "2026-11-13T05:56:53.505854+00:00"
+  },
+  "linked_kernel": {
+    "elf_sha256": "17dd06f7f35e032ab122121209e83c22ccb58ab5e971e767abdb1b2c94bd8eac",
+    "symbols": {
+      "luna_data_reconcile": {
+        "address": "0x8024eb8c",
+        "bytes": 6768,
+        "kind": "t"
+      },
+      "luna_packet_downstream_attributes.part.0": {
+        "address": "0x8023f70c",
+        "bytes": 204,
+        "kind": "t"
+      },
+      "luna_packet_runtime": {
+        "address": "0x805a7d00",
+        "bytes": 9064,
+        "kind": "b"
+      },
+      "luna_svc_downstream": {
+        "address": "0x805ac028",
+        "bytes": 60,
+        "kind": "b"
+      },
+      "omci_runtime_publish": {
+        "address": "0x802671e0",
+        "bytes": 1068,
+        "kind": "T"
+      }
+    },
+    "scope": "Actual HG1 ELF linkage; not physical execution."
+  },
+  "qemu_physical": {
+    "status": "ATTEMPTED",
+    "report": "downstream-services-qemu-physical/qemu-firmware.json",
+    "full_firmware_boot_verified": false
+  },
+  "qemu": {
+    "smoke": {
+      "report": "downstream-services-qemu-smoke/qemu-control.json",
+      "report_sha256": "23e22683310fcec4fa55c3a0a12525679d9e77dedbdaa92cef112b8498521e78",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "PASS",
+      "reexecuted_for_this_revision": true
+    },
+    "luci": {
+      "report": "downstream-services-qemu-luci/qemu-luci.json",
+      "report_sha256": "7d7ecfcc422c0612bbb2184d82d1f690afc41e324c7200cc952a79b794b6724e",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "PASS",
+      "reexecuted_for_this_revision": true
+    },
+    "packages": {
+      "report": "downstream-services-qemu-packages/qemu-packages.json",
+      "report_sha256": "68e260f8b15a2f4aefd872703114fd0de4db8756d43badac9d425f3192d4de4c",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "PASS",
+      "reexecuted_for_this_revision": true
+    },
+    "network_initial": {
+      "report": "downstream-services-qemu-network_initial/qemu-network.json",
+      "report_sha256": "c351157428833a5976bc23dea3b382acdff78f20b9701f1f6897c2e7cbd3003e",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "FAIL",
+      "reexecuted_for_this_revision": true
+    },
+    "network_diagnostic": {
+      "report": "downstream-services-qemu-network_diagnostic/qemu-network.json",
+      "report_sha256": "299e80bf55e2658cc957146f51dc18056960bf297351c56f50f464cb7c3523fa",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "PASS",
+      "reexecuted_for_this_revision": true
+    },
+    "network": {
+      "report": "downstream-services-qemu-network/qemu-network.json",
+      "report_sha256": "b2b1e86d3e2b95a4a4a3c54e633c133d2e30bec4df9b885999db3dc717dee88c",
+      "rootfs_sha256": "e7e3a668f868cd8dcfb16454d49afb43bf70c68d141d9ed2d4a24a21aca8c283",
+      "status": "PASS",
+      "reexecuted_for_this_revision": true
+    }
+  },
+  "userspace_scope": "Fresh control, browser, networking and signed application-upgrade runs use the exact current rootfs with a separate Malta kernel. They do not execute the physical HG1 driver. Package checks cover the unchanged LuCI/policy applications, not a kernel upgrade.",
+  "network_history": {
+    "initial": "PPP discovery timed out after 20 passing checks. The failed report is retained.",
+    "diagnostic_rerun": "All 23 checks passed after adding capture and failure diagnostics, with no firmware or deadline change.",
+    "final_rerun": "All 24 checks passed. VirtIO ctrl_vlan was disabled to match the HG1 driver hardware-filter capability, and the retained unused VLAN device was explicitly removed before the final translated PPP case.",
+    "root_cause": "The initial intermittent failure is not conclusively attributed to either harness change."
+  },
+  "packages": {
+    "luci-app-hg1": "4",
+    "tenda-hg1-port-policy": "3",
+    "matching_signed_feed_count": 115,
+    "feed_report": "downstream-services-package-feed.json"
+  },
+  "hardware_tested": {
+    "stock_bootloader_restoration": true,
+    "modern_production_firmware": false,
+    "minimal_ram_kernel_and_busybox": true,
+    "ethernet_icmp_and_1mib_tcp_roundtrip": true
+  },
+  "production_ready": false,
+  "stock_restoration_report": "stock-restoration-20261113.json",
+  "limits": [
+    "Physical pipeline retirement before SID reuse is unresolved; software epochs and checked CAM cleanup cannot date packets admitted by an old binding.",
+    "Multicast address-table GEMs, replication, learned-address-dependent bridge behavior and legacy ME78 execution remain unfinished.",
+    "Manual/passthrough and user-translation resource selection still use the legacy installer.",
+    "AES active-bank completion and physical encrypted GPON operation remain open.",
+    "Optical activation, electrical inhibition, sustained throughput, hardware acceleration and power-loss recovery require further board and OLT qualification. Automatic OMCI treatment keeps hardware offload inhibited."
+  ],
+  "delivery": "Signed source revision and local development image with a matching signed package feed. Original U-Boot retained; earlier GitHub binary releases unchanged.",
+  "ram_boot_report": "ram-console-20261113.json"
+}
