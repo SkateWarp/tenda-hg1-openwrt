@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "upstream_commit": "58c8e1c446e5e291a1465d55a6f5ab0de97e47b7",
+  "upstream_url": "https://github.com/alphaonex86/openwrt/commit/58c8e1c446e5e291a1465d55a6f5ab0de97e47b7",
+  "upstream_script_bytes_identical": true,
+  "sources": {
+    "target/linux/gpon-common/base-files/etc/uci-defaults/26_zone_devices": "3d619b9b2e32aa533878b854a7d503743ffb4a9443d86617528d92ec7bb8acf0",
+    "tools/tenda-hg1/qemu_network_lab.py": "0d90b02cf5f3d6623ceca310b7fba438aee17557b08fbbb3f9a2b905c8cd88bb"
+  },
+  "predecessor": "firewall-startup-before/before.json",
+  "predecessor_missing_lan_binding_reproduced": true,
+  "current_rootfs": {
+    "bytes": 3831284,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
+  },
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    }
+  ],
+  "qemu_network_checks": 23,
+  "qemu_boot_checks": 6,
+  "kernel_identical_to_shared_allocation_candidate": true,
+  "hardware_tested": false,
+  "scope": "Actual target UCI and firewall4 in a fresh HG1 rootfs on the Malta control kernel. Network is stopped and br-lan does not exist during the early-zone check. No HG1 timing measurement or physical GPON qualification."
+}

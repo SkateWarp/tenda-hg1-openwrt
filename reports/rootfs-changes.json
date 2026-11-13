@@ -1,10 +1,30 @@
 {
   "status": "PASS",
-  "current_rootfs_sha256": "3887ae7d4cbb48bf2240f85ef6f3fed4a7910f397cbf6fee6bd8135ebbab5479",
+  "current_rootfs_sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666",
   "comparisons": {
     "browser": {
       "rootfs_sha256": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe",
       "changes": [
+        {
+          "path": "etc/uci-defaults/26_wan_zone_pppoe",
+          "before": {
+            "type": "file",
+            "bytes": 658,
+            "sha256": "c761882176073b0e91141ee1b1bce99689dfa6a64f12610b3d2a9117c7fd94e1",
+            "mode": 420
+          },
+          "after": null
+        },
+        {
+          "path": "etc/uci-defaults/26_zone_devices",
+          "before": null,
+          "after": {
+            "type": "file",
+            "bytes": 941,
+            "sha256": "3d619b9b2e32aa533878b854a7d503743ffb4a9443d86617528d92ec7bb8acf0",
+            "mode": 493
+          }
+        },
         {
           "path": "lib/apk/db/installed",
           "before": {
@@ -15,17 +35,69 @@
           },
           "after": {
             "type": "file",
-            "bytes": 103693,
-            "sha256": "faf26f455c245d2706cf67d11a1f3076f032230c27a5d5ed29117a4cad6dad86",
+            "bytes": 103701,
+            "sha256": "88bff7bc6395676e6679b58c97647e3644d03b587bf1950d5106085f04248389",
+            "mode": 420
+          }
+        },
+        {
+          "path": "lib/apk/db/scripts.tar.gz",
+          "before": {
+            "type": "file",
+            "bytes": 10477,
+            "sha256": "753504f46440929ad3160287abac0c3b1a4df7624d54a84ea5ec0f9b32a37999",
+            "mode": 420
+          },
+          "after": {
+            "type": "file",
+            "bytes": 10476,
+            "sha256": "5d86b4a21568302fbfb4ecb996be171e40b06072580a2356102002694a8125e0",
+            "mode": 420
+          }
+        },
+        {
+          "path": "lib/apk/packages/base-files.list",
+          "before": {
+            "type": "file",
+            "bytes": 3380,
+            "sha256": "94fe7c7070790c98910e3ac095682b4a18507a628ef87bacb53d6e38a097ba0d",
+            "mode": 420
+          },
+          "after": {
+            "type": "file",
+            "bytes": 3378,
+            "sha256": "51e3be36e653216149efc1f9987405c32a5b77603759c1902fd4549f3bee9166",
             "mode": 420
           }
         }
       ],
-      "database_difference": "Only S: compressed package archive sizes may differ"
+      "database_difference": "base-files records the replaced default script; other package records differ only in compressed archive sizes",
+      "apk_scripts_identical_after_base_files_package_id_normalization": true,
+      "base_files_list_only_renames_zone_default": true
     },
     "network": {
       "rootfs_sha256": "5405aebb97834e41e126e50d32eba91685c36dd5dfa50a1c2eca6f32d7d1f375",
       "changes": [
+        {
+          "path": "etc/uci-defaults/26_wan_zone_pppoe",
+          "before": {
+            "type": "file",
+            "bytes": 658,
+            "sha256": "c761882176073b0e91141ee1b1bce99689dfa6a64f12610b3d2a9117c7fd94e1",
+            "mode": 420
+          },
+          "after": null
+        },
+        {
+          "path": "etc/uci-defaults/26_zone_devices",
+          "before": null,
+          "after": {
+            "type": "file",
+            "bytes": 941,
+            "sha256": "3d619b9b2e32aa533878b854a7d503743ffb4a9443d86617528d92ec7bb8acf0",
+            "mode": 493
+          }
+        },
         {
           "path": "lib/apk/db/installed",
           "before": {
@@ -36,13 +108,45 @@
           },
           "after": {
             "type": "file",
-            "bytes": 103693,
-            "sha256": "faf26f455c245d2706cf67d11a1f3076f032230c27a5d5ed29117a4cad6dad86",
+            "bytes": 103701,
+            "sha256": "88bff7bc6395676e6679b58c97647e3644d03b587bf1950d5106085f04248389",
+            "mode": 420
+          }
+        },
+        {
+          "path": "lib/apk/db/scripts.tar.gz",
+          "before": {
+            "type": "file",
+            "bytes": 10477,
+            "sha256": "753504f46440929ad3160287abac0c3b1a4df7624d54a84ea5ec0f9b32a37999",
+            "mode": 420
+          },
+          "after": {
+            "type": "file",
+            "bytes": 10476,
+            "sha256": "5d86b4a21568302fbfb4ecb996be171e40b06072580a2356102002694a8125e0",
+            "mode": 420
+          }
+        },
+        {
+          "path": "lib/apk/packages/base-files.list",
+          "before": {
+            "type": "file",
+            "bytes": 3380,
+            "sha256": "94fe7c7070790c98910e3ac095682b4a18507a628ef87bacb53d6e38a097ba0d",
+            "mode": 420
+          },
+          "after": {
+            "type": "file",
+            "bytes": 3378,
+            "sha256": "51e3be36e653216149efc1f9987405c32a5b77603759c1902fd4549f3bee9166",
             "mode": 420
           }
         }
       ],
-      "database_difference": "Only S: compressed package archive sizes may differ"
+      "database_difference": "base-files records the replaced default script; other package records differ only in compressed archive sizes",
+      "apk_scripts_identical_after_base_files_package_id_normalization": true,
+      "base_files_list_only_renames_zone_default": true
     }
   },
   "packages_against_browser_tested_release": {
@@ -63,5 +167,5 @@
     }
   },
   "trust_key_identical": true,
-  "scope": "Extracted regular-file bytes, permissions, directory modes and symlink targets outside dev. Timestamps and device nodes are excluded. JSON APK metadata includes package scripts. Retained QEMU, browser and upgrade runs keep their original rootfs hashes; they are not fresh executions of the current image."
+  "scope": "Extracted regular-file bytes, permissions, directory modes and symlink targets outside dev. Timestamps and device nodes are excluded. JSON APK metadata includes package scripts. The retained browser and application-upgrade reports keep their original rootfs hashes; fresh boot and network executions are recorded separately."
 }

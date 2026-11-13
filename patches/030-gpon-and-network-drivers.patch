@@ -1,3 +1,37 @@
+diff --git a/target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe b/target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe
+deleted file mode 100644
+index 7ef32ed46c71604b29877d2ea2ec5b4ca828b560..0000000000000000000000000000000000000000
+--- a/target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe
++++ /dev/null
+@@ -1,28 +0,0 @@
+-#!/bin/sh
+-# SPDX-License-Identifier: GPL-2.0-only
+-# The PPPoE netdev is in the wan zone before it exists: otherwise LAN to WAN is
+-# rejected from its ifup until the firewall reload that follows it.
+-. /lib/functions.sh
+-
+-PPPOE_DEV=pppoe-wan
+-
+-add_pppoe_dev() {
+-	local name
+-
+-	config_get name "$1" name
+-	[ "$name" = wan ] || return 0
+-	uci -q del_list "firewall.$1.device=$PPPOE_DEV"
+-	uci add_list "firewall.$1.device=$PPPOE_DEV" || {
+-		logger -t wan-zone "Cannot list $PPPOE_DEV in the wan zone"
+-		exit 1
+-	}
+-}
+-
+-config_load firewall
+-config_foreach add_pppoe_dev zone
+-if ! uci commit firewall; then
+-	logger -t wan-zone 'Cannot save the wan zone'
+-	exit 1
+-fi
+-
+-exit 0
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c b/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c
 index 5aa0491f66bceba8182ca2ad7772622113e33799..efe33962c97385b7a826dbc5fbfcc9b602ab6d4d 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c

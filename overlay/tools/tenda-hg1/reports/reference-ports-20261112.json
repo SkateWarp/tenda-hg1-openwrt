@@ -5,20 +5,44 @@
     "commit": "17e9e8348e529798e09430a290796ec37ebb1290",
     "direct_base": true,
     "later_review": {
-      "head": "e0fcc870df747421cf9ac9da1cb4643b110ee04b",
-      "commits_after_base": 4,
-      "selected_backport": {
-        "commit": "ac9c72498202ffcf6e1dd4cd7c43bc662ab66a1a",
-        "url": "https://github.com/alphaonex86/openwrt/commit/ac9c72498202ffcf6e1dd4cd7c43bc662ab66a1a",
-        "author": "alphaonex86",
-        "coauthor_trailer": "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
-        "purpose": "Bound queued OMCI length to held bytes and count oversized accepted entries",
-        "regression": "test_omci_queue.py executes production enqueue and poll on native sanitizers and big-endian MIPS"
-      },
+      "head": "58c8e1c446e5e291a1465d55a6f5ab0de97e47b7",
+      "commits_after_base": 6,
       "not_imported": [
-        {"commit": "e0fcc870df747421cf9ac9da1cb4643b110ee04b", "scope": "Broadcom V1600G watchdog"},
-        {"commit": "a14d45fd70b1e6865b6892e12459d9d929710c0b", "scope": "Tier comment headers"},
-        {"commit": "e54cfeb8fdb65b195c34821ee6d397036c83d564", "scope": "Maple codec organization"}
+        {
+          "commit": "e0fcc870df747421cf9ac9da1cb4643b110ee04b",
+          "scope": "Broadcom V1600G watchdog"
+        },
+        {
+          "commit": "a14d45fd70b1e6865b6892e12459d9d929710c0b",
+          "scope": "Tier comment headers"
+        },
+        {
+          "commit": "e54cfeb8fdb65b195c34821ee6d397036c83d564",
+          "scope": "Maple codec organization"
+        },
+        {
+          "commit": "408477ca2461928a4b42a3b6805e659b6df44306",
+          "scope": "Factory-read retries for inherited Wi-Fi initialization; HG1 has no Wi-Fi and its package removes 99-onu-wifi. Shared factory helper changes require separate review before import."
+        }
+      ],
+      "selected_backports": [
+        {
+          "commit": "ac9c72498202ffcf6e1dd4cd7c43bc662ab66a1a",
+          "url": "https://github.com/alphaonex86/openwrt/commit/ac9c72498202ffcf6e1dd4cd7c43bc662ab66a1a",
+          "author": "alphaonex86",
+          "coauthor_trailer": "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
+          "purpose": "Bound queued OMCI length to held bytes and count oversized accepted entries",
+          "regression": "test_omci_queue.py executes production enqueue and poll on native sanitizers and big-endian MIPS"
+        },
+        {
+          "commit": "58c8e1c446e5e291a1465d55a6f5ab0de97e47b7",
+          "url": "https://github.com/alphaonex86/openwrt/commit/58c8e1c446e5e291a1465d55a6f5ab0de97e47b7",
+          "author": "alphaonex86",
+          "coauthor_trailer": "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
+          "purpose": "Declare LAN bridge and WAN devices in firewall zones before network activation",
+          "implementation": "Exact upstream 26_zone_devices script replaces 26_wan_zone_pppoe",
+          "regression": "qemu_network_lab.py checks the actual target firewall without a bridge and repeated default execution, followed by PPPoE/NAT/passthrough/translation traffic"
+        }
       ]
     },
     "reviewed_paths": [

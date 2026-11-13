@@ -5,8 +5,8 @@
     "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
   },
   "rootfs": {
-    "bytes": 3831200,
-    "sha256": "5405aebb97834e41e126e50d32eba91685c36dd5dfa50a1c2eca6f32d7d1f375"
+    "bytes": 3831284,
+    "sha256": "ae5053250ff7127ca39be12423862a05a0bd977b4034bb344242214736356666"
   },
   "vm_ram_mib": 32,
   "kernel_ram_mib": 28,
@@ -18,6 +18,14 @@
   "hardware_tested": false,
   "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
   "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
     {
       "name": "Target netifd and pppd establish PPPoE over VLAN 20",
       "passed": true

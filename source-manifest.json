@@ -617,6 +617,13 @@
       "sha256": "093384dc9f59244d5a2091491da622f4be40824af0a26e99e7877f46571cc2f5"
     },
     {
+      "bytes": 941,
+      "mode": 493,
+      "path": "target/linux/gpon-common/base-files/etc/uci-defaults/26_zone_devices",
+      "sha256": "3d619b9b2e32aa533878b854a7d503743ffb4a9443d86617528d92ec7bb8acf0",
+      "source": "overlay/target/linux/gpon-common/base-files/etc/uci-defaults/26_zone_devices"
+    },
+    {
       "bytes": 4997,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
@@ -1331,10 +1338,10 @@
       "source": "overlay/tools/tenda-hg1/qemu_luci_browser.js"
     },
     {
-      "bytes": 20078,
+      "bytes": 21558,
       "mode": 420,
       "path": "tools/tenda-hg1/qemu_network_lab.py",
-      "sha256": "97d67b63438b155722891fb459b4886199498202ce34d338e3df53c9097db563",
+      "sha256": "0d90b02cf5f3d6623ceca310b7fba438aee17557b08fbbb3f9a2b905c8cd88bb",
       "source": "overlay/tools/tenda-hg1/qemu_network_lab.py"
     },
     {
@@ -1478,10 +1485,10 @@
       "source": "overlay/tools/tenda-hg1/reports/prom-cmdline-review.json"
     },
     {
-      "bytes": 3009,
+      "bytes": 4117,
       "mode": 420,
       "path": "tools/tenda-hg1/reports/reference-ports-20261112.json",
-      "sha256": "026114cd3966915917a4c6b687be8518b81e824934b25207b731aa5edabd14c6",
+      "sha256": "655ffbe6f5e5020e65b6b7043d5948f5d0e1e9ee14b635609c2e49f5db826ada",
       "source": "overlay/tools/tenda-hg1/reports/reference-ports-20261112.json"
     },
     {
@@ -1800,10 +1807,11 @@
       ]
     },
     {
-      "bytes": 148896,
+      "bytes": 149961,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "9283ac29bfbc575d2e93fc7daf8a2087673af65dba4aef6fb556190976922cdb",
+      "sha256": "232d565f0db64ddb34fbb4e762dbe9ce25830c9a7aff7a00a5c5fdb1f84ec7f3",
       "targets": [
+        "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
@@ -1848,7 +1856,8 @@
     "target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch",
     "target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch",
     "target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch",
-    "target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch"
+    "target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch",
+    "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe"
   ],
   "schema": 2,
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"

@@ -116,6 +116,24 @@ def lab(kernel, output, parent_net, parent_mnt):
         vm = VM(kernel, rootfs, output/'boot', overlay, network=network)
         vm.boot()
         vm.run("for i in $(seq 1 80); do grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof netifd >/dev/null && break; sleep 1; done; grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts", timeout=100)
+        # Exercise the boot default with the real target UCI and firewall.
+        # netifd has no active LAN here: a later hotplug reload must not be
+        # needed to associate incoming br-lan packets with the LAN zone.
+        vm.run('/etc/init.d/network stop', timeout=90)
+        vm.run('test ! -e /sys/class/net/br-lan; '
+               'test ! -e /rom/etc/uci-defaults/26_wan_zone_pppoe; '
+               'test "$(uci -q get firewall.@zone[0].device)" = br-lan')
+        vm.run('/etc/init.d/firewall restart; nft list chain inet fw4 input > /tmp/hg1-early-input; '
+               'grep -Fq \'iifname "br-lan" jump input_lan\' /tmp/hg1-early-input', timeout=90)
+        check('Target firewall selects the LAN zone before the bridge exists', True)
+        vm.run('uci add_list firewall.@zone[0].device=hg1-test0; uci commit firewall; '
+               'sh /rom/etc/uci-defaults/26_zone_devices; uci export firewall > /tmp/hg1-zones; '
+               'sh /rom/etc/uci-defaults/26_zone_devices; uci export firewall > /tmp/hg1-zones-again; '
+               'cmp /tmp/hg1-zones /tmp/hg1-zones-again; '
+               'test "$(uci -q get firewall.@zone[0].device)" = "hg1-test0 br-lan"; '
+               'case " $(uci -q get firewall.@zone[1].device) " in *" pppoe-wan "*) ;; *) exit 1;; esac; '
+               'uci del_list firewall.@zone[0].device=hg1-test0; uci commit firewall')
+        check('Zone default preserves extra devices and is stable on repeated execution', True)
         vm.run('ip link set eth1 down; ip link set eth1 name gpon0')
         config = ["rename network.@device[0]=hg1_bridge", 'set network.lan.ipaddr=192.0.2.1',
                   'set network.lan.netmask=255.255.255.0', 'set network.wan.proto=pppoe',
