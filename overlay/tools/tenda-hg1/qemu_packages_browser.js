@@ -5,7 +5,9 @@ const path = require('path');
 const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
 (async () => {
     const report = {status: 'RUNNING', uploads: [], javascript_errors: []};
-    const browser = await chromium.launch({executablePath: process.env.HG1_BROWSER, args: ['--no-sandbox']});
+    const browser = process.env.HG1_BROWSER_CDP
+        ? await chromium.connectOverCDP(process.env.HG1_BROWSER_CDP)
+        : await chromium.launch({executablePath: process.env.HG1_BROWSER, args: ['--no-sandbox']});
     const context = await browser.newContext({ignoreHTTPSErrors: true});
     const page = await context.newPage();
     page.setDefaultTimeout(120000);
@@ -39,6 +41,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         process.exitCode = 1;
     } finally {
         fs.writeFileSync(path.join(process.env.HG1_PACKAGE_OUTPUT, 'browser-packages.json'), JSON.stringify(report, null, 2) + '\n');
+        await context.close();
         await browser.close();
     }
 })();

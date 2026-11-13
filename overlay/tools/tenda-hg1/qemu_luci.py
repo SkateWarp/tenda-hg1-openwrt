@@ -57,6 +57,7 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
                      'test "$(uci get hg1.main.omci_endpoint)" = 11 && '
                      'test "$(uci get gpon.identity.sn)" = TEST01234567 && '
                      'test "$(uci get gpon.identity.loid)" = synthetic-loid && '
+                     'test "$(uci get gpon.identity.ploam_mode)" = empty && '
                      "grep -qx 'SN=HG1-LUCI-LAB' /etc/ont/telemetry.conf && "
                      "test \"$(uci get hg1.@vlan_rule[0].outer_vid)\" = 100 && "
                      "test \"$(uci get hg1.@vlan_rule[0].new_vid)\" = 200 && "

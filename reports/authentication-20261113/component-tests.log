@@ -1,0 +1,36 @@
+test_each_guard_required_before_identity (test_hg1_provision.ProvisionTests) ... ok
+test_empty_password_does_not_reuse_a_saved_nonempty_password (test_hg1_provision.ProvisionTests) ... ok
+test_explicit_empty_password_does_not_require_a_saved_password (test_hg1_provision.ProvisionTests) ... ok
+test_explicit_provider_service_vlan_is_independent_of_local_translation (test_hg1_provision.ProvisionTests) ... ok
+test_factory_source_ignores_saved_manual_identity (test_hg1_provision.ProvisionTests) ... ok
+test_failed_parameter_stops_before_serial (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_calibration_never_stages_identity (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_manual_identity_is_rejected_before_any_driver_write (test_hg1_provision.ProvisionTests) ... ok
+test_invalid_password_mode_and_blank_custom_password_are_rejected (test_hg1_provision.ProvisionTests) ... ok
+test_manual_identity_and_password_reach_driver_without_laser_override (test_hg1_provision.ProvisionTests) ... ok
+test_manual_identity_still_requires_this_units_valid_calibration (test_hg1_provision.ProvisionTests) ... ok
+test_missing_password_never_inherits_default (test_hg1_provision.ProvisionTests) ... ok
+test_olt_mode_omcc_and_wan_vlan_reach_the_staged_model (test_hg1_provision.ProvisionTests) ... ok
+test_receiver_profile_must_have_passed_readback (test_hg1_provision.ProvisionTests) ... ok
+test_saved_identity_ignores_a_manual_empty_password_request (test_hg1_provision.ProvisionTests) ... ok
+test_saved_password_mode_ignores_a_retained_manual_password (test_hg1_provision.ProvisionTests) ... ok
+test_staging_requires_kernel_acknowledgement (test_hg1_provision.ProvisionTests) ... ok
+test_user_storage_setting_cannot_replace_the_calibration_source (test_hg1_provision.ProvisionTests) ... ok
+test_valid_unit_stages_identity_and_never_laser_values (test_hg1_provision.ProvisionTests) ... ok
+test_changed_identity_marks_a_reboot_without_live_replacement (test_luci_optical_reload.OpticalReload) ... ok
+test_disabling_a_running_optic_requests_stop (test_luci_optical_reload.OpticalReload) ... ok
+test_invalid_enable_setting_cannot_touch_the_optic (test_luci_optical_reload.OpticalReload) ... ok
+test_reenable_after_a_stop_requires_a_reboot (test_luci_optical_reload.OpticalReload) ... ok
+test_unchanged_reload_never_replays_initialization (test_luci_optical_reload.OpticalReload) ... ok
+test_wire_policy_register_failures_and_activation_lifetime (test_gem_encryption.GemEncryptionTests) ... GPON GEM encryption: PASS; assertions / scenarios:
+423689
+5419
+GPON GEM encryption: PASS; assertions / scenarios:
+423689
+5419
+ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 4.212s
+
+OK

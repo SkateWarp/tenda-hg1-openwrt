@@ -1,0 +1,213 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3832384,
+    "sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "LuCI permits first-time local setup without an embedded password",
+        "pass": true
+      },
+      {
+        "name": "LuCI sets the root password and accepts a fresh authenticated session",
+        "pass": true
+      },
+      {
+        "name": "hg1-overview renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1439
+      },
+      {
+        "name": "hg1-network renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1647
+      },
+      {
+        "name": "hg1-optics renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1033
+      },
+      {
+        "name": "hg1-vlan renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 502
+      },
+      {
+        "name": "interfaces renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 2830
+      },
+      {
+        "name": "dhcp renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 5749
+      },
+      {
+        "name": "dns renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 7549
+      },
+      {
+        "name": "firewall renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 671
+      },
+      {
+        "name": "port-forwards renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 259
+      },
+      {
+        "name": "firewall-rules renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1793
+      },
+      {
+        "name": "system renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 8309
+      },
+      {
+        "name": "software renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 446
+      },
+      {
+        "name": "password renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 174
+      },
+      {
+        "name": "backup-upgrade renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1109
+      },
+      {
+        "name": "telemetry renders without a LuCI/RPC exception",
+        "pass": true,
+        "text_bytes": 1368
+      },
+      {
+        "name": "Opening GPON selects the connection overview",
+        "pass": true
+      },
+      {
+        "name": "GPON navigation follows the setup workflow",
+        "pass": true,
+        "menu": [
+          "Connection overview",
+          "Identity and optics",
+          "Internet connection",
+          "VLAN translation",
+          "Telemetry"
+        ]
+      },
+      {
+        "name": "Earlier routes do not duplicate the visible navigation",
+        "pass": true
+      },
+      {
+        "name": "The GPON menu opens the optical form",
+        "pass": true
+      },
+      {
+        "name": "Unauthenticated clients cannot read HG1 telemetry credentials",
+        "pass": true
+      },
+      {
+        "name": "LuCI Save and Apply commits PPPoE, VLAN, credentials and MTU",
+        "pass": true
+      },
+      {
+        "name": "LuCI saves automatic OMCI treatment and the VEIP endpoint",
+        "pass": true
+      },
+      {
+        "name": "LuCI keeps the selected endpoint when manual treatment hides the field",
+        "pass": true
+      },
+      {
+        "name": "LuCI saves the Ethernet UNI endpoint",
+        "pass": true
+      },
+      {
+        "name": "LuCI saves passthrough without deleting hidden WAN credentials",
+        "pass": true,
+        "requested_mode": "passthrough",
+        "saved_mode": "passthrough",
+        "saved_protocol": "pppoe",
+        "saved_device": "gpon0.20",
+        "username_retained": true,
+        "password_retained": true
+      },
+      {
+        "name": "LuCI saves router without deleting hidden WAN credentials",
+        "pass": true,
+        "requested_mode": "router",
+        "saved_mode": "router",
+        "saved_protocol": "pppoe",
+        "saved_device": "gpon0.20",
+        "username_retained": true,
+        "password_retained": true
+      },
+      {
+        "name": "LuCI rejects a malformed GPON serial before saving",
+        "pass": true
+      },
+      {
+        "name": "LuCI commits the requested GPON identity and OLT settings",
+        "pass": true
+      },
+      {
+        "name": "LuCI saves an explicit empty password without reusing the retained value",
+        "pass": true
+      },
+      {
+        "name": "LuCI stores telemetry settings without enabling delivery",
+        "pass": true
+      },
+      {
+        "name": "LuCI commits a VLAN translation rule",
+        "pass": true
+      },
+      {
+        "name": "Overview shows the saved translation and keeps unobserved GPON state unavailable",
+        "pass": true
+      },
+      {
+        "name": "Overview places an upstream QinQ retag on the correct sides",
+        "pass": true
+      },
+      {
+        "name": "Overview fits a narrow screen without horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "No browser JavaScript exceptions",
+        "pass": true
+      }
+    ],
+    "javascript_errors": [],
+    "expected_validation_errors": [
+      "TypeError: Option \"GPON serial number\" contains an invalid input value. Expected a serial such as TEST01234567."
+    ],
+    "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation"
+  },
+  "luci_configuration_survives_reboot": true
+}

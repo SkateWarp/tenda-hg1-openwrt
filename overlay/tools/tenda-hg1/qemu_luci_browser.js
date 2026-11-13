@@ -7,8 +7,10 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
 (async () => {
     const output = process.env.HG1_LUCI_OUTPUT;
     const report = { status: 'RUNNING', checks: [], javascript_errors: [], expected_validation_errors: [], scope: 'Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation' };
-    const browser = await chromium.launch({ executablePath: process.env.HG1_BROWSER,
-        headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const browser = process.env.HG1_BROWSER_CDP
+        ? await chromium.connectOverCDP(process.env.HG1_BROWSER_CDP)
+        : await chromium.launch({ executablePath: process.env.HG1_BROWSER,
+            headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1366, height: 1000 } });
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
@@ -173,6 +175,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.getByRole('button', {name: 'Dismiss', exact: true}).click();
         testingInvalidSerial = false;
         await page.getByLabel('GPON serial number', {exact: true}).fill('TEST01234567');
+        await page.getByLabel('PLOAM password source', {exact: true}).selectOption('custom');
         await page.getByLabel('PLOAM password', {exact: true}).fill('1234567890');
         await page.getByLabel('LOID', {exact: true}).fill('synthetic-loid');
         await page.getByLabel('LOID password', {exact: true}).fill('test-pass');
@@ -181,7 +184,14 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await apply();
         const identity = await readConfig('gpon', 'identity');
         check('LuCI commits the requested GPON identity and OLT settings', identity.source === 'manual' &&
-            identity.sn === 'TEST01234567' && identity.loid === 'synthetic-loid' && identity.farend === 'zte' && identity.omcc_version === '162');
+            identity.sn === 'TEST01234567' && identity.loid === 'synthetic-loid' && identity.farend === 'zte' && identity.omcc_version === '162' &&
+            identity.ploam_mode === 'custom' && identity.ploam_passwd === '1234567890');
+        await navigate('admin/gpon/optics', '#cbi-gpon');
+        await page.getByLabel('PLOAM password source', {exact: true}).selectOption('empty');
+        await apply();
+        const emptyPassword = await readConfig('gpon', 'identity');
+        check('LuCI saves an explicit empty password without reusing the retained value',
+            emptyPassword.ploam_mode === 'empty' && emptyPassword.ploam_passwd === '1234567890');
 
         console.log('Saving telemetry through LuCI while delivery stays disabled');
         await navigate('admin/gpon/telemetry', '#cbi-ont_mongoose');
@@ -303,6 +313,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
     } finally {
         try {
             await page.unrouteAll({ behavior: 'wait' });
+            await context.close();
             await browser.close();
         } catch (error) {
             report.status = 'FAIL';

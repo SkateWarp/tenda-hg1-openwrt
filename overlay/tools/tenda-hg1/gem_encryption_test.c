@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include "gpon_ploam.h"
+#include "gpon_sn.h"
 
 #define BIT(n) (1u << (n))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
@@ -290,6 +291,26 @@ static void receive_bindings(void)
     }
 }
 
+static void identity_encoding(void)
+{
+    u8 password[GPON_PLOAM_PASSWORD_LEN], serial[GPON_SN_BYTES];
+    const u8 expected_password[GPON_PLOAM_PASSWORD_LEN] = "89ABCDEF";
+    const u8 expected_serial[GPON_SN_BYTES] = {'U', 'S', 'E', 'R', 0x89, 0xab, 0xcd, 0xef};
+
+    /* A hexadecimal-looking short password is still ASCII. The serial's
+     * suffix is binary; these two fields must not share a decoder. */
+    CHECK(!gpon_ploam_password_parse("89ABCDEF", password));
+    CHECK(!memcmp(password, expected_password, sizeof(password)));
+    CHECK(!gpon_sn_parse("USER89ABCDEF", serial));
+    CHECK(!memcmp(serial, expected_serial, sizeof(serial)));
+    CHECK(gpon_sn_parse("USER:89ABCDEF", serial) != 0);
+    CHECK(!gpon_ploam_password_parse("\n", password));
+    for (unsigned i = 0; i < sizeof(password); i++)
+        CHECK(password[i] == 0);
+    CHECK(!gpon_ploam_password_parse("38394142434445460000", password));
+    CHECK(!memcmp(password, expected_password, sizeof(password)));
+}
+
 static void number(unsigned n)
 {
     char out[16]; unsigned i = sizeof(out) - 1; out[i] = 0;
@@ -299,6 +320,7 @@ static void number(unsigned n)
 int main(void)
 {
     wire_and_lifetime(); shared_and_reset(); failure_recovery(); receive_bindings();
+    identity_encoding();
     puts("GPON GEM encryption: PASS; assertions / scenarios:");
     number(checks); number(cases); return 0;
 }

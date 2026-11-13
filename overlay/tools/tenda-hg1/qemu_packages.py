@@ -15,7 +15,7 @@ import time
 
 from qemu_control import ROOT, VM, inputs, record, save
 
-PACKAGES = [('luci-app-hg1', '4', '6'), ('tenda-hg1-port-policy', '2', '3')]
+PACKAGES = [('gpon-provision', '1-r3', '1-r4'), ('luci-app-hg1', '6', '7')]
 
 
 def version_check(name, version):
@@ -77,9 +77,12 @@ def test(args):
         vm.run('apk --version; df -k /overlay')
         vm.run('mkdir /tmp/hg1-prior && wget -T 15 http://192.168.1.4/previous.tar -O /tmp/previous.tar && tar -xf /tmp/previous.tar -C /tmp/hg1-prior && rm /tmp/previous.tar')
         # Recreate the already released package versions before changing settings.
+        # Resolve the prior UI and backend together: the current UI requires
+        # the current backend, so downgrading only that backend must fail.
+        previous_paths = [' /tmp/hg1-prior/' + name + '-' + old + '.apk'
+                          for name, old, new in PACKAGES]
+        vm.run('apk add --no-network' + ''.join(previous_paths), timeout=120)
         for name, old, new in PACKAGES:
-            filename = name + '-' + old + '.apk'
-            vm.run('apk add --no-network /tmp/hg1-prior/' + filename, timeout=120)
             vm.run(version_check(name, old))
         vm.run('''ip link add gpon0 type dummy; ip link set gpon0 up
 uci -q rename 'network.@device[0]=hg1_bridge'

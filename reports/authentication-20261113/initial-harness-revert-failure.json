@@ -1,0 +1,48 @@
+{
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "Optical startup remains disabled",
+      "pass": true
+    },
+    {
+      "name": "The previous saved identity remains selected",
+      "pass": true
+    },
+    {
+      "name": "An earlier blank override defaults to the saved password",
+      "pass": true
+    },
+    {
+      "name": "Custom mode displays the password entry",
+      "pass": true
+    },
+    {
+      "name": "A blank custom password requires explicit empty mode",
+      "pass": true
+    },
+    {
+      "name": "Custom mode stages the entered password",
+      "pass": true
+    },
+    {
+      "name": "Explicit empty mode hides the retained password",
+      "pass": true
+    },
+    {
+      "name": "LuCI stages explicit empty mode",
+      "pass": true
+    },
+    {
+      "name": "The hidden custom value is retained separately",
+      "pass": true
+    },
+    {
+      "name": "Saving authentication settings does not enable optics",
+      "pass": true
+    }
+  ],
+  "javascript_errors": [],
+  "scope": "Physical RAM system. Form validation and session-staged UCI changes only; staged changes reverted. No optical restart or hardware qualification.",
+  "error": "Error: page.evaluate: RPCError: RPC call to uci/revert failed with error -32002: Access denied\n  at ClassConstructor.handleCallReply (https://192.168.1.1/luci-static/resources/rpc.js?v=26.316.56866~326145c-1794487614:11:3)\n    at ClassConstructor.raise (https://192.168.1.1/luci-static/resources/luci.js?v=26.316.56866~326145c-1794487614:148:3)\n    at ClassConstructor.handleCallReply (https://192.168.1.1/luci-static/resources/rpc.js?v=26.316.56866~326145c-1794487614:11:3)"
+}

@@ -36,22 +36,29 @@ return view.extend({
         o.description = _('Disabling stops optical transmission. Re-enabling after a stop requires reboot; cold initialization is performed once per boot.');
         s = m.section(form.NamedSection, 'identity', 'gpon', _('Identity'));
         s.addremove = false;
-        o = s.option(form.ListValue, 'source', _('Identity source')); o.value('factory', _('Factory')); o.value('manual', _('Manual overrides')); o.rmempty = false;
+        o = s.option(form.ListValue, 'source', _('Identity source')); o.value('factory', _('Saved device identity')); o.value('manual', _('Manual overrides')); o.rmempty = false;
+        o.description = _('The saved identity may include changes made by earlier firmware. Manual overrides do not change that protected copy.');
         o = s.option(form.Value, 'sn', _('GPON serial number')); o.depends('source', 'manual');
         o.retain = true;
-        o.description = _('Four vendor characters followed by eight hexadecimal digits. Empty keeps the factory serial.');
+        o.description = _('Four vendor characters followed by eight hexadecimal digits. Empty keeps the saved serial.');
         o.validate = function(section, value) { return !value || /^[A-Za-z0-9]{4}[0-9a-fA-F]{8}$/.test(value) ? true : _('Expected a serial such as TEST01234567.'); };
-        o = s.option(form.Value, 'ploam_passwd', _('PLOAM password')); o.password = true; o.depends('source', 'manual');
+        o = s.option(form.ListValue, 'ploam_mode', _('PLOAM password source'));
+        o.value('stored', _('Saved device password')); o.value('custom', _('Custom password')); o.value('empty', _('Empty password'));
+        o.depends('source', 'manual'); o.retain = true; o.rmempty = false;
+        o.cfgvalue = function(section) {
+            return uci.get('gpon', section, 'ploam_mode') || (uci.get('gpon', section, 'ploam_passwd') ? 'custom' : 'stored');
+        };
+        o.description = _('Empty password sends ten zero bytes and does not reuse the saved password.');
+        o = s.option(form.Value, 'ploam_passwd', _('PLOAM password')); o.password = true; o.depends({ source: 'manual', ploam_mode: 'custom' });
         o.retain = true;
-        o.validate = function(section, value) { return !value || /^[\x20-\x7e]{1,10}$/.test(value) || /^[0-9a-fA-F]{20}$/.test(value) ? true : _('Use up to 10 ASCII characters or exactly 20 hexadecimal digits.'); };
-        o.description = _('Empty keeps this unit’s factory password.');
+        o.validate = function(section, value) { return /^[\x20-\x7e]{1,10}$/.test(value || '') || /^[0-9a-fA-F]{20}$/.test(value || '') ? true : _('Use up to 10 ASCII characters or exactly 20 hexadecimal digits. Select Empty password to send no password.'); };
         [[ 'loid', _('LOID'), 24 ], [ 'loid_passwd', _('LOID password'), 12 ],
          [ 'vendor_id', _('OMCI vendor ID'), 4 ], [ 'hw_ver', _('Hardware version'), 14 ], [ 'model', _('Equipment ID'), 20 ],
          [ 'sw_ver1', _('Software version 0'), 14 ], [ 'sw_ver2', _('Software version 1'), 14 ]].forEach(function(f) {
             o = s.option(form.Value, f[0], f[1]); o.depends('source', 'manual'); o.validate = printable(f[2]);
             o.retain = true;
             o.password = /passwd/.test(f[0]);
-            o.description = _('Empty keeps the factory value, or the firmware version for software fields.');
+            o.description = _('Empty keeps the saved value, or the firmware version for software fields.');
         });
         o = s.option(form.Value, 'product_code', _('Product code')); o.depends('source', 'manual'); o.datatype = 'range(0,65535)';
         o.retain = true;

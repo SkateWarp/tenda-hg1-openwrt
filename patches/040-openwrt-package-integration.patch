@@ -30,7 +30,7 @@ index ffacd80a734f8c3d03822620ae13d623f2a29b8b..6ae892d7bce2163bd3e3ee6e82b001c7
    AUTOLOAD:=$(call AutoProbe,$(notdir $(NFT_FIB-m)))
    KCONFIG:=$(KCONFIG_NFT_FIB)
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..df84964b461bfc43140ea732ab74774814b0f279 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..5c6690aa822c45cceb7719f124ed93e326e76225 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -39,7 +39,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..df84964b461bfc43140ea732ab747748
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=3
++PKG_RELEASE:=4
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -106,7 +106,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..df84964b461bfc43140ea732ab747748
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0239325e4 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7991c10cc 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
@@ -129,7 +129,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
  
  . /lib/functions/gpon-cal.sh
  . /lib/functions/onu-identity.sh
-@@ -33,6 +46,211 @@ log() {
+@@ -33,6 +46,240 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -162,9 +162,30 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
 +		grep -qx 'hg1_rx_profile_staged: 1' "$GPON_HEALTH" 2>/dev/null
 +}
 +
++hg1_password_mode() {
++	local mode value
++	if [ "$source" != manual ]; then printf stored; return 0; fi
++	config_get mode identity ploam_mode
++	if [ -z "$mode" ]; then
++		# Preserve earlier configurations which predate explicit empty mode.
++		config_get value identity ploam_passwd
++		if [ -n "$value" ]; then mode=custom; else mode=stored; fi
++	fi
++	case "$mode" in stored|custom|empty) printf '%s' "$mode" ;; *) return 1 ;; esac
++}
++
 +hg1_identity_value() {
 +	local value
 +	value=
++	if [ "$1" = ploam_passwd ]; then
++		case "$password_mode" in
++		empty) return 0 ;;
++		stored) printf '%s' "${RTK_ploam_passwd:-}" ;;
++		custom) config_get value identity ploam_passwd; printf '%s' "$value" ;;
++		*) return 1 ;;
++		esac
++		return 0
++	fi
 +	if [ "$1" = wan_vlan ]; then
 +		config_get value identity service_vlan
 +		if [ -n "$value" ]; then printf '%s' "$value"; return 0; fi
@@ -217,13 +238,14 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
 +}
 +
 +hg1_stage_identity() {
-+	local part source tmp name val pw sn
++	local part=config source tmp name val pw sn password_mode
 +	umask 077
 +	hg1_status missing not-run false false || return 1
 +	rm -f "$HG1_PLAN" || return 1
 +	config_load gpon
 +	config_get source identity source factory
-+	config_get part storage config_part config
++	# Optical parameters always come from the protected on-board partition.
++	# A user storage override must not select a different calibration image.
 +	case "$source" in factory|manual) ;; *) return 1 ;; esac
 +	if [ ! -x "$RTK" ]; then
 +		hg1_status missing factory-unavailable false false
@@ -242,12 +264,20 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
 +		return 1
 +	fi
 +	rtk_load "$part"
++	password_mode=$(hg1_password_mode) || {
++		hg1_status driver-rejected invalid-identity true false
++		return 1
++	}
 +	sn=$(hg1_identity_value sn)
 +	# No inherited password or identity from another board. An explicitly
 +	# present empty PLOAM password is meaningful (ten zero octets).
 +	pw=$(hg1_identity_value ploam_passwd)
-+	if [ -z "$sn" ] || { [ -z "$pw" ] && [ -z "${RTK_HAS_ploam_passwd:-}" ]; }; then
++	if [ -z "$sn" ] || { [ "$password_mode" = stored ] && [ -z "${RTK_HAS_ploam_passwd:-}" ]; }; then
 +		hg1_status driver-rejected factory-unavailable true false
++		return 1
++	fi
++	if [ "$password_mode" = custom ] && [ -z "$pw" ]; then
++		hg1_status driver-rejected invalid-identity true false
 +		return 1
 +	fi
 +	for name in vendor_id hw_ver model product_code; do
@@ -293,7 +323,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
 +}
 +
 +hg1_start_optics() {
-+	local part enabled hash previous
++	local enabled hash previous
 +	config_load gpon
 +	config_get enabled optical enabled 1
 +	case "$enabled" in 0|1) ;; *) log "Invalid HG1 optical startup setting"; return 1 ;; esac
@@ -323,8 +353,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
 +		return 0
 +	fi
 +	hg1_stage_identity || return 1
-+	config_get part storage config_part config
-+	if ! "$RTK" -p "$part" hg1_optics_export "$HG1_CAL" 2>/dev/null; then
++	if ! "$RTK" -p config hg1_optics_export "$HG1_CAL" 2>/dev/null; then
 +		log "HG1 unit calibration export failed"
 +		return 1
 +	fi
@@ -341,7 +370,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +588,12 @@ set_wifi_cal() {
+@@ -370,6 +617,12 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -354,7 +383,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..a9c680310cf8ee6339957e163911aec0
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +677,7 @@ start_service() {
+@@ -453,6 +706,7 @@ start_service() {
  # changes -> re-provision live, no reboot.
  reload_service() {
  	restart || return $?

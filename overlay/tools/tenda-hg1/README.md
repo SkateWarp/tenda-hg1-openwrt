@@ -4,7 +4,7 @@
 
 This directory contains the board adaptation, build checks and local test tools for the Tenda HG1. The port uses OpenXpon commit `17e9e8348e529798e09430a290796ec37ebb1290`, Linux 6.18.63 and the `realtek-luna/taroko` target with the Lexra toolchain corrections. The board has an RTL9602C/RLX5281, 32 MiB RAM and 8 MiB NOR. The original U-Boot binary is retained.
 
-The current image is a hardware-unvalidated candidate. It includes per-unit optical calibration, RTL8290B supervision, persistent configuration and installation packages. No HG1 is connected to this development environment, so physical boot, optical power and timing, O5/OMCI, power interruption recovery and ASIC performance remain untested. [Optics and persistence](OPTICS-PERSISTENCE.md) describes the implementation and its limits.
+The current image remains a development candidate. The connected HG1 has booted Linux and the full OpenWrt userspace from RAM, with NOR writes compiled out. Ethernet and LuCI have been tested. Its first optical start completed cold configuration and then stopped on a laser-power GPIO readback failure. Fibre is not connected; optical registration, physical persistence, power interruption recovery and ASIC performance remain unqualified. [Optics and persistence](OPTICS-PERSISTENCE.md) describes the implementation and its limits.
 
 ## Networking
 

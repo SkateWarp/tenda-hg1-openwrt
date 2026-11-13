@@ -27,6 +27,7 @@ class ProvisionTests(unittest.TestCase):
             (d / 'identity').write_text('sn=TEST01234567\nploam_passwd=\nvendor_id=TEST\nhw_ver=HG1-test\n'
                                        'model=HG1-test\nproduct_code=1\nloid=\nloid_passwd=\n')
             (d / 'rtk').write_text('''#!/bin/sh
+[ "$1" = -p ] && [ "$2" = config ] || exit 3
 case "$3" in
  hg1_optics_plan) [ ! -f "$HG1_TEST/invalid" ] || exit 1
    printf '{"plan_valid":true}\\n' ;;
@@ -163,6 +164,51 @@ hg1_stage_identity
                 self.assertEqual(status['reason'], 'invalid-identity')
                 self.assertTrue(all(value == 'untouched' for key, value in values.items()
                                     if key.startswith('onu_')))
+
+    def test_empty_password_does_not_reuse_a_saved_nonempty_password(self):
+        def change(d, p):
+            f = d / 'identity'
+            f.write_text(f.read_text().replace('ploam_passwd=\n', 'ploam_passwd=old-secret\n'))
+        rc, _, values = self.stage(change, {'source': 'manual', 'ploam_mode': 'empty',
+                                          'ploam_passwd': 'retained'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_password'], '\n')
+
+    def test_explicit_empty_password_does_not_require_a_saved_password(self):
+        def change(d, p):
+            f = d / 'identity'
+            f.write_text(f.read_text().replace('ploam_passwd=\n', ''))
+        rc, _, values = self.stage(change, {'source': 'manual', 'ploam_mode': 'empty'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_password'], '\n')
+
+    def test_saved_password_mode_ignores_a_retained_manual_password(self):
+        rc, _, values = self.stage(options={'source': 'manual', 'ploam_mode': 'stored',
+                                           'ploam_passwd': 'retained'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_password'], '\n')
+
+    def test_saved_identity_ignores_a_manual_empty_password_request(self):
+        def change(d, p):
+            f = d / 'identity'
+            f.write_text(f.read_text().replace('ploam_passwd=\n', 'ploam_passwd=old-secret\n'))
+        rc, _, values = self.stage(change, {'source': 'factory', 'ploam_mode': 'empty'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_password'], 'old-secret\n')
+
+    def test_invalid_password_mode_and_blank_custom_password_are_rejected(self):
+        for mode in ['invalid', 'custom']:
+            with self.subTest(mode=mode):
+                rc, status, values = self.stage(options={'source': 'manual', 'ploam_mode': mode})
+                self.assertNotEqual(rc, 0)
+                self.assertEqual(status['reason'], 'invalid-identity')
+                self.assertTrue(all(value == 'untouched' for key, value in values.items()
+                                    if key.startswith('onu_')))
+
+    def test_user_storage_setting_cannot_replace_the_calibration_source(self):
+        rc, status, _ = self.stage(options={'config_part': '/tmp/foreign-calibration.bin'})
+        self.assertEqual(rc, 0)
+        self.assertTrue(status['plan_valid'])
 
     def test_manual_identity_still_requires_this_units_valid_calibration(self):
         rc, status, values = self.stage(lambda d, p: (d / 'invalid').touch(),
