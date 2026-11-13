@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "command": "python3 -m unittest -v test_prepare_upgrade",
+  "tests_run": 13,
+  "failures": 0,
+  "errors": 0,
+  "elapsed_seconds": 2.015,
+  "cases": [
+    "test_additive_collision_stops_before_applying_patch",
+    "test_additive_symlink_cannot_overwrite_external_file",
+    "test_already_removed_file_does_not_hide_another_files_conflict",
+    "test_bad_hash_rejected_before_creating_destination",
+    "test_baseline_is_exact_and_preserves_executable_mode",
+    "test_baseline_must_match_final_manifest",
+    "test_conflicting_edit_is_left_for_review",
+    "test_existing_destination_is_untouched",
+    "test_git_metadata_path_rejected_before_preparation",
+    "test_identical_additive_file_gets_declared_executable_bit",
+    "test_three_way_keeps_independent_upstream_edit",
+    "test_upstream_already_contains_patch_and_additive_file",
+    "test_upstream_already_removed_one_file_in_patch_group"
+  ],
+  "source_sha256": {
+    "prepare_upgrade.py": "a679a219f0f35bc9fa02fc66f950348911859940fc0de5ff51f9f5b14e4335e5",
+    "test_prepare_upgrade.py": "6da2e9c7d07332a57a067afd72a03cfca13b1b1c21d4cfe85f587cd1c3145b00"
+  },
+  "scope": "Actual temporary Git repositories. Native host integration only; no firmware build, QEMU execution or hardware changes.",
+  "initial_fixture_adjustment": "The first fixture kept an old baseline unadvertised. Local upload-pack refused that fetch. The fixture now retains an advertised baseline branch; fetch failures remain fatal in the tool."
+}

@@ -1,0 +1,278 @@
+{
+  "active_pin_changed": false,
+  "additive_files": [],
+  "baseline": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "build_tested": false,
+  "candidate_commit": "6df9c83ba7eed1d0dce0e7860926ad7fc41f6c6a",
+  "conflicts": [
+    {
+      "detail": "error: patch failed: target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c:80\nFalling back to three-way merge...\nApplied patch to 'target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c' with conflicts.\nU target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+      "kind": "patch_integration",
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c"
+    },
+    {
+      "detail": "error: patch failed: target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c:6754\nFalling back to three-way merge...\nApplied patch to 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c' with conflicts.\nU target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+      "kind": "patch_integration",
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c"
+    }
+  ],
+  "hardware_tested": false,
+  "input_sha256": {
+    "source_manifest": "fd513ac8738cf4cd7428cb10bbfc68c220ea65b64e48ccab1d4837db6a362ff4",
+    "tool": "a679a219f0f35bc9fa02fc66f950348911859940fc0de5ff51f9f5b14e4335e5",
+    "upstream_lock": "0e9692f7f22066a5a83c29f816d8f85b7dd8c4069a939cff84acc28de7ac9852"
+  },
+  "patches": [
+    {
+      "files": [
+        {
+          "method": "direct",
+          "path": "config/Config-kernel.in"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/files-6.18/kernel/module/main.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/hack-6.18/200-tools_portability.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/kernel-6.18"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch"
+        }
+      ],
+      "method": "direct",
+      "path": "patches/010-kernel-6.18.63-compatibility.patch",
+      "sha256": "8e0930665e7fbe99fb83c08b075808128416d16aceeb5b7b897abfca78b63268"
+    },
+    {
+      "files": [
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/image/taroko.mk"
+        }
+      ],
+      "method": "direct",
+      "path": "patches/020-hg1-platform-and-storage.patch",
+      "sha256": "65eb1ca835914feb589639b491f6868e26bb2729643745fd5ad8cf7cd62c1a83"
+    },
+    {
+      "files": [
+        {
+          "method": "already_present",
+          "path": "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h"
+        },
+        {
+          "detail": "error: patch failed: target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c:80\nFalling back to three-way merge...\nApplied patch to 'target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c' with conflicts.\nU target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+          "method": "conflict",
+          "path": "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c"
+        },
+        {
+          "detail": "error: patch failed: target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c:6754\nFalling back to three-way merge...\nApplied patch to 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c' with conflicts.\nU target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+          "method": "conflict",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h"
+        },
+        {
+          "method": "direct",
+          "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c"
+        }
+      ],
+      "method": "conflict",
+      "path": "patches/030-gpon-and-network-drivers.patch",
+      "sha256": "2bbb92ebda81c4d3e2b6ea7c40fba293ab9b1aec3bf2439fabaac1281a5b1a9c"
+    }
+  ],
+  "recorded_at": "2026-11-13T23:40:04.719935+00:00",
+  "repository": "https://github.com/alphaonex86/openwrt.git",
+  "requested_revision": "6df9c83ba7eed1d0dce0e7860926ad7fc41f6c6a",
+  "schema": 1,
+  "scope": "Source integration candidate. Build, package ABI, storage geometry and runtime behavior require separate validation.",
+  "status": "review_required",
+  "unmerged_files": [
+    "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c"
+  ]
+}

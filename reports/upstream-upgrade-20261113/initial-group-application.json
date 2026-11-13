@@ -1,0 +1,45 @@
+{
+  "active_pin_changed": false,
+  "additive_files": [],
+  "baseline": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "build_tested": false,
+  "candidate_commit": "6df9c83ba7eed1d0dce0e7860926ad7fc41f6c6a",
+  "conflicts": [
+    {
+      "detail": "error: target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe: does not exist in index\nerror: patch failed: target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c:80\nFalling back to three-way merge...\nApplied patch to 'target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c' with conflicts.\nerror: patch failed: target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c:6754\nFalling back to three-way merge...\nApplied patch to 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c' with conflicts.",
+      "kind": "patch_integration",
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "unmerged_files": []
+    }
+  ],
+  "hardware_tested": false,
+  "input_sha256": {
+    "source_manifest": "fd513ac8738cf4cd7428cb10bbfc68c220ea65b64e48ccab1d4837db6a362ff4",
+    "tool": "4f774df39d4ff274ed0621ef78c07c70128d22489a6dd85fdc8076ca4c4a84f7",
+    "upstream_lock": "0e9692f7f22066a5a83c29f816d8f85b7dd8c4069a939cff84acc28de7ac9852"
+  },
+  "patches": [
+    {
+      "method": "direct",
+      "path": "patches/010-kernel-6.18.63-compatibility.patch",
+      "sha256": "8e0930665e7fbe99fb83c08b075808128416d16aceeb5b7b897abfca78b63268"
+    },
+    {
+      "method": "direct",
+      "path": "patches/020-hg1-platform-and-storage.patch",
+      "sha256": "65eb1ca835914feb589639b491f6868e26bb2729643745fd5ad8cf7cd62c1a83"
+    },
+    {
+      "detail": "error: target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe: does not exist in index\nerror: patch failed: target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c:80\nFalling back to three-way merge...\nApplied patch to 'target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c' with conflicts.\nerror: patch failed: target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c:6754\nFalling back to three-way merge...\nApplied patch to 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c' with conflicts.",
+      "method": "conflict",
+      "path": "patches/030-gpon-and-network-drivers.patch",
+      "sha256": "2bbb92ebda81c4d3e2b6ea7c40fba293ab9b1aec3bf2439fabaac1281a5b1a9c"
+    }
+  ],
+  "recorded_at": "2026-11-13T23:37:25.316094+00:00",
+  "repository": "https://github.com/alphaonex86/openwrt.git",
+  "requested_revision": "6df9c83ba7eed1d0dce0e7860926ad7fc41f6c6a",
+  "schema": 1,
+  "scope": "Source integration candidate. Build, package ABI, storage geometry and runtime behavior require separate validation.",
+  "status": "review_required"
+}

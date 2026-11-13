@@ -1,0 +1,60 @@
+{
+  "status": "PHYSICAL_RAM_BOOT_PASSED_OPTICAL_START_FAILED",
+  "source_commit": "0fbf1b6c6c1d441571437590df1a19359f48b72d",
+  "recorded_at": "2026-11-13T23:37:26.425621+00:00",
+  "cpu": "RTL9602C / Lexra RLX5281",
+  "kernel_version": "6.18.63",
+  "kernel": {
+    "bytes": 1925202,
+    "sha256": "fad8a70a1f5352d96f86ac8b46bc1b243f6fef3181913209b440bd115997dee4"
+  },
+  "production_rootfs": {
+    "bytes": 3832384,
+    "sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b"
+  },
+  "rootfs_padding": {
+    "rootfs_sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b",
+    "rootfs_bytes": 3832384,
+    "padding_bytes": 1472,
+    "padded_sha256": "d2de6c9dc2ee89b478706b5987d139d03d0b48fdbc9ca8f972887c64414f3f3c",
+    "padded_bytes": 3833856
+  },
+  "bootloader": {
+    "reported_version": "U-Boot 2011.12.NA-svn198",
+    "stock_loader_seen_on_reboot": true,
+    "flash_rewritten": false,
+    "environment_saved": false
+  },
+  "transfer": {
+    "method": "Restricted native TFTP to RAM",
+    "load_address": "0x81000000",
+    "full_image_crc32": "4ddbf6c1",
+    "crc_checked_on_device": true,
+    "uimage_checksum_checked_on_device": true
+  },
+  "initial_ram_boot_marker_seen": true,
+  "userspace": "Production SquashFS on a read-only RAM loop device; 4 MiB tmpfs overlay; procd started after restoring prior RAM settings.",
+  "access_credentials_retained": true,
+  "optical_attempts_this_boot": 1,
+  "same_saved_device_identity_and_calibration": true,
+  "fibre_connected": false,
+  "configuration_persistence_tested_on_nor": false,
+  "nor_writes_compiled_out": true,
+  "preparation_failures": [],
+  "limits": "Diagnostic kernel, not the production kernel. No flash installation or physical persistence qualification. Optical startup failed; no OLT registration or service traffic.",
+  "ethernet_carrier_checked_before_rootfs_transfer": true,
+  "initial_access_checks": [
+    "SSH initially refused connections while procd started; bounded polling later succeeded.",
+    "The first HTTP check expected 200. LuCI correctly returned its unauthenticated login form with 403; the corrected check validates the form fields."
+  ],
+  "observation": "Power read low after cold and post-cold configuration, high after event preparation. Activation requested low and read high immediately and again at 12160 and 103360 nanoseconds. The immediate failure result was retained.",
+  "raw_evidence_published": false,
+  "private_capture_sha256": {
+    "serial-stop-current.bin": "974b0419fc4fb0ed0f83af5744a9cd18c7ffea38e72a5046b8f9fe12c1fd8b69",
+    "verify.bin": "a9ed2d9670f3c0b0afe85b6d05582e86afccfb026bbaaf86b667648cb17593d0",
+    "boot.bin": "87f1fb6b10e1a9de4420feae27ceff7ab069cee2bce5793f888b0670a534347e",
+    "ram-root-receive.bin": "8e43daaa0342448229e63f6d73e3adbb7745948c4507434ec6cc18ab958c6d68",
+    "ram-root-padded-mount.bin": "382a3ee77acbb9d3e61e39ca4dfc21c3502c1570519a65a763da4da221d1f6f1",
+    "optical-watch-attempt.bin": "04623e33c0642b66303267eb079ec5443b887361e0a1c189f399641da0810879"
+  }
+}

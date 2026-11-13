@@ -1,0 +1,27 @@
+--- a/luna_hg1_optics.inc
++++ b/luna_hg1_optics.inc
+@@ -134,8 +134,14 @@
+ 	if (!ret) ret = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);
++	pr_info("luna-gpon: RAM timing after-cold power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					      sizeof(hg1_opt.parameters));
++	pr_info("luna-gpon: RAM timing after-post-cold power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	/* Stock's B-chip status setup. Service the latched events by polling,
+ 	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
+ 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+@@ -152,6 +158,9 @@
+ 	bosa_laser_up = 1;
+ 	gpon_hold = laser_off = skip_bosa = false;
+ 	luna_ploam_cfg_live.hold = false;
++	pr_info("luna-gpon: RAM timing before-activation power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	ret = luna_activate_locked(false);
+ 	if (ret) goto fail;
+ 	hg1_opt.running = true;
