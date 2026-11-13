@@ -62,6 +62,7 @@ static inline u32 crc32_le(u32 crc,const u8 *p,size_t n) {
                      '-Wno-unused-parameter', '-Wno-sign-compare',
                      '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                      '-I'+str(tmp), '-I'+str(source_root/FLOW), '-I'+str(GPON),
+                     '-I'+str(ROOT/ETH),
                      '-I'+str(ROOT/FLOW),
                      '-I'+str(kernel/'include'), '-include', 'linux/kernel.h']
             if source_root != ROOT:
@@ -72,6 +73,7 @@ static inline u32 crc32_le(u32 crc,const u8 *p,size_t n) {
                        str(GPON/'gpon_omci_core.c'), str(GPON/'gpon_omci_me.c')]
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                            '-pthread', '-DHG1_RX_THREADS',
                             *flags, *sources, '-o', str(host)], check=True)
             def no_core():
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

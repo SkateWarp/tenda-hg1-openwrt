@@ -1,0 +1,195 @@
+{
+  "status": "PASS_LOCAL_BUILD_AND_COMPONENT_TESTS",
+  "baseline_source_commit": "77bb5a2d0e4bb6687d0965b14ed2d212d73cfb19",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt": "SNAPSHOT r0-17e9e83",
+  "kernel": "6.18.63",
+  "change": "Require a confirmed Ethernet-data GEM association for HG1 PON receive frames. Observe the publication epoch before reading descriptor ownership, accept only an association no newer than that observation, and revalidate before data delivery. Withdraw the association before CAM or encryption changes; publish it only after identity and attribute readback.",
+  "tests": {
+    "discovered": 157,
+    "passed": 157,
+    "skipped": 0,
+    "log": "rx-bindings-unit-tests.log",
+    "component_log": "rx-bindings-component-tests.log",
+    "environment": "HG1_TEST_NODE=/home/anyelo/.nvm/versions/node/v22.16.0/bin/node",
+    "architectures": [
+      "native ASan/UBSan",
+      "freestanding big-endian MIPS32 on QEMU 4Kc"
+    ],
+    "rx_native": {
+      "assertions": 316162,
+      "scenarios": 16752
+    },
+    "rx_mips": {
+      "assertions": 276157,
+      "scenarios": 16751
+    },
+    "concurrency_native": {
+      "publications": 20000,
+      "snapshot_attempts": 20000,
+      "lock_adapter": "pthread mutex"
+    },
+    "cam_encryption_per_architecture": {
+      "assertions": 423671,
+      "scenarios": 5419
+    },
+    "resource_scenarios_per_architecture": 1030,
+    "coverage": "Every internal receive stream, all 4096 wire GEM identities, traffic-attribute combinations, unbound ingress, association replacement during descriptor observation and processing, same-GEM recreation, faulted CAM and attribute operations, unrelated stream changes, epoch exhaustion, untouched QinQ bytes, and the legacy-board path.",
+    "boundary_scope": "The actual receive loop and binding implementation run with modeled descriptors, DMA and network-stack operations; cipher/CAM and resource tests use modeled register operations. Native concurrency uses a lock adapter, not the Linux IRQ scheduler. No test dates packets inside the ASIC or measures DMA retirement."
+  },
+  "predecessor_regression": "rx-bindings-predecessor.json",
+  "source_reconstruction": "rx-bindings-source-reconstruction.json",
+  "source_manifest_sha256": "9ef0e2283e616fc954c220f0798fc18c2acdf393ec7aca7a74c02d8373e7dddf",
+  "build_manifest": "rx-bindings-build-manifest.json",
+  "artifacts": {
+    "bank_report": {
+      "bytes": 1896,
+      "path": "bank-fit.json",
+      "sha256": "76924328cd42b1452541ab3b30937ecb4bb9fd384fff00310a094b5edea5ed37"
+    },
+    "board_report": {
+      "bytes": 7262,
+      "path": "board-kernel-check.json",
+      "sha256": "f978826589c5dee71c3cb73714a03cd00016e820059b8973e0dd6328065765c9"
+    },
+    "dtb": {
+      "bytes": 3729,
+      "path": "board.dtb",
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "35d2c0a2752c99d82188f4a9540e5285ffe896f46152e1e3338b99960cc2cbf2"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "kernel": {
+      "bytes": 1405789,
+      "path": "unsigned-kernel.bin",
+      "sha256": "b2991596d1a62402f9295cad87fe73a413aadc23e7e2248ec6a203d477292742"
+    },
+    "kernel_config": {
+      "bytes": 57990,
+      "path": "kernel.config",
+      "sha256": "27d760c8d49961b4791e16151df9875fdc678e5d350f570e2d89e43f3ad35a9a"
+    },
+    "openwrt_config": {
+      "bytes": 176625,
+      "path": "openwrt.config",
+      "sha256": "b1df2a0390015d6bd683c1a9959df5a6874ecd0492ebc3b14ffb8141aa679f0d"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3831272,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "7812818f69b63ac9c8046429e5e6efd7ddf34bdd7bb4088ff63a867846e41bc1"
+    },
+    "rootfs_report": {
+      "bytes": 35323,
+      "path": "rootfs-inspection.json",
+      "sha256": "82104d7d4002a92e049c6393b921d6191e0f20e2d026e92013ed4efcb8434166"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "aec8cda19616e6669e0d5f25f0da8777ae3d5af42e7147b7f1465a88a397000e"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "531a33cb07e61f9c930174323cba9b9388e2f5586c7264a114fb19727585d867"
+    },
+    "sysupgrade": {
+      "bytes": 5243135,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "4fe0c1a612a9896183418fb9fd12905310c0f1512c06919170974dfdd601e643"
+    }
+  },
+  "packaging_checks": {
+    "exact_archive_members": true,
+    "only_plain_files": true,
+    "kernel_exact": true,
+    "rootfs_exact": true,
+    "layout": true,
+    "member_hashes": true,
+    "openwrt_metadata_board": true,
+    "factory_size_and_kernel": true,
+    "factory_rootfs": true,
+    "factory_erased_gaps": true,
+    "overlay_first_boot_marker": true,
+    "kernel_bss_below_loader_buffer": true,
+    "transfer_buffer_below_reserved_memory": true,
+    "kernel_stored_buffer_below_reserved_memory": true
+  },
+  "manifest_recheck": {
+    "checked_at_utc": "2026-11-13T04:31:39.838364+00:00",
+    "checks": {
+      "bank_structure_and_fit": true,
+      "board_and_effective_kernel_config": true,
+      "rootfs_contents_and_expected_httpd": true
+    },
+    "status": "PASS",
+    "verified_build_id": "2026-11-13T04:28:00.219376+00:00"
+  },
+  "linked_functions": {
+    "elf_sha256": "68b87381fbac1a143faa04ae6dbb519ef4efe1d2e19e8d48ccb6aa7b1e64ac55",
+    "symbols": {
+      "luna_gpon_rx_observe": {
+        "address": "0x8023df24",
+        "bytes": 68,
+        "kind": "T"
+      },
+      "luna_gpon_rx_snapshot": {
+        "address": "0x8024247c",
+        "bytes": 428,
+        "kind": "T"
+      },
+      "luna_gpon_rx_validate": {
+        "address": "0x80242030",
+        "bytes": 300,
+        "kind": "T"
+      },
+      "rtl9602c_eth_rx": {
+        "address": "0x80231e3c",
+        "bytes": 3052,
+        "kind": "t"
+      }
+    },
+    "rx_calls": {
+      "luna_gpon_rx_observe": [
+        "80232210:\t0c08f7c9 \tjal\t8023df24 <luna_gpon_rx_observe>"
+      ],
+      "luna_gpon_rx_snapshot": [
+        "80232298:\t0c09091f \tjal\t8024247c <luna_gpon_rx_snapshot>"
+      ],
+      "luna_gpon_rx_validate": [
+        "802326e8:\t0c09080c \tjal\t80242030 <luna_gpon_rx_validate>"
+      ]
+    },
+    "scope": "Symbols and call sites in the resulting HG1 ELF; linkage evidence, not hardware execution."
+  },
+  "qemu_physical_firmware_attempt": "rx-bindings-qemu-firmware.json",
+  "qemu_full_firmware_boot_verified": false,
+  "hg1_rx_requires_confirmed_binding": true,
+  "physical_pipeline_retirement_verified": false,
+  "full_typed_nic_policy_installed": false,
+  "multicast_routing_enabled_in_image": false,
+  "hardware_tested": false,
+  "production_ready": false,
+  "limits": [
+    "The binding snapshot covers a software observation window. A descriptor first observed after SID reuse can still contain an old hardware packet; its original association cannot be inferred from the new binding.",
+    "The check ends before the packet enters the network stack. It is not a lock spanning packet delivery or a physical DMA/switch pipeline barrier.",
+    "Full typed OMCI packet-policy installation, downstream hardware retirement and AES active-bank completion remain unfinished.",
+    "The added lock and association checks have not been benchmarked on the HG1. Hardware acceleration remains disabled by default.",
+    "No current rootfs boot, browser run, OLT activation, physical persistence or throughput result is claimed. Historical reports retain their original hashes."
+  ],
+  "delivery": "Signed source revision and local development image; earlier GitHub binary releases remain unchanged."
+}

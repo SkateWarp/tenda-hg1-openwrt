@@ -42,11 +42,12 @@ struct rtl9602c_eth {
     void *dev;
     const struct luna_sw_map *swm;
     struct napi_struct napi;
-    bool omci_trap_on;
+    bool omci_trap_on, rx_binding_required;
     unsigned host_port;
     u32 dbg_filled, dbg_err, dbg_good, dbg_omci_rx, dbg_omci_rxlen, dbg_rxlen;
     u8 dbg_omci_rxbuf[48], dbg_rxbuf[48];
     u32 dbg_rx_opts2, dbg_rx_opts3, dbg_rx_control_closed, dbg_rx_unknown_source;
+    u32 dbg_rx_binding_unavailable, dbg_rx_binding_revoked;
 };
 static struct {
     struct sk_buff skb;
@@ -67,6 +68,8 @@ static bool barrier_pending, metadata_after_barrier, invalidate_after_unmap;
 static bool hg1_vlan_passthrough = true;
 static bool data_admitted = true;
 static bool luna_gpon_data_ready(void) { return data_admitted; }
+#include "rx_binding_test_boundary.h"
+static unsigned binding_change;
 static unsigned magic = 0xabc123; /* ordinary .data for QEMU 4.2 ELF loading */
 static u32 publish_opts2, publish_opts3;
 static u8 delivered[RX_BUF_SIZE], omci_delivered[OMCI_LEN];
@@ -75,7 +78,10 @@ static unsigned delivered_len, omci_len;
 
 static u64 read_once(const void *ptr, unsigned size)
 {
-    if (ptr == &descriptors[ring.head].opts1) barrier_pending = true;
+    if (ptr == &descriptors[ring.head].opts1) {
+        barrier_pending = true;
+        if (binding_change == 7) luna_rx_binding_set(85,3000,true);
+    }
     if (ptr == &descriptors[ring.head].opts2 || ptr == &descriptors[ring.head].opts3)
         CHECK(!barrier_pending);
     if (size == 1) return *(const u8 *)ptr;
@@ -88,6 +94,8 @@ static void dma_rmb(void)
     CHECK(barrier_pending);
     barriers++;
     barrier_pending = false;
+    if (binding_change == 6) luna_rx_binding_set(85,3000,true);
+    if (binding_change == 8) luna_rx_binding_set(7,0,false);
     if (metadata_after_barrier) {
         descriptors[ring.head].opts2 = publish_opts2;
         descriptors[ring.head].opts3 = publish_opts3;
@@ -114,12 +122,20 @@ static struct sk_buff *luna_rx_alloc(struct net_device *n, void *d, unsigned len
 {
     CHECK(len == RX_BUF_SIZE);
     if (alloc_fail) return NULL;
+    if (binding_change == 1) luna_rx_binding_set(85, 0, false);
+    if (binding_change == 2) luna_rx_binding_set(85, 3000, true);
+    if (binding_change == 5) luna_rx_binding_set(7, 0, false);
     *dma = magic; return allocate();
 }
 static void dma_unmap_single(void *d, dma_addr_t address, unsigned len, unsigned direction)
 {
     CHECK(len == RX_BUF_SIZE && address == magic && direction == DMA_FROM_DEVICE);
     unmaps++;
+    if (binding_change == 3) {
+        luna_rx_binding_set(85, 0, false);
+        luna_rx_binding_set(85, 2085, true); /* Same GEM, new association. */
+    }
+    if (binding_change == 4) luna_rx_binding_set(85, 3000, true);
     if (invalidate_after_unmap) {
         descriptors[ring.head].opts2 = 0;
         descriptors[ring.head].opts3 = 0;
@@ -177,6 +193,9 @@ static void reset(void)
     lan.running=wan.running=true;
     memcpy(wan.dev_addr,(u8[]){0x02,0x12,0x34,0x0a,0x56,0x78},6);
     ep.ndev=&lan; ep.wan_ndev=&wan; ep.swm=&map; ep.host_port=0xff; ep.omci_trap_on=true;
+    ep.rx_binding_required=true;
+    rx_binding_reset(); binding_change=0;
+    for(unsigned i=0;i<LUNA_RX_BINDING_FLOWS;i++) luna_rx_binding_set(i,2000+i,true);
     ring.head=0;
     for(unsigned i=0;i<RING;i++) { buffers[i]=allocate(); mappings[i]=magic; descriptors[i].opts1=D_OWN; }
     alloc_fail=unmaps=rearms=barriers=consumed=omci_frames=replies=0;
@@ -313,6 +332,99 @@ static void descriptor_lifetime(void)
     CHECK(lan_frames==97);
 }
 
+static void binding_paths(void)
+{
+    u8 frame[96], req[OMCI_LEN];
+    struct luna_rx_binding binding, saved;
+
+    for (unsigned napi=0;napi<2;napi++) for (unsigned flow=0;flow<128;flow++) {
+        reset(); ethernet(frame);
+        luna_rx_binding_set(flow, 0, false);
+        packet(frame,96,0,2,0,flow); drain(napi);
+        CHECK(!wan_frames && !lan_frames && !omci_frames && !notes && !untags);
+        CHECK(ep.dbg_rx_binding_unavailable==1 && !ep.dbg_rx_binding_revoked && wan.stats.rx_dropped==1);
+        /* Zero is an ordinary GEM identity, including internal flow zero. */
+        luna_rx_binding_set(flow, 0, true); rearms=unmaps=0;
+        packet(frame,96,0,2,0,flow); drain(napi);
+        CHECK(wan_frames==1 && delivered_len==96 && !memcmp(delivered,frame,96));
+        CHECK(rx_snapshot_now(flow,&binding) && binding.gem==0 && binding.flow==flow);
+    }
+    for (unsigned napi=0;napi<2;napi++) for (unsigned change=1;change<=5;change++) {
+        reset(); ethernet(frame); binding_change=change;
+        packet(frame,96,0,2,0,85); drain(napi);
+        CHECK(wan_frames==(unsigned)(change==5) && !lan_frames && !omci_frames);
+        CHECK(ep.dbg_rx_binding_revoked==(unsigned)(change!=5) && !ep.dbg_rx_binding_unavailable);
+        binding_change=0; luna_rx_binding_set(85,4095,true); rearms=unmaps=0;
+        packet(frame,96,0,2,0,85); drain(napi);
+        CHECK(wan_frames==1+(unsigned)(change==5));
+    }
+    for (unsigned napi=0;napi<2;napi++) for (unsigned change=6;change<=8;change++) {
+        reset(); ethernet(frame); binding_change=change;
+        packet(frame,96,0,2,0,85); drain(napi);
+        CHECK(wan_frames==(unsigned)(change==8) && !lan_frames && !omci_frames);
+        CHECK(ep.dbg_rx_binding_unavailable==(unsigned)(change!=8) && !ep.dbg_rx_binding_revoked);
+    }
+    reset(); ethernet(frame); ep.rx_binding_required=false;
+    luna_rx_binding_set(85,0,false);
+    packet(frame,96,0,2,0,85); drain(true);
+    CHECK(wan_frames==1 && !ep.dbg_rx_binding_unavailable && !ep.dbg_rx_binding_revoked);
+    reset(); rx_binding_reset(); data_admitted=false; omci_create(req);
+    packet(req,48,0x4000,2,246,64); drain(true);
+    CHECK(omci_frames==1 && replies==1 && !wan_frames);
+    reset(); rx_binding_reset(); data_admitted=false; ethernet(frame);
+    packet(frame,96,0,0,0,0); drain(true); CHECK(lan_frames==1 && !wan_frames);
+
+    reset(); memset(&binding,0xa5,sizeof(binding)); memcpy(&saved,&binding,sizeof(binding));
+    CHECK(!rx_snapshot_now(128,&binding) && !memcmp(&binding,&saved,sizeof(binding)));
+    CHECK(!rx_snapshot_now(~0u,&binding) && !memcmp(&binding,&saved,sizeof(binding)));
+    CHECK(!luna_gpon_rx_snapshot(85,~(u64)0,&binding) && !memcmp(&binding,&saved,sizeof(binding)));
+    CHECK(!rx_snapshot_now(1,NULL) && !luna_gpon_rx_validate(NULL));
+    CHECK(!luna_gpon_rx_validate(&binding));
+    CHECK(rx_snapshot_now(85,&binding)); saved=binding;
+    binding.gem++; CHECK(!luna_gpon_rx_validate(&binding));
+    binding=saved; binding.version++; CHECK(!luna_gpon_rx_validate(&binding));
+    binding=saved; binding.flow=128; CHECK(!luna_gpon_rx_validate(&binding));
+    CHECK(luna_gpon_rx_validate(&saved));
+    luna_rx_epoch=~(u64)0-1;
+    luna_rx_binding_set(85,4095,true);
+    CHECK(rx_snapshot_now(85,&binding) && binding.version==~(u64)0);
+    luna_rx_binding_set(85,4095,true);
+    CHECK(!luna_gpon_rx_validate(&binding));
+    CHECK(!rx_snapshot_now(85,&binding));
+    luna_rx_binding_set(85,1,true);
+    CHECK(!rx_snapshot_now(85,&binding));
+}
+
+#ifdef HG1_RX_THREADS
+static pthread_barrier_t binding_barrier;
+static void *binding_writer(void *unused)
+{
+    (void)unused;
+    (void)pthread_barrier_wait(&binding_barrier);
+    for(unsigned i=2;i<=20001;i++) luna_rx_binding_set(85,i&1?123:234,true);
+    return NULL;
+}
+static void binding_concurrency(void)
+{
+    reset(); rx_binding_reset(); luna_rx_binding_set(85,123,true);
+    CHECK(!pthread_barrier_init(&binding_barrier,NULL,2));
+    pthread_t writer;
+    CHECK(!pthread_create(&writer,NULL,binding_writer,NULL));
+    (void)pthread_barrier_wait(&binding_barrier);
+    for(unsigned i=0;i<20000;i++) {
+        struct luna_rx_binding b;
+        bool accepted=rx_snapshot_now(85,&b);
+        CHECK(!accepted || b.gem==(b.version&1?123:234));
+        CHECK(!accepted || (b.version && b.version<=20001));
+    }
+    CHECK(!pthread_join(writer,NULL));
+    CHECK(!pthread_barrier_destroy(&binding_barrier));
+    struct luna_rx_binding b;
+    CHECK(rx_snapshot_now(85,&b) && b.version==20001 && b.gem==123);
+    puts("RX binding: 20000 concurrent publications and 20000 snapshot attempts passed");
+}
+#endif
+
 #ifndef HG1_RX_BEFORE
 static void admission_paths(void)
 {
@@ -369,7 +481,10 @@ static void number(unsigned int n)
 
 int main(void)
 {
-    packet_paths(); descriptor_lifetime();
+    packet_paths(); descriptor_lifetime(); binding_paths();
+#ifdef HG1_RX_THREADS
+    binding_concurrency();
+#endif
 #ifndef HG1_RX_BEFORE
     stream_fields(); admission_paths();
 #endif

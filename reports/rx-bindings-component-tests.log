@@ -1,0 +1,32 @@
+test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+RX binding: 20000 concurrent publications and 20000 snapshot attempts passed
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+316162
+16752
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+276157
+16751
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 7.944s
+
+OK
+
+test_wire_policy_register_failures_and_activation_lifetime (test_gem_encryption.GemEncryptionTests) ... GPON GEM encryption: PASS; assertions / scenarios:
+423671
+5419
+GPON GEM encryption: PASS; assertions / scenarios:
+423671
+5419
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.255s
+
+OK

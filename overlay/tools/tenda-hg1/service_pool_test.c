@@ -11,6 +11,7 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+typedef uint64_t u64;
 #define BIT(n) (1u << (n))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define READ_ONCE(a) (a)
@@ -44,6 +45,7 @@ enum { PI_PON_SIDVALID, PI_PON_SCH_QMAP, PI_PON_TCONT_EN,
 #define PI_QID_RATE_STRIDE 4
 #define GPON_GTC_DS_TRAFFIC_CFG 0x400
 #define DS_TRAFFIC_CFG_STRIDE 4
+#define DS_TRAFFIC_IS_OMCI BIT(2)
 static struct {
     unsigned omcc_phys_qid, scratch_phys_qid, classify_sid_num;
     unsigned tcont_queue_max, tcont_group, sch_qmap_bits;
@@ -208,12 +210,14 @@ static u8 luna_svc_flow(unsigned i);
 static u8 luna_svc_qid(unsigned i);
 static int luna_data_retire(void);
 static int gpon_ds_cam_clean(unsigned int f);
+#include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "driver_functions.inc"
 
 static void reset(unsigned family)
 {
+    rx_binding_reset();
     memset(packed, 0, sizeof(packed)); memset(rates, 0, sizeof(rates));
     memset(gtc_regs, 0, sizeof(gtc_regs)); memset(alloc_cam, 0, sizeof(alloc_cam));
     memset(gem_cam, 0, sizeof(gem_cam)); memset(&luna_data, 0, sizeof(luna_data));

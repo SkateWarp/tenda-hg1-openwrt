@@ -12,6 +12,7 @@
 #define WRITE_ONCE(a, b) ((a) = (b))
 #define GPON_GTC_DS_TRAFFIC_CFG 0x1400
 #define DS_TRAFFIC_CFG_STRIDE 4
+#define DS_TRAFFIC_IS_OMCI BIT(2)
 #define GPON_GTC_DS_ONU_ID_STATUS 0x00
 #define GPON_GTC_US_ONU_ID 0x04
 #define LUNA_CAM_PORT 1
@@ -58,6 +59,8 @@ static int luna_cam_xact(unsigned which, unsigned op, u8 flow, void *v, void *hi
     writes++;
     return failed && fault_mode != 3 ? -ETIMEDOUT : 0;
 }
+bool luna_gpon_data_ready(void);
+#include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
 #include "driver_crypto.inc"
 
@@ -80,6 +83,7 @@ static unsigned attr_reg(unsigned flow) { return 0x1400 + 4 * flow; }
 static u32 attr(unsigned flow) { return regs[attr_reg(flow) / 4]; }
 static void reset(void)
 {
+    rx_binding_reset();
     memset(cam, 0, sizeof(cam)); memset(regs, 0, sizeof(regs));
     memset(&luna_ds_crypto, 0, sizeof(luna_ds_crypto));
     luna_ds_crypto_ready = luna_data_admitted = luna_activation_ready = true;
@@ -118,12 +122,17 @@ static void wire_and_lifetime(void)
         CHECK(!luna_ds_port_install(flow, port, 2));
         CHECK(cam[flow] == (BIT(16) | port) && attr(flow) == 0xa5a58012);
         CHECK(luna_gpon_data_ready());
+        struct luna_rx_binding binding;
+        CHECK(rx_snapshot_now(flow,&binding));
+        CHECK(binding.gem==port && binding.flow==flow && luna_gpon_rx_validate(&binding));
         /* A normal mode change alters only AES, including reserved bit 3. */
         regs[attr_reg(flow) / 4] |= 0xd;
         notify(port, 2, 7); CHECK(attr(flow) == 0xa5a5800f);
+        CHECK(!luna_gpon_rx_validate(&binding));
         notify(port, 3, 7); CHECK(attr(flow) == 0xa5a5801f);
         CHECK(!gpon_ds_cam_clean(flow));
         CHECK(!cam[flow] && attr(flow) == 0xa5a58000);
+        CHECK(!rx_snapshot_now(flow,&binding));
         CHECK(luna_ds_encrypted(port) && luna_gpon_data_ready());
         CHECK(!luna_ds_port_install((flow + 1) % 128, port, 4));
         CHECK((attr((flow + 1) % 128) & 31) == 20);
@@ -237,6 +246,50 @@ static void failure_recovery(void)
     CHECK(!writes && luna_gpon_data_ready());
 }
 
+static void receive_bindings(void)
+{
+    struct luna_rx_binding old, current;
+
+    for(unsigned flow=0;flow<128;flow++) for(unsigned attributes=0;attributes<8;attributes++) {
+        reset();
+        CHECK(!luna_ds_port_install(flow,flow?4095:0,attributes));
+        bool data=(attributes&6)==2; /* Ethernet bit 1, OMCI bit 2 clear. */
+        CHECK(rx_snapshot_now(flow,&current)==data);
+        if(data) CHECK(current.gem==(flow?4095:0) && luna_gpon_rx_validate(&current));
+        luna_ds_port_retiring(flow);
+        CHECK(!rx_snapshot_now(flow,&current));
+        CHECK(!gpon_ds_cam_clean(flow));
+        CHECK(!rx_snapshot_now(flow,&current));
+    }
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned step=1;step<=2;step++) {
+        reset(); CHECK(!luna_ds_port_install(85,0,2));
+        CHECK(rx_snapshot_now(85,&old));
+        steps=0; fault_at=step; fault_mode=mode;
+        notify(0,3,7);
+        CHECK(!luna_gpon_rx_validate(&old));
+        if(luna_ds_crypto.state[85]!=LUNA_DS_APPLIED)
+            CHECK(!rx_snapshot_now(85,&current));
+        fault_at=0; CHECK(!luna_ds_crypto_reconcile());
+        CHECK(rx_snapshot_now(85,&current) && current.gem==0);
+        CHECK(!luna_gpon_rx_validate(&old));
+        old=current; luna_ds_crypto_reset();
+        CHECK(!rx_snapshot_now(85,&current) && !luna_gpon_rx_validate(&old));
+        CHECK(!luna_ds_crypto_reconcile());
+        CHECK(rx_snapshot_now(85,&current) && current.gem==0 && current.version!=old.version);
+    }
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned step=1;step<=3;step++) {
+        reset(); CHECK(!luna_ds_port_install(85,4095,3));
+        CHECK(rx_snapshot_now(85,&old));
+        steps=0; fault_at=step; fault_mode=mode;
+        (void)gpon_ds_cam_clean(85);
+        CHECK(!luna_gpon_rx_validate(&old) && !rx_snapshot_now(85,&current));
+        fault_at=0; CHECK(!gpon_ds_cam_clean(85));
+        CHECK(!luna_ds_port_install(85,4095,3));
+        CHECK(rx_snapshot_now(85,&current));
+        CHECK(current.gem==old.gem && current.version!=old.version && !luna_gpon_rx_validate(&old));
+    }
+}
+
 static void number(unsigned n)
 {
     char out[16]; unsigned i = sizeof(out) - 1; out[i] = 0;
@@ -245,7 +298,7 @@ static void number(unsigned n)
 }
 int main(void)
 {
-    wire_and_lifetime(); shared_and_reset(); failure_recovery();
+    wire_and_lifetime(); shared_and_reset(); failure_recovery(); receive_bindings();
     puts("GPON GEM encryption: PASS; assertions / scenarios:");
     number(checks); number(cases); return 0;
 }

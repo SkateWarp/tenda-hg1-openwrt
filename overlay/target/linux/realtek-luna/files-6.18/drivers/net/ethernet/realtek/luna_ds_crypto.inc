@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Called under the GPON FSM exclusion, or before that FSM starts. Only the
- * admission flag is read from the NIC. Port-ID zero is an ordinary identity.
+ * admission flag and a separately locked binding snapshot reach the NIC.
+ * Port-ID zero is an ordinary identity.
  * This records encryption policy, never key material. */
 #define LUNA_DS_PORTS 4096
 #define LUNA_DS_FLOWS 128
@@ -44,6 +45,7 @@ static void luna_ds_port_forget(unsigned int flow)
 {
 	if (flow >= LUNA_DS_FLOWS)
 		return;
+	luna_rx_binding_set(flow, 0, false);
 	luna_ds_crypto.state[flow] = LUNA_DS_UNUSED;
 	luna_ds_crypto_admission();
 }
@@ -51,6 +53,7 @@ static void luna_ds_port_forget(unsigned int flow)
 static void luna_ds_port_retiring(unsigned int flow)
 {
 	if (flow < LUNA_DS_FLOWS && luna_ds_crypto.state[flow] != LUNA_DS_UNUSED) {
+		luna_rx_binding_set(flow, 0, false);
 		luna_ds_crypto.state[flow] = LUNA_DS_RETIRING;
 		WRITE_ONCE(luna_ds_crypto_ready, false);
 	}
@@ -83,6 +86,8 @@ static int luna_ds_crypto_reconcile(void)
 		if (gpon_rd(reg) != expected)
 			return -EIO;
 		luna_ds_crypto.state[i] = LUNA_DS_APPLIED;
+		luna_rx_binding_set(i, luna_ds_crypto.port[i],
+			(expected & (DS_TRAFFIC_IS_OMCI | BIT(1))) == BIT(1));
 	}
 	luna_ds_crypto_admission();
 	return 0;
@@ -100,8 +105,10 @@ static void luna_ds_encrypt_port(u16 port, bool enabled)
 		luna_ds_crypto.encrypted[port / 32] &= ~BIT(port % 32);
 	for (i = 0; i < LUNA_DS_FLOWS; i++)
 		if (luna_ds_crypto.state[i] == LUNA_DS_APPLIED &&
-		    luna_ds_crypto.port[i] == port)
+		    luna_ds_crypto.port[i] == port) {
+			luna_rx_binding_set(i, 0, false);
 			luna_ds_crypto.state[i] = LUNA_DS_PENDING;
+		}
 	luna_ds_crypto_admission();
 	/* PLOAM acknowledges the accepted policy. A failed application stays
 	 * pending, closes CPU data admission and is retried by the FSM. */
@@ -116,8 +123,10 @@ static void luna_ds_crypto_reset(void)
 
 	memset(luna_ds_crypto.encrypted, 0, sizeof(luna_ds_crypto.encrypted));
 	for (i = 0; i < LUNA_DS_FLOWS; i++)
-		if (luna_ds_crypto.state[i] == LUNA_DS_APPLIED)
+		if (luna_ds_crypto.state[i] == LUNA_DS_APPLIED) {
+			luna_rx_binding_set(i, 0, false);
 			luna_ds_crypto.state[i] = LUNA_DS_PENDING;
+		}
 	luna_ds_crypto_admission();
 }
 
@@ -136,6 +145,7 @@ static int luna_ds_port_install(unsigned int flow, u16 port, u32 attributes)
 	    (luna_ds_crypto.state[flow] != LUNA_DS_UNUSED &&
 	     luna_ds_crypto.port[flow] != port))
 		return -EBUSY;
+	luna_rx_binding_set(flow, 0, false);
 	luna_ds_crypto.port[flow] = port;
 	luna_ds_crypto.attributes[flow] = attributes;
 	luna_ds_crypto.state[flow] = LUNA_DS_INSTALLING;
@@ -153,6 +163,8 @@ static int luna_ds_port_install(unsigned int flow, u16 port, u32 attributes)
 	if (gpon_rd(reg) != expected)
 		return -EIO;
 	luna_ds_crypto.state[flow] = LUNA_DS_APPLIED;
+	luna_rx_binding_set(flow, port,
+		(expected & (DS_TRAFFIC_IS_OMCI | BIT(1))) == BIT(1));
 	luna_ds_crypto_admission();
 	return 0;
 }

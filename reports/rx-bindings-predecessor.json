@@ -1,0 +1,19 @@
+{
+  "status": "EXPECTED_PREDECESSOR_FAILURE",
+  "baseline_source_commit": "77bb5a2d0e4bb6687d0965b14ed2d212d73cfb19",
+  "source_path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+  "function": "rtl9602c_eth_rx",
+  "previous_source_sha256": "536826456705d872d5efc74d699494d5032c3018f7b7b3a2d32765b345a3869b",
+  "current_source_sha256": "6e4f9f6588fa894c42e57d1072a323a05c9bf5117a3590bec684e28903eb05cf",
+  "previous_function_sha256": "18660b6113a5fe81923a8e67c93374f02d324efeff474f1c11ccf983c8c7585e",
+  "current_function_sha256": "5b3de9ffc666d507ecce0038c1d5ed5813d28fd18c40dadd9a409f46ed77a9e4",
+  "test_sources": {
+    "test_rx_ingress.py": "51d8eebddaf6146b1a30e0a84f512c3d5ec6b2817940a9450df23f9d181e4e33",
+    "rx_ingress_test.c": "f7d720aedc2ac8c30c647a9759b7ad9626e0d983ed62e2d58ade8e164c5903be",
+    "rx_binding_test_boundary.h": "64e0168a6f096c3a0a24edaf746cb24998721ccb1cdd163635c931193c7a147a"
+  },
+  "runner_exit_code": 1,
+  "native_program_exit_code": -6,
+  "log": "test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field \u2018me\u2019 of \u2018const struct omci_farend_profile\u2019 [-Wmissing-field-initializers]\n 1365 |  [OMCI_FAREND_GENERIC] = { \"generic\", { 0 }, 0x80 },\n      |  ^\n/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: \u2018me\u2019 declared here\n 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */\n      |      ^~\nhost: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/rx_ingress_test.c:344: binding_paths: Assertion `!wan_frames && !lan_frames && !omci_frames && !notes && !untags' failed.\nERROR\n\n======================================================================\nERROR: test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_rx_ingress.py\", line 80, in test_driver_ingress_and_omci_isolation\n    subprocess.run([str(host)], check=True, timeout=45, preexec_fn=no_core)\n  File \"/usr/lib/python3.8/subprocess.py\", line 516, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['/tmp/hg1-rx-ingress-bop_05p7/host']' died with <Signals.SIGABRT: 6>.\n\n----------------------------------------------------------------------\nRan 1 test in 4.667s\n\nFAILED (errors=1)\n",
+  "scope": "The preceding production receive function and flowcore helpers run in the current native ASan/UBSan harness with the current OMCI and binding implementations. Its first unbound-PON-frame case delivers a frame instead of dropping it. This regression does not execute the complete predecessor firmware; the native failure stops the runner before the MIPS phase."
+}
