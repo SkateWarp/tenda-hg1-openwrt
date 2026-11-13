@@ -925,11 +925,11 @@
       "sha256": "e101347fb7b73ba9385859d76e6bff748a57c2a92751e72f2ad0901216df00c5"
     },
     {
-      "bytes": 451908,
+      "bytes": 453320,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "6ae61b1c5519006fe932437ba7faf3e6e1e19a4b56ffc10193b9a209c152ed20"
+      "sha256": "f5e393688f36d45dedbde4534f1a7ba4f80a773c5b7e7febfd64711623b3e28f"
     },
     {
       "bytes": 6372,
@@ -953,10 +953,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc"
     },
     {
-      "bytes": 14808,
+      "bytes": 15563,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc",
-      "sha256": "f37bb9dd7e328fafc3c11082386996569fa6026729626ed9763b60538528c0d6",
+      "sha256": "9edeed35503b5f01acba14349950c18fcab5bf6d63942798918d9156c82bf8ef",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
@@ -1107,6 +1107,13 @@
       "source": "overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md"
     },
     {
+      "bytes": 4291,
+      "mode": 420,
+      "path": "tools/tenda-hg1/PON-RETIREMENT.md",
+      "sha256": "5cee4c6c0b57c5993b46a92df12af495fcf7fa404e4b2f3dd0572258b827968b",
+      "source": "overlay/tools/tenda-hg1/PON-RETIREMENT.md"
+    },
+    {
       "bytes": 9448,
       "mode": 420,
       "path": "tools/tenda-hg1/QEMU.md",
@@ -1142,10 +1149,10 @@
       "source": "overlay/tools/tenda-hg1/SERVICE-RECOVERY.md"
     },
     {
-      "bytes": 4789,
+      "bytes": 5060,
       "mode": 420,
       "path": "tools/tenda-hg1/SHARED-ALLOCATIONS.md",
-      "sha256": "155a846605b396fd51d76c37a3340a8aa70a8ed3cffcedd48aeb59ed8cefbbfc",
+      "sha256": "d8c1590f129e76336769e986f9acd98ae8954c01285cdbc63ad66bf52458d753",
       "source": "overlay/tools/tenda-hg1/SHARED-ALLOCATIONS.md"
     },
     {
@@ -1569,11 +1576,18 @@
       "source": "overlay/tools/tenda-hg1/rx_ingress_test.c"
     },
     {
-      "bytes": 26535,
+      "bytes": 32708,
       "mode": 420,
       "path": "tools/tenda-hg1/service_pool_test.c",
-      "sha256": "410c5921456ae1455d282143446ae73d90f1eb6d1f10c6108004fed8383345d3",
+      "sha256": "c28990eea618c00a83861ae91428849466d70d312110df38022e9cb5fef5baad",
       "source": "overlay/tools/tenda-hg1/service_pool_test.c"
+    },
+    {
+      "bytes": 6767,
+      "mode": 420,
+      "path": "tools/tenda-hg1/sid_page_test.c",
+      "sha256": "4bea51e3429ad6c98cb6b6e5a43ccbb6581d168c65809c7d75425a84b99b00f5",
+      "source": "overlay/tools/tenda-hg1/sid_page_test.c"
     },
     {
       "bytes": 4076,
@@ -1786,11 +1800,18 @@
       "source": "overlay/tools/tenda-hg1/test_rx_ingress.py"
     },
     {
-      "bytes": 3425,
+      "bytes": 3485,
       "mode": 420,
       "path": "tools/tenda-hg1/test_service_pool.py",
-      "sha256": "cb424a5abec1fec450d276869e064ab35338a19cbb61093f205c4a6dace79c43",
+      "sha256": "f3f51a9da1072020eaed08d2ccd27879f66167c112aea7358a63e0fdc04a0d1c",
       "source": "overlay/tools/tenda-hg1/test_service_pool.py"
+    },
+    {
+      "bytes": 2906,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_sid_pages.py",
+      "sha256": "6713ff5e7c5d67613caf95e8007a67a8b59e10c46adef902a400e7161984bfe9",
+      "source": "overlay/tools/tenda-hg1/test_sid_pages.py"
     },
     {
       "bytes": 4847,
@@ -1884,9 +1905,9 @@
       ]
     },
     {
-      "bytes": 175985,
+      "bytes": 179993,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "890b7ffb9538baf75016896e1821472dbcaea5a29cf99ee7b5dab35898258cff",
+      "sha256": "e5c80a2c270006f8729aa9bea98958325218508718eb07958712f13ea8361ccb",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",

@@ -74,6 +74,8 @@ struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
 static struct { int (*tx_idle)(void *, u8); void *cookie; } luna_omci;
 static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[512];
 static u32 alloc_cam[32], gem_cam[128];
+static u32 queued_pages[128], inflight_pages[128], drains[128];
+static uint64_t page_queries;
 static unsigned steps, fail_at, fail_mode, cases, fences, writes;
 static unsigned main_alloc_writes;
 static int pending_flow;
@@ -163,15 +165,33 @@ static bool gpon_gtc_us_gem_stamp(void *io, const void *layout, u8 f, u16 gem)
 {
     bool hit = fail();
     unsigned reg = luna_gpon_chip.gtc.gem_us_port_map + f * 4;
+    /* A queued or in-flight frame still refers to this SID's GEM stamp. */
+    assert(!queued_pages[f] && !inflight_pages[f]);
     if (!hit || fail_mode == 2) gtc_regs[reg / 4] = gem;
     writes++;
     return !hit || fail_mode == 3;
 }
 static int luna_queue_drain(u8 qid)
 {
+    bool hit = fail();
     assert(qid != GPON_OMCC_PHYS_QID);
-    return fail() ? -ETIMEDOUT : 0;
+    drains[qid]++; writes++;
+    if (!hit || fail_mode == 2)
+        for (unsigned f = 0; f < 128; f++)
+            if (packed[PI_PON_SID2QID][f] == qid)
+                queued_pages[f] = 0;
+    return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
 }
+static int pi_sid_page_cnt(u32 flow, u32 *count)
+{
+    assert(flow < 64);
+    page_queries |= 1ull << flow;
+    *count = 0;
+    if (fail()) return -ETIMEDOUT;
+    *count = (0x1234u << 16) | (queued_pages[flow] + inflight_pages[flow]);
+    return 2; /* Successful polling can return a positive iteration count. */
+}
+static int luna_flow_pages_idle(u8 flow);
 static void luna_us_classify_edge(void) {}
 static void luna_queue_arm(u8 qid);
 static u8 luna_tcont_phys_qid(u8 t);
@@ -188,6 +208,9 @@ static void reset(unsigned family)
     memset(packed, 0, sizeof(packed)); memset(rates, 0, sizeof(rates));
     memset(gtc_regs, 0, sizeof(gtc_regs)); memset(alloc_cam, 0, sizeof(alloc_cam));
     memset(gem_cam, 0, sizeof(gem_cam)); memset(&luna_data, 0, sizeof(luna_data));
+    memset(queued_pages, 0, sizeof(queued_pages));
+    memset(inflight_pages, 0, sizeof(inflight_pages));
+    memset(drains, 0, sizeof(drains)); page_queries = 0;
     memset(&luna_ploam, 0, sizeof(luna_ploam));
     memset(&luna_ds_crypto, 0, sizeof(luna_ds_crypto)); luna_ds_crypto_ready = true;
     memset(luna_idle_alloc, 0, sizeof(luna_idle_alloc));
@@ -253,6 +276,8 @@ static void primary(u16 alloc, u16 gem)
     assert(!luna_ds_port_install(1, gem, 2));
     gtc_regs[0x204/4]=gtc_regs[0x20c/4]=gem;
     packed[PI_PON_SIDVALID][1]=packed[PI_PON_SIDVALID][3]=1;
+    packed[PI_PON_SID2QID][1]=luna_data_qid;
+    packed[PI_PON_SID2QID][3]=luna_data_qid+1;
 }
 static void invariants(void)
 {
@@ -325,10 +350,13 @@ static void gem_retire_faults(unsigned family)
     for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
         install_setup(family); assert(!luna_svc_install(0,8,0));
         unsigned sibling_q=luna_svc_qid(1), alloc_writes=main_alloc_writes;
+        queued_pages[4]=5; queued_pages[5]=7;
+        queued_pages[1]=3; queued_pages[3]=2;
         steps=0; fail_mode=mode; fail_at=fault;
         int rc=luna_svc_release_gem(0); fail_at=0;
         if(rc) assert(luna_svc_owned[0]);
         assert(!luna_svc_ready[0]); assert_service(1,3001);
+        assert(queued_pages[5]==7 && queued_pages[1]==3 && queued_pages[3]==2);
         assert(luna_svc_qid(1)==sibling_q && luna_data.armed.installed);
         assert(luna_idle_owned[0] && luna_idle_ready[0] && main_alloc_writes==alloc_writes);
         assert(!luna_svc_release_gem(0)); assert(!luna_svc_owned[0]);
@@ -378,10 +406,19 @@ static void primary_retire_faults(unsigned family)
     install_setup(family); steps=0; assert(!luna_data_retire()); unsigned limit=steps;
     for(unsigned mode=1;mode<=3;mode++) for(unsigned fault=1;fault<=limit;fault++) {
         install_setup(family); unsigned q=luna_svc_qid(1);
+        unsigned pair=luna_data_qid;
+        queued_pages[1]=5; queued_pages[3]=7; queued_pages[5]=9;
         steps=0; fail_mode=mode; fail_at=fault;
         int rc=luna_data_retire(); fail_at=0;
-        if(rc) assert(luna_data_dirty());
+        if(rc) {
+            assert(luna_data_dirty() && luna_data.queue_dirty);
+            /* Even after scheduler removal, failed cleanup reserves the pair. */
+            assert(!luna_svc_install(2,8,3003));
+            assert(luna_svc_qid(2)!=pair && luna_svc_qid(2)!=pair+1);
+            assert(!luna_svc_teardown(2));
+        }
         assert_service(1,3001); assert_idle(0,0);
+        assert(queued_pages[5]==9);
         assert(!luna_data_retire()); assert(!luna_data_dirty());
         assert(luna_svc_qid(1)==q && packed[PI_PON_SCH_QMAP][8]==BIT(q%swc->tcont_queue_max));
         assert_service(1,3001); all_clear(); cases++;
@@ -589,6 +626,109 @@ static void full_flow_pool(void)
     cases++;
 }
 
+static void pages_pending(unsigned family)
+{
+    for (unsigned flow = 1; flow <= 4; flow++) {
+        if (flow == 2) continue;
+        install_setup(family);
+        assert(!luna_svc_install(0, 8, 223));
+        unsigned q = flow == 4 ? luna_svc_qid(0) : luna_data_qid;
+        u32 stamp = gtc_regs[(0x200 + flow * 4) / 4];
+        u32 qmap = packed[PI_PON_SCH_QMAP][8];
+        queued_pages[flow] = 5;
+        inflight_pages[flow] = 1;
+        queued_pages[5] = 7;
+        for (unsigned repeat = 0; repeat < 4; repeat++) {
+            int rc = flow == 4 ? luna_svc_teardown(0) : luna_data_retire();
+            assert(rc == -EAGAIN && !queued_pages[flow]);
+            assert(gtc_regs[(0x200 + flow * 4) / 4] == stamp);
+            assert(packed[PI_PON_SCH_QMAP][8] == qmap);
+            assert(page_queries & (1ull << flow));
+            assert(flow == 4 ? luna_svc_owned[0] : luna_data.queue_dirty);
+            assert(!luna_svc_install(2, 8, 224));
+            assert(luna_svc_qid(2) != q);
+            if (flow != 4) assert(luna_svc_qid(2) != q + 1);
+            assert(!luna_svc_teardown(2));
+            assert(queued_pages[5] == 7);
+        }
+        inflight_pages[flow] = 0;
+        assert(!(flow == 4 ? luna_svc_teardown(0) : luna_data_retire()));
+        assert_service(1, 3001);
+        all_clear(); cases++;
+    }
+
+    /* A pair remains reserved when a scheduler write or a setting change has
+     * left its second bit clear. That bit is not an occupancy indication. */
+    install_setup(family);
+    unsigned q = luna_data_qid;
+    ctrl_queue = false;
+    packed[PI_PON_SCH_QMAP][8] &= ~BIT((q + 1) % swc->tcont_queue_max);
+    queued_pages[3] = 9;
+    unsigned before = drains[q + 1];
+    assert(!luna_data_retire());
+    assert(!queued_pages[3] && drains[q + 1] == before + 1);
+    assert_service(1, 3001);
+    all_clear(); cases++;
+}
+
+static void omcc_shared_pages(unsigned family)
+{
+    reset(family);
+    luna_data.armed.alloc = luna_ploam.onu_id;
+    luna_data.armed.gem = 223;
+    luna_data.armed.installed = luna_data.armed.rides_omcc = true;
+    luna_data.gem_dirty = luna_data.sid_dirty = luna_data.stamp_dirty = true;
+    luna_data_admitted = true;
+    luna_data_qid = GPON_OMCC_PHYS_QID;
+    assert(!luna_ds_port_install(1, 223, 2));
+    gtc_regs[0x204 / 4] = gtc_regs[0x20c / 4] = 223;
+    packed[PI_PON_SIDVALID][0] = packed[PI_PON_SIDVALID][1] =
+        packed[PI_PON_SIDVALID][3] = 1;
+    packed[PI_PON_SID2QID][0] = packed[PI_PON_SID2QID][1] =
+        packed[PI_PON_SID2QID][3] = GPON_OMCC_PHYS_QID;
+    queued_pages[0] = 12; queued_pages[1] = 3; queued_pages[3] = 2;
+    assert(luna_data_retire() == -EAGAIN);
+    assert(gtc_regs[0x204 / 4] == 223 && gtc_regs[0x20c / 4] == 223);
+    queued_pages[1] = 0;
+    assert(luna_data_retire() == -EAGAIN);
+    assert(luna_data.stamp_dirty && luna_data.gem_dirty);
+    assert(gtc_regs[0x204 / 4] == 223 && gtc_regs[0x20c / 4] == 223);
+    queued_pages[3] = 0;
+    assert(!luna_data_retire() && !luna_data_dirty());
+    assert(queued_pages[0] == 12 && packed[PI_PON_SIDVALID][0] == 1);
+    assert(!(page_queries & 1));
+    for (unsigned i = 0; i < 128; i++) assert(!drains[i]);
+    all_clear(); cases++;
+}
+
+static void retirement_geometry(unsigned family)
+{
+    for (unsigned shape = 0; shape < 10; shape++) {
+        install_setup(family);
+        unsigned q = luna_data_qid, omcc = chip.omcc_phys_qid;
+        unsigned scratch = chip.scratch_phys_qid, n = chip.tcont_queue_max;
+        unsigned before = writes;
+        switch (shape) {
+        case 0: luna_data_qid = luna_tcont_phys_qid(8) + n - 1; break;
+        case 1: luna_data_qid = luna_tcont_phys_qid(8) - 1; break;
+        case 2: chip.omcc_phys_qid = q; break;
+        case 3: chip.omcc_phys_qid = q + 1; break;
+        case 4: chip.scratch_phys_qid = q; break;
+        case 5: chip.scratch_phys_qid = q + 1; break;
+        case 6: luna_data_qid = luna_svc_qid(1); break;
+        case 7: luna_data.alloc_dirty = false; break;
+        case 8: luna_data.armed.rides_omcc = true; break;
+        case 9: chip.tcont_queue_max = 0; break;
+        }
+        assert(luna_data_retire() == -EINVAL);
+        assert(writes == before && luna_data.queue_dirty);
+        luna_data_qid = q; chip.omcc_phys_qid = omcc;
+        chip.scratch_phys_qid = scratch; chip.tcont_queue_max = n;
+        luna_data.alloc_dirty = true; luna_data.armed.rides_omcc = false;
+        all_clear(); cases++;
+    }
+}
+
 static void invalid_geometry(void)
 {
     for (unsigned shape = 0; shape < 6; shape++) {
@@ -616,6 +756,7 @@ int main(void)
         shared_and_capacity(family); pending_and_foreign(family);
         allocation_reconciliation(family); foreign_bindings(family);
         encrypted_services(family);
+        pages_pending(family); omcc_shared_pages(family); retirement_geometry(family);
     }
     full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS

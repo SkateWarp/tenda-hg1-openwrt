@@ -86,6 +86,23 @@ static bool luna_svc_geometry_ok(unsigned int i)
 	       (!luna_data.queue_dirty || (qid != luna_data_qid && qid != luna_data_qid + 1));
 }
 
+static bool luna_data_queue_geometry_ok(void)
+{
+	unsigned int base, n, i, qid = luna_data_qid;
+
+	if (!luna_data.alloc_dirty || luna_data.armed.rides_omcc ||
+	    !luna_queue_geometry(luna_data.tcont, &base, &n) ||
+	    qid < base || qid + 1 >= base + n ||
+	    qid == GPON_OMCC_PHYS_QID || qid + 1 == GPON_OMCC_PHYS_QID ||
+	    qid == swc->scratch_phys_qid || qid + 1 == swc->scratch_phys_qid)
+		return false;
+	for (i = 0; i < LUNA_SVC_N; i++)
+		if (luna_svc_owned[i] &&
+		    (luna_svc_qid(i) == qid || luna_svc_qid(i) == qid + 1))
+			return false;
+	return true;
+}
+
 static void luna_svc_unpublish(unsigned int i)
 {
 	unsigned int k;
@@ -135,18 +152,22 @@ static int luna_svc_teardown(unsigned int i)
 	pi_packed_set(PI_PON_SIDVALID, flow, 1, 0);
 	if (pi_packed_get(PI_PON_SIDVALID, flow, 1))
 		return -EIO;
-	if (!gpon_gtc_us_gem_stamp(&gpon_io, &luna_gpon_chip.gtc, flow, 0))
-		return -ENODEV;
-	if (gpon_rd(reg_at(luna_gpon_chip.gtc.gem_us_port_map) +
-		    flow * luna_gpon_chip.gtc.gem_us_port_stride) & 0xfff)
-		return -EIO;
+	/* DMA completion does not empty the PON queue. Keep the old GEM stamp
+	 * until draining and the per-SID page sample have both completed. */
 	rc = luna_queue_drain(qid);
+	if (!rc)
+		rc = luna_flow_pages_idle(flow);
 	if (rc)
 		return rc;
 	qmap = pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits);
 	qmap &= ~BIT(qid % swc->tcont_queue_max);
 	pi_packed_set(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits, qmap);
 	if (pi_packed_get(PI_PON_SCH_QMAP, tcont, swc->sch_qmap_bits) != qmap)
+		return -EIO;
+	if (!gpon_gtc_us_gem_stamp(&gpon_io, &luna_gpon_chip.gtc, flow, 0))
+		return -ENODEV;
+	if (gpon_rd(reg_at(luna_gpon_chip.gtc.gem_us_port_map) +
+		    flow * luna_gpon_chip.gtc.gem_us_port_stride) & 0xfff)
 		return -EIO;
 	rc = gpon_ds_cam_clean(flow);
 	if (rc)
