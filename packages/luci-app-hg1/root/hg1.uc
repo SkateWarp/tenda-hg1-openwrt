@@ -67,6 +67,82 @@ function vlan_ranges(value) {
     }
     return length(ranges) ? ranges : null;
 }
+
+function bounded_int(value, max) {
+    return type(value) == 'int' && value >= 0 && value <= max;
+}
+
+// This snapshot describes the OLT's typed service graph. It does not infer
+// hardware installation or traffic from registration, a VLAN census or a GEM.
+function service_snapshot() {
+    let input = jsonfile('/proc/gpon_services', 65536);
+    if (input?.schema != 1 || type(input.available) != 'bool' ||
+        type(input.compiled) != 'bool' || type(input.packet_engine_active) != 'bool' ||
+        type(input.error) != 'int' || input.error > 0 || input.error < -4095) return null;
+    let result = { available: input.available, compiled: input.compiled, error: input.error,
+        packet_engine_active: input.packet_engine_active, graph: {}, routes: [], programs: [], filters: [] };
+    for (let key in ['interworking_points', 'routes', 'unresolved', 'unsupported', 'conflicts', 'locked']) {
+        if (!bounded_int(input.graph?.[key], 65535)) return null;
+        result.graph[key] = input.graph[key];
+    }
+    // A failed compilation can contain a partial candidate. Never present
+    // those rows as a complete set of provisioned paths.
+    if (!input.available || !input.compiled || input.error != 0) {
+        result.packet_engine_active = false;
+        return result;
+    }
+    if (type(input.routes) != 'array' || length(input.routes) > 64 ||
+        length(input.routes) != result.graph.routes || type(input.programs) != 'array' ||
+        length(input.programs) > 4 || type(input.filters) != 'array' || length(input.filters) > 16) return null;
+    for (let v in input.programs) {
+        if (!bounded_int(v.inst, 65535) || !bounded_int(v.input_tpid, 65535) ||
+            !bounded_int(v.output_tpid, 65535) || !bounded_int(v.downstream_mode, 8) ||
+            type(v.rows) != 'array' || length(v.rows) > 67) return null;
+        let rows = [];
+        for (let row in v.rows) {
+            if (type(row) != 'string' || !match(row, /^[0-9a-f]{32}$/)) return null;
+            push(rows, row);
+        }
+        push(result.programs, { inst: v.inst, input_tpid: v.input_tpid, output_tpid: v.output_tpid,
+            downstream_mode: v.downstream_mode, rows: rows });
+    }
+    for (let f in input.filters) {
+        if (!bounded_int(f.inst, 65535) || !bounded_int(f.operation, 33) ||
+            type(f.tci) != 'array' || length(f.tci) > 12) return null;
+        let tci = [];
+        for (let value in f.tci) { if (!bounded_int(value, 65535)) return null; push(tci, value); }
+        push(result.filters, { inst: f.inst, operation: f.operation, tci: tci });
+    }
+    for (let r in input.routes) {
+        let route = {};
+        if (r.uni_class != 11 && r.uni_class != 329) return null;
+        if (r.iw_class != 266 && r.iw_class != 281) return null;
+        for (let key in ['uni_class', 'uni', 'ctp', 'iw_class', 'iw']) {
+            if (!bounded_int(r[key], 65535)) return null;
+            route[key] = r[key];
+        }
+        for (let key in ['gem', 'pbit_mask', 'flags', 'blocked', 'direction']) {
+            let max = key == 'gem' ? 4095 : key == 'pbit_mask' ? 255 : key == 'flags' ? 127 : key == 'blocked' ? 15 : 3;
+            if (!bounded_int(r[key], max) || (key == 'direction' && r[key] == 0)) return null;
+            route[key] = r[key];
+        }
+        for (let key in ['alloc', 'bridge', 'mapper']) {
+            if (r[key] != null && !bounded_int(r[key], key == 'alloc' ? 4095 : 65535)) return null;
+            route[key] = r[key];
+        }
+        for (let key in ['programs', 'filters']) {
+            if (type(r[key]) != 'array' || length(r[key]) != (key == 'programs' ? 5 : 2)) return null;
+            route[key] = [];
+            for (let index in r[key]) {
+                if (index != null && !bounded_int(index, length(result[key]) - 1)) return null;
+                push(route[key], index);
+            }
+        }
+        push(result.routes, route);
+    }
+    return result;
+}
+
 function overview() {
     let c = cursor(), data = status(), rules = [];
     c.foreach('hg1', 'vlan_rule', function(s) {
@@ -93,6 +169,7 @@ function overview() {
     data.ethernet = { carrier: carrier == '1' ? true : carrier == '0' ? false : null,
         speed: index(['10', '100', '1000', '2500', '10000'], speed) >= 0 ? int(speed) : null };
     data.policy = jsonfile('/var/run/hg1-network-status.json', 2048);
+    data.services = service_snapshot();
     data.wan = { protocol: c.get('network', 'wan', 'proto'), device: c.get('network', 'wan', 'device') };
     let census = textfile('/proc/gpon_vlan', 4096);
     data.vlans = { available: census != null, provisioned: null, rx: null, tx: null };

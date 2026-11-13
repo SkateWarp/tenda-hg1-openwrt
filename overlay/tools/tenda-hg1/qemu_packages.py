@@ -15,7 +15,7 @@ import time
 
 from qemu_control import ROOT, VM, inputs, record, save
 
-PACKAGES = [('luci-app-hg1', '1', '2'), ('tenda-hg1-port-policy', '1', '2'),
+PACKAGES = [('luci-app-hg1', '2', '3'), ('tenda-hg1-port-policy', '1', '2'),
             ('gpon-provision', '1-r2', '1-r3')]
 
 
@@ -101,7 +101,7 @@ printf 'tenda,hg1\\n' > /tmp/sysinfo/board_name''')
         vm.run(expected)
         vm.run('if apk add --no-network /tmp/hg1-prior/unsigned.apk > /tmp/rejection 2>&1; then cat /tmp/rejection; exit 1; fi; cat /tmp/rejection; grep -qi untrusted /tmp/rejection && rm -r /tmp/hg1-prior')
         report['unsigned_package_rejected'] = True
-        vm.run(version_check('luci-app-hg1', '1'))
+        vm.run(version_check(PACKAGES[0][0], PACKAGES[0][1]))
         env = dict(os.environ, HG1_PLAYWRIGHT_MODULE=str(args.playwright), HG1_BROWSER=str(args.browser),
                    HG1_LUCI_URL='https://127.0.0.1:'+str(port), HG1_PACKAGE_FILES=json.dumps(current),
                    HG1_PACKAGE_OUTPUT=str(args.output))

@@ -5,8 +5,8 @@
     "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
   },
   "rootfs": {
-    "bytes": 3829440,
-    "sha256": "3bd0e52c4378dc6e69b8618fbd8c0dca0184ca633282ef6a9e403fc83c3b836f"
+    "bytes": 3831192,
+    "sha256": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe"
   },
   "vm_ram_mib": 32,
   "kernel_ram_mib": 28,
@@ -127,5 +127,12 @@
     }
   ],
   "network_isolated": true,
-  "policy_scope": "Target hg1-network plan, UCI/netifd/firewall and exact nft guard rules; hardware-gated apply and ASIC mode switch are not exercised"
+  "policy_scope": "Target hg1-network plan, UCI/netifd/firewall and exact nft guard rules; hardware-gated apply and ASIC mode switch are not exercised",
+  "ac_liveness": {
+    "session_limit": 1,
+    "lcp_echo_interval_seconds": 2,
+    "lcp_echo_failure": 3,
+    "client_wait_seconds": 60,
+    "scope": "Laboratory AC policy, not an ISP timeout guarantee"
+  }
 }

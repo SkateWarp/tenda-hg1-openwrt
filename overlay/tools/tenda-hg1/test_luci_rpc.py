@@ -134,6 +134,50 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         (self.root/'sys/class/net/eth0/speed').write_text('-1\n')
         self.assertIsNone(self.call('overview')['ethernet']['speed'])
 
+    def service_fixture(self):
+        return dict(schema=1, available=True, compiled=True, error=0, packet_engine_active=False,
+            graph=dict(interworking_points=1, routes=1, unresolved=0, unsupported=0, conflicts=0, locked=0),
+            routes=[dict(uni_class=329, uni=1537, gem=0, ctp=12, iw_class=266, iw=0, direction=3,
+                flags=7, blocked=0, alloc=0, bridge=0, mapper=0, pbit_mask=255,
+                programs=[0,None,None,None,None], filters=[None,0], password='never-expose')],
+            programs=[dict(inst=0, input_tpid=0x88a8, output_tpid=0x8100, downstream_mode=2,
+                rows=['f8000000e8000000000f0000000f0000'])],
+            filters=[dict(inst=0, operation=16, tci=[500])], secret='never-expose')
+
+    def test_service_graph_preserves_typed_zero_identifiers_and_uninstalled_state(self):
+        data = self.service_fixture()
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        got = self.call('overview')['services']
+        self.assertTrue(got['compiled'])
+        self.assertFalse(got['packet_engine_active'])
+        self.assertEqual(got['routes'][0]['gem'], 0)
+        self.assertEqual(got['routes'][0]['alloc'], 0)
+        self.assertEqual(got['routes'][0]['programs'][0], 0)
+        self.assertNotIn('never-expose', json.dumps(got))
+
+    def test_failed_service_compilation_never_exposes_partial_routes(self):
+        data = self.service_fixture()
+        data.update(compiled=False, error=-28, packet_engine_active=True)
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        got = self.call('overview')['services']
+        self.assertEqual(got['error'], -28)
+        self.assertFalse(got['packet_engine_active'])
+        self.assertEqual(got['routes'], [])
+
+    def test_invalid_service_snapshot_is_not_used_as_traffic_evidence(self):
+        for bad in ('gem', 'programs', 'flags', 'row', 'count', 'schema', 'oversized'):
+            data = self.service_fixture()
+            if bad == 'gem': data['routes'][0]['gem'] = 4096
+            if bad == 'programs': data['routes'][0]['programs'][0] = 1
+            if bad == 'flags': data['routes'][0]['flags'] = '7'
+            if bad == 'row': data['programs'][0]['rows'][0] = '<script>'
+            if bad == 'count': data['graph']['routes'] = 2
+            if bad == 'schema': data['schema'] = 2
+            if bad == 'oversized': data['padding'] = 'x'*65536
+            with self.subTest(bad=bad):
+                (self.root/'proc/gpon_services').write_text(json.dumps(data))
+                self.assertIsNone(self.call('overview')['services'])
+
     def test_telemetry_uses_fixed_file_and_ignores_unknown_keys_on_read(self):
         self.config.write_text('# comment\nENABLED=0\nTRANSPORT=http\nUNRELATED=ignore\n')
         self.assertEqual(self.call('telemetry_get'), {'values': {'ENABLED': '0', 'TRANSPORT': 'http'}})

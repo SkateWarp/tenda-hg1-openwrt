@@ -92,7 +92,16 @@ def lab(kernel, output, parent_net, parent_mnt):
         ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
         ns(ac, 'ip', 'link', 'set', 'ac0.20', 'up')
         options = output/'ac-options'
-        options.write_text('noauth\nnobsdcomp\nnodeflate\nnovj\nip-up-script /bin/true\nip-down-script /bin/true\n')
+        # A lost PADT during a VLAN/link change must not occupy the lab's
+        # only session forever. Keep the single-client limit and client
+        # deadline; let the AC detect an unresponsive old PPP peer.
+        options.write_text('noauth\nnobsdcomp\nnodeflate\nnovj\n'
+                           'lcp-echo-interval 2\nlcp-echo-failure 3\n'
+                           'debug\nhide-password\nlogfile ' + shlex.quote(str(output/'ac-pppd.log')) + '\n'
+                           'ip-up-script /bin/true\nip-down-script /bin/true\n')
+        report['ac_liveness'] = {'session_limit': 1, 'lcp_echo_interval_seconds': 2,
+                                 'lcp_echo_failure': 3, 'client_wait_seconds': 60,
+                                 'scope': 'Laboratory AC policy, not an ISP timeout guarantee'}
 
         def server(address):
             return spawn(nsargs(ac, 'pppoe-server', '-F', '-I', 'ac0.20', '-L', '198.51.100.1',

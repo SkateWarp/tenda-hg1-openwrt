@@ -20,6 +20,8 @@ The documentation follows the concise project introduction and separate build gu
 
 ## Changes informed by the review
 
+[Peter-Pon's preview](https://metal-stress.github.io/peter-pon-falcon/) was reviewed on 12 November 2026 as a design reference for OMCI relationship diagrams, requested-versus-installed QoS and OpenWrt-native configuration. Its [source repository](https://github.com/metal-stress/peter-pon-openwrt-falcon/blob/main/README.md) currently contains a publication notice, not the firmware implementation. No code, measurements or conformance claims were adopted. Its FALC ON-specific CPU, flash and SFP changes cannot establish RTL9602C behavior. The next source review should examine policy ownership, replay coverage and module boundaries against the HG1's existing tests.
+
 Recovery is checked through observable state. Fstools can return zero after `mount_overlay` fails, so the HG1 hook now verifies a writable root overlay before accepting persistent mounting. It tries RAM fallback when needed and verifies that mount too. Nine preinit tests cover false success, explicit failure, healthy JFFS2, first boot, argument forwarding and exclusion of other boards. A RAM mount is never reported as persistence.
 
 The OpenXpon `CONFIG_MIPS_LXC0_TP_EMULATE` handler recognizes `mflxc0 $3,$8` and returns the thread pointer. This permits the original HG1 libc and programs to execute on Malta. `qemu_control.py` builds a separate MIPS32r1 kernel, while `qemu_network_lab.py` exercises PPPoE/NAT and bridging in isolated networks. The original SquashFS is not replaced, and the control kernel is never included in an installable image. JFFS2 on a private file tests configuration behavior, not physical NOR or power interruption.

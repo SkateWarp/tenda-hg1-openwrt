@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Read-only service-policy snapshot. No MMIO, calibration, credentials or
+ * packet-policy publication occurs while rendering this diagnostic. */
+static int luna_service_policy_show(struct seq_file *s, void *unused)
+{
+	struct omci_service_policy *p;
+	unsigned long flags;
+	unsigned int i, j, k;
+	int rc;
+	bool available;
+
+	(void)unused;
+	p = kzalloc(sizeof(*p), GFP_KERNEL);
+	if (!p)
+		return -ENOMEM;
+	spin_lock_irqsave(&luna_omci_lock, flags);
+	available = luna_omci.onu != NULL;
+	rc = available ? omci_service_policy_build(luna_omci.onu, p) : -ENODEV;
+	spin_unlock_irqrestore(&luna_omci_lock, flags);
+	seq_printf(s, "{\"schema\":1,\"available\":%s,\"compiled\":%s,\"error\":%d,"
+		   "\"packet_engine_active\":false,\"graph\":{\"interworking_points\":%u,"
+		   "\"routes\":%u,\"unresolved\":%u,\"unsupported\":%u,\"conflicts\":%u,\"locked\":%u},\"routes\":[",
+		   available ? "true" : "false", p->ready ? "true" : "false", rc,
+		   p->graph.interworking_points, p->graph.routes, p->graph.unresolved,
+		   p->graph.unsupported, p->graph.conflicts, p->graph.locked);
+	for (i = 0; i < p->routes; i++) {
+		const struct omci_policy_route *r = &p->route[i];
+		const struct omci_service_route *path = &r->path;
+
+		seq_printf(s, "%s{\"uni_class\":%u,\"uni\":%u,\"gem\":%u,\"ctp\":%u,"
+			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"alloc\":",
+			   i ? "," : "", path->uni_class, path->uni_inst, path->gem_port, path->ctp_inst,
+			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked);
+		if (path->flags & OMCI_SERVICE_ALLOC_KNOWN)
+			seq_printf(s, "%u", path->alloc_id);
+		else
+			seq_puts(s, "null");
+		seq_puts(s, ",\"bridge\":");
+		if (path->flags & OMCI_SERVICE_BRIDGED)
+			seq_printf(s, "%u", path->bridge);
+		else
+			seq_puts(s, "null");
+		seq_puts(s, ",\"mapper\":");
+		if (path->flags & OMCI_SERVICE_MAPPED)
+			seq_printf(s, "%u", path->mapper);
+		else
+			seq_puts(s, "null");
+		seq_printf(s, ",\"pbit_mask\":%u,\"programs\":[", path->pbit_mask);
+		for (j = 0; j < OMCI_SERVICE_STAGE_N; j++) {
+			if (j)
+				seq_putc(s, ',');
+			if (r->program[j] == OMCI_POLICY_ABSENT)
+				seq_puts(s, "null");
+			else
+				seq_printf(s, "%u", r->program[j]);
+		}
+		seq_puts(s, "],\"filters\":[");
+		for (j = 0; j < 2; j++) {
+			if (j)
+				seq_putc(s, ',');
+			if (r->filter[j] == OMCI_POLICY_ABSENT)
+				seq_puts(s, "null");
+			else
+				seq_printf(s, "%u", r->filter[j]);
+		}
+		seq_puts(s, "]}");
+	}
+	seq_puts(s, "],\"programs\":[");
+	for (i = 0; i < p->programs; i++) {
+		const struct gpon_vlan_program *v = &p->program[i];
+
+		seq_printf(s, "%s{\"inst\":%u,\"input_tpid\":%u,\"output_tpid\":%u,\"downstream_mode\":%u,\"rows\":[",
+			   i ? "," : "", v->inst, v->input_tpid, v->output_tpid, v->downstream_mode);
+		for (j = 0; j < v->rows; j++) {
+			seq_puts(s, j ? ",\"" : "\"");
+			for (k = 0; k < GPON_EXT_VLAN_ROW_LEN; k++)
+				seq_printf(s, "%02x", v->row[j][k]);
+			seq_putc(s, '"');
+		}
+		seq_puts(s, "]}");
+	}
+	seq_puts(s, "],\"filters\":[");
+	for (i = 0; i < p->filters; i++) {
+		const struct omci_policy_filter *f = &p->filter[i];
+
+		seq_printf(s, "%s{\"inst\":%u,\"operation\":%u,\"tci\":[",
+			   i ? "," : "", f->inst, f->filter.fwd_op);
+		for (j = 0; j < f->filter.n; j++)
+			seq_printf(s, "%s%u", j ? "," : "", f->filter.tci[j]);
+		seq_puts(s, "]}");
+	}
+	seq_puts(s, "]}\n");
+	kfree(p);
+	return 0;
+}

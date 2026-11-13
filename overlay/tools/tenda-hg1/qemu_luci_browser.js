@@ -212,6 +212,52 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             return box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
         }));
         await page.screenshot({path: path.join(output, 'hg1-overview-mobile.png'), fullPage: true});
+        if (process.env.HG1_SERVICE_FIXTURE) {
+            const fixture = JSON.parse(fs.readFileSync(process.env.HG1_SERVICE_FIXTURE, 'utf8'));
+            if (!fixture.compiled || fixture.packet_engine_active || fixture.routes.length !== 1 || fixture.routes[0].gem !== 500)
+                throw new Error('Unexpected synthetic service fixture');
+            let injected = 0;
+            // LuCI appends /object.method for batched calls. A single glob
+            // star does not match that slash, so match the endpoint boundary.
+            const endpoint = /\/ubus(?:[/?]|$)/;
+            report.synthetic_service_injections = 0;
+            await page.route(endpoint, async route => {
+                const request = route.request().postDataJSON();
+                const requests = Array.isArray(request) ? request : [request];
+                const ids = requests.filter(r => r?.method === 'call' && r.params?.[1] === 'hg1' && r.params?.[2] === 'overview').map(r => r.id);
+                if (!ids.length) return route.continue();
+                const response = await route.fetch();
+                const body = await response.json();
+                for (const answer of Array.isArray(body) ? body : [body]) {
+                    if (ids.includes(answer.id) && answer.result?.[0] === 0 && answer.result?.[1]) {
+                        answer.result[1].services = fixture;
+                        injected++;
+                        report.synthetic_service_injections = injected;
+                    }
+                }
+                await route.fulfill({response, json: body});
+            });
+            await page.setViewportSize({width: 1366, height: 1000});
+            await navigate('admin/network/hg1_overview', '.hg1-overview');
+            await page.getByText('Provisioned; policy not installed', {exact: true}).waitFor();
+            const text = await page.locator('.hg1-overview').innerText();
+            check('Synthetic production-formatted OMCI service renders as provisioned, not installed',
+                injected > 0 && text.includes('GEM 500') && text.includes('VEIP') &&
+                text.includes('Provisioned; policy not installed'), {synthetic: true});
+            await page.evaluate(() => {
+                const note = document.createElement('p');
+                note.textContent = 'Synthetic service snapshot for browser validation; no OLT is connected.';
+                document.querySelector('.hg1-overview').prepend(note);
+            });
+            await page.screenshot({path: path.join(output, 'hg1-services-synthetic.png'), fullPage: true});
+            await page.setViewportSize({width: 390, height: 844});
+            check('Synthetic provisioned service fits the narrow-screen layout', await page.evaluate(() => {
+                const box = document.querySelector('.hg1-overview');
+                return box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
+            }), {synthetic: true});
+            await page.screenshot({path: path.join(output, 'hg1-services-synthetic-mobile.png'), fullPage: true});
+            await page.unroute(endpoint);
+        }
         check('No browser JavaScript exceptions', report.javascript_errors.length === 0);
         report.status = 'PASS';
     } catch (error) {

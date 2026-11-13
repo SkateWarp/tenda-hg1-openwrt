@@ -1,0 +1,120 @@
+{
+  "status": "FAIL",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3831192,
+    "sha256": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IP packet crosses target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the PPP address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "Passthrough policy joins both ports and disables DHCP/WAN",
+      "passed": true
+    },
+    {
+      "name": "Passthrough removes the old VLAN device while preserving saved WAN settings",
+      "passed": true
+    },
+    {
+      "name": "Management positive control is reachable before guard installation",
+      "passed": true
+    },
+    {
+      "name": "Actual nft bridge guard blocks upstream management access",
+      "passed": true
+    },
+    {
+      "name": "Ethernet management remains reachable with guard active",
+      "passed": true
+    },
+    {
+      "name": "upstream-to-Ethernet: 4094 VIDs, PCP/DEI, VID0, QinQ and untagged bytes preserved",
+      "passed": true,
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0,
+      "missing_example_hex": []
+    },
+    {
+      "name": "Ethernet-to-upstream: 4094 VIDs, PCP/DEI, VID0, QinQ and untagged bytes preserved",
+      "passed": true,
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0,
+      "missing_example_hex": []
+    },
+    {
+      "name": "translation-downstream: retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames",
+      "passed": true,
+      "expected": 1354,
+      "received": 1354,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "translation-upstream: retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames",
+      "passed": true,
+      "expected": 1354,
+      "received": 1354,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Saved PPPoE VLAN resumes after returning to router mode",
+      "passed": true
+    }
+  ],
+  "network_isolated": true,
+  "policy_scope": "Target hg1-network plan, UCI/netifd/firewall and exact nft guard rules; hardware-gated apply and ASIC mode switch are not exercised",
+  "error": "Guest command failed (1): for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-wan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43'\n( for i in $(seq 1 60); do command ip -o -4 addrroot@OpenWrt:~# ( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-\r\r\nwan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -\r\r\no -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43' ); _hg1_rc=$?; printf '\\\r\r\nn__HG1_014592750ca34442857cbb8c4bf75c45__:%s\\n' \"$_hg1_rc\"\r\nDevice \"pppoe-wan\" does not exist.\r\n\r"
+}

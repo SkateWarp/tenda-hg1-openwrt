@@ -1,0 +1,114 @@
+{
+  "status": "PASS_COMPONENT_TESTS_NIC_INTEGRATION_PENDING",
+  "baseline_commit": "1d1b3e3b76b995ad5922c0cbb432705c8325fe42",
+  "hardware_tested": false,
+  "automatic_omci_vlan_installation": false,
+  "packet_engine_active": false,
+  "port_tests": 149,
+  "architectures": [
+    "native ASan/UBSan",
+    "freestanding big-endian MIPS32 QEMU 4Kc"
+  ],
+  "service_assertions": {
+    "native_with_diagnostic": 58236,
+    "mips": 55313
+  },
+  "service_baseline_exchanges_per_architecture": 5333,
+  "immutable_policy_bytes": 8914,
+  "packet_assertions_per_architecture": 186290,
+  "packet_scenarios_per_architecture": 34566,
+  "logs": [
+    "omci-service-tests.log",
+    "omci-packet-tests.log",
+    "unit-tests.log"
+  ],
+  "expected_predecessor_failure": "The prior ME 130 model returns a table length for its fixed 24-byte DSCP mapping.",
+  "predecessor_log": "omci-services-predecessor.log",
+  "browser_fixture": {
+    "file": "omci-services-synthetic.json",
+    "sha256": "aa26af24dbfa8e9e1c55100b5c68649ee28b6075594934750430d2bbb826e6d6",
+    "scope": "Synthetic MIB formatted by the actual driver diagnostic; no OLT observation."
+  },
+  "reference": {
+    "url": "https://github.com/blogic/omcid/tree/0c2eaa0b03a0261a3d12ca6f6d59f6d1926cfdab",
+    "files": [
+      "omcid/model/model.c",
+      "omcid/apply/tcrules.c",
+      "omcid/test/test_model.c"
+    ],
+    "code_copied": false
+  },
+  "sources": {
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c": {
+      "after": "e4da88262a2196c17959f4a88bc50b27746ccfde08c101ed79a423a6b00ba931",
+      "before": "d890d099b2ec9315013b0f01b73065dc9c92fc069726fb8f00d87bd9023f5ef2"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h": {
+      "after": "696a90cb9aaaebd07881900a0ba2171071a2fda7ef4683633aadb0adbb4cdf04",
+      "before": "722748e5da8a3182dea5d1068faa1e09af3c8f841ec1cc2618c1d9e9489c6f0e"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c": {
+      "after": "27f4d90d05cfb96499820cc78ba506b85504bef74733af3393318032f3456706",
+      "before": "d6d7bf76fdbca04693700c8cfb81dbd18de6aa8b4f6746662085eefcbaea6ea7"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h": {
+      "after": "45efd0d1f862fdff285f7f9461585afb12a19115bc3edbbf4037d7ec84823fd3",
+      "before": "4d7871620e16929f89e95b76072ff730f153f192ef36d333d2cdd0119459ead8"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.h": {
+      "after": "30953dcafc0b73f9d716533ed19514ec37b0edac02ad2c3aec7635c950d27111"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc": {
+      "after": "6852858d24d3a0541125755d6b9b1465c0a1e00eb139e7ef6c0725fd81561a73"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.h": {
+      "after": "0580a30f3a37199230cc4a8bfad3b42d410ed0b037c3ac9625f72ea1cc21239f"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.c": {
+      "after": "46f99de1d9ed9ef491e7b4323889ce5466dda0c4e73d47f7190073c9301e68d1"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.h": {
+      "after": "6b0c8ea4251d320b6da69ef544888b9ed7a310335cbacdb2ddb2372525ba1511"
+    },
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.c": {
+      "after": "8fa126997078c5df163c4e67280ee84aa2ab74ecb596507f2db01216329eb2bc"
+    },
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc": {
+      "after": "f6b0fc77ca9ac57376f4eb4b232c71341b32a61b244b9424afafc06b62ed4f20"
+    },
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": {
+      "after": "485a247b71754e1a4e4b4bd67b787d4b7bc1ffabf5a14262c214da7da0edf07e"
+    },
+    "package/utils/luci-app-hg1/root/hg1.uc": {
+      "after": "610fdc1ed288508d853333b9881912b772db6f7ab868d561f0273865ad90d91d"
+    },
+    "package/utils/luci-app-hg1/htdocs/overview.js": {
+      "after": "65e051b57c092ed17a3e081bd3ca20e74c35d975679081fa68941b50b29c4363"
+    },
+    "package/utils/luci-app-hg1/htdocs/overview.css": {
+      "after": "aa86d7caed9551d2b9546c650f3ababe264dcc3915c0134dc9118e71ea138add"
+    }
+  },
+  "final_kernel_symbol_audit": {
+    "present": [
+      "omci_service_policy_build",
+      "gpon_vlan_program_valid",
+      "luna_service_policy_show"
+    ],
+    "unused_execution_entry_points_removed_by_linker": [
+      "omci_policy_select",
+      "gpon_packet_parse",
+      "gpon_packet_write",
+      "gpon_vlan_program_run"
+    ]
+  },
+  "limits": [
+    "NIC RX/TX and hardware reconciliation do not execute this policy yet.",
+    "GEM-zero support in the graph does not fix the old hardware service pool sentinel.",
+    "Shared allocation/queue ownership, in-flight DMA lifetime, stale-flow withdrawal and offload exclusion remain integration work.",
+    "ME 78, MAC filter-table/preassignment treatment and FDB-dependent forwarding are blocked rather than bypassed.",
+    "Multicast address-table GEM mappings and replication are not implemented.",
+    "Mode-zero and many-to-one inverse choices need OLT interoperability qualification.",
+    "No physical optical, NOR, activation or throughput results are claimed."
+  ]
+}

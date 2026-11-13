@@ -50,6 +50,7 @@ test_writes_refused_outside_ram_stage (test_hg1_upgrade.Hg1UpgradeTests) ... ok
 test_inner_retag_and_outer_removal_have_distinct_outputs (test_luci_diagram.DiagramSemantics) ... ok
 test_outer_removal_preserves_any_inner_service_vlan (test_luci_diagram.DiagramSemantics) ... ok
 test_push_and_single_tag_removal_do_not_invent_inner_tags (test_luci_diagram.DiagramSemantics) ... ok
+test_service_graph_never_treats_provisioning_as_installed_traffic (test_luci_diagram.DiagramSemantics) ... ok
 test_changed_identity_marks_a_reboot_without_live_replacement (test_luci_optical_reload.OpticalReload) ... ok
 test_disabling_a_running_optic_requests_stop (test_luci_optical_reload.OpticalReload) ... ok
 test_invalid_enable_setting_cannot_touch_the_optic (test_luci_optical_reload.OpticalReload) ... ok
@@ -57,8 +58,10 @@ test_reenable_after_a_stop_requires_a_reboot (test_luci_optical_reload.OpticalRe
 test_unchanged_reload_never_replays_initialization (test_luci_optical_reload.OpticalReload) ... ok
 test_ethernet_carrier_and_speed_are_independent_of_wan_session (test_luci_rpc.LuCIRpc) ... ok
 test_expired_channels_are_not_reported_as_measurements (test_luci_rpc.LuCIRpc) ... ok
+test_failed_service_compilation_never_exposes_partial_routes (test_luci_rpc.LuCIRpc) ... ok
 test_invalid_or_truncated_census_is_not_shown_as_complete (test_luci_rpc.LuCIRpc) ... ok
 test_invalid_requests_leave_previous_file_unchanged (test_luci_rpc.LuCIRpc) ... ok
+test_invalid_service_snapshot_is_not_used_as_traffic_evidence (test_luci_rpc.LuCIRpc) ... ok
 test_malformed_runtime_is_unknown (test_luci_rpc.LuCIRpc) ... ok
 test_missing_hardware_stays_unknown (test_luci_rpc.LuCIRpc) ... ok
 test_oversized_request_cannot_replace_configuration (test_luci_rpc.LuCIRpc) ... ok
@@ -66,6 +69,7 @@ test_overview_compares_saved_rules_with_last_successful_application (test_luci_r
 test_overview_exposes_only_whitelisted_rule_fields (test_luci_rpc.LuCIRpc) ... ok
 test_overview_keeps_absent_hardware_and_unapplied_rules_unknown (test_luci_rpc.LuCIRpc) ... ok
 test_overview_parses_census_without_inventing_service_associations (test_luci_rpc.LuCIRpc) ... ok
+test_service_graph_preserves_typed_zero_identifiers_and_uninstalled_state (test_luci_rpc.LuCIRpc) ... ok
 test_telemetry_uses_fixed_file_and_ignores_unknown_keys_on_read (test_luci_rpc.LuCIRpc) ... ok
 test_valid_settings_are_saved_atomically_with_private_permissions (test_luci_rpc.LuCIRpc) ... ok
 test_boot_does_not_start_services (test_network_policy.PolicyTransaction) ... ok
@@ -95,11 +99,29 @@ PASS: HG1 NOR AS/ES SFDP, protected windows, WEL, program/erase readback, inject
 ok
 test_actual_transport (test_nor_transport.NorTransportTests) ... PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.
 ok
-test_me171_protocol_and_model (test_omci_vlan.OmciVlanTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
- 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+test_packet_interpreter (test_omci_packets.OmciPacketTests) ... Production OMCI packet interpreter: PASS; assertions / scenarios:
+186290
+34566
+Production OMCI packet interpreter: PASS; assertions / scenarios:
+186290
+34566
+ok
+test_service_protocol_and_graph (test_omci_services.OmciServiceTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
       |  ^
-/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
- 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+55313
+5333
+8914
+ok
+test_me171_protocol_and_model (test_omci_vlan.OmciVlanTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
       |      ^~
 Production OMCI ME 171: PASS; assertions / message exchanges / ONU bytes:
 14900
@@ -148,6 +170,19 @@ test_stock_a (test_prom_cmdline.PromTests) ... ok
 test_stock_b (test_prom_cmdline.PromTests) ... ok
 test_unaligned_table (test_prom_cmdline.PromTests) ... ok
 test_zero_argc (test_prom_cmdline.PromTests) ... ok
+test_driver_ingress_and_omci_isolation (test_rx_ingress.RxIngressTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265458
+16469
+HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
+265458
+16469
+ok
 test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 578 fault and recovery cases passed
 GPON service ownership: MIPS fault and recovery cases passed
 ok
@@ -167,6 +202,10 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 142 tests in 33.024s
+Ran 149 tests in 61.034s
 
 OK
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+58236
+5333
+8914

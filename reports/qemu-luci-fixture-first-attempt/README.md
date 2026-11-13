@@ -1,0 +1,5 @@
+# Initial synthetic service-view test failure
+
+The first browser run for the OMCI policy candidate passed the normal interface, settings and saved-rule checks but timed out waiting for the additional synthetic service path. Its request interceptor used `**/ubus*`, which does not match the slash in LuCI's grouped `/ubus/object.method` requests. The fixture was therefore not supplied, and the real guest continued to display unavailable GPON service information. No browser JavaScript error was recorded.
+
+The harness now matches the endpoint boundary and its optional path suffix with a regular expression and records the number of successful synthetic response injections. The follow-up uses a new private overlay and the same firmware rootfs, retaining the ordinary unavailable-state checks before injecting test data. The final browser report records its actual result. This change affects the browser harness only; no firmware source or timeout was changed. Session HTML and guest overlays are not distributed.

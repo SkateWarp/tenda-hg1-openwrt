@@ -16,8 +16,11 @@ import urllib.error
 from qemu_control import ROOT, VM, inputs, save
 
 
-def test(kernel, output, node, playwright, browser):
+def test(kernel, output, node, playwright, browser, service_fixture=None):
     rootfs, overlay, report = inputs(kernel, output)
+    if service_fixture:
+        from qemu_control import record
+        report['synthetic_service_fixture'] = record(service_fixture)
     vm = process = None
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
@@ -31,6 +34,8 @@ def test(kernel, output, node, playwright, browser):
         env = dict(os.environ, HG1_LUCI_URL='https://127.0.0.1:'+str(port),
                    HG1_LUCI_PASSWORD='', HG1_LUCI_NEW_PASSWORD=password, HG1_LUCI_OUTPUT=str(output),
                    HG1_PLAYWRIGHT_MODULE=str(playwright), HG1_BROWSER=str(browser))
+        if service_fixture:
+            env['HG1_SERVICE_FIXTURE'] = str(service_fixture)
         with (output/'browser.log').open('w') as log:
             process = sp.Popen([str(node), str(Path(__file__).with_name('qemu_luci_browser.js'))],
                                env=env, stdout=log, stderr=sp.STDOUT)
@@ -89,5 +94,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('kernel', 'output', 'node', 'playwright', 'browser'):
         parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--service-fixture', type=Path,
+                        help='Synthetic production-formatted service snapshot for an explicitly labelled browser test')
     args = parser.parse_args()
-    test(*(getattr(args, n).resolve() for n in ('kernel', 'output', 'node', 'playwright', 'browser')))
+    test(*(getattr(args, n).resolve() for n in ('kernel', 'output', 'node', 'playwright', 'browser')),
+         service_fixture=args.service_fixture.resolve() if args.service_fixture else None)

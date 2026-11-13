@@ -5,8 +5,8 @@
     "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
   },
   "rootfs": {
-    "bytes": 3829440,
-    "sha256": "3bd0e52c4378dc6e69b8618fbd8c0dca0184ca633282ef6a9e403fc83c3b836f"
+    "bytes": 3831192,
+    "sha256": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe"
   },
   "vm_ram_mib": 32,
   "kernel_ram_mib": 28,
@@ -17,6 +17,10 @@
   "full_hg1_firmware_boot_verified": false,
   "hardware_tested": false,
   "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "synthetic_service_fixture": {
+    "bytes": 1119,
+    "sha256": "aa26af24dbfa8e9e1c55100b5c68649ee28b6075594934750430d2bbb826e6d6"
+  },
   "browser": {
     "status": "PASS",
     "checks": [
@@ -31,7 +35,7 @@
       {
         "name": "hg1-overview renders without a LuCI/RPC exception",
         "pass": true,
-        "text_bytes": 1383
+        "text_bytes": 1438
       },
       {
         "name": "hg1-network renders without a LuCI/RPC exception",
@@ -160,6 +164,16 @@
         "pass": true
       },
       {
+        "name": "Synthetic production-formatted OMCI service renders as provisioned, not installed",
+        "pass": true,
+        "synthetic": true
+      },
+      {
+        "name": "Synthetic provisioned service fits the narrow-screen layout",
+        "pass": true,
+        "synthetic": true
+      },
+      {
         "name": "No browser JavaScript exceptions",
         "pass": true
       }
@@ -168,7 +182,8 @@
     "expected_validation_errors": [
       "TypeError: Option \"GPON serial number\" contains an invalid input value. Expected a serial such as TEST01234567."
     ],
-    "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation"
+    "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation",
+    "synthetic_service_injections": 2
   },
   "luci_configuration_survives_reboot": true
 }

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "available": true,
+  "compiled": true,
+  "error": 0,
+  "packet_engine_active": false,
+  "graph": {
+    "interworking_points": 1,
+    "routes": 1,
+    "unresolved": 0,
+    "unsupported": 0,
+    "conflicts": 0,
+    "locked": 0
+  },
+  "routes": [
+    {
+      "uni_class": 329,
+      "uni": 1537,
+      "gem": 500,
+      "ctp": 1,
+      "iw_class": 266,
+      "iw": 1,
+      "direction": 3,
+      "flags": 1,
+      "blocked": 0,
+      "alloc": null,
+      "bridge": 1,
+      "mapper": null,
+      "pbit_mask": 255,
+      "programs": [
+        0,
+        null,
+        null,
+        null,
+        null
+      ],
+      "filters": [
+        null,
+        0
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "inst": 1,
+      "input_tpid": 0,
+      "output_tpid": 0,
+      "downstream_mode": 2,
+      "rows": [
+        "e8000000e8000000000f0000000f0000",
+        "f800000080320000400f000000080fa4",
+        "f8000000e8000000000f0000000f0000",
+        "f8000000f8000000000f0000000f0000"
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "inst": 1,
+      "operation": 16,
+      "tci": [
+        500
+      ]
+    }
+  ]
+}

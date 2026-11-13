@@ -52,6 +52,56 @@ function node(symbol, title, detail, state) {
 }
 function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-button-neutral', href: L.url('admin', 'network', path) }, label); }
 
+function serviceModel(route, active) {
+    var locked = !!(route.flags & 8), blocked = !!route.blocked;
+    var programs = (route.programs || []).filter(function(index) { return index != null; }).length;
+    return {
+        interfaceName: route.uni_class === 329 ? _('VEIP') : _('Ethernet UNI'),
+        direction: route.direction === 1 ? '←' : route.direction === 2 ? '→' : '↔',
+        state: blocked ? _('Operation not supported') : locked ? _('Locked by the OLT') : active ? _('Policy active') : _('Provisioned; policy not installed'),
+        pending: blocked || locked || !active,
+        allocation: route.alloc == null ? _('Allocation not assigned') : _('Allocation %s').format(route.alloc),
+        action: programs ? _('VLAN policies: %s').format(programs) : _('No extended VLAN operation'),
+        priority: route.mapper == null ? null : Array.from({ length: 8 }, function(_, i) { return i; })
+            .filter(function(i) { return route.pbit_mask & (1 << i); }).join(', ')
+    };
+}
+
+function servicePanel(info) {
+    var children = [E('h3', {}, _('OLT service paths'))];
+    if (!info || !info.available) {
+        children.push(E('p', { 'class': 'hg1-empty' }, _('The OLT service model is unavailable.')));
+        return E('section', { 'class': 'hg1-panel' }, children);
+    }
+    if (!info.compiled || info.error) {
+        children.push(E('p', { 'class': 'hg1-warning' }, _('The service model could not be compiled completely (error %s). No partial path list is shown.').format(info.error)));
+        return E('section', { 'class': 'hg1-panel' }, children);
+    }
+    children.push(E('p', { 'class': 'hg1-muted' },
+        _('These paths come from OMCI relationships between GEM ports, bridges, priority mappers and Ethernet interfaces. Provisioning does not confirm hardware installation or live traffic.')));
+    if (!info.routes.length) children.push(E('p', { 'class': 'hg1-empty' }, _('No complete service path is provisioned.')));
+    info.routes.forEach(function(route, i) {
+        var model = serviceModel(route, info.packet_engine_active);
+        children.push(E('article', { 'class': 'hg1-rule hg1-colour-' + (i % 4) + (model.pending ? ' hg1-pending' : '') }, [
+            E('div', { 'class': 'hg1-rule-heading' }, [E('strong', {}, _('Service path %s').format(i + 1)), E('span', { 'class': 'hg1-state' }, model.state)]),
+            E('div', { 'class': 'hg1-flow' }, [
+                E('div', { 'class': 'hg1-end' }, [E('span', { 'class': 'hg1-chip' }, 'GEM ' + route.gem), E('small', {}, model.allocation)]),
+                E('div', { 'class': 'hg1-action' }, [E('span', { 'class': 'hg1-direction', 'aria-hidden': 'true' }, model.direction), E('b', {}, model.action)]),
+                E('div', { 'class': 'hg1-end' }, E('span', { 'class': 'hg1-chip' }, model.interfaceName + ' ' + route.uni))
+            ]),
+            E('p', { 'class': 'hg1-rule-description' }, [
+                route.bridge == null ? _('Direct connection') : _('Bridge %s').format(route.bridge),
+                model.priority == null ? '' : ' · ' + _('Mapped priorities: %s').format(model.priority),
+                route.flags & 16 ? ' · ' + _('Multicast service') : route.flags & 32 ? ' · ' + _('Broadcast service') : ''
+            ])
+        ]));
+    });
+    var g = info.graph;
+    if (g.unresolved || g.unsupported || g.conflicts)
+        children.push(E('p', { 'class': 'hg1-warning' }, _('Other relationships: %s unresolved, %s unsupported, %s conflicting.').format(g.unresolved, g.unsupported, g.conflicts)));
+    return E('section', { 'class': 'hg1-panel' }, children);
+}
+
 function snapshot(data) {
     var st = data[0] || {}, wan = data[1] || {}, h = st.health || {}, eth = st.ethernet || {}, o = st.optical || {};
     var translation = st.translation || {}, rules = translation.rules || [], vlans = st.vlans || {}, policy = st.policy || {};
@@ -106,7 +156,7 @@ function snapshot(data) {
         E('p', { 'class': 'hg1-legend' }, _('Solid lines mean the configuration matches the last successful rule application. Dashed lines mean disabled or pending rules. Neither line style confirms live traffic. Unmatched frames keep their tags.'))
     ]);
     var census = E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('VLAN evidence')), E('p', { 'class': 'hg1-muted' },
-        _('The GPON driver reports provisioned outer VLANs and VLANs seen since boot. These are not per-service traffic counters. GEM and VEIP/PPTP associations are not available in this view.')),
+        _('The GPON driver reports provisioned outer VLANs and VLANs seen since boot. These are not per-service traffic counters. OLT associations are shown separately in the service paths.')),
         E('dl', { 'class': 'hg1-census' }, [
             E('dt', {}, _('Provisioned by OMCI')), E('dd', {}, rangesNode(vlans.provisioned)),
             E('dt', {}, _('Received from GPON')), E('dd', {}, rangesNode(vlans.rx)),
@@ -114,7 +164,7 @@ function snapshot(data) {
         ])
     ]);
     return E('div', {}, [cards, E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('Connection')), topology,
-        E('p', { 'class': 'hg1-muted' }, policyText), E('p', { 'class': 'hg1-muted' }, _('GPON registration and a WAN session are separate states. Internet reachability is not tested here.'))]), services, census,
+        E('p', { 'class': 'hg1-muted' }, policyText), E('p', { 'class': 'hg1-muted' }, _('GPON registration and a WAN session are separate states. Internet reachability is not tested here.'))]), services, servicePanel(st.services), census,
         st.optical_pending ? E('p', { 'class': 'alert-message warning' }, _('Saved optical changes require a reboot.')) : '']);
 }
 function readOverview() { return Promise.all([callOverview(), callWan().catch(function() { return {}; })]); }

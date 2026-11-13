@@ -12,7 +12,7 @@
     {
       "name": "hg1-overview renders without a LuCI/RPC exception",
       "pass": true,
-      "text_bytes": 1383
+      "text_bytes": 1438
     },
     {
       "name": "hg1-network renders without a LuCI/RPC exception",
@@ -141,6 +141,16 @@
       "pass": true
     },
     {
+      "name": "Synthetic production-formatted OMCI service renders as provisioned, not installed",
+      "pass": true,
+      "synthetic": true
+    },
+    {
+      "name": "Synthetic provisioned service fits the narrow-screen layout",
+      "pass": true,
+      "synthetic": true
+    },
+    {
       "name": "No browser JavaScript exceptions",
       "pass": true
     }
@@ -149,5 +159,6 @@
   "expected_validation_errors": [
     "TypeError: Option \"GPON serial number\" contains an invalid input value. Expected a serial such as TEST01234567."
   ],
-  "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation"
+  "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation",
+  "synthetic_service_injections": 2
 }

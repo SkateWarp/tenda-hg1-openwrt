@@ -1,0 +1,23 @@
+test_service_protocol_and_graph (__main__.OmciServiceTests) ... /tmp/hg1-omci-datapath-before/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1358:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1358 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/tmp/hg1-omci-datapath-before/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1354:6: note: ‘me’ declared here
+ 1354 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_service_test.c:100: mapper_protocol: Assertion `!memcmp(response + 11, map, 24)' failed.
+ERROR
+
+======================================================================
+ERROR: test_service_protocol_and_graph (__main__.OmciServiceTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_omci_services.py", line 72, in test_service_protocol_and_graph
+    subprocess.run([str(host)], check=True, timeout=45, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-omci-services-d_b08ug4/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 3.355s
+
+FAILED (errors=1)

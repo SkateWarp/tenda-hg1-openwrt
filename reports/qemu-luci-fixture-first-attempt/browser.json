@@ -1,0 +1,152 @@
+{
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "LuCI permits first-time local setup without an embedded password",
+      "pass": true
+    },
+    {
+      "name": "LuCI sets the root password and accepts a fresh authenticated session",
+      "pass": true
+    },
+    {
+      "name": "hg1-overview renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1420
+    },
+    {
+      "name": "hg1-network renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1062
+    },
+    {
+      "name": "hg1-optics renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 920
+    },
+    {
+      "name": "hg1-vlan renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 502
+    },
+    {
+      "name": "interfaces renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 2830
+    },
+    {
+      "name": "dhcp renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 5749
+    },
+    {
+      "name": "dns renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 7549
+    },
+    {
+      "name": "firewall renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 655
+    },
+    {
+      "name": "port-forwards renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 259
+    },
+    {
+      "name": "firewall-rules renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1793
+    },
+    {
+      "name": "system renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 8309
+    },
+    {
+      "name": "software renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 446
+    },
+    {
+      "name": "password renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 174
+    },
+    {
+      "name": "backup-upgrade renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1109
+    },
+    {
+      "name": "telemetry renders without a LuCI/RPC exception",
+      "pass": true,
+      "text_bytes": 1372
+    },
+    {
+      "name": "Unauthenticated clients cannot read HG1 telemetry credentials",
+      "pass": true
+    },
+    {
+      "name": "LuCI Save and Apply commits PPPoE, VLAN, credentials and MTU",
+      "pass": true
+    },
+    {
+      "name": "LuCI saves passthrough without deleting hidden WAN credentials",
+      "pass": true,
+      "requested_mode": "passthrough",
+      "saved_mode": "passthrough",
+      "saved_protocol": "pppoe",
+      "saved_device": "gpon0.20",
+      "username_retained": true,
+      "password_retained": true
+    },
+    {
+      "name": "LuCI saves router without deleting hidden WAN credentials",
+      "pass": true,
+      "requested_mode": "router",
+      "saved_mode": "router",
+      "saved_protocol": "pppoe",
+      "saved_device": "gpon0.20",
+      "username_retained": true,
+      "password_retained": true
+    },
+    {
+      "name": "LuCI rejects a malformed GPON serial before saving",
+      "pass": true
+    },
+    {
+      "name": "LuCI commits the requested GPON identity and OLT settings",
+      "pass": true
+    },
+    {
+      "name": "LuCI stores telemetry settings without enabling delivery",
+      "pass": true
+    },
+    {
+      "name": "LuCI commits a VLAN translation rule",
+      "pass": true
+    },
+    {
+      "name": "Overview shows the saved translation and keeps unobserved GPON state unavailable",
+      "pass": true
+    },
+    {
+      "name": "Overview places an upstream QinQ retag on the correct sides",
+      "pass": true
+    },
+    {
+      "name": "Overview fits a narrow screen without horizontal overflow",
+      "pass": true
+    }
+  ],
+  "javascript_errors": [],
+  "expected_validation_errors": [
+    "TypeError: Option \"GPON serial number\" contains an invalid input value. Expected a serial such as TEST01234567."
+  ],
+  "scope": "Browser against the exact HG1 rootfs on the substitute QEMU kernel; no optical or ASIC validation",
+  "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Provisioned; policy not installed', { exact: true }) to be visible\u001b[22m\n",
+  "url": "https://127.0.0.1:39015/cgi-bin/luci/admin/network/hg1_overview",
+  "visible_error": "OpenWrt\nStatus\nOverview\nRouting\nFirewall\nSystem Log\nProcesses\nRealtime Graphs\nSystem\nSystem\nAdministration\nPlugins\nSoftware\nStartup\nScheduled Tasks\nBackup / Flash Firmware\nReboot\nServices\nHG1 telemetry\nNetwork\nHG1 overview\nHG1 settings\nGPON and optics\nVLAN translation\nInterfaces\nRouting\nDHCP\nDNS\nDiagnostics\nFirewall\nLog out\nREFRESHING\nHG1 overview\n\nConnection state and VLAN handling at a glance.\n\nNetwork settings\nGPON and optics\nEdit VLAN rules\nGPON registration\nUnavailable\nSignal state unknown\nWAN session\nDisconnected\nPPPoE · connection state from the system\nReceive optical power\nUnavailable\nNo fresh optical measurement\nConfiguration storage\nPersistent\nWritable JFFS2 overlay mounted\nConnection\nPON\nGPON network\nSignal state unknown\nFibre\nHG1\nTenda HG1\nRouter\nCable\nLAN\nEthernet\nLink detected\n\nThe selected mode has not been confirmed as applied. Translation uses the CPU; flow offload is disabled when these rules are applied.\n\nGPON registration and a WAN session are separate states. Internet reachability is not tested here.\n\nVLAN paths\n\nRead each row in the direction of its arrow. Rules are evaluated in order; the first match in each direction wins.\n\nGPON side\nHG1 action\nLocal side\nRule 1\nPending application\nVLAN 100\n802.1Q\n→\nChange outer VID\nVLAN 200\n802.1Q\n\nGPON to local network · Retained tags keep their PCP and DEI.\n\nRule 2\nPending application\nVLAN 500\nOuter · 802.1Q\nVLAN 20\nInner · 802.1Q\n←\nChange inner VID\nVLAN 500\nOuter · 802.1Q\nVLAN 200\nInner · 802.1Q\n\nLocal network to GPON · Retained tags keep their PCP and DEI.\n\nSolid lines mean the configuration matches the last successful rule application. Dashed lines mean disabled or pending rules. Neither line style confirms live traffic. Unmatched frames keep their tags.\n\nOLT service paths\n\nThe OLT service model is unavailable.\n\nVLAN evidence\n\nThe GPON driver reports provisioned outer VLANs and VLANs seen since boot. These are not per-service traffic counters. OLT associations are shown separately in the service paths.\n\nProvisioned by OMCI\nUnavailable\nReceived from GPON\nUnavailable\nSent to GPON\nUnavailable\n\nRefreshes every 20 seconds.\n\nPowered by LuCI Master (26.316.56866~326145c) / OpenWrt SNAPSHOT (r0-17e9e83)"
+}

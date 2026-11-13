@@ -3,7 +3,7 @@
     "bank_report": {
       "bytes": 1896,
       "path": "bank-fit.json",
-      "sha256": "8ef9c0780f481e6e5829957bcf1165f52174d66f421758125b79467427254e66"
+      "sha256": "416c78c9cbaca921fa07e09d471d2a85d635cab21ec774b8e0c705b8ca313507"
     },
     "board_report": {
       "bytes": 7262,
@@ -18,7 +18,7 @@
     "factory": {
       "bytes": 7905280,
       "path": "hg1-stock-migration.bin",
-      "sha256": "4a1eee3b063e2b0ef4a6a799ce6877defc23ec2c87489a31fa4b1dc26cb9c4ca"
+      "sha256": "e36e59b0d7444480bc7ce7dc8919a9855c95c6ca992da97517d275d3f0be597f"
     },
     "httpd": {
       "bytes": 217221,
@@ -26,9 +26,9 @@
       "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
     },
     "kernel": {
-      "bytes": 1396440,
+      "bytes": 1402344,
       "path": "unsigned-kernel.bin",
-      "sha256": "2a6c78a8a277ba782fc97514efb6fc695985cc1e4250bd2c2fce8bbe78996be6"
+      "sha256": "8ca7bf3cea2043199d8161760c17831e99a089ca9fe03297ad2748eed4585e33"
     },
     "kernel_config": {
       "bytes": 57990,
@@ -46,14 +46,14 @@
       "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
     },
     "rootfs": {
-      "bytes": 3829440,
+      "bytes": 3831192,
       "path": "unsigned-rootfs.bin",
-      "sha256": "3bd0e52c4378dc6e69b8618fbd8c0dca0184ca633282ef6a9e403fc83c3b836f"
+      "sha256": "7a4d43d9749d9235548a3c9baf166d77aa6584bbae56f8aa40cecec17c1e3ffe"
     },
     "rootfs_report": {
       "bytes": 35323,
       "path": "rootfs-inspection.json",
-      "sha256": "34f7f6da2a2f41cc42715ad40ec2e52d6a7c7e300b16c3774fee3769f8a7eb3e"
+      "sha256": "8e57edc793244e519db7003d94fb6d7d08f260bb24c3e2bbfff6d7a38a8dd0c1"
     },
     "rtk_factory": {
       "bytes": 49173,
@@ -63,17 +63,17 @@
     "staging_report": {
       "bytes": 74,
       "path": "staged-sources.json",
-      "sha256": "b2d955e5aae2ad6396031152ea2737267939717fefe1f7e1f538f435f4fc4b2d"
+      "sha256": "c344dc2b1f8cd595347cbdb0bf1e30090637947efb7fc32a69e3542a7e0c15db"
     },
     "sysupgrade": {
-      "bytes": 5232895,
+      "bytes": 5243135,
       "path": "hg1-sysupgrade.bin",
-      "sha256": "ecd275cb15a7239f00fbf95a2376e3d6860db42bc716477bae3e107327be31e3"
+      "sha256": "6cf8f00f18f4c72c67a7bf1f4b4a8de60546f72fe5a063a2589896bf6835bcb0"
     }
   },
   "build_complete": true,
   "build_exit_code": 0,
-  "build_id": "2026-11-12T23:28:28.717530+00:00",
+  "build_id": "2026-11-13T00:35:00.192832+00:00",
   "checks": {
     "bank_structure_and_fit": true,
     "board_and_effective_kernel_config": true,
@@ -83,7 +83,7 @@
     "sources_unchanged_during_build": true
   },
   "configuration_persistence_configured": true,
-  "finished_at_utc": "2026-11-12T23:31:41.874266+00:00",
+  "finished_at_utc": "2026-11-13T00:35:54.072429+00:00",
   "firmware_layout": "hg1-stock-single-v2",
   "flash_written": false,
   "hardware_boot_tested": false,
@@ -2328,7 +2328,7 @@
     {
       "bytes": 1119,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "f48005d4ded421be3192656adc30a850e791082f2b5e7433f934f26275c5f098"
+      "sha256": "cf24da6dac9b87a45fefdaea4f0945ae99543992137f9f3f35f95d395eb2ed29"
     },
     {
       "bytes": 4569,
@@ -2341,14 +2341,14 @@
       "sha256": "ee7779ec9479f0da3b155c8b2d7fd340be707e340e6eac5294e92378c01d84a5"
     },
     {
-      "bytes": 5694,
+      "bytes": 5784,
       "path": "package/utils/luci-app-hg1/htdocs/overview.css",
-      "sha256": "1028cc53635ac070ab43e470a2b422504ddcd1a0064ddcdbe5b5464df8f870a4"
+      "sha256": "aa86d7caed9551d2b9546c650f3ababe264dcc3915c0134dc9118e71ea138add"
     },
     {
-      "bytes": 10905,
+      "bytes": 14531,
       "path": "package/utils/luci-app-hg1/htdocs/overview.js",
-      "sha256": "cb10ed9014319a5191e8f2ab53a459709c72bdf0a30e8aa26c60c3dfa4a4ab4e"
+      "sha256": "65e051b57c092ed17a3e081bd3ca20e74c35d975679081fa68941b50b29c4363"
     },
     {
       "bytes": 6478,
@@ -2371,9 +2371,9 @@
       "sha256": "ef834a9e58f9c36f5d29c4b2d91ad60ffe99a06b7ab29ba205a69dab5cf21f24"
     },
     {
-      "bytes": 9466,
+      "bytes": 13440,
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
-      "sha256": "7670d7de16ab60ac8e341cc03ececaf4d61e65b85cefc96ae2aa0cdc4b722a25"
+      "sha256": "610fdc1ed288508d853333b9881912b772db6f7ab868d561f0273865ad90d91d"
     },
     {
       "bytes": 1128,
@@ -4391,9 +4391,9 @@
       "sha256": "aa83d39ab86817c8f2394ba919646f77c1516af34144d62119cdbfcc0b003190"
     },
     {
-      "bytes": 20301,
+      "bytes": 20357,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
-      "sha256": "a73944e531401a9e004e8c71d5e43d878e973be4ec4831c513fb1732fc1a4d3c"
+      "sha256": "6544acb866132f8077e1fdeacc38b1fe1c315cd00ff96dd2f8afb982a40511ba"
     },
     {
       "bytes": 8022,
@@ -4546,9 +4546,9 @@
       "sha256": "b742297a6c1044c30018d08b9e2cd87710587e65c64a38f8c8f9526ba93856a8"
     },
     {
-      "bytes": 24112,
+      "bytes": 24349,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
-      "sha256": "d6d7bf76fdbca04693700c8cfb81dbd18de6aa8b4f6746662085eefcbaea6ea7"
+      "sha256": "27f4d90d05cfb96499820cc78ba506b85504bef74733af3393318032f3456706"
     },
     {
       "bytes": 9059,
@@ -4566,19 +4566,49 @@
       "sha256": "96fd6f6a61f256ec03ce589e7b5fcd31e8ac83326b71e249ee86696989ad4b54"
     },
     {
-      "bytes": 128447,
+      "bytes": 128612,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
-      "sha256": "d890d099b2ec9315013b0f01b73065dc9c92fc069726fb8f00d87bd9023f5ef2"
+      "sha256": "e4da88262a2196c17959f4a88bc50b27746ccfde08c101ed79a423a6b00ba931"
     },
     {
-      "bytes": 43507,
+      "bytes": 43542,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
-      "sha256": "722748e5da8a3182dea5d1068faa1e09af3c8f841ec1cc2618c1d9e9489c6f0e"
+      "sha256": "696a90cb9aaaebd07881900a0ba2171071a2fda7ef4683633aadb0adbb4cdf04"
     },
     {
       "bytes": 2824,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mic.h",
       "sha256": "128099c6b3ce055716891cd90fc77b3970ec25ff6df3c0a91bcfb49087f34fa9"
+    },
+    {
+      "bytes": 16534,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.c",
+      "sha256": "46f99de1d9ed9ef491e7b4323889ce5466dda0c4e73d47f7190073c9301e68d1"
+    },
+    {
+      "bytes": 2383,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.h",
+      "sha256": "0580a30f3a37199230cc4a8bfad3b42d410ed0b037c3ac9625f72ea1cc21239f"
+    },
+    {
+      "bytes": 4535,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.c",
+      "sha256": "8fa126997078c5df163c4e67280ee84aa2ab74ecb596507f2db01216329eb2bc"
+    },
+    {
+      "bytes": 2328,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.h",
+      "sha256": "6b0c8ea4251d320b6da69ef544888b9ed7a310335cbacdb2ddb2372525ba1511"
+    },
+    {
+      "bytes": 2350,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.h",
+      "sha256": "30953dcafc0b73f9d716533ed19514ec37b0edac02ad2c3aec7635c950d27111"
+    },
+    {
+      "bytes": 14462,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc",
+      "sha256": "6852858d24d3a0541125755d6b9b1465c0a1e00eb139e7ef6c0725fd81561a73"
     },
     {
       "bytes": 3587,
@@ -4591,9 +4621,9 @@
       "sha256": "1f794a70f679ee8f43ba5b05f6b6c1593ed2e99a5dc65c0250c1cf32bf3fa9ff"
     },
     {
-      "bytes": 47489,
+      "bytes": 47926,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
-      "sha256": "4d7871620e16929f89e95b76072ff730f153f192ef36d333d2cdd0119459ead8"
+      "sha256": "45efd0d1f862fdff285f7f9461585afb12a19115bc3edbbf4037d7ec84823fd3"
     },
     {
       "bytes": 39826,
@@ -5041,9 +5071,9 @@
       "sha256": "6bd9995fd5fabb409bd595bf8890a69a02a0588e861d5c4899905d82959b5f21"
     },
     {
-      "bytes": 452838,
+      "bytes": 453023,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "2fc49d54dacf0c4bf313007d834a9b3204c5ce33357ca7b0426a3212acfc052b"
+      "sha256": "485a247b71754e1a4e4b4bd67b787d4b7bc1ffabf5a14262c214da7da0edf07e"
     },
     {
       "bytes": 268,
@@ -5099,6 +5129,11 @@
       "bytes": 2656,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ponmac.h",
       "sha256": "5202948fa83edc054c7fd22ef3e72e0ebf367ba4c6e5f79472a8cc4d7b0046a8"
+    },
+    {
+      "bytes": 3403,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc",
+      "sha256": "f6b0fc77ca9ac57376f4eb4b232c71341b32a61b244b9424afafc06b62ed4f20"
     },
     {
       "bytes": 9304,
@@ -5536,7 +5571,7 @@
       "sha256": "6804291c46c3acda39a687861ee8eefc5f1fba730621251514d828cd904de1d9"
     }
   ],
-  "started_at_utc": "2026-11-12T23:28:28.717547+00:00",
+  "started_at_utc": "2026-11-13T00:35:00.192846+00:00",
   "status": "PASS",
   "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
 }

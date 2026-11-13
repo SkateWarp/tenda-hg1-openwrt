@@ -42,5 +42,24 @@ console.log(JSON.stringify(model(JSON.parse(process.argv[2]))));'''
         self.assertEqual(push['output'], [{'vid':'20','protocol':'802.1Q'}])
         self.assertEqual(pop['output'], [])
 
+    def test_service_graph_never_treats_provisioning_as_installed_traffic(self):
+        script = '''const fs = require('fs');
+String.prototype.format = function(...args) { let i=0;return this.replace(/%s/g,()=>String(args[i++])); };
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const factory = new Function('rpc', '_', source.slice(0, source.lastIndexOf('return view.extend(')) + 'return serviceModel;');
+const model = factory({declare: () => () => {}}, text => text);
+const base = {flags:7,blocked:0,alloc:0,mapper:0,pbit_mask:0x45,uni_class:329,direction:3,programs:[0,null,null,null,null]};
+console.log(JSON.stringify([model(base,false),model({...base,flags:15},true),model({...base,blocked:1},true),model({...base,uni_class:11,direction:2},false)]));'''
+        run = subprocess.run([NODE, '-e', script, str(SOURCE)], capture_output=True, text=True, check=True)
+        views = json.loads(run.stdout)
+        self.assertTrue(all(view['pending'] for view in views))
+        self.assertEqual(views[0]['state'], 'Provisioned; policy not installed')
+        self.assertEqual(views[0]['allocation'], 'Allocation 0')
+        self.assertEqual(views[0]['priority'], '0, 2, 6')
+        self.assertEqual(views[1]['state'], 'Locked by the OLT')
+        self.assertEqual(views[2]['state'], 'Operation not supported')
+        self.assertEqual(views[3]['interfaceName'], 'Ethernet UNI')
+        self.assertEqual(views[3]['direction'], '→')
+
 if __name__ == '__main__':
     unittest.main()
