@@ -53,13 +53,35 @@ class OffloadRetirementTests(unittest.TestCase):
                                      header, re.M).group(0) for name in names]
             (tmp / 'offload_registers.inc').write_text('\n'.join(definitions) + '\n')
             gpon = (ETH / 'luna_gpon.c').read_text()
+            registers = (ETH / 'luna_gpon_regs.h').read_text()
+            names = ('GPON_GTC_US_CFG', 'GPON_US_CFG_BEN_POLAR',
+                     'GPON_GTC_US_PLOAM_CFG', 'GPON_GTC_US_PLOAM_IND',
+                     'GPON_GTC_US_WRITE_PROTECT', 'GPON_US_WP_UNLOCK',
+                     'GPON_GTC_US_PROC_MODE', 'GPON_US_WP_LOCK', 'PI_PONIP_CTL_US',
+                     'GPON_US_CFG_VAL', 'GPON_US_PLM_CRC_GEN_EN',
+                     'GPON_US_PLM_ONUID_OVRD', 'PLM_US_QUEUE_NOMSG')
+            definitions = []
+            for name in names:
+                line = re.search(r'^#define\s+' + name + r'\s+[^\n]+', registers, re.M).group(0)
+                definitions.append(line.split('/*', 1)[0].rstrip())
+            (tmp / 'optical_registers.inc').write_text('\n'.join(definitions) + '\n')
             resets = []
             for signature in ('static int luna_data_offload_quiesce(',
+                              'static void luna_data_suspend(',
                               'int luna_gpon_nic_reset_begin(',
-                              'void luna_gpon_nic_reset_end('):
-                start = gpon.index(signature)
+                              'void luna_gpon_nic_reset_end(',
+                              'static int luna_quiesce_begin_locked(',
+                              'static int luna_quiesce_finish_locked(',
+                              'static int luna_quiesce_locked(',
+                              'static int luna_activate_locked('):
+                # Some helpers also have a prototype near the module parameters.
+                start = next(m.start() for m in re.finditer(re.escape(signature), gpon)
+                             if gpon[gpon.index(')', m.start()) + 1:].startswith('\n{'))
                 end = gpon.index('\n}\n', start) + 3
                 resets.append(gpon[start:end])
+            optical = (ETH / 'luna_hg1_optics.inc').read_text()
+            start = optical.index('static void hg1_optics_stop_locked(')
+            resets.append(optical[start:optical.index('\n}\n', start) + 3])
             (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
             self.run_component(tmp, 'offload_retire_test.c')
 

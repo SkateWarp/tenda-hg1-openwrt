@@ -1,0 +1,208 @@
+{
+  "status": "PASS_LOCAL_BUILD_AND_COMPONENT_TESTS",
+  "baseline_source_commit": "0f54f13dd501180e3c3c3f372a4dc8c47d5b1b8b",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt": "SNAPSHOT r0-17e9e83",
+  "kernel": "6.18.63",
+  "change": "Request tracked offload withdrawal on data suspension and require completion at process-context optical shutdown. HG1 attempts TX_DISABLE and independent TX-power off before waiting for the worker, preserves operation errors, and refuses optical reactivation after failed cleanup.",
+  "tests": {
+    "discovered": 157,
+    "passed": 157,
+    "skipped": 0,
+    "log": "optical-offload-shutdown-unit-tests.log",
+    "environment": "HG1_TEST_NODE=/home/anyelo/.nvm/versions/node/v22.16.0/bin/node",
+    "resource_scenarios_per_architecture": 1030,
+    "offload_worker_reset_optical_scenarios_native": 34,
+    "offload_worker_reset_optical_scenarios_mips": 33,
+    "added_optical_scenarios_per_architecture": 18,
+    "multicast_ownership_scenarios_per_architecture": 9,
+    "architectures": [
+      "native ASan/UBSan",
+      "freestanding big-endian MIPS32 on QEMU 4Kc"
+    ],
+    "production_optical_functions": [
+      "luna_data_suspend",
+      "luna_quiesce_begin_locked",
+      "luna_quiesce_finish_locked",
+      "luna_quiesce_locked",
+      "hg1_optics_stop_locked",
+      "luna_activate_locked"
+    ],
+    "boundary_scope": "Actual worker, reset callbacks, backend gate and optical functions execute with modeled work, MMIO and GPIO operations. Activation policy decisions are supplied by the test boundary. Fault cases check inhibition and power-off ordering before waits, ownership retention, combined failures, error precedence, explicit retry and refusal to release transmission. Native installation interleaving uses pthread exclusion; these tests do not emulate Linux scheduling or prove electrical or ASIC completion."
+  },
+  "predecessor_regression": "optical-offload-shutdown-predecessor.json",
+  "source_reconstruction": "optical-offload-shutdown-source-reconstruction.json",
+  "source_manifest_sha256": "1e451e5aaa8ed557bf7dd81c56333d6e3717222f0117acf902971da8dc6d8855",
+  "build_manifest": "optical-offload-shutdown-build-manifest.json",
+  "artifacts": {
+    "bank_report": {
+      "bytes": 1896,
+      "path": "bank-fit.json",
+      "sha256": "00c40a1e5e61c1cb1921c2be6d27818005d35917aa7218802fffe3c0cf968f57"
+    },
+    "board_report": {
+      "bytes": 7262,
+      "path": "board-kernel-check.json",
+      "sha256": "f978826589c5dee71c3cb73714a03cd00016e820059b8973e0dd6328065765c9"
+    },
+    "dtb": {
+      "bytes": 3729,
+      "path": "board.dtb",
+      "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "3d77c025df6ed03f727c691467c0ba98b7af6bd94b265f091b382f45159cf323"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "kernel": {
+      "bytes": 1405512,
+      "path": "unsigned-kernel.bin",
+      "sha256": "08a7814664910b5c033ef4f36701a23fd64d51fd4f3cc8e4f7401535add70049"
+    },
+    "kernel_config": {
+      "bytes": 57990,
+      "path": "kernel.config",
+      "sha256": "27d760c8d49961b4791e16151df9875fdc678e5d350f570e2d89e43f3ad35a9a"
+    },
+    "openwrt_config": {
+      "bytes": 176625,
+      "path": "openwrt.config",
+      "sha256": "b1df2a0390015d6bd683c1a9959df5a6874ecd0492ebc3b14ffb8141aa679f0d"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3831272,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "ee38341cc966f8e62422190eef5571c65f5011d46e88902a517301b791f4ba52"
+    },
+    "rootfs_report": {
+      "bytes": 35323,
+      "path": "rootfs-inspection.json",
+      "sha256": "6bb3167710d0b09865e388cab41c44a7446c3e5ffa897b24b44afceca0e9c0f7"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "aec8cda19616e6669e0d5f25f0da8777ae3d5af42e7147b7f1465a88a397000e"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "41be53ae6a9c3675b0bfbd12a2edf619dcd3198207622b05fc9f6956e1e1a4c3"
+    },
+    "sysupgrade": {
+      "bytes": 5243135,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "5d174171f9fae12cbd23d25f2a1a959edce0d157294f9f65a1c4d316ad2a950f"
+    }
+  },
+  "packaging_checks": {
+    "exact_archive_members": true,
+    "only_plain_files": true,
+    "kernel_exact": true,
+    "rootfs_exact": true,
+    "layout": true,
+    "member_hashes": true,
+    "openwrt_metadata_board": true,
+    "factory_size_and_kernel": true,
+    "factory_rootfs": true,
+    "factory_erased_gaps": true,
+    "overlay_first_boot_marker": true,
+    "kernel_bss_below_loader_buffer": true,
+    "transfer_buffer_below_reserved_memory": true,
+    "kernel_stored_buffer_below_reserved_memory": true
+  },
+  "manifest_recheck": {
+    "checked_at_utc": "2026-11-13T04:05:52.244579+00:00",
+    "checks": {
+      "bank_structure_and_fit": true,
+      "board_and_effective_kernel_config": true,
+      "rootfs_contents_and_expected_httpd": true
+    },
+    "status": "PASS",
+    "verified_build_id": "2026-11-13T04:02:14.672068+00:00"
+  },
+  "multicast_routing_enabled_in_image": false,
+  "linked_functions": {
+    "elf_sha256": "c3738487e2a1167fced2883368ad385a43c270a722ad9e889bfb15214120991b",
+    "functions": {
+      "rtl9602c_offload_retire_work": {
+        "address": "0x80233918",
+        "bytes": 332,
+        "kind": "t"
+      },
+      "rtl9602c_offload_quiesce": {
+        "address": "0x80231138",
+        "bytes": 36,
+        "kind": "t"
+      },
+      "rtl9602c_offload_quiesce.part.0": {
+        "address": "0x80230fcc",
+        "bytes": 364,
+        "kind": "t"
+      },
+      "rtl9602c_offload_resume": {
+        "address": "0x802311f4",
+        "bytes": 184,
+        "kind": "t"
+      },
+      "rtl9602c_offload_ops": {
+        "address": "0x803e718c",
+        "bytes": 8,
+        "kind": "d"
+      },
+      "luna_quiesce_begin_locked": {
+        "address": "0x80243904",
+        "bytes": 552,
+        "kind": "t"
+      },
+      "luna_quiesce_locked": {
+        "address": "0x80243b2c",
+        "bytes": 152,
+        "kind": "t"
+      },
+      "hg1_optics_stop_locked": {
+        "address": "0x80243bc4",
+        "bytes": 564,
+        "kind": "t"
+      },
+      "luna_activate_locked": {
+        "address": "0x8024a124",
+        "bytes": 612,
+        "kind": "t"
+      }
+    },
+    "callback_table_targets": [
+      "0x80231138",
+      "0x802311f4"
+    ],
+    "scope": "Symbols and actual callback-table pointers in the resulting HG1 ELF; this is linkage evidence, not hardware execution."
+  },
+  "qemu_physical_firmware_attempt": "optical-offload-shutdown-qemu-firmware.json",
+  "qemu_full_firmware_boot_verified": false,
+  "optical_shutdown_requests_offload_withdrawal": true,
+  "hg1_tx_power_off_attempted_before_blocking_cleanup": true,
+  "failed_shutdown_prevents_optical_reactivation": true,
+  "physical_pipeline_retirement_verified": false,
+  "full_typed_nic_policy_installed": false,
+  "hardware_tested": false,
+  "production_ready": false,
+  "limits": [
+    "The closure acknowledgement covers tracked hardware producers and the master-enable readback. It does not certify that previously admitted packets have left every switch or PON pipeline.",
+    "Tests verify call ordering and error propagation, not electrical TX_DISABLE/power-off, optical output or completion of posted hardware writes.",
+    "Downstream descriptor retirement before SID reuse, complete typed OMCI NIC policy and AES active-bank completion remain unfinished.",
+    "Optional multicast ownership is component-tested but multicast routing remains disabled in the image. The earlier standalone optional-branch compile report retains its original revision.",
+    "No current rootfs boot, browser run, OLT activation or throughput result is claimed. Historical reports retain their original hashes."
+  ],
+  "delivery": "Signed source revision and local development image; earlier GitHub binary releases remain unchanged."
+}

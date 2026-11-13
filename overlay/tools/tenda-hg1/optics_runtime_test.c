@@ -52,7 +52,9 @@ static int luna_gpio_drive(int pin,bool level,const char *what) {
  if(pin==laser_tx_pwr) power_level=level; else disable_level=level;
  return 0;
 }
-static int luna_quiesce_locked(void) { disable_level=1; return gpio_error?-EIO:0; }
+static int luna_quiesce_begin_locked(void) { disable_level=1; return gpio_error?-EIO:0; }
+static int luna_quiesce_finish_locked(int error) { return error; }
+static int luna_quiesce_locked(void) { return luna_quiesce_finish_locked(luna_quiesce_begin_locked()); }
 static int luna_activate_locked(bool changed) {
  activation_calls++;
  assert(luna_hg1_optics_ready && bosa_laser_up && !gpon_hold && !laser_off && !skip_bosa);

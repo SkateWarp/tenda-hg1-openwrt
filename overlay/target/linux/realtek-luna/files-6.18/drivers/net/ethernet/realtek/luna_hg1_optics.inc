@@ -81,23 +81,26 @@ static int hg1_optics_capture_write(void *ctx, unsigned reg, unsigned value)
 
 static void hg1_optics_stop_locked(int error)
 {
-	int inhibit, power;
+	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
 	hg1_opt.running = false;
 	luna_hg1_optics_ready = false;
 	gpon_hold = laser_off = skip_bosa = true;
 	/* Stop timer/IRQ consumers before changing the FSM configuration. */
-	inhibit = luna_quiesce_locked();
+	stop_rc = luna_quiesce_begin_locked();
 	luna_ploam_cfg_live.hold = true;
 	power = luna_gpio_drive(laser_tx_pwr, true, "HG1 TX power off");
+	/* Cut TX power before waiting on the accelerator, including when the
+	 * independent TX_DISABLE operation failed. */
+	stop_rc = luna_quiesce_finish_locked(stop_rc ?: power);
 	bosa_laser_up = 0;
 	memset(&hg1_opt.sample, 0, sizeof(hg1_opt.sample));
 	memset(&luna_optic_last, 0, sizeof(luna_optic_last));
 	if (!hg1_opt.error)
-		hg1_opt.error = error ? error : inhibit ? inhibit : power;
+		hg1_opt.error = error ?: stop_rc;
 	luna_optical_init_error = bosa_cal_error = hg1_opt.error;
-	if (inhibit || power)
-		pr_err("luna-gpon: HG1 optical stop GPIO failure (%d, %d)\n", inhibit, power);
+	if (stop_rc)
+		pr_err("luna-gpon: HG1 optical stop incomplete (%d)\n", stop_rc);
 }
 
 static int hg1_optics_start_locked(void)

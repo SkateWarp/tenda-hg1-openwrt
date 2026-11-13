@@ -1,0 +1,11 @@
+{
+  "status": "EXPECTED_PREDECESSOR_FAILURE",
+  "baseline_source_commit": "0f54f13dd501180e3c3c3f372a4dc8c47d5b1b8b",
+  "function": "luna_data_suspend",
+  "source_path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+  "previous_function_sha256": "484b709324ba542c3d15d78bea1146cebfd619b27e28a4b10a1c39706250a30c",
+  "current_function_sha256": "80fa33f5e29e828c9f4d5a69c68a49169110f71616e1b769496b321bf14c04dd",
+  "exit_code": -6,
+  "stderr": "host-predecessor: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/offload_retire_test.c:265: optical_stop: Assertion `ep.l34.inhibited && !ep.offload_closed && !flushes && !gpio_calls' failed.\n",
+  "scope": "The predecessor data-suspend function is substituted into the current production-source native ASan/UBSan harness. It fails because an atomic suspend did not inhibit the hardware producer or schedule withdrawal. This is a function regression, not execution of the complete predecessor firmware."
+}

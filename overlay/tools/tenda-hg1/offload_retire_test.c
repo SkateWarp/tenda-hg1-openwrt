@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <errno.h>
+#include <string.h>
 #ifndef HG1_OFFLOAD_MIPS
 #include <pthread.h>
 struct lock { pthread_mutex_t value; };
@@ -20,6 +21,7 @@ struct lock { bool held; };
 static unsigned spin_depth, table_depth;
 #endif
 typedef uint32_t u32;
+typedef uint8_t u8;
 #define BIT(n) (1u << (n))
 #define READ_ONCE(x) (x)
 #define WRITE_ONCE(x, v) ((x) = (v))
@@ -29,7 +31,11 @@ typedef uint32_t u32;
 #define container_of(ptr, type, member) ((type *)((char *)(ptr) - offsetof(type, member)))
 #define dev_warn(...) ((void)0)
 #define pr_warn(...) ((void)0)
+#define pr_warn_ratelimited(...) ((void)0)
+#define pr_err(...) ((void)0)
+#define lockdep_assert_held(lock) assert(bosa_held)
 #include "offload_registers.inc"
+#include "optical_registers.inc"
 struct work_struct { void (*fn)(struct work_struct *); bool pending; };
 struct rtl9602c_l34 {
     bool ready, inhibited, engine_on, provisioned;
@@ -53,6 +59,28 @@ static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
 static bool bosa_held, fsm_running, luna_driver_ready = true;
 static unsigned data_suspends;
+static bool luna_activation_ready, luna_data_admitted, gpon_data_installed;
+static struct { struct { bool installed; } armed; } luna_data;
+static struct { bool data_installed; } luna_ploam;
+static struct work_struct gpon_cdr_reset_work;
+static int luna_health_los, laser_tx_dis = 7;
+static int laser_tx_pwr = 8, bosa_laser_up, bosa_cal_error, luna_optical_init_error;
+static bool gpon_hold, luna_hg1, luna_hg1_optics_ready, laser_off, skip_bosa;
+static bool optics_self_managed, force_laser, datapath_rearm;
+static struct { bool hold; } luna_ploam_cfg_live;
+static struct { bool running; int error; u32 sample[2]; } hg1_opt;
+static u32 luna_optic_last[2];
+static u8 gpon_sn_bytes[8];
+static int gpio_error;
+static unsigned optical_writes, gpio_calls, shutdown_waits;
+static bool optical_shutdown;
+static unsigned power_off_calls;
+static int power_error;
+static bool require_power_off, range_program;
+struct gpon_range_request {
+    bool identity_defined, identity_changed, ranging_now, activation_wanted, laser_wanted;
+};
+struct gpon_range_action { bool program, quiesce; int result; };
 static unsigned cfg, swctrl, register_writes, flushes, group_flushes, schedules, cases;
 static unsigned fail_flush, fail_groups;
 static bool fail_after, drop_disable, drop_enable, fail_reset;
@@ -106,7 +134,18 @@ static void run_work(struct work_struct *w)
     spin_unlock_irqrestore(&ep.offload_retire_lock, flags);
     if (pending) w->fn(w);
 }
-static void flush_work(struct work_struct *w) { assert(!spin_depth); run_work(w); }
+static void flush_work(struct work_struct *w)
+{
+    assert(!spin_depth);
+    if (optical_shutdown) {
+        /* The blocking wait must follow optical inhibition, even when
+         * cleanup fails or the GPIO operation returned an error. */
+        assert(gpio_calls && optical_writes == 6 * gpio_calls);
+        if (require_power_off) assert(power_off_calls);
+        shutdown_waits++;
+    }
+    run_work(w);
+}
 static void cancel_work_sync(struct work_struct *w) { assert(!spin_depth); w->pending = false; }
 static u32 l34_rd(struct rtl9602c_l34 *l, u32 off)
 {
@@ -148,13 +187,61 @@ static struct {
 } luna_omci = { &rtl9602c_offload_ops, &ep, false };
 static void luna_fsm_stop(void) { assert(bosa_held); fsm_running = false; }
 static void luna_resume_poll(void) { assert(bosa_held); fsm_running = true; }
-static void luna_data_suspend(void) { assert(!fsm_running); data_suspends++; }
+static void gpon_ploam_set_data_installed(typeof(luna_ploam) *p, bool installed)
+{ assert(p == &luna_ploam); p->data_installed = installed; data_suspends++; }
+static void gpon_wr(unsigned reg, unsigned value)
+{
+    assert(bosa_held && !fsm_running && !luna_activation_ready && !luna_data_admitted);
+    if (reg == GPON_GTC_US_CFG) assert(value == GPON_US_CFG_BEN_POLAR);
+    else if (reg == GPON_GTC_US_WRITE_PROTECT)
+        assert(value == GPON_US_WP_UNLOCK || value == GPON_US_WP_LOCK);
+    else assert((reg == GPON_GTC_US_PLOAM_CFG || reg == GPON_GTC_US_PLOAM_IND) && !value);
+    optical_writes++;
+}
+static void gpon_wr_us_protected(unsigned reg, unsigned value) { gpon_wr(reg, value); }
+static void gpon_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
+{ assert(reg == GPON_GTC_US_PROC_MODE && !hi && !lo && !value); }
+static void pi_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
+{ assert(reg == PI_PONIP_CTL_US && !hi && !lo && !value); optical_writes++; }
+static int luna_gpio_drive(int gpio, bool inhibit, const char *why)
+{
+    /* Failed activation tests must never reach either release operation. */
+    assert(inhibit && why && !fsm_running);
+    assert(!luna_data_admitted && !luna_data.armed.installed && !gpon_data_installed);
+    assert(ep.l34.inhibited || !ep.offload_managed || !luna_omci.offload);
+    if (gpio == laser_tx_pwr) { power_off_calls++; return power_error; }
+    assert(gpio == laser_tx_dis);
+    gpio_calls++;
+    return gpio_error;
+}
+static bool gpon_sn_is_set(const u8 *sn) { (void)sn; return true; }
+static void gpon_range_plan(const struct gpon_range_request *r, struct gpon_range_action *a)
+{ (void)r; a->program = range_program; a->quiesce = true; a->result = 0; }
+static bool bosa_regs_live(void) { return true; }
+static int luna_gn_calibrate_locked(void) { assert(false); return -EIO; }
+static void gpon_apply_identity_change(void) { assert(false); }
+static void gpon_send_cpu_ploam(unsigned q, const u8 *message)
+{ (void)q; (void)message; assert(false); }
+static void gpon_us_feed_rearm(void) { assert(false); }
 #include "offload_reset.inc"
 
 static void reset(void)
 {
     assert(!spin_depth && !table_depth && !bosa_held);
     fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
+    luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
+    gpon_data_installed = luna_data.armed.installed = luna_ploam.data_installed = true;
+    luna_health_los = 0;
+    luna_omci.offload = &rtl9602c_offload_ops;
+    gpio_error = 0; optical_writes = gpio_calls = shutdown_waits = 0;
+    optical_shutdown = false;
+    power_off_calls = 0; power_error = 0; require_power_off = false;
+    bosa_laser_up = 1; bosa_cal_error = luna_optical_init_error = 0;
+    gpon_hold = laser_off = skip_bosa = false;
+    luna_hg1 = luna_hg1_optics_ready = true;
+    optics_self_managed = force_laser = datapath_rearm = false;
+    memset(&hg1_opt, 0, sizeof(hg1_opt)); hg1_opt.running = true;
+    luna_ploam_cfg_live.hold = false; range_program = true;
     ep.l34.ready = ep.l34.engine_on = ep.l34.provisioned = true;
     ep.l34.inhibited = false;
     ep.l34.owners = 2; ep.l34.groups = 3;
@@ -168,6 +255,71 @@ static void reset(void)
     register_writes = flushes = group_flushes = schedules = 0;
     fail_flush = fail_groups = 0;
     fail_after = drop_disable = drop_enable = fail_reset = false;
+}
+
+static void optical_stop(void)
+{
+    /* Suspend can run from the timer without taking any sleeping lock. */
+    reset(); luna_data_suspend();
+    assert(fsm_running && !luna_data_admitted && !luna_data.armed.installed);
+    assert(ep.l34.inhibited && !ep.offload_closed && !flushes && !gpio_calls);
+    run_work(&ep.offload_retire_work);
+    assert(ep.offload_closed && !ep.l34.owners); cases++;
+
+    for (unsigned failure = 0; failure < 4; failure++) {
+        reset(); optical_shutdown = true;
+        if (failure & 1) gpio_error = -EIO;
+        if (failure & 2) fail_flush = 1;
+        mutex_lock(&bosa_lock);
+        int rc = luna_quiesce_locked();
+        assert(rc == ((failure & 1) ? -EIO : (failure & 2) ? -ETIMEDOUT : 0));
+        assert(!luna_activation_ready && !fsm_running && luna_health_los == -1);
+        assert(!luna_data_admitted && !luna_data.armed.installed && !gpon_data_installed);
+        assert(ep.l34.inhibited && gpio_calls == 1 && shutdown_waits == 1);
+        assert(ep.offload_closed == !(failure & 2));
+        assert(ep.l34.owners == ((failure & 2) ? 2u : 0u));
+        /* No timer restart is needed for explicit process-context retry. */
+        fail_flush = 0; gpio_error = 0;
+        assert(!luna_quiesce_locked());
+        assert(ep.offload_closed && !ep.l34.owners && !fsm_running);
+        mutex_unlock(&bosa_lock);
+        cases++;
+    }
+    reset(); luna_omci.offload = NULL;
+    mutex_lock(&bosa_lock);
+    assert(!luna_quiesce_locked());
+    assert(!luna_activation_ready && !fsm_running && gpio_calls == 1 && !flushes);
+    mutex_unlock(&bosa_lock); cases++;
+
+    /* HG1 shutdown must attempt independent power-off before table waits,
+     * even after failed inhibition. Preserve the first meaningful error. */
+    for (unsigned failure = 0; failure < 10; failure++) {
+        reset(); optical_shutdown = require_power_off = true;
+        if (failure & 1) gpio_error = -EIO;
+        if (failure & 2) power_error = -EACCES;
+        if (failure & 4) fail_flush = 1;
+        if (failure == 9) hg1_opt.error = -ENOSPC;
+        int cause = failure == 8 ? -ERANGE : 0;
+        int expected = failure == 9 ? -ENOSPC : cause ? cause :
+            gpio_error ? gpio_error : power_error ? power_error : fail_flush ? -ETIMEDOUT : 0;
+        mutex_lock(&bosa_lock);
+        hg1_optics_stop_locked(cause);
+        assert(!hg1_opt.running && !luna_hg1_optics_ready && !bosa_laser_up);
+        assert(gpon_hold && laser_off && skip_bosa && luna_ploam_cfg_live.hold);
+        assert(power_off_calls == 1 && gpio_calls == 1 && shutdown_waits == 1);
+        assert(hg1_opt.error == expected && bosa_cal_error == expected && luna_optical_init_error == expected);
+        assert(!luna_activation_ready && !fsm_running && ep.l34.inhibited);
+        mutex_unlock(&bosa_lock); cases++;
+    }
+    for (unsigned program = 0; program < 2; program++) {
+        reset(); optical_shutdown = true; fail_flush = 1; range_program = program;
+        mutex_lock(&bosa_lock);
+        assert(luna_activate_locked(true) == -ETIMEDOUT);
+        assert(!luna_activation_ready && !fsm_running && !ep.offload_closed);
+        assert(ep.l34.inhibited && ep.l34.owners == 2 && !power_off_calls);
+        assert(gpio_calls == program + 1 && shutdown_waits == program + 1);
+        mutex_unlock(&bosa_lock); cases++;
+    }
 }
 
 static void nic_reset(void)
@@ -318,7 +470,7 @@ static void install_interleaving(void)
 #endif
 int main(void)
 {
-    lifecycle(); faults(); nic_reset();
+    lifecycle(); faults(); nic_reset(); optical_stop();
 #ifndef HG1_OFFLOAD_MIPS
     install_interleaving();
     printf("Offload retirement: %u lifecycle, fault and concurrency scenarios passed\n", cases);
