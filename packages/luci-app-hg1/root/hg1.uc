@@ -130,6 +130,8 @@ function service_snapshot() {
             if (r[key] != null && !bounded_int(r[key], key == 'alloc' ? 4095 : 65535)) return null;
             route[key] = r[key];
         }
+        if (!bounded_int(r.installed ?? 0, 3) || ((r.installed ?? 0) & ~route.direction)) return null;
+        route.installed = r.installed ?? 0;
         for (let key in ['programs', 'filters']) {
             if (type(r[key]) != 'array' || length(r[key]) != (key == 'programs' ? 5 : 2)) return null;
             route[key] = [];

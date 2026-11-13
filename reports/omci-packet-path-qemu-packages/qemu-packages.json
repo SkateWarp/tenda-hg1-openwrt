@@ -1,0 +1,60 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3831812,
+    "sha256": "898e390c28a73609127fda131a56cb298593c7bc2c0856918cee2238e0554889"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "packages": {
+    "luci-app-hg1-3.apk": {
+      "bytes": 17931,
+      "sha256": "0a07e1e3cd7ac2c9cb8cc90acdf5455aa8d0bdeedd9e960cfa67f230007acee4"
+    },
+    "tenda-hg1-port-policy-3.apk": {
+      "bytes": 8534,
+      "sha256": "9a243ed7c3044c497915e09cac65bf4fcf346d6cf13bd05a41ad77dacc6af7b5"
+    },
+    "luci-app-hg1-4.apk": {
+      "bytes": 18351,
+      "sha256": "c20306619b0aa638a65724aa0aa93a576eb498d02c497fd1f5e95761bec28f0c"
+    },
+    "unsigned.apk": {
+      "bytes": 1510,
+      "sha256": "dece122692fa027f076feecfbdbf34be6511b0b58381355013079bf92d3f217e"
+    },
+    "tenda-hg1-port-policy-2.apk": {
+      "bytes": 8321,
+      "sha256": "4cfb4548c2325406dd3ba13e2ef872b9e64ad9ddb44913a81511266f426dd9ac"
+    }
+  },
+  "unsigned_package_rejected": true,
+  "browser": {
+    "status": "PASS",
+    "uploads": [
+      {
+        "file": "luci-app-hg1-4.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading luci-app-hg1 (3 -> 4)\n  Executing luci-app-hg1-4.post-upgrade\nOK: 12.5 MiB in 115 packages\nDismiss"
+      },
+      {
+        "file": "tenda-hg1-port-policy-3.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading tenda-hg1-port-policy (2 -> 3)\n  Installing file to etc/config/hg1.apk-new\n  Executing tenda-hg1-port-policy-3.post-upgrade\nOK: 12.5 MiB in 115 packages\nErrors\n  * hg1-network: kernel has no HG1 transparent policy control\nDismiss"
+      }
+    ],
+    "javascript_errors": []
+  },
+  "legacy_services_not_reintroduced": true,
+  "upgraded_packages_preserve_configuration": true,
+  "packages_and_settings_survive_reboot": true
+}

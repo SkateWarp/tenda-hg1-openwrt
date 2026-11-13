@@ -5,6 +5,7 @@
 #include <linux/types.h>
 
 struct omci_onu;
+struct omci_vlan_service;
 
 /* Positions in upstream order. Downstream traverses them in reverse.
  * UNI and ANI bridge filters belong between their corresponding positions;
@@ -64,5 +65,10 @@ int omci_service_graph_walk(struct omci_onu *onu, omci_service_route_fn emit,
  * The caller uses the same MIB exclusion as the route walk. */
 bool omci_service_mapper(struct omci_onu *onu, u16 inst, u16 iw[8],
 			 u8 dscp[24], u8 *unmarked, u8 *default_pbit);
+
+/* Copy resource and meter requests while the same MIB exclusion is held.
+ * VLAN-independent: a GEM can be selected by EVTO or priority mapping alone. */
+void omci_service_resource(struct omci_onu *onu, const struct omci_service_route *route,
+			   struct omci_vlan_service *service);
 
 #endif

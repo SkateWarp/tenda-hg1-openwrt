@@ -12,7 +12,7 @@ Router mode terminates PPPoE on a service VLAN and provides a private LAN, DHCP,
 
 Passthrough mode joins GPON data and Ethernet in a bridge without VLAN filtering. Local DHCP and router advertisements are disabled, and an nft bridge input rule prevents upstream traffic from reaching local management. The driver policy preserves tags, PCP/DEI and multicast. This applies to service traffic delivered to this ONU's GEM ports, not to arbitrary traffic elsewhere on the PON.
 
-The [OMCI VLAN model](OMCI-VLAN-MODEL.md) retains and validates OLT-provided rules, with protocol tests for defaults, capacity, PPPoE filters and DSCP mapping. Automatic packet application of these rules remains unfinished.
+The [OMCI VLAN model](OMCI-VLAN-MODEL.md) retains and validates OLT-provided rules, with protocol tests for defaults, capacity, PPPoE filters and DSCP mapping. The [typed packet policy](OMCI-SERVICE-POLICY.md) now applies supported rules in the NIC with confirmed resource owners. Complete bridge behavior, additional downstream-only resource creation and physical qualification remain open.
 
 [Shared allocations](SHARED-ALLOCATIONS.md) describes how multiple GEM services retain independent queue ownership on the same T-CONT, including primary WAN changes and failed hardware operations.
 

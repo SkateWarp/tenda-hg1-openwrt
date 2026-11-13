@@ -1,0 +1,196 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Real MIB transactions, compiler and Luna publication adapter. Hardware
+ * ownership/readback and the Linux spinlock/parameter API are test boundaries. */
+#define HG1_PACKET_ADAPTER_TEST
+#define main unused_model_main
+#include "omci_service_test.c"
+#undef main
+
+#define LUNA_SVC_N 60
+#define LUNA_IDLE_TCONT_N 8
+#define LUNA_IDLE_TCONT_FIRST 8
+#define GPON_DATA_FLOW 1
+#define GPON_MCAST_FLOW 2
+#define GPON_MCAST_GEM 4095
+#define DEFINE_SPINLOCK(name) unsigned name
+#define EXPORT_SYMBOL(name)
+#define MODULE_PARM_DESC(name, text)
+#define module_param_cb(name,ops,arg,mode)
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x,v) ((x)=(v))
+static unsigned lock_depth;
+#define spin_lock_irqsave(lock,flags) do {(void)(lock);(flags)=0;CHECK(!lock_depth++);} while(0)
+#define spin_unlock_irqrestore(lock,flags) do {(void)(lock);(void)(flags);CHECK(lock_depth--==1);} while(0)
+struct kernel_param {void *arg;};
+struct kernel_param_ops {int (*set)(const char *,const struct kernel_param *);int (*get)(char *,const struct kernel_param *);};
+static int param_get_ushort(char *buf,const struct kernel_param *p) {return 0;}
+static int kstrtou16(const char *s,unsigned base,u16 *value)
+{
+    unsigned n=0;(void)base;
+    if(!*s)return -EINVAL;
+    for(;*s;s++){if(*s<'0'||*s>'9')return -EINVAL;n=n*10+*s-'0';if(n>65535)return -ERANGE;}
+    *value=n;return 0;
+}
+static struct {struct omci_onu *onu;} luna_omci;
+static struct {struct {u16 gem,alloc;bool installed;} armed;} luna_data;
+static bool luna_packet_enabled, data_ready;
+static bool luna_svc_owned[60],luna_svc_ready[60],luna_idle_owned[8],luna_idle_ready[8];
+static u16 luna_svc_gem[60],luna_idle_alloc[8];
+static u8 luna_svc_tcont[60];
+static unsigned luna_rx_binding_lock;
+static u16 gpon_omcc_gem_port = 7;
+static bool luna_rx_valid[128];
+static u16 luna_rx_gem[128];
+static int luna_alloc_slot(u8 t) {return t>=8&&t<16?t-8:-EINVAL;}
+static u8 luna_svc_flow(unsigned i) {return 4+i;}
+static bool luna_gpon_data_ready(void) {return data_ready;}
+#include "luna_packet_policy.inc"
+
+static struct omci_vlan_service requested[64];
+static unsigned cases;
+static void fresh(bool veip)
+{
+    u8 alloc[]={3,232},mode=5;
+    struct gpon_ext_vlan_row row={.f_out_pri=15,.f_in_pri=8,.f_out_vid=4096,.f_in_vid=100,
+        .t_remove=1,.t_out_pri=15,.t_in_pri=8,.t_in_vid=500,.t_in_tpid=4};
+    simple(veip);set(262,0x8001,OMCI_ATTR_BIT(1),alloc,2,OMCI_RC_OK);
+    evto(1,veip?10:2,veip?OMCI_VEIP_INST:0x101);evto_rule(1,&row);
+    set(171,1,OMCI_ATTR_BIT(5),&mode,1,OMCI_RC_OK);
+    memset(&luna_packet_runtime,0,sizeof(luna_packet_runtime));
+    memset(&luna_data,0,sizeof(luna_data));
+    memset(luna_svc_owned,0,sizeof(luna_svc_owned));memset(luna_svc_ready,0,sizeof(luna_svc_ready));
+    memset(luna_idle_owned,0,sizeof(luna_idle_owned));memset(luna_idle_ready,0,sizeof(luna_idle_ready));
+    memset(luna_rx_valid,0,sizeof(luna_rx_valid));
+    luna_omci.onu=&onu;hg1_packet_uni=0;data_ready=true;luna_packet_enabled=false;
+    luna_gpon_packet_enable(true);
+    CHECK(luna_packet_compile(requested,64)==1);
+    CHECK(requested[0].alloc_known && requested[0].alloc_id==1000 && requested[0].gem_port==500);
+    CHECK(!requested[0].td_us_set && !requested[0].td_ds_set);
+    luna_packet_candidate_withdraw();
+}
+static void frame(u8 bytes[64],u16 vid)
+{
+    memset(bytes,0xa7,64);bytes[12]=0x81;bytes[13]=0;bytes[14]=vid>>8;bytes[15]=vid;
+    bytes[16]=0x88;bytes[17]=0x8e;
+}
+static void owner_cases(void)
+{
+    for(unsigned veip=0;veip<2;veip++) {
+        struct omci_packet_decision d,before;u8 bytes[64];
+        fresh(veip);frame(bytes,100);memset(&d,0xa5,sizeof(d));before=d;
+        CHECK(!luna_packet_publish());
+        CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d) && !memcmp(&d,&before,sizeof(d)));
+        luna_data.armed.gem=500;luna_data.armed.alloc=1000;luna_data.armed.installed=true;
+        CHECK(luna_packet_publish());
+        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==1);
+        CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&d) && d.flow==1 && d.packet.tag[0].tci==500);
+        CHECK(luna_gpon_packet_validate(&d));u64 generation=d.generation;
+        CHECK(luna_packet_publish() && luna_packet_runtime.generation==generation);
+        frame(bytes,500);CHECK(!luna_gpon_packet_prepare(bytes,64,true,500,&d));
+        luna_rx_valid[1]=true;luna_rx_gem[1]=500;CHECK(luna_packet_publish());
+        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==3);
+        CHECK(luna_gpon_packet_prepare(bytes,64,true,500,&d) && d.packet.tag[0].tci==100);
+        before=d;CHECK(!luna_gpon_packet_prepare(bytes,64,true,501,&d) && !memcmp(&d,&before,sizeof(d)));
+        luna_packet_withdraw_flow(1);CHECK(!luna_gpon_packet_validate(&d));
+        CHECK(luna_packet_publish());CHECK(luna_gpon_packet_prepare(bytes,64,true,500,&d));
+        data_ready=false;CHECK(!luna_gpon_packet_validate(&d));data_ready=true;
+        luna_gpon_packet_enable(false);CHECK(!luna_gpon_packet_validate(&d));
+        luna_gpon_packet_enable(true);CHECK(!luna_gpon_packet_prepare(bytes,64,true,500,&d));
+        CHECK(luna_packet_publish());
+        /* Accepted changes withdraw the old generation before resources move. */
+        u8 zero[2]={0};set(268,1,OMCI_ATTR_BIT(1),zero,2,OMCI_RC_OK);
+        CHECK(luna_packet_compile(requested,64)==1 && requested[0].gem_port==0);
+        luna_packet_candidate_withdraw();CHECK(!luna_gpon_packet_validate(&d));
+        CHECK(!luna_packet_publish());
+        luna_data.armed.installed=false;luna_svc_owned[0]=luna_svc_ready[0]=true;
+        luna_svc_tcont[0]=8;luna_idle_owned[0]=luna_idle_ready[0]=true;luna_idle_alloc[0]=1000;
+        luna_svc_gem[0]=0;luna_rx_valid[4]=true;luna_rx_gem[4]=0;
+        CHECK(luna_packet_publish());frame(bytes,100);
+        CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&d) && d.flow==4);
+        luna_idle_ready[0]=false;CHECK(!luna_packet_publish() && !luna_gpon_packet_validate(&d));
+        luna_idle_ready[0]=true;CHECK(luna_packet_publish());
+        /* Rebuilding a different diagnostic cannot inherit installed flags. */
+        policy=luna_packet_candidate;policy.route[0].path.gem_port=2;
+        CHECK(!luna_packet_route_state(&policy,0));
+        luna_packet_runtime.generation=~(u64)0;
+        luna_packet_withdraw();CHECK(!luna_packet_publish() && luna_packet_error==-EOVERFLOW);
+        cases++;
+    }
+}
+static void endpoint_cases(void)
+{
+    struct kernel_param parameter={&hg1_packet_uni};
+    fresh(true);CHECK(!hg1_packet_uni_set("11",&parameter));
+    CHECK(!luna_packet_compile(requested,64) && luna_packet_error==-ENOENT);
+    CHECK(!luna_packet_publish());CHECK(!hg1_packet_uni_set("329",&parameter));
+    CHECK(luna_packet_compile(requested,64)==1);
+    CHECK(hg1_packet_uni_set("12",&parameter)==-EINVAL && hg1_packet_uni==329);
+    CHECK(hg1_packet_uni_set("65536",&parameter)==-ERANGE);
+    CHECK(!hg1_packet_uni_set("0",&parameter));
+    CHECK(!luna_packet_publish() && luna_packet_error==-EAGAIN);
+    CHECK(luna_packet_compile(requested,64)==1);
+    CHECK(!luna_packet_compile(requested,0) && luna_packet_error==-ENOSPC);
+    luna_omci.onu=NULL;CHECK(!luna_packet_compile(requested,64) && luna_packet_error==-ENODEV);
+    CHECK(!luna_packet_publish());cases++;
+}
+static void ambiguous_resources(void)
+{
+    struct omci_runtime_owner owners[2]={{500,1000,1,3},{500,1000,4,3}};
+    struct omci_packet_decision d;u8 bytes[64];
+    fresh(true);frame(bytes,100);
+    /* Two claimed hardware flows for one route cannot select an owner. */
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,2,329,OMCI_VEIP_INST));
+    CHECK(!omci_runtime_active(&luna_packet_runtime));
+    /* A matching but uninstalled alternative remains an ambiguity. */
+    policy=luna_packet_candidate;policy.routes=2;policy.route[1]=policy.route[0];
+    policy.route[1].path.gem_port=501;
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&policy,owners,1,329,OMCI_VEIP_INST));
+    CHECK(omci_runtime_active(&luna_packet_runtime));
+    CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&d)==OMCI_POLICY_AMBIGUOUS);
+    owners[0].alloc=999;
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,1,329,OMCI_VEIP_INST));
+    CHECK(luna_packet_runtime.installed[0]==2);
+    CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&d)==OMCI_POLICY_DISCARD);
+    frame(bytes,500);
+    CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,true,500,&d)==OMCI_POLICY_FORWARD);
+    CHECK(omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,129,329,OMCI_VEIP_INST)==-EINVAL);
+    CHECK(!omci_runtime_validate(&luna_packet_runtime,&d));cases++;
+}
+static void reserved_gems(void)
+{
+    for(unsigned veip=0;veip<2;veip++) {
+        struct omci_packet_decision d;u8 bytes[64],management[]={0,7},multicast[]={15,255};
+        fresh(veip);set(268,1,OMCI_ATTR_BIT(1),management,2,OMCI_RC_OK);
+        CHECK(!luna_packet_compile(requested,64) && luna_packet_error==-EADDRINUSE);
+        luna_data.armed.installed=true;luna_data.armed.gem=7;luna_data.armed.alloc=1000;
+        CHECK(!luna_packet_publish());
+        fresh(veip);set(268,1,OMCI_ATTR_BIT(1),multicast,2,OMCI_RC_OK);
+        CHECK(!luna_packet_compile(requested,64) && !luna_packet_error);
+        CHECK(!luna_packet_requests_alloc(1000));
+        luna_data.armed.installed=true;luna_data.armed.gem=4095;luna_data.armed.alloc=1000;
+        CHECK(!luna_packet_publish());
+        luna_rx_valid[2]=true;luna_rx_gem[2]=4095;CHECK(luna_packet_publish());
+        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==2);
+        frame(bytes,100);CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d));
+        frame(bytes,500);CHECK(luna_gpon_packet_prepare(bytes,64,true,4095,&d) && d.flow==2);
+        cases++;
+    }
+}
+static void allocation_authority(void)
+{
+    fresh(true);onu.farend=OMCI_FAREND_GENERIC;
+    CHECK(luna_packet_compile(requested,64)==1 && !luna_packet_requests_alloc(1000));
+    onu.farend=OMCI_FAREND_ZTE;
+    CHECK(luna_packet_compile(requested,64)==1 && luna_packet_requests_alloc(1000));
+    CHECK(!luna_packet_requests_alloc(1001));
+    luna_gpon_packet_enable(false);CHECK(!luna_packet_requests_alloc(1000));
+    luna_gpon_packet_enable(true);
+    u8 locked=1;set(329,OMCI_VEIP_INST,OMCI_ATTR_BIT(1),&locked,1,OMCI_RC_OK);
+    CHECK(!luna_packet_compile(requested,64) && !luna_packet_requests_alloc(1000));cases++;
+}
+int main(void)
+{
+    owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
+    puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
+    number(checks);number(cases);return 0;
+}

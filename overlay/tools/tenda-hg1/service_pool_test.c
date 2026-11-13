@@ -62,6 +62,13 @@ static u16 luna_data_tcont_alloc, gpon_omcc_alloc;
 static u8 luna_data_qid;
 static bool relatch_us, ctrl_queue, sidvalid_last, luna_data_admitted;
 static bool gpon_data_installed, gpon_data_tcont_installed;
+static bool luna_packet_enabled;
+static u64 packet_flows;
+static int packet_alloc = -1;
+static void luna_packet_withdraw(void) { packet_flows=0; }
+static void luna_packet_withdraw_flow(u8 flow) { assert(flow<64); packet_flows &= ~(1ull<<flow); }
+static bool luna_packet_requests_alloc(u16 alloc) { return luna_packet_enabled && packet_alloc == alloc; }
+
 static struct {
     struct { u16 alloc, gem; bool installed, rides_omcc; } armed;
     bool alloc_dirty, queue_dirty, gem_dirty, sid_dirty, stamp_dirty;
@@ -98,6 +105,7 @@ static int tx_idle(void *cookie, u8 flow)
 {
     (void)cookie;
     assert(flow < 64);
+    assert(!(packet_flows & (1ull << flow)));
     fences++; queried_flows |= (1ull << flow);
     return pending_flow == flow ? -EAGAIN : 0;
 }
@@ -251,6 +259,7 @@ static void reset(unsigned family)
     luna_omci.offload = &offload_ops;
     luna_omci.offload_retry = false;
     offload_status = 0; offload_queries = offload_resumes = 0;
+    luna_packet_enabled = false; packet_flows = 0; packet_alloc = -1;
     pending_flow = -1; queried_flows = 0;
     /* A failed zero write must be distinguishable from reset defaults. */
     for (unsigned q = 0; q < 128; q++) {
@@ -830,6 +839,30 @@ static void invalid_geometry(void)
     }
 }
 
+static void packet_policy_resources(unsigned family)
+{
+    reset(family);
+    luna_packet_enabled=true; packet_alloc=1000;
+    assert(!luna_alloc_acquire(1000));
+    assert(!luna_svc_install(0,8,500));
+    packet_flows=1ull<<4;
+    unsigned before=writes;
+    luna_idle_tconts_sync();
+    assert(writes==before && packet_flows==(1ull<<4));
+    assert_idle(0,1000); assert_service(0,500);
+    luna_data_admitted=true;
+    before=offload_queries;
+    luna_data_offload_reconcile();
+    assert(!offload_resumes && offload_queries==before+1);
+    /* Withdrawing the OMCI allocation first revokes packet admission. A
+     * pending CPU descriptor keeps its owned GEM and allocation reserved. */
+    packet_alloc=-1; pending_flow=4;
+    luna_idle_tconts_sync();
+    assert(!packet_flows && luna_idle_owned[0] && luna_svc_owned[0]);
+    pending_flow=-1; luna_idle_tconts_sync();
+    assert_empty(0); all_clear(); cases++;
+}
+
 int main(void)
 {
     for(unsigned family=0;family<3;family++) {
@@ -840,6 +873,7 @@ int main(void)
         encrypted_services(family);
         pages_pending(family); omcc_shared_pages(family); retirement_geometry(family);
         offload_retirement(family);
+        packet_policy_resources(family);
     }
     full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS

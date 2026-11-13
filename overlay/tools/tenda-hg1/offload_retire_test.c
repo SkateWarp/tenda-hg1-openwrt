@@ -59,6 +59,7 @@ static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
 static bool bosa_held, fsm_running, luna_driver_ready = true;
 static unsigned data_suspends;
+static void luna_packet_withdraw(void) {}
 static bool luna_activation_ready, luna_data_admitted, gpon_data_installed;
 static struct { struct { bool installed; } armed; } luna_data;
 static struct { bool data_installed; } luna_ploam;

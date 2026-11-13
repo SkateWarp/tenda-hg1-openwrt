@@ -8,6 +8,7 @@
 #include <limits.h>
 #include "luna_gmac_logic.h"
 #include "rtl9602c_l34_logic.h"
+#include "gpon_omci_runtime.h"
 
 #define BIT(n) (1u << (n))
 #define D_OWN BIT(31)
@@ -42,7 +43,7 @@ struct net_device {
     struct { unsigned tx_dropped, tx_packets, tx_bytes; } stats;
     void *priv; bool stopped;
 };
-struct sk_buff { u8 bytes[RX_BUF_SIZE], *data; unsigned len, headlen; bool nonlinear, freed; };
+struct sk_buff { u8 bytes[RX_BUF_SIZE], *data; unsigned len, headlen, capacity, ip_summed; bool nonlinear, freed, vlan_present; };
 struct tx_desc { u32 opts1, addr, opts2, opts3, opts4; };
 struct sw_map { unsigned pon_port; };
 struct chip { const struct sw_map *sw_map; };
@@ -54,7 +55,7 @@ struct rtl9602c_eth {
     u8 tx_gp_flow[TX_RING_SIZE];
     void *tx_buf[TX_RING_SIZE];
     unsigned tx_head, tx_dirty, tx_rot, tx_dumped, dbg_omci_tx, dbg_omci_tx_drop, omci_sid;
-    bool closing, in_recovery;
+    bool closing, in_recovery, rx_binding_required;
     unsigned tx_lock;
     void *dev;
     struct net_device *ndev;
@@ -88,7 +89,7 @@ static void unlock(void) { CHECK(lock_depth == 1); lock_depth = 0; }
 #define spin_lock_irqsave(ptr,flags) do { (flags)=0; lock(); } while (0)
 #define spin_unlock_irqrestore(ptr,flags) do { (void)(flags); unlock(); } while (0)
 static u32 read_once(const u32 *p) { CHECK(lock_depth); reads++; return *p; }
-#define READ_ONCE(x) read_once(&(x))
+#define READ_ONCE(x) (sizeof(x)==sizeof(u32) ? (__typeof__(x))read_once((const u32 *)&(x)) : (x))
 static void dma_rmb(void) { CHECK(lock_depth); barriers++; }
 static void wmb(void) { CHECK(lock_depth); }
 static void *netdev_priv(struct net_device *d) { return d->priv; }
@@ -122,7 +123,7 @@ static bool luna_gpon_data_ready(void) { CHECK(lock_depth); return ready; }
 static void luna_vlan_note(unsigned dir, struct sk_buff *s) { CHECK(dir==GPON_VLAN_TX); }
 static u8 luna_wan_tx_flow(const u8 *data, unsigned len, bool ctrl)
 {
-    CHECK(lock_depth); CHECK(len>=14 && data[12]==0x88);
+    CHECK(lock_depth); CHECK(len>=14 && (data[12]==0x88 || data[12]==0x81));
     for(unsigned i=0;i<maps;i++) CHECK(!mapped_active[i] || mapped_ptr[i]!=data);
     selected++; return selected_flow;
 }
@@ -146,6 +147,24 @@ static unsigned ep_rd(struct rtl9602c_eth *e, unsigned reg) { CHECK(lock_depth);
 static void ep_wr(struct rtl9602c_eth *e, unsigned reg, u32 value) { CHECK(lock_depth); kicks++; }
 static void rtl9602c_eth_tx_fetch(struct rtl9602c_eth *e) { CHECK(lock_depth); }
 
+#ifndef HG1_TX_GENERIC
+#define GPON_DATA_FLOW 1
+#define GPON_CTRL_FLOW 3
+#define CHECKSUM_PARTIAL 1
+static bool hg1_vlan_passthrough;
+static void skb_put(struct sk_buff *s, unsigned n) { CHECK(s->len+n<=s->capacity); s->len+=n; }
+#include "packet_policy_test_boundary.h"
+static bool skb_vlan_tag_present(struct sk_buff *s) { return s->vlan_present; }
+static struct sk_buff *__vlan_hwaccel_push_inside(struct sk_buff *s) {
+    CHECK(s->vlan_present && s->len+4<=s->capacity);
+    memmove(s->data+16,s->data+12,s->len-12);s->len+=4;
+    s->data[12]=0x81;s->data[13]=0;s->data[14]=0x60;s->data[15]=100;
+    s->vlan_present=false;return s;
+}
+static int skb_checksum_help(struct sk_buff *s) {s->ip_summed=0;return packet_fault==6?-EINVAL:0;}
+static bool luna_gpon_ctrl_flow_ready(void) { return false; }
+static bool luna_wan_control_frame(const u8 *data,unsigned n) { return false; }
+#endif
 #include "driver_tx.inc"
 
 static int idle(u8 flow)
@@ -184,7 +203,7 @@ static void reset(void)
     for(unsigned i=0;i<TX_RING_SIZE;i++) ep.tx_buf[i]=copy_buf[i%8];
     for(unsigned i=0;i<8;i++) {
         packets[i].data=packets[i].bytes;
-        packets[i].len=packets[i].headlen=64;
+        packets[i].len=packets[i].headlen=64; packets[i].capacity=RX_BUF_SIZE;
         packets[i].data[12]=0x88; packets[i].data[13]=0x64;
     }
     lock_depth=maps=unmaps=active_maps=selected=consumed=barriers=reads=kicks=0;
@@ -326,9 +345,54 @@ static void result(unsigned n, const char *label)
     while(i) s[j++]=digits[--i];
     s[j]=0; puts(s);
 }
+#ifndef HG1_TX_GENERIC
+static void policy_producer_cases(void)
+{
+    for(unsigned u=0;u<2;u++) for(unsigned insert=0;insert<2;insert++)
+        for(unsigned fault=0;fault<=6;fault++) {
+            reset();ep.rx_binding_required=true;hg1_vlan_passthrough=false;
+            packet_policy_init(u?329:11,700,42,insert);
+            packet_policy_frame(packets[0].data,!insert,100);
+            u8 original[64];memcpy(original,packets[0].data,64);
+            packet_fault=fault;
+            if(fault==1)omci_runtime_withdraw(&packet_runtime);
+            if(fault==2)packet_runtime.installed[0]=2;
+            if(fault==5)packets[0].capacity=packets[0].len;
+            if(fault==6)packets[0].ip_summed=CHECKSUM_PARTIAL;
+            CHECK(send_wan(&packets[0])==NETDEV_TX_OK);
+            bool pass=!fault || (fault==5 && !insert);
+            CHECK(maps==(unsigned)pass && !selected);
+            CHECK(wan.stats.tx_packets==(unsigned)pass && wan.stats.tx_dropped==(unsigned)!pass);
+            if(pass) {
+                CHECK(ep.tx_gp_flow[slot(0)]==42 && idle(42)==-EAGAIN);
+                CHECK(packets[0].len==64+4*insert);
+                CHECK(!memcmp(packets[0].data,original,12));
+                CHECK(packets[0].data[12]==0x81 && packets[0].data[13]==0);
+                CHECK(packets[0].data[14]==0x61 && packets[0].data[15]==0xf4);
+                CHECK(!memcmp(packets[0].data+16,original+(insert?12:16),insert?52:48));
+                ring[slot(0)].opts1&=~D_OWN;reclaim();CHECK(!active_maps);
+            } else CHECK(packets[0].freed && !ep.tx_head && !active_maps);
+            scenarios++;
+        }
+    reset();ep.rx_binding_required=true;hg1_vlan_passthrough=false;
+    packet_policy_init(329,0,0,false);packet_policy_frame(packets[0].data,false,0);
+    packets[0].vlan_present=true;
+    CHECK(!send_wan(&packets[0]) && maps==1 && !packets[0].vlan_present);
+    CHECK(ep.tx_gp_flow[slot(0)]==0 && packets[0].len==68);
+    CHECK(packets[0].data[14]==0x61 && packets[0].data[15]==0xf4);scenarios++;
+    reset();ep.rx_binding_required=true;hg1_vlan_passthrough=true;
+    packet_policy_frame(packets[0].data,true,100);u8 original[64];memcpy(original,packets[0].data,64);
+    omci_runtime_withdraw(&packet_runtime);
+    CHECK(!send_wan(&packets[0]) && maps==1 && selected==1);
+    CHECK(!memcmp(original,packets[0].data,64));scenarios++;
+}
+#endif
 int main(void)
 {
     completion_cases(); producer_cases();
+#ifndef HG1_TX_GENERIC
+    policy_producer_cases();
+#endif
     result(assertions,"TX lifetime assertions: "); result(scenarios,"TX lifetime scenarios: ");
     return 0;
 }

@@ -76,6 +76,7 @@ class PolicyTransaction(unittest.TestCase):
         (self.root/'tmp/sysinfo/board_name').write_text('tenda,hg1\n')
         self.param=self.root/'sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough'
         self.param.write_text('0\n')
+        self.endpoint_parameter()
         self.state={'uci':{'hg1.main.mode':'passthrough','hg1.main.acceleration':'hardware',
                            'hg1.main.ipv6':'auto','network.wan.proto':'pppoe'},
                     'calls':{},'events':[],'failures':[],'running':True}
@@ -108,6 +109,62 @@ class PolicyTransaction(unittest.TestCase):
         self.state['failures']=['hg1-vlan:count:1']
         r=self.run_policy();self.assertNotEqual(r.returncode,0)
         self.assertNotIn('network:stop',self.state['events'])
+
+    def endpoint_parameter(self, value='0'):
+        path=self.root/'sys/module/luna_gpon/parameters/hg1_packet_uni'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(value+'\n')
+        return path
+
+    def test_automatic_and_manual_policy_apply_endpoint_and_offload_boundary(self):
+        endpoint=self.endpoint_parameter()
+        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'hardware'})
+        for policy,uni,transparent,hardware in [('auto','329','0',0),('manual','11','1',1),('auto','0','0',0)]:
+            with self.subTest(policy=policy,uni=uni):
+                self.state['uci'].update({'hg1.main.omci_policy':policy,'hg1.main.omci_endpoint':uni})
+                result=self.run_policy()
+                self.assertEqual(result.returncode,0,result.stderr)
+                self.assertEqual(endpoint.read_text().strip(),uni)
+                self.assertEqual(self.param.read_text().strip(),transparent)
+                applied=json.loads((self.root/'var/run/hg1-network-status.json').read_text())
+                self.assertEqual(applied['omci_policy'],policy)
+                self.assertEqual(applied['omci_endpoint'],int(uni))
+                self.assertEqual(applied['hardware_offload'],hardware)
+                self.assertEqual(applied['software_offload'],1)
+                self.assertIn('set firewall.@defaults[0].flow_offloading_hw='+str(hardware),self.state['policy'])
+
+    def test_failed_endpoint_change_restores_previous_selection(self):
+        endpoint=self.endpoint_parameter('11')
+        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.omci_endpoint':'329'})
+        self.state['failures']=['firewall:reload:1']
+        result=self.run_policy()
+        self.assertNotEqual(result.returncode,0)
+        self.assertEqual(endpoint.read_text().strip(),'11')
+        self.assertFalse((self.root/'var/run/hg1-network-status.json').exists())
+        self.assert_restored()
+
+    def test_invalid_omci_selection_cannot_stop_network(self):
+        endpoint=self.endpoint_parameter('11')
+        for key,value in [('omci_policy','invalid'),('omci_endpoint','12'),('omci_endpoint','329\n0')]:
+            with self.subTest(key=key,value=value):
+                self.state['uci'].update({'hg1.main.omci_policy':'auto','hg1.main.omci_endpoint':'0'})
+                self.state['uci']['hg1.main.'+key]=value
+                self.assertNotEqual(self.run_policy().returncode,0)
+                self.assertFalse(any(x.startswith('network:') for x in self.state['events']))
+                self.assertEqual(endpoint.read_text().strip(),'11')
+                self.assert_restored()
+
+    def test_automatic_policy_requires_kernel_support_before_stopping_network(self):
+        self.endpoint_parameter().unlink()
+        self.state['uci']['hg1.main.mode']='router'
+        result=self.run_policy()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('requires the matching HG1 kernel',result.stderr)
+        self.assertFalse(any(x.startswith('network:') for x in self.state['events']))
+        self.assert_restored()
+        self.state['uci']['hg1.main.omci_policy']='manual'
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
     def test_invalid_render_does_not_stop_network(self):
         self.state['failures']=['hg1-vlan:render:1']
         r=self.run_policy();self.assertNotEqual(r.returncode,0)

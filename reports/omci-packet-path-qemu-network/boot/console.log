@@ -1,0 +1,4028 @@
+[    0.000000] Linux version 6.18.63 (hg1-control@qemu) (mips-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r0-17e9e83) 14.3.0, GNU ld (GNU Binutils) 2.44) #1 Thu Nov 12 00:00:00 UTC 2026
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] printk: legacy bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00018000 (MIPS 4Kc)
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] User-defined physical RAM map overwrite
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+[    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x0000000001bfffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000001bfffff]
+[    0.000000] On node 0, zone Normal: 1024 pages in unavailable ranges
+[    0.000000] Kernel command line: console=ttyS0,115200 mem=28M root=/dev/vda rootfstype=squashfs ro rootwait block2mtd.block2mtd=/dev/vdb,4096,rootfs_data panic=0
+[    0.000000] printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+[    0.000000] Dentry cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 7168
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.000000] CPU frequency 200.00 MHz
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112572739 ns
+[    0.000092] sched_clock: 32 bits at 100MHz, resolution 9ns, wraps every 21474800635ns
+[    0.003008] Calibrating delay loop... 2609.97 BogoMIPS (lpj=13049856)
+[    0.061972] pid_max: default: 4096 minimum: 301
+[    0.063870] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.064148] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.085973] Memory: 21268K/28672K available (4568K kernel code, 208K rwdata, 624K rodata, 224K init, 139K bss, 7124K reserved, 0K cma-reserved)
+[    0.090746] posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+[    0.091081] futex hash table entries: 16 (192 bytes on 1 NUMA nodes, total 0 KiB, linear).
+[    0.093366] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.110197] PCI host bridge to bus 0000:00
+[    0.110630] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+[    0.111097] pci_bus 0000:00: root bus resource [io  0x0000-0x1fffff]
+[    0.111358] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[    0.112977] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000 conventional PCI endpoint
+[    0.113677] pci 0000:00:00.0: [Firmware Bug]: BAR 1: invalid; can't size
+[    0.113898] pci 0000:00:00.0: [Firmware Bug]: BAR 2: invalid; can't size
+[    0.114115] pci 0000:00:00.0: [Firmware Bug]: BAR 3: invalid; can't size
+[    0.114362] pci 0000:00:00.0: [Firmware Bug]: BAR 4: invalid; can't size
+[    0.114587] pci 0000:00:00.0: [Firmware Bug]: BAR 5: invalid; can't size
+[    0.116236] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100 conventional PCI endpoint
+[    0.116834] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180 conventional PCI endpoint
+[    0.117228] pci 0000:00:0a.1: BAR 4 [io  0x0000-0x000f]
+[    0.117434] pci 0000:00:0a.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+[    0.117664] pci 0000:00:0a.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+[    0.118523] pci 0000:00:0a.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+[    0.118856] pci 0000:00:0a.1: BAR 3 [io  0x0376]: legacy IDE quirk
+[    0.119839] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300 conventional PCI endpoint
+[    0.120192] pci 0000:00:0a.2: BAR 4 [io  0x0000-0x001f]
+[    0.120754] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+[    0.121239] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+[    0.121526] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+[    0.122213] pci 0000:00:12.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.122499] pci 0000:00:12.0: BAR 0 [io  0x0000-0x007f]
+[    0.122744] pci 0000:00:12.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.123150] pci 0000:00:13.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+[    0.123465] pci 0000:00:13.0: BAR 0 [io  0x0000-0x007f]
+[    0.123643] pci 0000:00:13.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.124024] pci 0000:00:14.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    0.124300] pci 0000:00:14.0: BAR 0 [io  0x0000-0x001f]
+[    0.124483] pci 0000:00:14.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.124854] pci 0000:00:15.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    0.125126] pci 0000:00:15.0: BAR 0 [io  0x0000-0x001f]
+[    0.125304] pci 0000:00:15.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    0.125878] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[    0.126858] pci 0000:00:12.0: BAR 4 [mem 0x10000000-0x10003fff 64bit pref]: assigned
+[    0.127267] pci 0000:00:13.0: BAR 4 [mem 0x10004000-0x10007fff 64bit pref]: assigned
+[    0.127592] pci 0000:00:14.0: BAR 4 [mem 0x10008000-0x1000bfff 64bit pref]: assigned
+[    0.127840] pci 0000:00:15.0: BAR 4 [mem 0x1000c000-0x1000ffff 64bit pref]: assigned
+[    0.128116] pci 0000:00:12.0: BAR 0 [io  0x1080-0x10ff]: assigned
+[    0.128357] pci 0000:00:13.0: BAR 0 [io  0x1400-0x147f]: assigned
+[    0.128565] pci 0000:00:0a.2: BAR 4 [io  0x1040-0x105f]: assigned
+[    0.128766] pci 0000:00:14.0: BAR 0 [io  0x1060-0x107f]: assigned
+[    0.128966] pci 0000:00:15.0: BAR 0 [io  0x1480-0x149f]: assigned
+[    0.129166] pci 0000:00:0a.1: BAR 4 [io  0x14a0-0x14af]: assigned
+[    0.131634] vgaarb: loaded
+[    0.150119] clocksource: Switched to clocksource MIPS
+[    0.156775] NET: Registered PF_INET protocol family
+[    0.158491] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.162810] tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.163117] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.163397] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.163679] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.164010] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.165700] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.165988] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.166963] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.167772] PCI: CLS 0 bytes, default 16
+[    0.178410] workingset: timestamp_bits=30 max_order=13 bucket_order=0
+[    0.178836] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.179039] jffs2: version 2.2 (NAND) (SUMMARY) (ZLIB) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.185703] virtio-pci 0000:00:12.0: enabling device (0000 -> 0003)
+[    0.187987] virtio-pci 0000:00:13.0: enabling device (0000 -> 0003)
+[    0.188915] virtio-pci 0000:00:14.0: enabling device (0000 -> 0003)
+[    0.189832] virtio-pci 0000:00:15.0: enabling device (0000 -> 0003)
+[    0.191546] Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+[    0.194958] printk: legacy console [ttyS0] disabled
+[    0.218778] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    0.220350] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.220350] serial8250.0: ttyS0 extra baud rates supported: 230400, 460800
+[    0.221754] printk: legacy console [ttyS0] enabled
+[    0.221754] printk: legacy console [ttyS0] enabled
+[    0.222708] printk: legacy bootconsole [uart8250] disabled
+[    0.222708] printk: legacy bootconsole [uart8250] disabled
+[    0.262830] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    0.263129] serial8250.0: ttyS1 extra baud rates supported: 230400, 460800
+[    0.284472] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+[    0.287435] virtio_blk virtio0: 1/0/0 default/read/poll queues
+[    0.294585] virtio_blk virtio0: [vda] 7488 512-byte logical blocks (3.83 MB/3.66 MiB)
+[    0.298032] virtio_blk virtio1: 1/0/0 default/read/poll queues
+[    0.298883] virtio_blk virtio1: [vdb] 2048 512-byte logical blocks (1.05 MB/1.00 MiB)
+[    0.307701] PPP generic driver version 2.4.2
+[    0.308190] NET: Registered PF_PPPOX protocol family
+[    0.310533] GACT probability on
+[    0.310896] Mirror/redirect action on
+[    0.311278] u32 classifier
+[    0.311399]     input device check on
+[    0.311540]     Actions configured
+[    0.326974] NET: Registered PF_INET6 protocol family
+[    0.351714] Segment Routing with IPv6
+[    0.352413] In-situ OAM (IOAM) with IPv6
+[    0.353043] NET: Registered PF_PACKET protocol family
+[    0.353590] 8021q: 802.1Q VLAN Support v1.8
+[    0.366667] printk: legacy console [ttyS0] enabled
+[    0.367174] printk: legacy console [ttyS0] disabled
+[    0.366667] printk: legacy console [ttyS0] enabled
+[    0.367174] printk: legacy console [ttyS0] disabled
+[    0.370464] luna-console: ttyS0 asynchronous, 65536-byte ring
+[    0.371297] block2mtd: Using custom MTD label 'rootfs_data' for dev /dev/vdb
+[    0.380929] block2mtd: mtd0: [rootfs_data] erase_size = 4KiB [4096]
+[    0.381367] clk: Disabling unused clocks
+[    0.387987] check access for rdinit=/init failed: -2, ignoring
+[    0.402771] VFS: Mounted root (squashfs filesystem) readonly on device 254:0.
+[    0.410206] Freeing unused kernel image (initmem) memory: 224K
+[    0.410249] This architecture does not have kernel memory protection.
+[    0.410378] Run /sbin/init as init process
+[    0.713104] init: Console is alive
+[    0.980426] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[    1.003975] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.005039] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.005963] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.006952] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.007785] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.008126] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.008411] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.008665] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    1.009187] kmodloader: 7 modules could not be probed
+[    1.009541] kmodloader: - af_packet - 0
+[    1.009777] kmodloader: dependency not loaded ipv6
+[    1.010274] kmodloader: dependency not loaded llc
+[    1.010751] kmodloader: dependency not loaded stp
+[    1.011151] kmodloader: - bridge - 3
+[    1.011369] kmodloader: - gpio-button-hotplug - 0
+[    1.011566] kmodloader: dependency not loaded libsha1
+[    1.011711] kmodloader: - ipv6 - 1
+[    1.011907] kmodloader: - libsha1 - 0
+[    1.012366] kmodloader: - llc - 0
+[    1.012534] kmodloader: dependency not loaded llc
+[    1.012719] kmodloader: - stp - 1
+[    1.026976] init: - preinit -
+[    4.740952] random: crng init done
+[    5.326238] 8021q: adding VLAN 0 to HW filter on device eth0
+Press the [f] key and hit [enter] to enter failsafe mode
+Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+[    7.311598] mount_root: jffs2 not ready yet, using temporary tmpfs overlay
+[    7.432670] urandom-seed: Seed file not found (/etc/urandom.seed)
+[    7.793232] procd: - early -
+[    8.598823] procd: - ubus -
+[    8.812461] procd: - init -
+Please press Enter to activate this console.
+
+login[296]: root login on 'ttyS0'
+
+
+BusyBox v1.37.0 (2026-11-12 12:12:52 UTC) built-in shell (ash)
+
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ OpenWrt SNAPSHOT, r0-17e9e83
+ -----------------------------------------------------
+
+ === WARNING! =====================================
+ There is no root password defined on this device!
+ Use the "passwd" command to set up a new password
+ in order to prevent unauthorized SSH logins.
+ --------------------------------------------------
+
+root@(none):~# ( for i in $(seq 1 80); do grep -q '^/dev/mtdblock0 /overlay jffs
+2 rw' /proc/mounts && pidof netifd >/dev/null && break; sleep 1; done; grep -q '
+^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts ); _hg1_rc=$?; printf '\n__HG1_f
+e8a8b6fcd9a4db296f902760876949d__:%s\n' "$_hg1_rc"
+[   10.764499] gpon_provision: factory read of 'config' failed (rc 1); a re-read says: rtk_factory: partition 'config' not in /proc/mtd
+[   11.053665] gpon_provision: NO factory MAC on 'config' and no mac= boot parameter - no MAC is invented; PROVISIONING MISSING on this unit
+[   11.167078] gpon_provision: provisioned: MAC= SN=? (source=factory)
+[   11.225336] gpon_provision: no Luna GPON serial parameter: this board's identity is its family service's
+[   13.036931] kmodloader: loading kernel modules from /etc/modules.d/*
+[   13.072927] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.075736] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.076058] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.076936] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.104049] module act_gact: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.104595] module act_mirred: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.105277] module act_skbedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.105662] module cls_basic: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.106106] module cls_flow: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.106448] module cls_fw: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.107130] module cls_matchall: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.107491] module cls_route: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.107890] module cls_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.108200] module em_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.108790] module sch_hfsc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.109319] module sch_htb: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.109674] module sch_ingress: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.110199] module sch_tbf: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.120997] module act_pedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.121358] module act_vlan: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.121808] module cls_flower: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.122375] module crc_ccitt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.122817] module nf_defrag_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.123190] module nf_defrag_ipv6: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.123530] module nf_log_syslog: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.124096] module nf_reject_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.124429] module nfnetlink: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.124751] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.125119] module act_gact: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.125417] module act_mirred: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.125958] module act_pedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.126254] module act_skbedit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.126521] module act_vlan: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.126929] module af_packet: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.127638] module cls_basic: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.128584] module cls_flow: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.129417] module cls_flower: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.129864] module cls_fw: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.130295] module cls_matchall: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.130592] module cls_route: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.131166] module cls_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.131690] module crc_ccitt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.131928] module em_u32: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.132136] module gpio_button_hotplug: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.132411] module libsha1: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.132719] module llc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.133001] module nf_defrag_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.133539] module nf_defrag_ipv6: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.133845] module nf_log_syslog: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.134125] module nf_reject_ipv4: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.134410] module nfnetlink: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.135003] module sch_hfsc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.135363] module sch_htb: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.135647] module sch_ingress: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.135930] module sch_tbf: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.136199] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.137902] kmodloader: 63 modules could not be probed
+[   13.138332] kmodloader: - act_gact - 0
+[   13.138567] kmodloader: - act_mirred - 0
+[   13.139078] kmodloader: - act_pedit - 0
+[   13.139272] kmodloader: - act_skbedit - 0
+[   13.139456] kmodloader: - act_vlan - 0
+[   13.139632] kmodloader: - af_packet - 0
+[   13.139797] kmodloader: dependency not loaded ipv6
+[   13.140335] kmodloader: dependency not loaded llc
+[   13.140774] kmodloader: dependency not loaded stp
+[   13.140965] kmodloader: - bridge - 3
+[   13.141148] kmodloader: - cls_basic - 0
+[   13.141325] kmodloader: - cls_flow - 0
+[   13.141508] kmodloader: - cls_flower - 0
+[   13.141697] kmodloader: - cls_fw - 0
+[   13.141878] kmodloader: - cls_matchall - 0
+[   13.142056] kmodloader: - cls_route - 0
+[   13.142528] kmodloader: - cls_u32 - 0
+[   13.142777] kmodloader: - crc-ccitt - 0
+[   13.143048] kmodloader: - em_u32 - 0
+[   13.143235] kmodloader: - gpio-button-hotplug - 0
+[   13.143420] kmodloader: dependency not loaded libsha1
+[   13.143607] kmodloader: - ipv6 - 1
+[   13.143791] kmodloader: - libsha1 - 0
+[   13.144241] kmodloader: - llc - 0
+[   13.144466] kmodloader: dependency not loaded nf_defrag_ipv4
+[   13.144669] kmodloader: dependency not loaded nf_defrag_ipv6
+[   13.144856] kmodloader: - nf_conntrack - 2
+[   13.145037] kmodloader: dependency not loaded nf_conntrack
+[   13.145224] kmodloader: dependency not loaded bridge
+[   13.145446] kmodloader: dependency not loaded nf_defrag_ipv6
+[   13.145866] kmodloader: - nf_conntrack_bridge - 3
+[   13.146092] kmodloader: - nf_defrag_ipv4 - 0
+[   13.146282] kmodloader: - nf_defrag_ipv6 - 0
+[   13.146500] kmodloader: dependency not loaded nf_tables
+[   13.146688] kmodloader: dependency not loaded nf_conntrack
+[   13.146885] kmodloader: - nf_flow_table - 2
+[   13.147077] kmodloader: dependency not loaded nf_tables
+[   13.147264] kmodloader: dependency not loaded nf_flow_table
+[   13.147693] kmodloader: - nf_flow_table_inet - 2
+[   13.147891] kmodloader: - nf_log_syslog - 0
+[   13.148080] kmodloader: dependency not loaded nf_conntrack
+[   13.148263] kmodloader: - nf_nat - 1
+[   13.148433] kmodloader: - nf_reject_ipv4 - 0
+[   13.148625] kmodloader: dependency not loaded ipv6
+[   13.148812] kmodloader: - nf_reject_ipv6 - 1
+[   13.149026] kmodloader: dependency not loaded nfnetlink
+[   13.149443] kmodloader: - nf_tables - 1
+[   13.149643] kmodloader: - nfnetlink - 0
+[   13.149832] kmodloader: dependency not loaded nf_tables
+[   13.150203] kmodloader: dependency not loaded nf_nat
+[   13.150466] kmodloader: - nft_chain_nat - 2
+[   13.150691] kmodloader: dependency not loaded nf_tables
+[   13.151168] kmodloader: dependency not loaded nf_conntrack
+[   13.151377] kmodloader: - nft_ct - 2
+[   13.151569] kmodloader: dependency not loaded nf_tables
+[   13.151725] kmodloader: - nft_fib - 1
+[   13.152070] kmodloader: dependency not loaded nf_tables
+[   13.152265] kmodloader: dependency not loaded nft_fib_ipv4
+[   13.152438] kmodloader: dependency not loaded nft_fib_ipv6
+[   13.152842] kmodloader: dependency not loaded nft_fib
+[   13.153077] kmodloader: - nft_fib_inet - 4
+[   13.153274] kmodloader: dependency not loaded nf_tables
+[   13.153506] kmodloader: dependency not loaded nft_fib
+[   13.153712] kmodloader: - nft_fib_ipv4 - 2
+[   13.153908] kmodloader: dependency not loaded nf_tables
+[   13.154106] kmodloader: dependency not loaded nft_fib
+[   13.154682] kmodloader: dependency not loaded ipv6
+[   13.155118] kmodloader: - nft_fib_ipv6 - 3
+[   13.155352] kmodloader: dependency not loaded nf_tables
+[   13.155573] kmodloader: dependency not loaded nf_conntrack
+[   13.155828] kmodloader: dependency not loaded nf_flow_table
+[   13.155981] kmodloader: - nft_flow_offload - 3
+[   13.156439] kmodloader: dependency not loaded nf_tables
+[   13.156648] kmodloader: - nft_hash - 1
+[   13.156847] kmodloader: dependency not loaded nf_tables
+[   13.157060] kmodloader: - nft_limit - 1
+[   13.157303] kmodloader: dependency not loaded nf_tables
+[   13.157426] kmodloader: - nft_log - 1
+[   13.157498] kmodloader: dependency not loaded nf_conntrack
+[   13.157591] kmodloader: dependency not loaded nf_tables
+[   13.157658] kmodloader: dependency not loaded nf_nat
+[   13.157720] kmodloader: - nft_masq - 3
+[   13.158032] kmodloader: dependency not loaded nf_tables
+[   13.158108] kmodloader: dependency not loaded bridge
+[   13.158172] kmodloader: - nft_meta_bridge - 2
+[   13.158235] kmodloader: dependency not loaded nf_tables
+[   13.158297] kmodloader: dependency not loaded nf_conntrack
+[   13.158364] kmodloader: dependency not loaded nf_nat
+[   13.158428] kmodloader: - nft_nat - 3
+[   13.158525] kmodloader: dependency not loaded nf_tables
+[   13.158675] kmodloader: - nft_numgen - 1
+[   13.158761] kmodloader: dependency not loaded nf_tables
+[   13.158855] kmodloader: - nft_quota - 1
+[   13.159078] kmodloader: dependency not loaded nf_tables
+[   13.159190] kmodloader: dependency not loaded nf_conntrack
+[   13.159264] kmodloader: dependency not loaded nf_nat
+[   13.159330] kmodloader: - nft_redir - 3
+[   13.159397] kmodloader: dependency not loaded nf_tables
+[   13.159563] kmodloader: - nft_reject - 1
+[   13.159750] kmodloader: dependency not loaded nf_tables
+[   13.159908] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.160066] kmodloader: dependency not loaded bridge
+[   13.160220] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.160305] kmodloader: dependency not loaded nft_reject
+[   13.160372] kmodloader: - nft_reject_bridge - 5
+[   13.160439] kmodloader: dependency not loaded nf_tables
+[   13.160505] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.160570] kmodloader: dependency not loaded nft_reject
+[   13.160646] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.160719] kmodloader: - nft_reject_inet - 4
+[   13.160787] kmodloader: dependency not loaded nf_tables
+[   13.160853] kmodloader: dependency not loaded nf_reject_ipv4
+[   13.160980] kmodloader: dependency not loaded nft_reject
+[   13.161063] kmodloader: - nft_reject_ipv4 - 3
+[   13.161254] kmodloader: dependency not loaded nf_tables
+[   13.161505] kmodloader: dependency not loaded nf_reject_ipv6
+[   13.161590] kmodloader: dependency not loaded nft_reject
+[   13.161662] kmodloader: - nft_reject_ipv6 - 3
+[   13.161733] kmodloader: dependency not loaded crc-ccitt
+[   13.161802] kmodloader: dependency not loaded ppp_generic
+[   13.161870] kmodloader: - ppp_async - 2
+[   13.161940] kmodloader: dependency not loaded slhc
+[   13.162008] kmodloader: - ppp_generic - 1
+[   13.162083] kmodloader: dependency not loaded pppox
+[   13.162184] kmodloader: dependency not loaded ppp_generic
+[   13.162272] kmodloader: - pppoe - 2
+[   13.162346] kmodloader: dependency not loaded ppp_generic
+[   13.162419] kmodloader: - pppox - 1
+[   13.162498] kmodloader: - sch_hfsc - 0
+[   13.162571] kmodloader: - sch_htb - 0
+[   13.162639] kmodloader: - sch_ingress - 0
+[   13.162737] kmodloader: - sch_tbf - 0
+[   13.162808] kmodloader: - slhc - 0
+[   13.162877] kmodloader: dependency not loaded llc
+[   13.163168] kmodloader: - stp - 1
+[   48.877381] 8021q: adding VLAN 0 to HW filter on device eth0
+[   48.947680] br-lan: port 1(eth0) entered blocking state
+[   48.949100] br-lan: port 1(eth0) entered disabled state
+[   48.950860] virtio_net virtio2 eth0: entered allmulticast mode
+[   48.956009] virtio_net virtio2 eth0: entered promiscuous mode
+[   49.523562] br-lan: port 1(eth0) entered blocking state
+[   49.527672] br-lan: port 1(eth0) entered forwarding state
+[   81.143381] jffs2_scan_eraseblock(): End of filesystem marker found at 0x0
+[   81.145167] jffs2_build_filesystem(): unlocking the mtd device... 
+[   81.145279] done.
+[   81.145318] jffs2_build_filesystem(): erasing all blocks after the end marker... 
+[   81.994111] done.
+[   81.996481] jffs2: notice: (2132) jffs2_build_xattr_subsystem: complete building xattr subsystem, 0 of xdatum (0 unchecked, 0 orphan) and 0 of xref (0 dead, 0 orphan) found.
+[   82.874220] overlayfs: upper fs does not support tmpfile.
+
+__HG1_fe8a8b6fcd9a4db296f902760876949d__:0
+( /etc/init.d/network stop ); _hg1_rc=$?; printf '\n__HG1_23b2407a1f9d416785295ee4afc070dd__:%s\n' "$_hg1_rc"
+root@OpenWrt:~# ( /etc/init.d/network stop ); _hg1_rc=$?; printf '\n__HG1_23b240
+7a1f9d416785295ee4afc070dd__:%s\n' "$_hg1_rc"
+[   87.557591] br-lan: port 1(eth0) entered disabled state
+[   87.675435] virtio_net virtio2 eth0: left allmulticast mode
+[   87.677090] virtio_net virtio2 eth0: left promiscuous mode
+[   87.678095] br-lan: port 1(eth0) entered disabled state
+
+__HG1_23b2407a1f9d416785295ee4afc070dd__:0
+( test ! -e /sys/class/net/br-lan; test ! -e /rom/etc/uci-defaults/26_wan_zone_pppoe; test "$(ucroot@OpenWrt:~# ( test ! -e /sys/class/net/br-lan; test ! -e /rom/etc/uci-defaul
+ts/26_wan_zone_pppoe; test "$(uci -q get firewall.@zone[0].device)" = br-lan ); 
+_hg1_rc=$?; printf '\n__HG1_ce5b3b6d6fa349ffbaf046eb606ca504__:%s\n' "$_hg1_rc"
+
+__HG1_ce5b3b6d6fa349ffbaf046eb606ca504__:0
+( /etc/init.d/firewall restart; nft list chain inet fw4 input > /tmp/hg1-early-input; grep -Fq 'iifname "br-lan" jump input_lan' /tmp/hg1-early-input ); _hg1_rc=$?; printf '\n__HG1_13c41da1db0root@OpenWrt:~# ( /etc/init.d/firewall restart; nft list chain inet fw4 input > 
+/tmp/hg1-early-input; grep -Fq 'iifname "br-lan" jump input_lan' /tmp/hg1-early-
+input ); _hg1_rc=$?; printf '\n__HG1_13c41da1db05482b92f32e4a15cbc49f__:%s\n' "$
+_hg1_rc"
+
+__HG1_13c41da1db05482b92f32e4a15cbc49f__:0
+( : > /tmp/qemu-command-ab251bbe500347f8be09a978root@OpenWrt:~# ( : > /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _
+hg1_rc=$?; printf '\n__HG1_827212e19e4e489ca6398dfae489b1ba__:%s\n' "$_hg1_rc"
+
+__HG1_827212e19e4e489ca6398dfae489b1ba__:0
+( printf '%s' 'uci add_list firewall.@zone[0].deroot@OpenWrt:~# ( printf '%s' 'uci add_list firewall.@zone[0].device=hg1-test0; 
+uci commit fire' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_e1914c2d09b84e99bef5bc39e1819819__:%s\n' "$_hg1_rc"
+
+__HG1_e1914c2d09b84e99bef5bc39e1819819__:0
+( printf '%s' 'wall; sh /rom/etc/uci-defaults/26root@OpenWrt:~# ( printf '%s' 'wall; sh /rom/etc/uci-defaults/26_zone_devices; u
+ci export firew' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_202ae75aee71464e9edee0345792e824__:%s\n' "$_hg1_rc"
+
+__HG1_202ae75aee71464e9edee0345792e824__:0
+root@OpenWrt:~# ( printf '%s' 'all > /tmp/hg1-zones; sh /rom/etc/uci-defaults/26
+_zone_devices; ' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_deee9483cde340db9504a6160ca03b96__:%s\n' "$_hg1_rc"
+
+__HG1_deee9483cde340db9504a6160ca03b96__:0
+root@OpenWrt:~# ( printf '%s' 'uci export firewall > /tmp/hg1-zones-again; cmp /
+tmp/hg1-zones /' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_205a620a07e24b56b0287b3cb3948c84__:%s\n' "$_hg1_rc"
+
+__HG1_205a620a07e24b56b0287b3cb3948c84__:0
+root@OpenWrt:~# ( printf '%s' 'tmp/hg1-zones-again; test "$(uci -q get firewall.
+@zone[0].device' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_3686a8485e9741b2bc8ecfdd48672744__:%s\n' "$_hg1_rc"
+
+__HG1_3686a8485e9741b2bc8ecfdd48672744__:0
+root@OpenWrt:~# ( printf '%s' ')" = "hg1-test0 br-lan"; case " $(uci -q get fire
+wall.@zone[1].d' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_a2b335f3db5c455f9af5b6263f750224__:%s\n' "$_hg1_rc"
+
+__HG1_a2b335f3db5c455f9af5b6263f750224__:0
+root@OpenWrt:~# ( printf '%s' 'evice) " in *" pppoe-wan "*) ;; *) exit 1;; esac;
+ uci del_list f' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg
+1_rc=$?; printf '\n__HG1_b2f7419e73ee4f5ba079e5b823394e10__:%s\n' "$_hg1_rc"
+
+__HG1_b2f7419e73ee4f5ba079e5b823394e10__:0
+root@OpenWrt:~# ( printf '%s' 'irewall.@zone[0].device=hg1-test0; uci commit fir
+ewall' >> /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh ); _hg1_rc=$?; p
+rintf '\n__HG1_15cc61e7fddd49038f7b58ddde20f51f__:%s\n' "$_hg1_rc"
+
+__HG1_15cc61e7fddd49038f7b58ddde20f51f__:0
+root@OpenWrt:~# ( sh /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-ab251bbe500347f8be09a978e143dcc4.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_58ac7bf8199749b0a4d106d0eb829c
+f2__:%s\n' "$_hg1_rc"
+
+__HG1_58ac7bf8199749b0a4d106d0eb829cf2__:0
+( ip link set eth1 down; ip link set eth1root@OpenWrt:~# ( ip link set eth1 down; ip link set eth1 name gpon0 ); _hg1_rc=
+$?; printf '\n__HG1_00e4198d8a2e4b82a8091d3e5b37ec75__:%s\n' "$_hg1_rc"
+[  117.011287] virtio_net virtio3 gpon0: renamed from eth1
+
+__HG1_00e4198d8a2e4b82a8091d3e5b37ec75__:0
+( : > /tmp/qemu-command-37a526c5eb4646ffbroot@OpenWrt:~# ( : > /tmp/qemu-command-37a526c5eb4646ffb9247f68dea634ca.sh ); _
+hg1_rc=$?; printf '\n__HG1_4fa2c88278ea45d2b32e3b53129331ac__:%s\n' "$_hg1_rc"
+
+__HG1_4fa2c88278ea45d2b32e3b53129331ac__:0
+( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'renameroot@OpenWrt:~# ( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'rename network.@device
+[0]=hg1_bridge'"'"' '"'"'set networ' >> /tmp/qemu-command-37a526c5eb4646ffb9247f
+68dea634ca.sh ); _hg1_rc=$?; printf '\n__HG1_f141f0b1ae1a46fdb28363684a034407__:
+%s\n' "$_hg1_rc"
+
+__HG1_f141f0b1ae1a46fdb28363684a034407__:0
+( printf '%s' 'k.lan.ipaddr=192.0.2.1'"'"' '"'"'root@OpenWrt:~# ( printf '%s' 'k.lan.ipaddr=192.0.2.1'"'"' '"'"'set network.lan.
+netmask=255.255.255.0'"'"' ' >> /tmp/qemu-command-37a526c5eb4646ffb9247f68dea634
+ca.sh ); _hg1_rc=$?; printf '\n__HG1_d235c8e2c3884a3fb11d18035a9acf11__:%s\n' "$
+_hg1_rc"
+
+__HG1_d235c8e2c3884a3fb11d18035a9acf11__:0
+( printf '%s' ''"'"'set network.wan.proto=pppoe'root@OpenWrt:~# ( printf '%s' ''"'"'set network.wan.proto=pppoe'"'"' '"'"'set ne
+twork.wan.device=gpon0.20'"'"' ' >> /tmp/qemu-command-37a526c5eb4646ffb9247f68de
+a634ca.sh ); _hg1_rc=$?; printf '\n__HG1_6761f909305f4040b4a572ab8e8cdd59__:%s\n
+' "$_hg1_rc"
+
+__HG1_6761f909305f4040b4a572ab8e8cdd59__:0
+root@OpenWrt:~# ( printf '%s' ''"'"'set network.wan.username=hg1lab'"'"' '"'"'se
+t network.wan.password=synt' >> /tmp/qemu-command-37a526c5eb4646ffb9247f68dea634
+ca.sh ); _hg1_rc=$?; printf '\n__HG1_b4acef9e612240fdb72d0b8f9928e45a__:%s\n' "$
+_hg1_rc"
+
+__HG1_b4acef9e612240fdb72d0b8f9928e45a__:0
+root@OpenWrt:~# ( printf '%s' 'hetic-lab-only'"'"' '"'"'set network.wan.mtu=1492
+'"'"' '"'"'set network.wan.keep' >> /tmp/qemu-command-37a526c5eb4646ffb9247f68de
+a634ca.sh ); _hg1_rc=$?; printf '\n__HG1_b8a62aa1b5c24481a0896a222d789f77__:%s\n
+' "$_hg1_rc"
+
+__HG1_b8a62aa1b5c24481a0896a222d789f77__:0
+root@OpenWrt:~# ( printf '%s' 'alive=3,2'"'"' '"'"'set network.wan.holdoff=1'"'"
+' '"'"'set hg1.main.mode=router' >> /tmp/qemu-command-37a526c5eb4646ffb9247f68de
+a634ca.sh ); _hg1_rc=$?; printf '\n__HG1_4a2aefeb6a9a4aefb51dfb187d56cecf__:%s\n
+' "$_hg1_rc"
+
+__HG1_4a2aefeb6a9a4aefb51dfb187d56cecf__:0
+root@OpenWrt:~# ( printf '%s' ''"'"' '"'"'set hg1.main.acceleration=off'"'"' '"'
+"'set hg1.main.ipv6=0'"'"' '"'"'set dhc' >> /tmp/qemu-command-37a526c5eb4646ffb9
+247f68dea634ca.sh ); _hg1_rc=$?; printf '\n__HG1_7d515cd74efa4336b71a7a177640761
+b__:%s\n' "$_hg1_rc"
+
+__HG1_7d515cd74efa4336b71a7a177640761b__:0
+root@OpenWrt:~# ( printf '%s' 'p.lan.start=100'"'"' '"'"'set dhcp.lan.limit=1'"'
+"' '"'"'commit network'"'"' '"'"'commit' >> /tmp/qemu-command-37a526c5eb4646ffb9
+247f68dea634ca.sh ); _hg1_rc=$?; printf '\n__HG1_6d490dcfbfe0415899d9664b70be36d
+8__:%s\n' "$_hg1_rc"
+
+__HG1_6d490dcfbfe0415899d9664b70be36d8__:0
+root@OpenWrt:~# ( printf '%s' ' hg1'"'"' '"'"'commit dhcp'"'"' | uci batch' >> /
+tmp/qemu-command-37a526c5eb4646ffb9247f68dea634ca.sh ); _hg1_rc=$?; printf '\n__
+HG1_111f948ea1ab4e4b9ab847486c6feaef__:%s\n' "$_hg1_rc"
+
+__HG1_111f948ea1ab4e4b9ab847486c6feaef__:0
+root@OpenWrt:~# ( sh /tmp/qemu-command-37a526c5eb4646ffb9247f68dea634ca.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-37a526c5eb4646ffb9247f68dea634ca.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_a023a6959ece4d1c886ca02baf2b5f
+a9__:%s\n' "$_hg1_rc"
+
+__HG1_a023a6959ece4d1c886ca02baf2b5fa9__:0
+( /usr/sbin/hg1-network plan > /tmp/hg1-policy; root@OpenWrt:~# ( /usr/sbin/hg1-network plan > /tmp/hg1-policy; uci batch < /tmp
+/hg1-policy; /etc/init.d/network restart; /etc/init.d/firewall restart; /etc/ini
+t.d/dnsmasq restart ); _hg1_rc=$?; printf '\n__HG1_693670695a0440dfabc1da0a35e1b
+9db__:%s\n' "$_hg1_rc"
+Command failed: Not found
+[  125.450595] 8021q: adding VLAN 0 to HW filter on device eth0
+[  125.483855] br-lan: port 1(eth0) entered blocking state
+[  125.483969] br-lan: port 1(eth0) entered disabled state
+[  125.485035] virtio_net virtio2 eth0: entered allmulticast mode
+[  125.489176] virtio_net virtio2 eth0: entered promiscuous mode
+[  126.411832] br-lan: port 1(eth0) entered blocking state
+[  126.413588] br-lan: port 1(eth0) entered forwarding state
+[  126.570562] 8021q: adding VLAN 0 to HW filter on device gpon0
+[  130.391880] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+
+__HG1_693670695a0440dfabc1da0a35e1b9db__:0
+root@OpenWrt:~# ( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-
+wan 2>/dev/null | grep -Fq '198.51.100.42' && break; sleep 1; done; command ip -
+o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.42' ); _hg1_rc=$?; printf '\
+n__HG1_853d9e69ce864ffab7139b8ec826b89b__:%s\n' "$_hg1_rc"
+
+__HG1_853d9e69ce864ffab7139b8ec826b89b__:0
+( ubus call network.interface.wan status; ip route; nft list table inet fw4 ); _hg1_rc=$?; printroot@OpenWrt:~# ( ubus call network.interface.wan status; ip route; nft list tab
+le inet fw4 ); _hg1_rc=$?; printf '\n__HG1_88d19faa28fe4e0db57744c7523486aa__:%s
+\n' "$_hg1_rc"
+{
+	"up": true,
+	"pending": false,
+	"available": true,
+	"autostart": true,
+	"dynamic": false,
+	"uptime": 22,
+	"l3_device": "pppoe-wan",
+	"proto": "pppoe",
+	"device": "gpon0.20",
+	"updated": [
+		"addresses",
+		"routes"
+	],
+	"metric": 0,
+	"dns_metric": 0,
+	"delegation": true,
+	"ipv4-address": [
+		{
+			"address": "198.51.100.42",
+			"mask": 32,
+			"ptpaddress": "198.51.100.1"
+		}
+	],
+	"ipv6-address": [
+		
+	],
+	"ipv6-prefix": [
+		
+	],
+	"ipv6-prefix-assignment": [
+		
+	],
+	"route": [
+		{
+			"target": "0.0.0.0",
+			"mask": 0,
+			"nexthop": "198.51.100.1",
+			"source": "0.0.0.0/0"
+		}
+	],
+	"dns-server": [
+		
+	],
+	"dns-search": [
+		
+	],
+	"neighbors": [
+		
+	],
+	"inactive": {
+		"ipv4-address": [
+			
+		],
+		"ipv6-address": [
+			
+		],
+		"route": [
+			
+		],
+		"dns-server": [
+			
+		],
+		"dns-search": [
+			
+		],
+		"neighbors": [
+			
+		]
+	},
+	"data": {
+		
+	}
+}
+default via [1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto static 
+[1;35m192.0.2.0/24 [0mdev [1;36mbr-lan [0mproto kernel scope link src [1;35m192.0.2.1 [0m
+[1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto kernel scope link src [1;35m198.51.100.42 [0m
+table inet fw4 {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept comment "!fw4: Accept traffic from loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle inbound flows"
+		tcp flags & (fin | syn | rst | ack) == syn jump syn_flood comment "!fw4: Rate limit TCP syn packets"
+		iifname "br-lan" jump input_lan comment "!fw4: Handle lan IPv4/IPv6 input traffic"
+		iifname { "gpon0", "pppoe-wan" } jump input_wan comment "!fw4: Handle wan IPv4/IPv6 input traffic"
+		jump handle_reject
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle forwarded flows"
+		iifname "br-lan" jump forward_lan comment "!fw4: Handle lan IPv4/IPv6 forward traffic"
+		iifname { "gpon0", "pppoe-wan" } jump forward_wan comment "!fw4: Handle wan IPv4/IPv6 forward traffic"
+		jump handle_reject
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		oif "lo" accept comment "!fw4: Accept traffic towards loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle outbound flows"
+		oifname "br-lan" jump output_lan comment "!fw4: Handle lan IPv4/IPv6 output traffic"
+		oifname { "gpon0", "pppoe-wan" } jump output_wan comment "!fw4: Handle wan IPv4/IPv6 output traffic"
+	}
+
+	chain prerouting {
+		type filter hook prerouting priority filter; policy accept;
+		iifname "br-lan" jump helper_lan comment "!fw4: Handle lan IPv4/IPv6 helper assignment"
+	}
+
+	chain handle_reject {
+		meta l4proto tcp reject with tcp reset comment "!fw4: Reject TCP traffic"
+		reject comment "!fw4: Reject any other traffic"
+	}
+
+	chain syn_flood {
+		limit rate 25/second burst 50 packets return comment "!fw4: Accept SYN packets below rate-limit"
+		drop comment "!fw4: Drop excess packets"
+	}
+
+	chain input_lan {
+		jump accept_from_lan
+	}
+
+	chain output_lan {
+		jump accept_to_lan
+	}
+
+	chain forward_lan {
+		jump accept_to_wan comment "!fw4: Accept lan to wan forwarding"
+		jump accept_to_lan
+	}
+
+	chain helper_lan {
+	}
+
+	chain accept_from_lan {
+		iifname "br-lan" counter packets 0 bytes 0 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_lan {
+		oifname "br-lan" counter packets 5 bytes 548 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain input_wan {
+		meta nfproto ipv4 udp dport 68 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCP-Renew"
+		icmp type echo-request counter packets 0 bytes 0 accept comment "!fw4: Allow-Ping"
+		meta nfproto ipv4 meta l4proto igmp counter packets 0 bytes 0 accept comment "!fw4: Allow-IGMP"
+		meta nfproto ipv6 udp dport 546 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCPv6"
+		ip6 saddr fe80::/10 icmpv6 type . icmpv6 code { mld-listener-query . 0, mld-listener-report . 0, mld-listener-done . 0, mld2-listener-report . 0 } counter packets 0 bytes 0 accept comment "!fw4: Allow-MLD"
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply, nd-router-solicit, nd-router-advert } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1, nd-neighbor-solicit . 0, nd-neighbor-advert . 0 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		jump reject_from_wan
+	}
+
+	chain output_wan {
+		jump accept_to_wan
+	}
+
+	chain forward_wan {
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		meta l4proto esp counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-IPSec-ESP"
+		udp dport 500 counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-ISAKMP"
+		jump drop_to_wan
+	}
+
+	chain accept_to_wan {
+		meta nfproto ipv4 oifname { "gpon0", "pppoe-wan" } ct state invalid counter packets 0 bytes 0 drop comment "!fw4: Prevent NAT leakage"
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 accept comment "!fw4: accept wan IPv4/IPv6 traffic"
+	}
+
+	chain reject_from_wan {
+		iifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 jump handle_reject comment "!fw4: reject wan IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_wan {
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 drop comment "!fw4: drop wan IPv4/IPv6 traffic"
+	}
+
+	chain dstnat {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain srcnat {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname { "gpon0", "pppoe-wan" } jump srcnat_wan comment "!fw4: Handle wan IPv4/IPv6 srcnat traffic"
+	}
+
+	chain srcnat_wan {
+		meta nfproto ipv4 masquerade comment "!fw4: Masquerade IPv4 wan traffic"
+	}
+
+	chain raw_prerouting {
+		type filter hook prerouting priority raw; policy accept;
+	}
+
+	chain raw_output {
+		type filter hook output priority raw; policy accept;
+	}
+
+	chain mangle_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+	}
+
+	chain mangle_postrouting {
+		type filter hook postrouting priority mangle; policy accept;
+		oifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 egress MTU fixing"
+	}
+
+	chain mangle_input {
+		type filter hook input priority mangle; policy accept;
+	}
+
+	chain mangle_output {
+		type route hook output priority mangle; policy accept;
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 ingress MTU fixing"
+	}
+}
+
+__HG1_88d19faa28fe4e0db57744c7523486aa__:0
+root@OpenWrt:~# ( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-
+wan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -
+o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43' ); _hg1_rc=$?; printf '\
+n__HG1_8adaef48486c4955b189704dc301a2c5__:%s\n' "$_hg1_rc"
+
+__HG1_8adaef48486c4955b189704dc301a2c5__:0
+( ubus call network.interface.wan status; ip route; nft list table inet fw4 ); _hg1_rc=$?; printroot@OpenWrt:~# ( ubus call network.interface.wan status; ip route; nft list tab
+le inet fw4 ); _hg1_rc=$?; printf '\n__HG1_bd2f295c83a449b79d2c03897cd7fd00__:%s
+\n' "$_hg1_rc"
+{
+	"up": true,
+	"pending": false,
+	"available": true,
+	"autostart": true,
+	"dynamic": false,
+	"uptime": 0,
+	"l3_device": "pppoe-wan",
+	"proto": "pppoe",
+	"device": "gpon0.20",
+	"updated": [
+		"addresses",
+		"routes"
+	],
+	"metric": 0,
+	"dns_metric": 0,
+	"delegation": true,
+	"ipv4-address": [
+		{
+			"address": "198.51.100.43",
+			"mask": 32,
+			"ptpaddress": "198.51.100.1"
+		}
+	],
+	"ipv6-address": [
+		
+	],
+	"ipv6-prefix": [
+		
+	],
+	"ipv6-prefix-assignment": [
+		
+	],
+	"route": [
+		{
+			"target": "0.0.0.0",
+			"mask": 0,
+			"nexthop": "198.51.100.1",
+			"source": "0.0.0.0/0"
+		}
+	],
+	"dns-server": [
+		
+	],
+	"dns-search": [
+		
+	],
+	"neighbors": [
+		
+	],
+	"inactive": {
+		"ipv4-address": [
+			
+		],
+		"ipv6-address": [
+			
+		],
+		"route": [
+			
+		],
+		"dns-server": [
+			
+		],
+		"dns-search": [
+			
+		],
+		"neighbors": [
+			
+		]
+	},
+	"data": {
+		
+	}
+}
+default via [1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto static 
+[1;35m192.0.2.0/24 [0mdev [1;36mbr-lan [0mproto kernel scope link src [1;35m192.0.2.1 [0m
+[1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto kernel scope link src [1;35m198.51.100.43 [0m
+table inet fw4 {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept comment "!fw4: Accept traffic from loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle inbound flows"
+		tcp flags & (fin | syn | rst | ack) == syn jump syn_flood comment "!fw4: Rate limit TCP syn packets"
+		iifname "br-lan" jump input_lan comment "!fw4: Handle lan IPv4/IPv6 input traffic"
+		iifname { "gpon0", "pppoe-wan" } jump input_wan comment "!fw4: Handle wan IPv4/IPv6 input traffic"
+		jump handle_reject
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle forwarded flows"
+		iifname "br-lan" jump forward_lan comment "!fw4: Handle lan IPv4/IPv6 forward traffic"
+		iifname { "gpon0", "pppoe-wan" } jump forward_wan comment "!fw4: Handle wan IPv4/IPv6 forward traffic"
+		jump handle_reject
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		oif "lo" accept comment "!fw4: Accept traffic towards loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle outbound flows"
+		oifname "br-lan" jump output_lan comment "!fw4: Handle lan IPv4/IPv6 output traffic"
+		oifname { "gpon0", "pppoe-wan" } jump output_wan comment "!fw4: Handle wan IPv4/IPv6 output traffic"
+	}
+
+	chain prerouting {
+		type filter hook prerouting priority filter; policy accept;
+		iifname "br-lan" jump helper_lan comment "!fw4: Handle lan IPv4/IPv6 helper assignment"
+	}
+
+	chain handle_reject {
+		meta l4proto tcp reject with tcp reset comment "!fw4: Reject TCP traffic"
+		reject comment "!fw4: Reject any other traffic"
+	}
+
+	chain syn_flood {
+		limit rate 25/second burst 50 packets return comment "!fw4: Accept SYN packets below rate-limit"
+		drop comment "!fw4: Drop excess packets"
+	}
+
+	chain input_lan {
+		jump accept_from_lan
+	}
+
+	chain output_lan {
+		jump accept_to_lan
+	}
+
+	chain forward_lan {
+		jump accept_to_wan comment "!fw4: Accept lan to wan forwarding"
+		jump accept_to_lan
+	}
+
+	chain helper_lan {
+	}
+
+	chain accept_from_lan {
+		iifname "br-lan" counter packets 3 bytes 984 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_lan {
+		oifname "br-lan" counter packets 9 bytes 1580 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain input_wan {
+		meta nfproto ipv4 udp dport 68 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCP-Renew"
+		icmp type echo-request counter packets 0 bytes 0 accept comment "!fw4: Allow-Ping"
+		meta nfproto ipv4 meta l4proto igmp counter packets 0 bytes 0 accept comment "!fw4: Allow-IGMP"
+		meta nfproto ipv6 udp dport 546 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCPv6"
+		ip6 saddr fe80::/10 icmpv6 type . icmpv6 code { mld-listener-query . 0, mld-listener-report . 0, mld-listener-done . 0, mld2-listener-report . 0 } counter packets 0 bytes 0 accept comment "!fw4: Allow-MLD"
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply, nd-router-solicit, nd-router-advert } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1, nd-neighbor-solicit . 0, nd-neighbor-advert . 0 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		jump reject_from_wan
+	}
+
+	chain output_wan {
+		jump accept_to_wan
+	}
+
+	chain forward_wan {
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		meta l4proto esp counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-IPSec-ESP"
+		udp dport 500 counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-ISAKMP"
+		jump drop_to_wan
+	}
+
+	chain accept_to_wan {
+		meta nfproto ipv4 oifname { "gpon0", "pppoe-wan" } ct state invalid counter packets 0 bytes 0 drop comment "!fw4: Prevent NAT leakage"
+		oifname { "gpon0", "pppoe-wan" } counter packets 6 bytes 1819 accept comment "!fw4: accept wan IPv4/IPv6 traffic"
+	}
+
+	chain reject_from_wan {
+		iifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 jump handle_reject comment "!fw4: reject wan IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_wan {
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 drop comment "!fw4: drop wan IPv4/IPv6 traffic"
+	}
+
+	chain dstnat {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain srcnat {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname { "gpon0", "pppoe-wan" } jump srcnat_wan comment "!fw4: Handle wan IPv4/IPv6 srcnat traffic"
+	}
+
+	chain srcnat_wan {
+		meta nfproto ipv4 masquerade comment "!fw4: Masquerade IPv4 wan traffic"
+	}
+
+	chain raw_prerouting {
+		type filter hook prerouting priority raw; policy accept;
+	}
+
+	chain raw_output {
+		type filter hook output priority raw; policy accept;
+	}
+
+	chain mangle_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+	}
+
+	chain mangle_postrouting {
+		type filter hook postrouting priority mangle; policy accept;
+		oifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 egress MTU fixing"
+	}
+
+	chain mangle_input {
+		type filter hook input priority mangle; policy accept;
+	}
+
+	chain mangle_output {
+		type route hook output priority mangle; policy accept;
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 ingress MTU fixing"
+	}
+}
+
+__HG1_bd2f295c83a449b79d2c03897cd7fd00__:0
+root@OpenWrt:~# ( uci set hg1.main.mode=passthrough; uci commit hg1; /usr/sbin/h
+g1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy; /etc/init.d/netw
+ork restart; /etc/init.d/firewall restart; /etc/init.d/dnsmasq restart; /etc/ini
+t.d/odhcpd restart ); _hg1_rc=$?; printf '\n__HG1_2ce1acb38a1e4a1baf48151901e822
+db__:%s\n' "$_hg1_rc"
+[  177.996469] br-lan: port 1(eth0) entered disabled state
+[  178.118497] virtio_net virtio2 eth0: left allmulticast mode
+[  178.121069] virtio_net virtio2 eth0: left promiscuous mode
+[  178.122034] br-lan: port 1(eth0) entered disabled state
+[  197.681178] 8021q: adding VLAN 0 to HW filter on device eth0
+[  197.763063] br-lan: port 1(eth0) entered blocking state
+[  197.764422] br-lan: port 1(eth0) entered disabled state
+[  197.765837] virtio_net virtio2 eth0: entered allmulticast mode
+[  197.771316] virtio_net virtio2 eth0: entered promiscuous mode
+[  198.572068] br-lan: port 1(eth0) entered blocking state
+[  198.574383] br-lan: port 1(eth0) entered forwarding state
+[  198.772713] 8021q: adding VLAN 0 to HW filter on device gpon0
+[  198.885149] br-lan: port 2(gpon0) entered blocking state
+[  198.887358] br-lan: port 2(gpon0) entered disabled state
+[  198.888636] virtio_net virtio3 gpon0: entered allmulticast mode
+[  198.894310] virtio_net virtio3 gpon0: entered promiscuous mode
+[  199.623374] br-lan: port 2(gpon0) entered blocking state
+[  199.627286] br-lan: port 2(gpon0) entered forwarding state
+
+__HG1_2ce1acb38a1e4a1baf48151901e822db__:0
+( for i in $(seq 1 30); do test -e /sys/class/net/br-lan/brif/gpon0 && break; sleep 1; done; test -e /sys/class/net/br-lan/brif/gpon0 && test -eroot@OpenWrt:~# ( for i in $(seq 1 30); do test -e /sys/class/net/br-lan/brif/gp
+on0 && break; sleep 1; done; test -e /sys/class/net/br-lan/brif/gpon0 && test -e
+ /sys/class/net/br-lan/brif/eth0 ); _hg1_rc=$?; printf '\n__HG1_1f35bb114ff44a76
+aec1f3d348225526__:%s\n' "$_hg1_rc"
+
+__HG1_1f35bb114ff44a76aec1f3d348225526__:0
+( test "$(uci get network.wan.auto)" = 0 && test "$(uci get dhcp.lan.ignore)" = 1 && echo HG1_POLICY_OK ); _hg1_rc=$?; printf '\n__HG1_d89ded703root@OpenWrt:~# ( test "$(uci get network.wan.auto)" = 0 && test "$(uci get dhcp
+.lan.ignore)" = 1 && echo HG1_POLICY_OK ); _hg1_rc=$?; printf '\n__HG1_d89ded703
+edc4b82a2ab8a3ed71e4c9d__:%s\n' "$_hg1_rc"
+HG1_POLICY_OK
+
+__HG1_d89ded703edc4b82a2ab8a3ed71e4c9d__:0
+( ip -d link show; sed -n '/^retire_wan_vlan() {$/,/^}$/p' /usr/sbin/hg1-network > /tmp/hg1-retire; . /tmp/hg1-retire; retire_wan_vlan ); _hg1_rroot@OpenWrt:~# ( ip -d link show; sed -n '/^retire_wan_vlan() {$/,/^}$/p' /usr/
+sbin/hg1-network > /tmp/hg1-retire; . /tmp/hg1-retire; retire_wan_vlan ); _hg1_r
+c=$?; printf '\n__HG1_193830f006fc406684418c677afa35ec__:%s\n' "$_hg1_rc"
+1: [1;36mlo: [0m<LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback [1;33m00:00:00:00:00:00[0m brd [1;33m00:00:00:00:00:00[0m promiscuity 0 allmulti 0 minmtu 0 maxmtu 0 netns-immutable addrgenmode eui64 numtxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+2: [1;36meth0: [0m<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel master br-lan state [1;32mUP [0mmode DEFAULT group default qlen 1000
+    link/ether [1;33m52:54:00:12:34:01[0m brd [1;33mff:ff:ff:ff:ff:ff[0m promiscuity 1 allmulti 1 minmtu 68 maxmtu 65535 
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 7fff.52:54:00:12:34:01 designated_root 7fff.52:54:00:12:34:01 hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off neigh_vlan_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off mab off addrgenmode eui64 numtxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio2 
+3: [1;36mgpon0: [0m<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel master br-lan state [1;32mUP [0mmode DEFAULT group default qlen 1000
+    link/ether [1;33m52:54:00:12:34:02[0m brd [1;33mff:ff:ff:ff:ff:ff[0m promiscuity 1 allmulti 1 minmtu 68 maxmtu 65535 
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 7fff.52:54:00:12:34:01 designated_root 7fff.52:54:00:12:34:01 hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off neigh_vlan_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off mab off addrgenmode eui64 numtxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio3 
+6: [1;36mgpon0.20@gpon0: [0m<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state [1;32mUP [0mmode DEFAULT group default qlen 1000
+    link/ether [1;33m52:54:00:12:34:02[0m brd [1;33mff:ff:ff:ff:ff:ff[0m promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 20 <REORDER_HDR> addrgenmode eui64 numtxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+9: [1;36mbr-lan: [0m<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state [1;32mUP [0mmode DEFAULT group default qlen 1000
+    link/ether [1;33m52:54:00:12:34:01[0m brd [1;33mff:ff:ff:ff:ff:ff[0m promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 netns-immutable 
+    bridge forward_delay 800 hello_time 100 max_age 1000 ageing_time 30000 stp_state 0 priority 32767 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 7fff.52:54:00:12:34:01 designated_root 7fff.52:54:00:12:34:01 root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  267.82 fdb_n_learned 0 fdb_max_learned 0 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 1 no_linklocal_learn 0 mcast_vlan_snooping 0 mst_enabled 0 mdb_offload_fail_notification 0 fdb_local_vlan_0 0 mcast_router 2 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 512 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 addrgenmode eui64 numtxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+
+__HG1_193830f006fc406684418c677afa35ec__:0
+( test ! -e /sys/class/net/gpon0.20 && test "$(uroot@OpenWrt:~# ( test ! -e /sys/class/net/gpon0.20 && test "$(uci get network.w
+an.device)" = gpon0.20 ); _hg1_rc=$?; printf '\n__HG1_cc5fc9e9d80848ecbfab5da1de
+9cdd12__:%s\n' "$_hg1_rc"
+
+__HG1_cc5fc9e9d80848ecbfab5da1de9cdd12__:0
+root@OpenWrt:~# ( sed -n '/^add table bridge hg1_guard$/,/^EOF$/p' /usr/sbin/hg1
+-network | sed '$d' > /tmp/hg1-guard; nft -f /tmp/hg1-guard; nft -f /tmp/hg1-gua
+rd ); _hg1_rc=$?; printf '\n__HG1_85394d6250d04dc5a4daa6bfa4fd02f0__:%s\n' "$_hg
+1_rc"
+
+__HG1_85394d6250d04dc5a4daa6bfa4fd02f0__:0
+root@OpenWrt:~# ( nft list table bridge hg1_guard; cat /sys/class/net/br-lan/bri
+dge/vlan_filtering ); _hg1_rc=$?; printf '\n__HG1_f26422e0104446f382f57950039659
+fd__:%s\n' "$_hg1_rc"
+table bridge hg1_guard {
+	chain input {
+		type filter hook input priority -300; policy accept;
+		iifname "gpon0" counter packets 1 bytes 84 drop
+	}
+}
+0
+
+__HG1_f26422e0104446f382f57950039659fd__:0
+root@OpenWrt:~# ( : > /tmp/qemu-command-f3da063914b149278c7538e62076cc07.sh ); _
+hg1_rc=$?; printf '\n__HG1_4a7ae2bbf36840ab937374390a626167__:%s\n' "$_hg1_rc"
+
+__HG1_4a7ae2bbf36840ab937374390a626167__:0
+( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'set hgroot@OpenWrt:~# ( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'set hg1.lab_vlan0=vlan
+_rule'"'"' '"'"'set hg1.lab_vlan0.e' >> /tmp/qemu-command-f3da063914b149278c7538
+e62076cc07.sh ); _hg1_rc=$?; printf '\n__HG1_f15ac1fca39943b090cf2858b3a29ee2__:
+%s\n' "$_hg1_rc"
+
+__HG1_f15ac1fca39943b090cf2858b3a29ee2__:0
+root@OpenWrt:~# ( printf '%s' 'nabled=1'"'"' '"'"'set hg1.lab_vlan0.direction=do
+wnstream'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_2c21efcb5da741c690452cff7cd9743d__:%s\n
+' "$_hg1_rc"
+
+__HG1_2c21efcb5da741c690452cff7cd9743d__:0
+root@OpenWrt:~# ( printf '%s' 'vlan0.depth=1'"'"' '"'"'set hg1.lab_vlan0.operati
+on=retag_outer'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d0398252b21242ecbcbd7284bc6709c1__:%s\n
+' "$_hg1_rc"
+
+__HG1_d0398252b21242ecbcbd7284bc6709c1__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan0.outer_proto=802.1Q'"'"' '"'"'set hg1.
+lab_vlan0.outer_vid=100' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_1e46f690cac0486d9c3d0cea03ff449d__:%s\n' "$_hg1
+_rc"
+
+__HG1_1e46f690cac0486d9c3d0cea03ff449d__:0
+root@OpenWrt:~# ( printf '%s' ''"'"' '"'"'set hg1.lab_vlan0.inner_proto=802.1Q'"
+'"' '"'"'set hg1.lab_vlan0.new_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3c4f7a058b074c1386690a1de3565f48__:%s\n
+' "$_hg1_rc"
+
+__HG1_3c4f7a058b074c1386690a1de3565f48__:0
+root@OpenWrt:~# ( printf '%s' 'vid=200'"'"' '"'"'set hg1.lab_vlan0.new_proto=802
+.1ad'"'"' '"'"'set hg1.lab_vlan' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_c51bf3d05e4546ac8ef5c7ed04c53c82__:%s\n
+' "$_hg1_rc"
+
+__HG1_c51bf3d05e4546ac8ef5c7ed04c53c82__:0
+root@OpenWrt:~# ( printf '%s' '0.new_priority=5'"'"' '"'"'set hg1.lab_vlan1=vlan
+_rule'"'"' '"'"'set hg1.lab_vla' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_f2dfce54e03b4daaa86e78386ed2cfc0__:%s\n
+' "$_hg1_rc"
+
+__HG1_f2dfce54e03b4daaa86e78386ed2cfc0__:0
+root@OpenWrt:~# ( printf '%s' 'n1.enabled=1'"'"' '"'"'set hg1.lab_vlan1.directio
+n=downstream'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_b900de541fc4471c946686c8b88930ba__:%s\n
+' "$_hg1_rc"
+
+__HG1_b900de541fc4471c946686c8b88930ba__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan1.depth=1'"'"' '"'"'set hg1.lab_vlan1.ope
+ration=pop_outer'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4165c58c671e4cd4ab9c85125601bce3__:%s\n
+' "$_hg1_rc"
+
+__HG1_4165c58c671e4cd4ab9c85125601bce3__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan1.outer_proto=802.1Q'"'"' '"'"'set hg
+1.lab_vlan1.outer_vid=1' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_1d2189f4734542a3973ebb5c2285e5e6__:%s\n' "$_hg1
+_rc"
+
+__HG1_1d2189f4734542a3973ebb5c2285e5e6__:0
+root@OpenWrt:~# ( printf '%s' '01'"'"' '"'"'set hg1.lab_vlan1.inner_proto=802.1Q
+'"'"' '"'"'set hg1.lab_vlan1.ne' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_67ff8edba3e5455db30874632bd3fb21__:%s\n
+' "$_hg1_rc"
+
+__HG1_67ff8edba3e5455db30874632bd3fb21__:0
+root@OpenWrt:~# ( printf '%s' 'w_vid=300'"'"' '"'"'set hg1.lab_vlan1.new_proto=8
+02.1ad'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_83688d8deb72440a827b7c0c223ba689__:%s\n
+' "$_hg1_rc"
+
+__HG1_83688d8deb72440a827b7c0c223ba689__:0
+root@OpenWrt:~# ( printf '%s' 'an1.new_priority=5'"'"' '"'"'set hg1.lab_vlan2=vl
+an_rule'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_34c2871276b140569e83b793aa1b6d91__:%s\n
+' "$_hg1_rc"
+
+__HG1_34c2871276b140569e83b793aa1b6d91__:0
+root@OpenWrt:~# ( printf '%s' 'lan2.enabled=1'"'"' '"'"'set hg1.lab_vlan2.direct
+ion=downstream'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_66a656ae75ae4a6088d45306b65765ce__:%s\n
+' "$_hg1_rc"
+
+__HG1_66a656ae75ae4a6088d45306b65765ce__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan2.depth=1'"'"' '"'"'set hg1.lab_vlan2.o
+peration=push_outer'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_47e838609f284a899787fa0a1438e24f__:%s\n
+' "$_hg1_rc"
+
+__HG1_47e838609f284a899787fa0a1438e24f__:0
+root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan2.outer_proto=802.1Q'"'"' '"'"'set
+ hg1.lab_vlan2.outer_vi' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_52b231b952004011b0c5402c117b668d__:%s\n' "$_hg1
+_rc"
+
+__HG1_52b231b952004011b0c5402c117b668d__:0
+root@OpenWrt:~# ( printf '%s' 'd=105'"'"' '"'"'set hg1.lab_vlan2.inner_proto=802
+.1Q'"'"' '"'"'set hg1.lab_vlan2' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_be22a4e3ad8f409c9d6901526ab5c6e1__:%s\n
+' "$_hg1_rc"
+
+__HG1_be22a4e3ad8f409c9d6901526ab5c6e1__:0
+root@OpenWrt:~# ( printf '%s' '.new_vid=500'"'"' '"'"'set hg1.lab_vlan2.new_prot
+o=802.1ad'"'"' '"'"'set hg1.lab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_18f4bbd27c084976a992d988e6120d5d__:%s\n
+' "$_hg1_rc"
+
+__HG1_18f4bbd27c084976a992d988e6120d5d__:0
+root@OpenWrt:~# ( printf '%s' '_vlan2.new_priority=5'"'"' '"'"'set hg1.lab_vlan3
+=vlan_rule'"'"' '"'"'set hg1.la' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5984eed9ebc540f2b3732dc6edbfb644__:%s\n
+' "$_hg1_rc"
+
+__HG1_5984eed9ebc540f2b3732dc6edbfb644__:0
+root@OpenWrt:~# ( printf '%s' 'b_vlan3.enabled=1'"'"' '"'"'set hg1.lab_vlan3.dir
+ection=downstream'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_20d953e4107344ca8c94f34f383cf98b__:%s\n
+' "$_hg1_rc"
+
+__HG1_20d953e4107344ca8c94f34f383cf98b__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan3.depth=2'"'"' '"'"'set hg1.lab_vlan
+3.operation=retag_inner' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_236c1da1a9fe4ad7a81f491ce66af631__:%s\n' "$_hg1
+_rc"
+
+__HG1_236c1da1a9fe4ad7a81f491ce66af631__:0
+root@OpenWrt:~# ( printf '%s' ''"'"' '"'"'set hg1.lab_vlan3.outer_proto=802.1Q'"
+'"' '"'"'set hg1.lab_vlan3.oute' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5e2c102210f44f6bbdf4bf0e65a00a9e__:%s\n
+' "$_hg1_rc"
+
+__HG1_5e2c102210f44f6bbdf4bf0e65a00a9e__:0
+root@OpenWrt:~# ( printf '%s' 'r_vid=103'"'"' '"'"'set hg1.lab_vlan3.inner_proto
+=802.1Q'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_bd1bd0a747494deba09eaf322a5366a8__:%s\n
+' "$_hg1_rc"
+
+__HG1_bd1bd0a747494deba09eaf322a5366a8__:0
+root@OpenWrt:~# ( printf '%s' 'lan3.new_vid=30'"'"' '"'"'set hg1.lab_vlan3.new_p
+roto=802.1ad'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5b12a603f2e54051ad9d078b58f999b9__:%s\n
+' "$_hg1_rc"
+
+__HG1_5b12a603f2e54051ad9d078b58f999b9__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan3.new_priority=5'"'"' '"'"'set hg1.lab_vl
+an3.inner_vid=20'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_91d6ca9b2256498cb528c0a527cc04a5__:%s\n
+' "$_hg1_rc"
+
+__HG1_91d6ca9b2256498cb528c0a527cc04a5__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan4=vlan_rule'"'"' '"'"'set hg1.lab_vla
+n4.enabled=1'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_ad43987f95444aea8756c73f322da1a7__:%s\n
+' "$_hg1_rc"
+
+__HG1_ad43987f95444aea8756c73f322da1a7__:0
+( printf '%s' 'lab_vlan4.direction=downstream'"'root@OpenWrt:~# ( printf '%s' 'lab_vlan4.direction=downstream'"'"' '"'"'set hg1.
+lab_vlan4.depth=2'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5942dc447aa044aa983d8305b0cd4726__:%s\n
+' "$_hg1_rc"
+
+__HG1_5942dc447aa044aa983d8305b0cd4726__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan4.operation=retag_inner'"'"' '"'"'se
+t hg1.lab_vlan4.outer_p' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_2f75b2806ab64e9db572f26a5087ff4d__:%s\n' "$_hg1
+_rc"
+
+__HG1_2f75b2806ab64e9db572f26a5087ff4d__:0
+root@OpenWrt:~# ( printf '%s' 'roto=802.1Q'"'"' '"'"'set hg1.lab_vlan4.outer_vid
+=103'"'"' '"'"'set hg1.lab_vlan' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d0277ea0851645ce8cd6115f46c64c69__:%s\n
+' "$_hg1_rc"
+
+__HG1_d0277ea0851645ce8cd6115f46c64c69__:0
+root@OpenWrt:~# ( printf '%s' '4.inner_proto=802.1ad'"'"' '"'"'set hg1.lab_vlan4
+.new_vid=30'"'"' '"'"'set hg1.l' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_7299be60b9964d85910cacc10f33240f__:%s\n
+' "$_hg1_rc"
+
+__HG1_7299be60b9964d85910cacc10f33240f__:0
+root@OpenWrt:~# ( printf '%s' 'ab_vlan4.new_proto=802.1ad'"'"' '"'"'set hg1.lab_
+vlan4.new_priority=5'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4ed118d6a9b4415294d7c5c93631e33d__:%s\n
+' "$_hg1_rc"
+
+__HG1_4ed118d6a9b4415294d7c5c93631e33d__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan4.inner_vid=20'"'"' '"'"'set hg1.
+lab_vlan5=vlan_rule'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_de9617943b86416593d30ac58ec797cf__:%s\n
+' "$_hg1_rc"
+
+__HG1_de9617943b86416593d30ac58ec797cf__:0
+root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan5.enabled=1'"'"' '"'"'set hg1.lab_
+vlan5.direction=downstr' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_92232e398e5945cc998e515d5da3e327__:%s\n' "$_hg1
+_rc"
+
+__HG1_92232e398e5945cc998e515d5da3e327__:0
+( printf '%s' 'eam'"'"' '"'"'set hg1.lab_vlan5.droot@OpenWrt:~# ( printf '%s' 'eam'"'"' '"'"'set hg1.lab_vlan5.depth=1'"'"' '"'"
+'set hg1.lab_vlan5.operation=re' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_2ca1a84fbf2e45ba9ce1921e86ceed26__:%s\n
+' "$_hg1_rc"
+
+__HG1_2ca1a84fbf2e45ba9ce1921e86ceed26__:0
+root@OpenWrt:~# ( printf '%s' 'tag_outer'"'"' '"'"'set hg1.lab_vlan5.outer_proto
+=802.1ad'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_97eb4b94755342d192b4b5c03c741270__:%s\n
+' "$_hg1_rc"
+
+__HG1_97eb4b94755342d192b4b5c03c741270__:0
+root@OpenWrt:~# ( printf '%s' 'vlan5.outer_vid=100'"'"' '"'"'set hg1.lab_vlan5.i
+nner_proto=802.1Q'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_43d7e163e4d642f18fa13cca99a82988__:%s\n
+' "$_hg1_rc"
+
+__HG1_43d7e163e4d642f18fa13cca99a82988__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan5.new_vid=200'"'"' '"'"'set hg1.lab_
+vlan5.new_proto=802.1ad' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_490b818344ae46b5a73d82be493c6c9c__:%s\n' "$_hg1
+_rc"
+
+__HG1_490b818344ae46b5a73d82be493c6c9c__:0
+root@OpenWrt:~# ( printf '%s' ''"'"' '"'"'set hg1.lab_vlan5.new_priority=5'"'"' 
+'"'"'set hg1.lab_vlan6=vlan_rul' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_8da7a4e06fcc439bb007271d1cd240b1__:%s\n
+' "$_hg1_rc"
+
+__HG1_8da7a4e06fcc439bb007271d1cd240b1__:0
+root@OpenWrt:~# ( printf '%s' 'e'"'"' '"'"'set hg1.lab_vlan6.enabled=1'"'"' '"'"
+'set hg1.lab_vlan6.direction=do' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_8994300a5d2b47bf9458fbfdb774ccbe__:%s\n
+' "$_hg1_rc"
+
+__HG1_8994300a5d2b47bf9458fbfdb774ccbe__:0
+root@OpenWrt:~# ( printf '%s' 'wnstream'"'"' '"'"'set hg1.lab_vlan6.depth=1'"'"'
+ '"'"'set hg1.lab_vlan6.operati' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_abb0fcf9de994580b64306e5500e6d2a__:%s\n
+' "$_hg1_rc"
+
+__HG1_abb0fcf9de994580b64306e5500e6d2a__:0
+root@OpenWrt:~# ( printf '%s' 'on=pop_outer'"'"' '"'"'set hg1.lab_vlan6.outer_pr
+oto=802.1ad'"'"' '"'"'set hg1.l' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e3817de4a6144827b55fc3de412a034e__:%s\n
+' "$_hg1_rc"
+
+__HG1_e3817de4a6144827b55fc3de412a034e__:0
+root@OpenWrt:~# ( printf '%s' 'ab_vlan6.outer_vid=101'"'"' '"'"'set hg1.lab_vlan
+6.inner_proto=802.1Q'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d4be92dd72924f49a59bd165918370bc__:%s\n
+' "$_hg1_rc"
+
+__HG1_d4be92dd72924f49a59bd165918370bc__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan6.new_vid=300'"'"' '"'"'set hg1.l
+ab_vlan6.new_proto=802.' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_cc439d6b851f48e596ec66cacbc142db__:%s\n' "$_hg1
+_rc"
+
+__HG1_cc439d6b851f48e596ec66cacbc142db__:0
+root@OpenWrt:~# ( printf '%s' '1ad'"'"' '"'"'set hg1.lab_vlan6.new_priority=5'"'
+"' '"'"'set hg1.lab_vlan7=vlan_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a46c378b79ee4c568309eb81a21e2f73__:%s\n
+' "$_hg1_rc"
+
+__HG1_a46c378b79ee4c568309eb81a21e2f73__:0
+root@OpenWrt:~# ( printf '%s' 'rule'"'"' '"'"'set hg1.lab_vlan7.enabled=1'"'"' '
+"'"'set hg1.lab_vlan7.direction' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3021c3d5229f4a6ba5dfe6b0d68d2e93__:%s\n
+' "$_hg1_rc"
+
+__HG1_3021c3d5229f4a6ba5dfe6b0d68d2e93__:0
+root@OpenWrt:~# ( printf '%s' '=downstream'"'"' '"'"'set hg1.lab_vlan7.depth=1'"
+'"' '"'"'set hg1.lab_vlan7.oper' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_6ecac1b2dd124f1784a91fe1ee4e83aa__:%s\n
+' "$_hg1_rc"
+
+__HG1_6ecac1b2dd124f1784a91fe1ee4e83aa__:0
+root@OpenWrt:~# ( printf '%s' 'ation=push_outer'"'"' '"'"'set hg1.lab_vlan7.oute
+r_proto=802.1ad'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_fc80c99fa8d94f30997f9c10f4759177__:%s\n
+' "$_hg1_rc"
+
+__HG1_fc80c99fa8d94f30997f9c10f4759177__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan7.outer_vid=105'"'"' '"'"'set hg1.lab_
+vlan7.inner_proto=802.1' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_c1664c62522e4bab988c1fc4b9c814c3__:%s\n' "$_hg1
+_rc"
+
+__HG1_c1664c62522e4bab988c1fc4b9c814c3__:0
+root@OpenWrt:~# ( printf '%s' 'Q'"'"' '"'"'set hg1.lab_vlan7.new_vid=500'"'"' '"
+'"'set hg1.lab_vlan7.new_proto=' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_377cdd04ba2942fabc58f9d12f345395__:%s\n
+' "$_hg1_rc"
+
+__HG1_377cdd04ba2942fabc58f9d12f345395__:0
+root@OpenWrt:~# ( printf '%s' '802.1ad'"'"' '"'"'set hg1.lab_vlan7.new_priority=
+5'"'"' '"'"'set hg1.lab_vlan8=v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_8c3a95b0f6b745998c904eae946337aa__:%s\n
+' "$_hg1_rc"
+
+__HG1_8c3a95b0f6b745998c904eae946337aa__:0
+root@OpenWrt:~# ( printf '%s' 'lan_rule'"'"' '"'"'set hg1.lab_vlan8.enabled=1'"'
+"' '"'"'set hg1.lab_vlan8.direc' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a8aa1ab4146b4aff8083a0997bb679e9__:%s\n
+' "$_hg1_rc"
+
+__HG1_a8aa1ab4146b4aff8083a0997bb679e9__:0
+( printf '%s' 'tion=downstream'"'"' '"'"'set hg1root@OpenWrt:~# ( printf '%s' 'tion=downstream'"'"' '"'"'set hg1.lab_vlan8.depth
+=2'"'"' '"'"'set hg1.lab_vlan8.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_904372514bc047b2b5b9332d35ebeee4__:%s\n
+' "$_hg1_rc"
+
+__HG1_904372514bc047b2b5b9332d35ebeee4__:0
+root@OpenWrt:~# ( printf '%s' 'operation=retag_inner'"'"' '"'"'set hg1.lab_vlan8
+.outer_proto=802.1ad'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e78f46c8558040079eed7b9f72fd96f8__:%s\n
+' "$_hg1_rc"
+
+__HG1_e78f46c8558040079eed7b9f72fd96f8__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan8.outer_vid=103'"'"' '"'"'set hg1
+.lab_vlan8.inner_proto=' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_d3ee47faa5a64ba6b04f3ab31b2b3301__:%s\n' "$_hg1
+_rc"
+
+__HG1_d3ee47faa5a64ba6b04f3ab31b2b3301__:0
+root@OpenWrt:~# ( printf '%s' '802.1Q'"'"' '"'"'set hg1.lab_vlan8.new_vid=30'"'"
+' '"'"'set hg1.lab_vlan8.new_pr' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_8fdf547485c240f896c9188fba86da33__:%s\n
+' "$_hg1_rc"
+
+__HG1_8fdf547485c240f896c9188fba86da33__:0
+root@OpenWrt:~# ( printf '%s' 'oto=802.1ad'"'"' '"'"'set hg1.lab_vlan8.new_prior
+ity=5'"'"' '"'"'set hg1.lab_vla' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_bd04de9bd9c9446bab61520f656088a8__:%s\n
+' "$_hg1_rc"
+
+__HG1_bd04de9bd9c9446bab61520f656088a8__:0
+root@OpenWrt:~# ( printf '%s' 'n8.inner_vid=20'"'"' '"'"'set hg1.lab_vlan9=vlan_
+rule'"'"' '"'"'set hg1.lab_vlan' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3d9fb4dea5bc4b898bc557ecb17409f9__:%s\n
+' "$_hg1_rc"
+
+__HG1_3d9fb4dea5bc4b898bc557ecb17409f9__:0
+root@OpenWrt:~# ( printf '%s' '9.enabled=1'"'"' '"'"'set hg1.lab_vlan9.direction
+=downstream'"'"' '"'"'set hg1.l' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_b49eede3f9ad474d9d8a7d1aa68a34bc__:%s\n
+' "$_hg1_rc"
+
+__HG1_b49eede3f9ad474d9d8a7d1aa68a34bc__:0
+root@OpenWrt:~# ( printf '%s' 'ab_vlan9.depth=2'"'"' '"'"'set hg1.lab_vlan9.oper
+ation=retag_inner'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_680fec5f6f864a49880d88978280459b__:%s\n
+' "$_hg1_rc"
+
+__HG1_680fec5f6f864a49880d88978280459b__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan9.outer_proto=802.1ad'"'"' '"'"'set 
+hg1.lab_vlan9.outer_vid' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_c425aca3888840e9832844223dfd2605__:%s\n' "$_hg1
+_rc"
+
+__HG1_c425aca3888840e9832844223dfd2605__:0
+root@OpenWrt:~# ( printf '%s' '=103'"'"' '"'"'set hg1.lab_vlan9.inner_proto=802.
+1ad'"'"' '"'"'set hg1.lab_vlan9' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_16d23a38e65b4d21abb79d5a85fe7c88__:%s\n
+' "$_hg1_rc"
+
+__HG1_16d23a38e65b4d21abb79d5a85fe7c88__:0
+root@OpenWrt:~# ( printf '%s' '.new_vid=30'"'"' '"'"'set hg1.lab_vlan9.new_proto
+=802.1ad'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_aefff85616de43ef8ce7dca38d9bab92__:%s\n
+' "$_hg1_rc"
+
+__HG1_aefff85616de43ef8ce7dca38d9bab92__:0
+root@OpenWrt:~# ( printf '%s' 'vlan9.new_priority=5'"'"' '"'"'set hg1.lab_vlan9.
+inner_vid=20'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3868a44d1c09402fa593d347564fabfe__:%s\n
+' "$_hg1_rc"
+
+__HG1_3868a44d1c09402fa593d347564fabfe__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan10=vlan_rule'"'"' '"'"'set hg1.lab_vlan10
+.enabled=1'"'"' '"'"'set hg1.la' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_ee9faf3a7ec14fb7af8c315b6e0ee068__:%s\n
+' "$_hg1_rc"
+
+__HG1_ee9faf3a7ec14fb7af8c315b6e0ee068__:0
+root@OpenWrt:~# ( printf '%s' 'b_vlan10.direction=downstream'"'"' '"'"'set hg1.l
+ab_vlan10.depth=2'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_9379c7cd5363407b97b09dda09029202__:%s\n
+' "$_hg1_rc"
+
+__HG1_9379c7cd5363407b97b09dda09029202__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan10.operation=pop_outer'"'"' '"'"'set
+ hg1.lab_vlan10.outer_p' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_c0343f267a8641509ae4b6230a037b02__:%s\n' "$_hg1
+_rc"
+
+__HG1_c0343f267a8641509ae4b6230a037b02__:0
+root@OpenWrt:~# ( printf '%s' 'roto=802.1ad'"'"' '"'"'set hg1.lab_vlan10.outer_v
+id=102'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_cff5ab9d81e7467cbd1c2d53c1c9e3e0__:%s\n
+' "$_hg1_rc"
+
+__HG1_cff5ab9d81e7467cbd1c2d53c1c9e3e0__:0
+root@OpenWrt:~# ( printf '%s' 'an10.inner_proto=802.1Q'"'"' '"'"'set hg1.lab_vla
+n10.new_vid=300'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_f6fa13f78178447cacbcba675d47413b__:%s\n
+' "$_hg1_rc"
+
+__HG1_f6fa13f78178447cacbcba675d47413b__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan10.new_proto=802.1ad'"'"' '"'"'set hg1
+.lab_vlan10.new_priorit' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_713d819e6ecd48699f64886e44cd3c1e__:%s\n' "$_hg1
+_rc"
+
+__HG1_713d819e6ecd48699f64886e44cd3c1e__:0
+root@OpenWrt:~# ( printf '%s' 'y=5'"'"' '"'"'set hg1.lab_vlan11=vlan_rule'"'"' '
+"'"'set hg1.lab_vlan11.enabled=' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_04059882ea0a408abf8b62c2637faef8__:%s\n
+' "$_hg1_rc"
+
+__HG1_04059882ea0a408abf8b62c2637faef8__:0
+root@OpenWrt:~# ( printf '%s' '1'"'"' '"'"'set hg1.lab_vlan11.direction=downstre
+am'"'"' '"'"'set hg1.lab_vlan11' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e29b1211e74f4f73a075c26b0570da0d__:%s\n
+' "$_hg1_rc"
+
+__HG1_e29b1211e74f4f73a075c26b0570da0d__:0
+root@OpenWrt:~# ( printf '%s' '.depth=2'"'"' '"'"'set hg1.lab_vlan11.operation=p
+op_retag_inner'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_26f988b6a927439899d7ad2fcc03e1e0__:%s\n
+' "$_hg1_rc"
+
+__HG1_26f988b6a927439899d7ad2fcc03e1e0__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan11.outer_proto=802.1ad'"'"' '"'"'set hg
+1.lab_vlan11.outer_vid=' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_2ad26843cf88492a85b15cb242b17cbf__:%s\n' "$_hg1
+_rc"
+
+__HG1_2ad26843cf88492a85b15cb242b17cbf__:0
+root@OpenWrt:~# ( printf '%s' '104'"'"' '"'"'set hg1.lab_vlan11.inner_proto=802.
+1Q'"'"' '"'"'set hg1.lab_vlan11' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_99fd2e39ae7e4db09190517c74f66108__:%s\n
+' "$_hg1_rc"
+
+__HG1_99fd2e39ae7e4db09190517c74f66108__:0
+root@OpenWrt:~# ( printf '%s' '.new_vid=40'"'"' '"'"'set hg1.lab_vlan11.new_prot
+o=802.1ad'"'"' '"'"'set hg1.lab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_15aed24442eb439da40fce033b57b3c6__:%s\n
+' "$_hg1_rc"
+
+__HG1_15aed24442eb439da40fce033b57b3c6__:0
+root@OpenWrt:~# ( printf '%s' '_vlan11.new_priority=5'"'"' '"'"'set hg1.lab_vlan
+11.inner_vid=20'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_042c709548334ce8a264b37bf7e38488__:%s\n
+' "$_hg1_rc"
+
+__HG1_042c709548334ce8a264b37bf7e38488__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan12=vlan_rule'"'"' '"'"'set hg1.lab_vla
+n12.enabled=1'"'"' '"'"'set hg1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_c63dbacaf2a24aa2a75dfa192bc0051b__:%s\n
+' "$_hg1_rc"
+
+__HG1_c63dbacaf2a24aa2a75dfa192bc0051b__:0
+root@OpenWrt:~# ( printf '%s' '.lab_vlan12.direction=downstream'"'"' '"'"'set hg
+1.lab_vlan12.depth=2'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d83e461b15904fdfa62ea46612e9fa60__:%s\n
+' "$_hg1_rc"
+
+__HG1_d83e461b15904fdfa62ea46612e9fa60__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan12.operation=pop_outer'"'"' '"'"'
+set hg1.lab_vlan12.oute' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_7c360b9f371f490e8f4181734bbe53b4__:%s\n' "$_hg1
+_rc"
+
+__HG1_7c360b9f371f490e8f4181734bbe53b4__:0
+root@OpenWrt:~# ( printf '%s' 'r_proto=802.1ad'"'"' '"'"'set hg1.lab_vlan12.oute
+r_vid=102'"'"' '"'"'set hg1.lab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_35c492532d0347b29069778b341696cb__:%s\n
+' "$_hg1_rc"
+
+__HG1_35c492532d0347b29069778b341696cb__:0
+root@OpenWrt:~# ( printf '%s' '_vlan12.inner_proto=802.1ad'"'"' '"'"'set hg1.lab
+_vlan12.new_vid=300'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_0530d4a27efb4318b06e4cd02a2725c0__:%s\n
+' "$_hg1_rc"
+
+__HG1_0530d4a27efb4318b06e4cd02a2725c0__:0
+( printf '%s' 'et hg1.lab_vlan12.new_proto=802.1root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan12.new_proto=802.1ad'"'"' '"'"'set
+ hg1.lab_vlan12.new_pri' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_fcbd4cd6b6c14e379934720985e1bc08__:%s\n' "$_hg1
+_rc"
+
+__HG1_fcbd4cd6b6c14e379934720985e1bc08__:0
+root@OpenWrt:~# ( printf '%s' 'ority=5'"'"' '"'"'set hg1.lab_vlan13=vlan_rule'"'
+"' '"'"'set hg1.lab_vlan13.enab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_f4c73fbf576048b49bc9f0a1dc82b1af__:%s\n
+' "$_hg1_rc"
+
+__HG1_f4c73fbf576048b49bc9f0a1dc82b1af__:0
+root@OpenWrt:~# ( printf '%s' 'led=1'"'"' '"'"'set hg1.lab_vlan13.direction=down
+stream'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3eeba3bf320643dfb0c0344b5ba552c5__:%s\n
+' "$_hg1_rc"
+
+__HG1_3eeba3bf320643dfb0c0344b5ba552c5__:0
+root@OpenWrt:~# ( printf '%s' 'an13.depth=2'"'"' '"'"'set hg1.lab_vlan13.operati
+on=pop_retag_inner'"'"' '"'"'se' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_ec1278d962cd4756b7a31aabb89c5728__:%s\n
+' "$_hg1_rc"
+
+__HG1_ec1278d962cd4756b7a31aabb89c5728__:0
+root@OpenWrt:~# ( printf '%s' 't hg1.lab_vlan13.outer_proto=802.1ad'"'"' '"'"'se
+t hg1.lab_vlan13.outer_' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_625a642faa824d37bd83036e39acd305__:%s\n' "$_hg1
+_rc"
+
+__HG1_625a642faa824d37bd83036e39acd305__:0
+root@OpenWrt:~# ( printf '%s' 'vid=104'"'"' '"'"'set hg1.lab_vlan13.inner_proto=
+802.1ad'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e2ab5f83cd75400cb1a1b2ef741eddda__:%s\n
+' "$_hg1_rc"
+
+__HG1_e2ab5f83cd75400cb1a1b2ef741eddda__:0
+root@OpenWrt:~# ( printf '%s' 'lan13.new_vid=40'"'"' '"'"'set hg1.lab_vlan13.new
+_proto=802.1ad'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3935b169bc634b72bc588db39bfcce0d__:%s\n
+' "$_hg1_rc"
+
+__HG1_3935b169bc634b72bc588db39bfcce0d__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan13.new_priority=5'"'"' '"'"'set hg1.lab
+_vlan13.inner_vid=20'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_718e4afe2006481490503bc4e61b5a96__:%s\n
+' "$_hg1_rc"
+
+__HG1_718e4afe2006481490503bc4e61b5a96__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan14=vlan_rule'"'"' '"'"'set hg1.la
+b_vlan14.enabled=1'"'"' '"'"'se' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_6cab9ce48ca544cf8451c2d29f126959__:%s\n
+' "$_hg1_rc"
+
+__HG1_6cab9ce48ca544cf8451c2d29f126959__:0
+root@OpenWrt:~# ( printf '%s' 't hg1.lab_vlan14.direction=downstream'"'"' '"'"'s
+et hg1.lab_vlan14.depth' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_0152b38e29884ef58c68b28f9b188969__:%s\n' "$_hg1
+_rc"
+
+__HG1_0152b38e29884ef58c68b28f9b188969__:0
+root@OpenWrt:~# ( printf '%s' '=0'"'"' '"'"'set hg1.lab_vlan14.operation=push_ou
+ter'"'"' '"'"'set hg1.lab_vlan1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_424f70928a774d46ac3cca30f04f39d0__:%s\n
+' "$_hg1_rc"
+
+__HG1_424f70928a774d46ac3cca30f04f39d0__:0
+root@OpenWrt:~# ( printf '%s' '4.outer_proto=802.1ad'"'"' '"'"'set hg1.lab_vlan1
+4.outer_vid=0'"'"' '"'"'set hg1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_b403971f77a14212a67d2b96475d126f__:%s\n
+' "$_hg1_rc"
+
+__HG1_b403971f77a14212a67d2b96475d126f__:0
+root@OpenWrt:~# ( printf '%s' '.lab_vlan14.inner_proto=802.1Q'"'"' '"'"'set hg1.
+lab_vlan14.new_vid=600'"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_d31d55fe9b07484f9b5bedd0d4dc980f__:%s\n' "$
+_hg1_rc"
+
+__HG1_d31d55fe9b07484f9b5bedd0d4dc980f__:0
+root@OpenWrt:~# ( printf '%s' ' '"'"'set hg1.lab_vlan14.new_proto=802.1ad'"'"' '
+"'"'set hg1.lab_vlan14.new_' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_481bdaf202204bcbbafd2695bf94ed38__:%s\n' "$
+_hg1_rc"
+
+__HG1_481bdaf202204bcbbafd2695bf94ed38__:0
+root@OpenWrt:~# ( printf '%s' 'priority=5'"'"' '"'"'set hg1.lab_vlan15=vlan_rule
+'"'"' '"'"'set hg1.lab_vlan15.e' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4b154de5418947728dc9167a5ca3b80f__:%s\n
+' "$_hg1_rc"
+
+__HG1_4b154de5418947728dc9167a5ca3b80f__:0
+root@OpenWrt:~# ( printf '%s' 'nabled=1'"'"' '"'"'set hg1.lab_vlan15.direction=u
+pstream'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_6aaf8783b51f435ba1fd6e5b1e4dcbc9__:%s\n
+' "$_hg1_rc"
+
+__HG1_6aaf8783b51f435ba1fd6e5b1e4dcbc9__:0
+root@OpenWrt:~# ( printf '%s' 'lan15.depth=1'"'"' '"'"'set hg1.lab_vlan15.operat
+ion=retag_outer'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_b9a136d63c7d47d5a4d459bf54c27470__:%s\n
+' "$_hg1_rc"
+
+__HG1_b9a136d63c7d47d5a4d459bf54c27470__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan15.outer_proto=802.1Q'"'"' '"'"'set hg
+1.lab_vlan15.outer_vid=' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_00d96f7a128145d1bc7273e36192b999__:%s\n' "$_hg1
+_rc"
+
+__HG1_00d96f7a128145d1bc7273e36192b999__:0
+root@OpenWrt:~# ( printf '%s' '100'"'"' '"'"'set hg1.lab_vlan15.inner_proto=802.
+1Q'"'"' '"'"'set hg1.lab_vlan15' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_7988480e884a44859cf499d1d8ef3c29__:%s\n
+' "$_hg1_rc"
+
+__HG1_7988480e884a44859cf499d1d8ef3c29__:0
+root@OpenWrt:~# ( printf '%s' '.new_vid=200'"'"' '"'"'set hg1.lab_vlan15.new_pro
+to=802.1ad'"'"' '"'"'set hg1.la' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_1761de35724941eda625e68362b2ef95__:%s\n
+' "$_hg1_rc"
+
+__HG1_1761de35724941eda625e68362b2ef95__:0
+root@OpenWrt:~# ( printf '%s' 'b_vlan15.new_priority=5'"'"' '"'"'set hg1.lab_vla
+n16=vlan_rule'"'"' '"'"'set hg1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d77ee379a4b94776b41e1b02afb38e1f__:%s\n
+' "$_hg1_rc"
+
+__HG1_d77ee379a4b94776b41e1b02afb38e1f__:0
+root@OpenWrt:~# ( printf '%s' '.lab_vlan16.enabled=1'"'"' '"'"'set hg1.lab_vlan1
+6.direction=upstream'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_538f7d27844c433c896099e2d887a232__:%s\n
+' "$_hg1_rc"
+
+__HG1_538f7d27844c433c896099e2d887a232__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan16.depth=1'"'"' '"'"'set hg1.lab_
+vlan16.operation=pop_ou' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_e5cf2abdb9ea45e38fc5f19e1307548e__:%s\n' "$_hg1
+_rc"
+
+__HG1_e5cf2abdb9ea45e38fc5f19e1307548e__:0
+root@OpenWrt:~# ( printf '%s' 'ter'"'"' '"'"'set hg1.lab_vlan16.outer_proto=802.
+1Q'"'"' '"'"'set hg1.lab_vlan16' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_15577db784474781b594bbfc945231c1__:%s\n
+' "$_hg1_rc"
+
+__HG1_15577db784474781b594bbfc945231c1__:0
+root@OpenWrt:~# ( printf '%s' '.outer_vid=101'"'"' '"'"'set hg1.lab_vlan16.inner
+_proto=802.1Q'"'"' '"'"'set hg1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_cd42c49981644bf3a2db3c37cb3d65a2__:%s\n
+' "$_hg1_rc"
+
+__HG1_cd42c49981644bf3a2db3c37cb3d65a2__:0
+root@OpenWrt:~# ( printf '%s' '.lab_vlan16.new_vid=300'"'"' '"'"'set hg1.lab_vla
+n16.new_proto=802.1ad'"'"' ' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_5a3a92a53f5245daad284b467060c947__:%s\n' "$
+_hg1_rc"
+
+__HG1_5a3a92a53f5245daad284b467060c947__:0
+root@OpenWrt:~# ( printf '%s' ''"'"'set hg1.lab_vlan16.new_priority=5'"'"' '"'"'
+set hg1.lab_vlan17=vlan_rul' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_b5c27ff9d14a483a9d087aef30eb071b__:%s\n' "$
+_hg1_rc"
+
+__HG1_b5c27ff9d14a483a9d087aef30eb071b__:0
+root@OpenWrt:~# ( printf '%s' 'e'"'"' '"'"'set hg1.lab_vlan17.enabled=1'"'"' '"'
+"'set hg1.lab_vlan17.direction=' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e3fac79c68df49ba9f3d3b536b4fa05f__:%s\n
+' "$_hg1_rc"
+
+__HG1_e3fac79c68df49ba9f3d3b536b4fa05f__:0
+root@OpenWrt:~# ( printf '%s' 'upstream'"'"' '"'"'set hg1.lab_vlan17.depth=1'"'"
+' '"'"'set hg1.lab_vlan17.opera' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e90b5bbabd5d4cd7b48d00da3ac2533a__:%s\n
+' "$_hg1_rc"
+
+__HG1_e90b5bbabd5d4cd7b48d00da3ac2533a__:0
+root@OpenWrt:~# ( printf '%s' 'tion=push_outer'"'"' '"'"'set hg1.lab_vlan17.oute
+r_proto=802.1Q'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_1e71988f3d6745fb8306b19c610abf1c__:%s\n
+' "$_hg1_rc"
+
+__HG1_1e71988f3d6745fb8306b19c610abf1c__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan17.outer_vid=105'"'"' '"'"'set hg1.lab_
+vlan17.inner_proto=802.' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_ee52647792fa44edb0596d361a01727f__:%s\n' "$_hg1
+_rc"
+
+__HG1_ee52647792fa44edb0596d361a01727f__:0
+root@OpenWrt:~# ( printf '%s' '1Q'"'"' '"'"'set hg1.lab_vlan17.new_vid=500'"'"' 
+'"'"'set hg1.lab_vlan17.new_pro' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_fc37bfdfac6c42278513949dd1c703b5__:%s\n
+' "$_hg1_rc"
+
+__HG1_fc37bfdfac6c42278513949dd1c703b5__:0
+root@OpenWrt:~# ( printf '%s' 'to=802.1ad'"'"' '"'"'set hg1.lab_vlan17.new_prior
+ity=5'"'"' '"'"'set hg1.lab_vla' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_31e7eb89517e4ea0a2acfc8cecf1d6c2__:%s\n
+' "$_hg1_rc"
+
+__HG1_31e7eb89517e4ea0a2acfc8cecf1d6c2__:0
+root@OpenWrt:~# ( printf '%s' 'n18=vlan_rule'"'"' '"'"'set hg1.lab_vlan18.enable
+d=1'"'"' '"'"'set hg1.lab_vlan1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_cf238e3721b14deaa8f8b37a7528ae3f__:%s\n
+' "$_hg1_rc"
+
+__HG1_cf238e3721b14deaa8f8b37a7528ae3f__:0
+root@OpenWrt:~# ( printf '%s' '8.direction=upstream'"'"' '"'"'set hg1.lab_vlan18
+.depth=2'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_bb6657a3ae0c44378ddaf85fa3190941__:%s\n
+' "$_hg1_rc"
+
+__HG1_bb6657a3ae0c44378ddaf85fa3190941__:0
+root@OpenWrt:~# ( printf '%s' 'vlan18.operation=retag_inner'"'"' '"'"'set hg1.la
+b_vlan18.outer_proto=80' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_8813cf37875049d783b0c1b512859c0d__:%s\n' "$_hg1
+_rc"
+
+__HG1_8813cf37875049d783b0c1b512859c0d__:0
+root@OpenWrt:~# ( printf '%s' '2.1Q'"'"' '"'"'set hg1.lab_vlan18.outer_vid=103'"
+'"' '"'"'set hg1.lab_vlan18.inn' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_60725e377fc948079d7f2e07013e83f5__:%s\n
+' "$_hg1_rc"
+
+__HG1_60725e377fc948079d7f2e07013e83f5__:0
+root@OpenWrt:~# ( printf '%s' 'er_proto=802.1Q'"'"' '"'"'set hg1.lab_vlan18.new_
+vid=30'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4ea5b0db640142abba13f5bca701fade__:%s\n
+' "$_hg1_rc"
+
+__HG1_4ea5b0db640142abba13f5bca701fade__:0
+root@OpenWrt:~# ( printf '%s' 'an18.new_proto=802.1ad'"'"' '"'"'set hg1.lab_vlan
+18.new_priority=5'"'"' '"'"'set' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3227af448dd64a21b550fd50d74de4dd__:%s\n
+' "$_hg1_rc"
+
+__HG1_3227af448dd64a21b550fd50d74de4dd__:0
+root@OpenWrt:~# ( printf '%s' ' hg1.lab_vlan18.inner_vid=20'"'"' '"'"'set hg1.la
+b_vlan19=vlan_rule'"'"' '"'"'se' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_6afecee6569746bbbd953969883b2cec__:%s\n
+' "$_hg1_rc"
+
+__HG1_6afecee6569746bbbd953969883b2cec__:0
+root@OpenWrt:~# ( printf '%s' 't hg1.lab_vlan19.enabled=1'"'"' '"'"'set hg1.lab_
+vlan19.direction=upstre' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_8615161b61e540e5bf976d8baff2c8fc__:%s\n' "$_hg1
+_rc"
+
+__HG1_8615161b61e540e5bf976d8baff2c8fc__:0
+( printf '%s' 'am'"'"' '"'"'set hg1.lab_vlan19.droot@OpenWrt:~# ( printf '%s' 'am'"'"' '"'"'set hg1.lab_vlan19.depth=2'"'"' '"'"
+'set hg1.lab_vlan19.operation=r' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_eb9ef59d60a84e74b1da6ba62a8f5430__:%s\n
+' "$_hg1_rc"
+
+__HG1_eb9ef59d60a84e74b1da6ba62a8f5430__:0
+root@OpenWrt:~# ( printf '%s' 'etag_inner'"'"' '"'"'set hg1.lab_vlan19.outer_pro
+to=802.1Q'"'"' '"'"'set hg1.lab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_208c0aadad0c461ab715951e4c1471af__:%s\n
+' "$_hg1_rc"
+
+__HG1_208c0aadad0c461ab715951e4c1471af__:0
+root@OpenWrt:~# ( printf '%s' '_vlan19.outer_vid=103'"'"' '"'"'set hg1.lab_vlan1
+9.inner_proto=802.1ad'"'"' ' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_7cf00dd331814487b6a497223e710a41__:%s\n' "$
+_hg1_rc"
+
+__HG1_7cf00dd331814487b6a497223e710a41__:0
+root@OpenWrt:~# ( printf '%s' ''"'"'set hg1.lab_vlan19.new_vid=30'"'"' '"'"'set 
+hg1.lab_vlan19.new_proto=80' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_25ccb9e8dad7441bb55e5ef45b43111c__:%s\n' "$
+_hg1_rc"
+
+__HG1_25ccb9e8dad7441bb55e5ef45b43111c__:0
+root@OpenWrt:~# ( printf '%s' '2.1ad'"'"' '"'"'set hg1.lab_vlan19.new_priority=5
+'"'"' '"'"'set hg1.lab_vlan19.i' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a926ff55ccbd47039a2a41daf6dc80e4__:%s\n
+' "$_hg1_rc"
+
+__HG1_a926ff55ccbd47039a2a41daf6dc80e4__:0
+root@OpenWrt:~# ( printf '%s' 'nner_vid=20'"'"' '"'"'set hg1.lab_vlan20=vlan_rul
+e'"'"' '"'"'set hg1.lab_vlan20.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_1d8248f8e19b4b029458adaba14b0568__:%s\n
+' "$_hg1_rc"
+
+__HG1_1d8248f8e19b4b029458adaba14b0568__:0
+root@OpenWrt:~# ( printf '%s' 'enabled=1'"'"' '"'"'set hg1.lab_vlan20.direction=
+upstream'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_9c8248f1749a4b15a30c408b3830d8ca__:%s\n
+' "$_hg1_rc"
+
+__HG1_9c8248f1749a4b15a30c408b3830d8ca__:0
+root@OpenWrt:~# ( printf '%s' 'vlan20.depth=1'"'"' '"'"'set hg1.lab_vlan20.opera
+tion=retag_outer'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a5efafd0dff94dc59edbb52e33d7d1f8__:%s\n
+' "$_hg1_rc"
+
+__HG1_a5efafd0dff94dc59edbb52e33d7d1f8__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan20.outer_proto=802.1ad'"'"' '"'"'set 
+hg1.lab_vlan20.outer_vi' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_f82154c6081b4d42b82e344a04686cef__:%s\n' "$_hg1
+_rc"
+
+__HG1_f82154c6081b4d42b82e344a04686cef__:0
+root@OpenWrt:~# ( printf '%s' 'd=100'"'"' '"'"'set hg1.lab_vlan20.inner_proto=80
+2.1Q'"'"' '"'"'set hg1.lab_vlan' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5292d05ee0f146ef9e3eb33b7c4cef25__:%s\n
+' "$_hg1_rc"
+
+__HG1_5292d05ee0f146ef9e3eb33b7c4cef25__:0
+root@OpenWrt:~# ( printf '%s' '20.new_vid=200'"'"' '"'"'set hg1.lab_vlan20.new_p
+roto=802.1ad'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_863afba80cad4bd0bceade3258773423__:%s\n
+' "$_hg1_rc"
+
+__HG1_863afba80cad4bd0bceade3258773423__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan20.new_priority=5'"'"' '"'"'set hg1.lab_v
+lan21=vlan_rule'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_37d3db4075e844bd8a3b4b16a761410c__:%s\n
+' "$_hg1_rc"
+
+__HG1_37d3db4075e844bd8a3b4b16a761410c__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan21.enabled=1'"'"' '"'"'set hg1.lab_vla
+n21.direction=upstream'"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_ee1eab7ed83c47d2961600b2874b13c8__:%s\n' "$
+_hg1_rc"
+
+__HG1_ee1eab7ed83c47d2961600b2874b13c8__:0
+root@OpenWrt:~# ( printf '%s' ' '"'"'set hg1.lab_vlan21.depth=1'"'"' '"'"'set hg
+1.lab_vlan21.operation=pop_' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_1c7912ed00ef435896f22fac4a71cb96__:%s\n' "$
+_hg1_rc"
+
+__HG1_1c7912ed00ef435896f22fac4a71cb96__:0
+root@OpenWrt:~# ( printf '%s' 'outer'"'"' '"'"'set hg1.lab_vlan21.outer_proto=80
+2.1ad'"'"' '"'"'set hg1.lab_vla' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a32664e5728e488e80f680ba0d7fe709__:%s\n
+' "$_hg1_rc"
+
+__HG1_a32664e5728e488e80f680ba0d7fe709__:0
+root@OpenWrt:~# ( printf '%s' 'n21.outer_vid=101'"'"' '"'"'set hg1.lab_vlan21.in
+ner_proto=802.1Q'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_6e010d1224864b3fa06f46fa6dff1a05__:%s\n
+' "$_hg1_rc"
+
+__HG1_6e010d1224864b3fa06f46fa6dff1a05__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan21.new_vid=300'"'"' '"'"'set hg1.lab_
+vlan21.new_proto=802.1a' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_6c18642ddcc24e70acc00020f12ccf8b__:%s\n' "$_hg1
+_rc"
+
+__HG1_6c18642ddcc24e70acc00020f12ccf8b__:0
+root@OpenWrt:~# ( printf '%s' 'd'"'"' '"'"'set hg1.lab_vlan21.new_priority=5'"'"
+' '"'"'set hg1.lab_vlan22=vlan_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_ba33f8bdf667490b9670d5db5199ffae__:%s\n
+' "$_hg1_rc"
+
+__HG1_ba33f8bdf667490b9670d5db5199ffae__:0
+root@OpenWrt:~# ( printf '%s' 'rule'"'"' '"'"'set hg1.lab_vlan22.enabled=1'"'"' 
+'"'"'set hg1.lab_vlan22.directi' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_10d2f98273604e298ffd48f9af7ed62c__:%s\n
+' "$_hg1_rc"
+
+__HG1_10d2f98273604e298ffd48f9af7ed62c__:0
+root@OpenWrt:~# ( printf '%s' 'on=upstream'"'"' '"'"'set hg1.lab_vlan22.depth=1'
+"'"' '"'"'set hg1.lab_vlan22.op' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a44a35a7bd7e4d7fa6e7f562a2f17571__:%s\n
+' "$_hg1_rc"
+
+__HG1_a44a35a7bd7e4d7fa6e7f562a2f17571__:0
+root@OpenWrt:~# ( printf '%s' 'eration=push_outer'"'"' '"'"'set hg1.lab_vlan22.o
+uter_proto=802.1ad'"'"' '"'"'se' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_2e8c859f6c9f4ec5ac08c233b40cc4d8__:%s\n
+' "$_hg1_rc"
+
+__HG1_2e8c859f6c9f4ec5ac08c233b40cc4d8__:0
+root@OpenWrt:~# ( printf '%s' 't hg1.lab_vlan22.outer_vid=105'"'"' '"'"'set hg1.
+lab_vlan22.inner_proto=' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_632007ed24bb4bc2a9056985f7aa6a4b__:%s\n' "$_hg1
+_rc"
+
+__HG1_632007ed24bb4bc2a9056985f7aa6a4b__:0
+root@OpenWrt:~# ( printf '%s' '802.1Q'"'"' '"'"'set hg1.lab_vlan22.new_vid=500'"
+'"' '"'"'set hg1.lab_vlan22.new' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_f58c1d516f7e461db5326fd6e4c83844__:%s\n
+' "$_hg1_rc"
+
+__HG1_f58c1d516f7e461db5326fd6e4c83844__:0
+root@OpenWrt:~# ( printf '%s' '_proto=802.1ad'"'"' '"'"'set hg1.lab_vlan22.new_p
+riority=5'"'"' '"'"'set hg1.lab' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_932f125aa6e345eba49cff107ddb870b__:%s\n
+' "$_hg1_rc"
+
+__HG1_932f125aa6e345eba49cff107ddb870b__:0
+root@OpenWrt:~# ( printf '%s' '_vlan23=vlan_rule'"'"' '"'"'set hg1.lab_vlan23.en
+abled=1'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a6096d91346f4933a6e8b583c28de615__:%s\n
+' "$_hg1_rc"
+
+__HG1_a6096d91346f4933a6e8b583c28de615__:0
+root@OpenWrt:~# ( printf '%s' 'lan23.direction=upstream'"'"' '"'"'set hg1.lab_vl
+an23.depth=2'"'"' '"'"'set hg1.' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_05fd662ecffb4ca2a54284286d0b5524__:%s\n
+' "$_hg1_rc"
+
+__HG1_05fd662ecffb4ca2a54284286d0b5524__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan23.operation=retag_inner'"'"' '"'"'set hg
+1.lab_vlan23.outer_prot' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_6670974d8c1749ff93baf608d2eea546__:%s\n' "$_hg1
+_rc"
+
+__HG1_6670974d8c1749ff93baf608d2eea546__:0
+root@OpenWrt:~# ( printf '%s' 'o=802.1ad'"'"' '"'"'set hg1.lab_vlan23.outer_vid=
+103'"'"' '"'"'set hg1.lab_vlan2' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_651fd1f4bd5b4f4587d82ef99f90136c__:%s\n
+' "$_hg1_rc"
+
+__HG1_651fd1f4bd5b4f4587d82ef99f90136c__:0
+root@OpenWrt:~# ( printf '%s' '3.inner_proto=802.1Q'"'"' '"'"'set hg1.lab_vlan23
+.new_vid=30'"'"' '"'"'set hg1.l' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_bfb90d56fa3c46d49f7d76fb712aa328__:%s\n
+' "$_hg1_rc"
+
+__HG1_bfb90d56fa3c46d49f7d76fb712aa328__:0
+root@OpenWrt:~# ( printf '%s' 'ab_vlan23.new_proto=802.1ad'"'"' '"'"'set hg1.lab
+_vlan23.new_priority=5'"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_d89b4ae26f46453887244b583455dff7__:%s\n' "$
+_hg1_rc"
+
+__HG1_d89b4ae26f46453887244b583455dff7__:0
+root@OpenWrt:~# ( printf '%s' ' '"'"'set hg1.lab_vlan23.inner_vid=20'"'"' '"'"'s
+et hg1.lab_vlan24=vlan_rule' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_3e5693c3ed0742aea64bcae91dcd6963__:%s\n' "$
+_hg1_rc"
+
+__HG1_3e5693c3ed0742aea64bcae91dcd6963__:0
+root@OpenWrt:~# ( printf '%s' ''"'"' '"'"'set hg1.lab_vlan24.enabled=1'"'"' '"'"
+'set hg1.lab_vlan24.direction=u' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_960688640b1e40bba3977579006785b2__:%s\n
+' "$_hg1_rc"
+
+__HG1_960688640b1e40bba3977579006785b2__:0
+root@OpenWrt:~# ( printf '%s' 'pstream'"'"' '"'"'set hg1.lab_vlan24.depth=2'"'"'
+ '"'"'set hg1.lab_vlan24.operat' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_e96dc64b73804463b5eeba5b2462c5d0__:%s\n
+' "$_hg1_rc"
+
+__HG1_e96dc64b73804463b5eeba5b2462c5d0__:0
+root@OpenWrt:~# ( printf '%s' 'ion=retag_inner'"'"' '"'"'set hg1.lab_vlan24.oute
+r_proto=802.1ad'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_829766336c7e44cfae3152e9060bb779__:%s\n
+' "$_hg1_rc"
+
+__HG1_829766336c7e44cfae3152e9060bb779__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan24.outer_vid=103'"'"' '"'"'set hg1.lab
+_vlan24.inner_proto=802' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_119cf716f6424331b58e8b8f4b1645f5__:%s\n' "$_hg1
+_rc"
+
+__HG1_119cf716f6424331b58e8b8f4b1645f5__:0
+root@OpenWrt:~# ( printf '%s' '.1ad'"'"' '"'"'set hg1.lab_vlan24.new_vid=30'"'"'
+ '"'"'set hg1.lab_vlan24.new_pr' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_30f77c7a359242528b8b03839353ab3e__:%s\n
+' "$_hg1_rc"
+
+__HG1_30f77c7a359242528b8b03839353ab3e__:0
+root@OpenWrt:~# ( printf '%s' 'oto=802.1ad'"'"' '"'"'set hg1.lab_vlan24.new_prio
+rity=5'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_31ba9fcfe1c84771ba176797b0248987__:%s\n
+' "$_hg1_rc"
+
+__HG1_31ba9fcfe1c84771ba176797b0248987__:0
+root@OpenWrt:~# ( printf '%s' 'an24.inner_vid=20'"'"' '"'"'set hg1.lab_vlan25=vl
+an_rule'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_781a518ef04c4494bba3e4229947f9c4__:%s\n
+' "$_hg1_rc"
+
+__HG1_781a518ef04c4494bba3e4229947f9c4__:0
+root@OpenWrt:~# ( printf '%s' 'lan25.enabled=1'"'"' '"'"'set hg1.lab_vlan25.dire
+ction=upstream'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_66a797f2fd5842558001f80354b0fb78__:%s\n
+' "$_hg1_rc"
+
+__HG1_66a797f2fd5842558001f80354b0fb78__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan25.depth=2'"'"' '"'"'set hg1.lab_vlan25
+.operation=pop_outer'"'"' '"'"'' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_28711b0fa05a4f078110f07fe0dfb93a__:%s\n
+' "$_hg1_rc"
+
+__HG1_28711b0fa05a4f078110f07fe0dfb93a__:0
+root@OpenWrt:~# ( printf '%s' 'set hg1.lab_vlan25.outer_proto=802.1ad'"'"' '"'"'
+set hg1.lab_vlan25.oute' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_cb9ac8442add461e9cef043ec4140962__:%s\n' "$_hg1
+_rc"
+
+__HG1_cb9ac8442add461e9cef043ec4140962__:0
+root@OpenWrt:~# ( printf '%s' 'r_vid=102'"'"' '"'"'set hg1.lab_vlan25.inner_prot
+o=802.1Q'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_2324f37af47c431195044ae7420fff04__:%s\n
+' "$_hg1_rc"
+
+__HG1_2324f37af47c431195044ae7420fff04__:0
+root@OpenWrt:~# ( printf '%s' 'vlan25.new_vid=300'"'"' '"'"'set hg1.lab_vlan25.n
+ew_proto=802.1ad'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_ca78f6728ed843e98a73cacfe8f80ede__:%s\n
+' "$_hg1_rc"
+
+__HG1_ca78f6728ed843e98a73cacfe8f80ede__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan25.new_priority=5'"'"' '"'"'set hg1.l
+ab_vlan26=vlan_rule'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_319eec6e2f1e49c08513bb50d8d93fd0__:%s\n
+' "$_hg1_rc"
+
+__HG1_319eec6e2f1e49c08513bb50d8d93fd0__:0
+root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan26.enabled=1'"'"' '"'"'set hg1.lab
+_vlan26.direction=upstr' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_0ef3421a6d2f45de919017189cb2195b__:%s\n' "$_hg1
+_rc"
+
+__HG1_0ef3421a6d2f45de919017189cb2195b__:0
+root@OpenWrt:~# ( printf '%s' 'eam'"'"' '"'"'set hg1.lab_vlan26.depth=2'"'"' '"'
+"'set hg1.lab_vlan26.operation=' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4340626e651f4c2394093205655aafbd__:%s\n
+' "$_hg1_rc"
+
+__HG1_4340626e651f4c2394093205655aafbd__:0
+root@OpenWrt:~# ( printf '%s' 'pop_retag_inner'"'"' '"'"'set hg1.lab_vlan26.oute
+r_proto=802.1ad'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_00c9726ba49e42d4bf749a441fe201ce__:%s\n
+' "$_hg1_rc"
+
+__HG1_00c9726ba49e42d4bf749a441fe201ce__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan26.outer_vid=104'"'"' '"'"'set hg1.lab
+_vlan26.inner_proto=802' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_41d6f848b8224f0a96f672414b1332c5__:%s\n' "$_hg1
+_rc"
+
+__HG1_41d6f848b8224f0a96f672414b1332c5__:0
+root@OpenWrt:~# ( printf '%s' '.1Q'"'"' '"'"'set hg1.lab_vlan26.new_vid=40'"'"' 
+'"'"'set hg1.lab_vlan26.new_pro' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_7da7624b381843719b62e4025638a8d1__:%s\n
+' "$_hg1_rc"
+
+__HG1_7da7624b381843719b62e4025638a8d1__:0
+root@OpenWrt:~# ( printf '%s' 'to=802.1ad'"'"' '"'"'set hg1.lab_vlan26.new_prior
+ity=5'"'"' '"'"'set hg1.lab_vla' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_c2b26a177ccd4aa888afa097c50d6153__:%s\n
+' "$_hg1_rc"
+
+__HG1_c2b26a177ccd4aa888afa097c50d6153__:0
+root@OpenWrt:~# ( printf '%s' 'n26.inner_vid=20'"'"' '"'"'set hg1.lab_vlan27=vla
+n_rule'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_3ee5f27ddcbb4c96976e66e0aecfd47d__:%s\n
+' "$_hg1_rc"
+
+__HG1_3ee5f27ddcbb4c96976e66e0aecfd47d__:0
+root@OpenWrt:~# ( printf '%s' 'an27.enabled=1'"'"' '"'"'set hg1.lab_vlan27.direc
+tion=upstream'"'"' '"'"'set hg1' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4e8a841a6dbb49fbb5c7e75fd3428a0f__:%s\n
+' "$_hg1_rc"
+
+__HG1_4e8a841a6dbb49fbb5c7e75fd3428a0f__:0
+root@OpenWrt:~# ( printf '%s' '.lab_vlan27.depth=2'"'"' '"'"'set hg1.lab_vlan27.
+operation=pop_outer'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_0fb58485a55f450d8a80c2933f156ef6__:%s\n
+' "$_hg1_rc"
+
+__HG1_0fb58485a55f450d8a80c2933f156ef6__:0
+root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan27.outer_proto=802.1ad'"'"' '"'"'s
+et hg1.lab_vlan27.outer' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_f3bac506b4cf49788a2eea78294c00ff__:%s\n' "$_hg1
+_rc"
+
+__HG1_f3bac506b4cf49788a2eea78294c00ff__:0
+root@OpenWrt:~# ( printf '%s' '_vid=102'"'"' '"'"'set hg1.lab_vlan27.inner_proto
+=802.1ad'"'"' '"'"'set hg1.lab_' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_d6ba42b04c8a4928b89731f8c7dd9161__:%s\n
+' "$_hg1_rc"
+
+__HG1_d6ba42b04c8a4928b89731f8c7dd9161__:0
+root@OpenWrt:~# ( printf '%s' 'vlan27.new_vid=300'"'"' '"'"'set hg1.lab_vlan27.n
+ew_proto=802.1ad'"'"' '"'"'set ' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_378ce39d3b8141d9b874a451d3234e9d__:%s\n
+' "$_hg1_rc"
+
+__HG1_378ce39d3b8141d9b874a451d3234e9d__:0
+root@OpenWrt:~# ( printf '%s' 'hg1.lab_vlan27.new_priority=5'"'"' '"'"'set hg1.l
+ab_vlan28=vlan_rule'"'"' '"'"'s' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a045adb5cade4712a1515781d9af74dc__:%s\n
+' "$_hg1_rc"
+
+__HG1_a045adb5cade4712a1515781d9af74dc__:0
+root@OpenWrt:~# ( printf '%s' 'et hg1.lab_vlan28.enabled=1'"'"' '"'"'set hg1.lab
+_vlan28.direction=upstr' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_7959682ed0004b85bb0a54babeb5e736__:%s\n' "$_hg1
+_rc"
+
+__HG1_7959682ed0004b85bb0a54babeb5e736__:0
+root@OpenWrt:~# ( printf '%s' 'eam'"'"' '"'"'set hg1.lab_vlan28.depth=2'"'"' '"'
+"'set hg1.lab_vlan28.operation=' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_54f35feb7ddb4a028db618121d84ff0a__:%s\n
+' "$_hg1_rc"
+
+__HG1_54f35feb7ddb4a028db618121d84ff0a__:0
+root@OpenWrt:~# ( printf '%s' 'pop_retag_inner'"'"' '"'"'set hg1.lab_vlan28.oute
+r_proto=802.1ad'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5f102a7527a64decb96b6fad56ea801f__:%s\n
+' "$_hg1_rc"
+
+__HG1_5f102a7527a64decb96b6fad56ea801f__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan28.outer_vid=104'"'"' '"'"'set hg1.lab
+_vlan28.inner_proto=802' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.s
+h ); _hg1_rc=$?; printf '\n__HG1_4bfac97bf1204934894898bfab0b248a__:%s\n' "$_hg1
+_rc"
+
+__HG1_4bfac97bf1204934894898bfab0b248a__:0
+root@OpenWrt:~# ( printf '%s' '.1ad'"'"' '"'"'set hg1.lab_vlan28.new_vid=40'"'"'
+ '"'"'set hg1.lab_vlan28.new_pr' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_b837a47ea72247fba98139ecc02bd9b0__:%s\n
+' "$_hg1_rc"
+
+__HG1_b837a47ea72247fba98139ecc02bd9b0__:0
+root@OpenWrt:~# ( printf '%s' 'oto=802.1ad'"'"' '"'"'set hg1.lab_vlan28.new_prio
+rity=5'"'"' '"'"'set hg1.lab_vl' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_5d6ccb5111984434b2d3fff7577f0f06__:%s\n
+' "$_hg1_rc"
+
+__HG1_5d6ccb5111984434b2d3fff7577f0f06__:0
+root@OpenWrt:~# ( printf '%s' 'an28.inner_vid=20'"'"' '"'"'set hg1.lab_vlan29=vl
+an_rule'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_976e2fb3897f4954a68f26e7854eddd2__:%s\n
+' "$_hg1_rc"
+
+__HG1_976e2fb3897f4954a68f26e7854eddd2__:0
+root@OpenWrt:~# ( printf '%s' 'lan29.enabled=1'"'"' '"'"'set hg1.lab_vlan29.dire
+ction=upstream'"'"' '"'"'set hg' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_a1cc97be4b734f05b7fe4175102c5df4__:%s\n
+' "$_hg1_rc"
+
+__HG1_a1cc97be4b734f05b7fe4175102c5df4__:0
+root@OpenWrt:~# ( printf '%s' '1.lab_vlan29.depth=0'"'"' '"'"'set hg1.lab_vlan29
+.operation=push_outer'"'"' ' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_b97c9accd4a84240b3006af4a5686902__:%s\n' "$
+_hg1_rc"
+
+__HG1_b97c9accd4a84240b3006af4a5686902__:0
+root@OpenWrt:~# ( printf '%s' ''"'"'set hg1.lab_vlan29.outer_proto=802.1ad'"'"' 
+'"'"'set hg1.lab_vlan29.out' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc
+07.sh ); _hg1_rc=$?; printf '\n__HG1_e71b74d9b55840d4b6b8a4b05038bd4a__:%s\n' "$
+_hg1_rc"
+
+__HG1_e71b74d9b55840d4b6b8a4b05038bd4a__:0
+root@OpenWrt:~# ( printf '%s' 'er_vid=0'"'"' '"'"'set hg1.lab_vlan29.inner_proto
+=802.1Q'"'"' '"'"'set hg1.lab_v' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_4af6865c75eb4c3da1f9199222f11238__:%s\n
+' "$_hg1_rc"
+
+__HG1_4af6865c75eb4c3da1f9199222f11238__:0
+root@OpenWrt:~# ( printf '%s' 'lan29.new_vid=600'"'"' '"'"'set hg1.lab_vlan29.ne
+w_proto=802.1ad'"'"' '"'"'set h' >> /tmp/qemu-command-f3da063914b149278c7538e620
+76cc07.sh ); _hg1_rc=$?; printf '\n__HG1_03db39b658cd43479083715c13718d6d__:%s\n
+' "$_hg1_rc"
+
+__HG1_03db39b658cd43479083715c13718d6d__:0
+root@OpenWrt:~# ( printf '%s' 'g1.lab_vlan29.new_priority=5'"'"' '"'"'commit hg1
+'"'"' | uci batch' >> /tmp/qemu-command-f3da063914b149278c7538e62076cc07.sh ); _
+hg1_rc=$?; printf '\n__HG1_0dfd484b6861437bb652f3aedeebb68b__:%s\n' "$_hg1_rc"
+
+__HG1_0dfd484b6861437bb652f3aedeebb68b__:0
+root@OpenWrt:~# ( sh /tmp/qemu-command-f3da063914b149278c7538e62076cc07.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-f3da063914b149278c7538e62076cc07.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_4b75cd66c68a47898a7461d677ed71
+3b__:%s\n' "$_hg1_rc"
+
+__HG1_4b75cd66c68a47898a7461d677ed713b__:0
+( hg1-vlan render > /tmp/hg1-vlan-plan &&root@OpenWrt:~# ( hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg
+1-vlan-plan; tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show d
+ev gpon0 egress chain 4094 ); _hg1_rc=$?; printf '\n__HG1_517624e360064e94a4a0ef
+c143a5bb1b__:%s\n' "$_hg1_rc"
+filter protocol 802.1Q pref 101 flower 
+filter protocol 802.1Q pref 101 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1Q pass
+	 index 1 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 102 flower 
+filter protocol 802.1Q pref 102 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 2 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 103 flower 
+filter protocol 802.1Q pref 103 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 3 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 104 flower 
+filter protocol 802.1Q pref 104 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 4 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 1 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 105 flower 
+filter protocol 802.1Q pref 105 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 5 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 2 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 106 flower 
+filter protocol 802.1ad pref 106 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1ad pass
+	 index 6 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 107 flower 
+filter protocol 802.1ad pref 107 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 7 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 108 flower 
+filter protocol 802.1ad pref 108 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 8 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 109 flower 
+filter protocol 802.1ad pref 109 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 9 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 3 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 110 flower 
+filter protocol 802.1ad pref 110 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 10 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 4 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 111 flower 
+filter protocol 802.1ad pref 111 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1Q
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 11 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 112 flower 
+filter protocol 802.1ad pref 112 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 12 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1Q pass
+	 index 13 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 113 flower 
+filter protocol 802.1ad pref 113 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1ad
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 14 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 114 flower 
+filter protocol 802.1ad pref 114 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 15 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1ad pass
+	 index 16 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol all pref 115 flower 
+filter protocol all pref 115 flower handle 0x1 
+  num_of_vlans 0
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 600 protocol 802.1ad priority 5 pass
+	 index 17 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 116 flower 
+filter protocol 802.1Q pref 116 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1Q pass
+	 index 18 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 117 flower 
+filter protocol 802.1Q pref 117 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 19 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 118 flower 
+filter protocol 802.1Q pref 118 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 20 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 119 flower 
+filter protocol 802.1Q pref 119 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 21 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 5 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 120 flower 
+filter protocol 802.1Q pref 120 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 22 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 6 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 121 flower 
+filter protocol 802.1ad pref 121 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1ad pass
+	 index 23 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 122 flower 
+filter protocol 802.1ad pref 122 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 24 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 123 flower 
+filter protocol 802.1ad pref 123 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 25 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 124 flower 
+filter protocol 802.1ad pref 124 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 26 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 7 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 125 flower 
+filter protocol 802.1ad pref 125 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 27 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 8 ref 1 bind 1 installed 0 sec used 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 126 flower 
+filter protocol 802.1ad pref 126 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1Q
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 28 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 127 flower 
+filter protocol 802.1ad pref 127 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 29 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1Q pass
+	 index 30 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 128 flower 
+filter protocol 802.1ad pref 128 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1ad
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 31 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 129 flower 
+filter protocol 802.1ad pref 129 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 32 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1ad pass
+	 index 33 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol all pref 130 flower 
+filter protocol all pref 130 flower handle 0x1 
+  num_of_vlans 0
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 600 protocol 802.1ad priority 5 pass
+	 index 34 ref 1 bind 1 installed 0 sec used 0 sec
+	Action statistics:
+	Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+
+__HG1_517624e360064e94a4a0efc143a5bb1b__:0
+root@OpenWrt:~# ( tc -s filter show dev gpon0 ingress chain 4094; tc -s filter s
+how dev gpon0 egress chain 4094 ); _hg1_rc=$?; printf '\n__HG1_fe88c82d915e4ff4a
+b403b1cc7386965__:%s\n' "$_hg1_rc"
+filter protocol 802.1Q pref 101 flower 
+filter protocol 802.1Q pref 101 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1Q pass
+	 index 1 ref 1 bind 1 installed 3 sec used 3 sec firstused 3 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 102 flower 
+filter protocol 802.1Q pref 102 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 2 ref 1 bind 1 installed 3 sec used 3 sec firstused 3 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 103 flower 
+filter protocol 802.1Q pref 103 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 3 ref 1 bind 1 installed 3 sec used 3 sec firstused 3 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 104 flower 
+filter protocol 802.1Q pref 104 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 4 ref 1 bind 1 installed 3 sec used 2 sec firstused 3 sec
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 1 ref 1 bind 1 installed 3 sec used 2 sec firstused 3 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 105 flower 
+filter protocol 802.1Q pref 105 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 5 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 2 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 106 flower 
+filter protocol 802.1ad pref 106 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1ad pass
+	 index 6 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 107 flower 
+filter protocol 802.1ad pref 107 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 7 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 108 flower 
+filter protocol 802.1ad pref 108 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 8 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	Action statistics:
+	Sent 1296 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 109 flower 
+filter protocol 802.1ad pref 109 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 9 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 3 ref 1 bind 1 installed 3 sec used 2 sec firstused 2 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 110 flower 
+filter protocol 802.1ad pref 110 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 10 ref 1 bind 1 installed 3 sec used 1 sec firstused 2 sec
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 4 ref 1 bind 1 installed 3 sec used 1 sec firstused 2 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 21760 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 111 flower 
+filter protocol 802.1ad pref 111 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1Q
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 11 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 8160 bytes 96 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 112 flower 
+filter protocol 802.1ad pref 112 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 12 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1360 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1Q pass
+	 index 13 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1360 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 113 flower 
+filter protocol 802.1ad pref 113 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1ad
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 14 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 8160 bytes 96 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 114 flower 
+filter protocol 802.1ad pref 114 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 15 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1360 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1ad pass
+	 index 16 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1360 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol all pref 115 flower 
+filter protocol all pref 115 flower handle 0x1 
+  num_of_vlans 0
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 600 protocol 802.1ad priority 5 pass
+	 index 17 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 81 bytes 1 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 116 flower 
+filter protocol 802.1Q pref 116 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1Q pass
+	 index 18 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 117 flower 
+filter protocol 802.1Q pref 117 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 19 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 118 flower 
+filter protocol 802.1Q pref 118 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 20 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 119 flower 
+filter protocol 802.1Q pref 119 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 21 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 5 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1Q pref 120 flower 
+filter protocol 802.1Q pref 120 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1Q pipe
+	 index 22 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 6 ref 1 bind 1 installed 3 sec used 1 sec firstused 1 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 121 flower 
+filter protocol 802.1ad pref 121 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 100
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 200 protocol 802.1ad pass
+	 index 23 ref 1 bind 1 installed 3 sec used 0 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 122 flower 
+filter protocol 802.1ad pref 122 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 101
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 24 ref 1 bind 1 installed 3 sec used 0 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 123 flower 
+filter protocol 802.1ad pref 123 flower handle 0x1 
+  num_of_vlans 1
+  vlan_id 105
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 500 protocol 802.1ad priority 5 pass
+	 index 25 ref 1 bind 1 installed 3 sec used 0 sec firstused 1 sec
+	Action statistics:
+	Sent 1520 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 124 flower 
+filter protocol 802.1ad pref 124 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 26 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 7 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 125 flower 
+filter protocol 802.1ad pref 125 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 103
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  modify id 103 protocol 802.1ad pipe
+	 index 27 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2:  pedit action pass keys 1
+ 	 index 8 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	 key #0  at eth+12: val 0000001e mask fffff000
+	Action statistics:
+	Sent 25344 bytes 256 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 126 flower 
+filter protocol 802.1ad pref 126 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1Q
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 28 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 9504 bytes 96 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 127 flower 
+filter protocol 802.1ad pref 127 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1Q
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 29 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 1584 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1Q pass
+	 index 30 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 1584 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 128 flower 
+filter protocol 802.1ad pref 128 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 102
+  vlan_ethtype 802.1ad
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pass
+	 index 31 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 9504 bytes 96 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol 802.1ad pref 129 flower 
+filter protocol 802.1ad pref 129 flower handle 0x1 
+  num_of_vlans 2
+  vlan_id 104
+  vlan_ethtype 802.1ad
+  cvlan_id 20
+  skip_hw
+  not_in_hw
+	action order 1: vlan  pop pipe
+	 index 32 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 1584 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+	action order 2: vlan  modify id 40 protocol 802.1ad pass
+	 index 33 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 1584 bytes 16 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol all pref 130 flower 
+filter protocol all pref 130 flower handle 0x1 
+  num_of_vlans 0
+  skip_hw
+  not_in_hw
+	action order 1: vlan  push id 600 protocol 802.1ad priority 5 pass
+	 index 34 ref 1 bind 1 installed 3 sec used 0 sec firstused 0 sec
+	Action statistics:
+	Sent 95 bytes 1 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+
+__HG1_fe88c82d915e4ff4ab403b1cc7386965__:0
+( : > /tmp/qemu-command-055aa404299749b2958cfd69root@OpenWrt:~# ( : > /tmp/qemu-command-055aa404299749b2958cfd69704f5e70.sh ); _
+hg1_rc=$?; printf '\n__HG1_489d585afbb941e285532bb5a8a86f4d__:%s\n' "$_hg1_rc"
+
+__HG1_489d585afbb941e285532bb5a8a86f4d__:0
+( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'deleteroot@OpenWrt:~# ( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'delete hg1.lab_vlan0'"
+'"' '"'"'delete hg1.lab_vlan1'"'"' '"'"'del' >> /tmp/qemu-command-055aa404299749
+b2958cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_541123c0f8cc4cc389061a84db1
+2d30f__:%s\n' "$_hg1_rc"
+
+__HG1_541123c0f8cc4cc389061a84db12d30f__:0
+root@OpenWrt:~# ( printf '%s' 'ete hg1.lab_vlan2'"'"' '"'"'delete hg1.lab_vlan3'
+"'"' '"'"'delete hg1.lab_vlan4'"'"'' >> /tmp/qemu-command-055aa404299749b2958cfd
+69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_402f4a02ee724333aa1e4fcb81524e97__:
+%s\n' "$_hg1_rc"
+
+__HG1_402f4a02ee724333aa1e4fcb81524e97__:0
+root@OpenWrt:~# ( printf '%s' ' '"'"'delete hg1.lab_vlan5'"'"' '"'"'delete hg1.l
+ab_vlan6'"'"' '"'"'delete hg1.lab_v' >> /tmp/qemu-command-055aa404299749b2958cfd
+69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_fae0b6a7ce254ae2a2095b170b3dbe0c__:
+%s\n' "$_hg1_rc"
+
+__HG1_fae0b6a7ce254ae2a2095b170b3dbe0c__:0
+root@OpenWrt:~# ( printf '%s' 'lan7'"'"' '"'"'delete hg1.lab_vlan8'"'"' '"'"'del
+ete hg1.lab_vlan9'"'"' '"'"'delete hg1.' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_c9720fc8aefc481c90f5e8fcce023c1
+6__:%s\n' "$_hg1_rc"
+
+__HG1_c9720fc8aefc481c90f5e8fcce023c16__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan10'"'"' '"'"'delete hg1.lab_vlan11'"'"' '
+"'"'delete hg1.lab_vlan12'"'"' '"'"'del' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_4ccca06099e84089b8f17c4ca6426ce
+9__:%s\n' "$_hg1_rc"
+
+__HG1_4ccca06099e84089b8f17c4ca6426ce9__:0
+root@OpenWrt:~# ( printf '%s' 'ete hg1.lab_vlan13'"'"' '"'"'delete hg1.lab_vlan1
+4'"'"' '"'"'delete hg1.lab_vlan' >> /tmp/qemu-command-055aa404299749b2958cfd6970
+4f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_f227caf1f0344e3a9fc26af5a728e3ff__:%s\n
+' "$_hg1_rc"
+
+__HG1_f227caf1f0344e3a9fc26af5a728e3ff__:0
+root@OpenWrt:~# ( printf '%s' '15'"'"' '"'"'delete hg1.lab_vlan16'"'"' '"'"'dele
+te hg1.lab_vlan17'"'"' '"'"'delete hg1.' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_2dbc5adbd77f499db06ec627278157f
+3__:%s\n' "$_hg1_rc"
+
+__HG1_2dbc5adbd77f499db06ec627278157f3__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan18'"'"' '"'"'delete hg1.lab_vlan19'"'"' '
+"'"'delete hg1.lab_vlan20'"'"' '"'"'del' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_28474c1f055f4b4ead26f713fd0826b
+e__:%s\n' "$_hg1_rc"
+
+__HG1_28474c1f055f4b4ead26f713fd0826be__:0
+root@OpenWrt:~# ( printf '%s' 'ete hg1.lab_vlan21'"'"' '"'"'delete hg1.lab_vlan2
+2'"'"' '"'"'delete hg1.lab_vlan' >> /tmp/qemu-command-055aa404299749b2958cfd6970
+4f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_8c4d03b4eff2486abf93ef40737a1320__:%s\n
+' "$_hg1_rc"
+
+__HG1_8c4d03b4eff2486abf93ef40737a1320__:0
+root@OpenWrt:~# ( printf '%s' '23'"'"' '"'"'delete hg1.lab_vlan24'"'"' '"'"'dele
+te hg1.lab_vlan25'"'"' '"'"'delete hg1.' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_62122e48dd724383b24c82d29a22e90
+1__:%s\n' "$_hg1_rc"
+
+__HG1_62122e48dd724383b24c82d29a22e901__:0
+root@OpenWrt:~# ( printf '%s' 'lab_vlan26'"'"' '"'"'delete hg1.lab_vlan27'"'"' '
+"'"'delete hg1.lab_vlan28'"'"' '"'"'del' >> /tmp/qemu-command-055aa404299749b295
+8cfd69704f5e70.sh ); _hg1_rc=$?; printf '\n__HG1_bb9235cfc35446f1ba41fc5cf90998a
+9__:%s\n' "$_hg1_rc"
+
+__HG1_bb9235cfc35446f1ba41fc5cf90998a9__:0
+root@OpenWrt:~# ( printf '%s' 'ete hg1.lab_vlan29'"'"' '"'"'commit hg1'"'"' | uc
+i batch; hg1-vlan render > ' >> /tmp/qemu-command-055aa404299749b2958cfd69704f5e
+70.sh ); _hg1_rc=$?; printf '\n__HG1_e3dd26473c594570bcbb27ac424c5917__:%s\n' "$
+_hg1_rc"
+
+__HG1_e3dd26473c594570bcbb27ac424c5917__:0
+root@OpenWrt:~# ( printf '%s' '/tmp/hg1-vlan-empty; hg1-vlan apply /tmp/hg1-vlan
+-empty' >> /tmp/qemu-command-055aa404299749b2958cfd69704f5e70.sh ); _hg1_rc=$?; 
+printf '\n__HG1_b3e5a845ba9e4167861e6bbe4d409bbc__:%s\n' "$_hg1_rc"
+
+__HG1_b3e5a845ba9e4167861e6bbe4d409bbc__:0
+root@OpenWrt:~# ( sh /tmp/qemu-command-055aa404299749b2958cfd69704f5e70.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-055aa404299749b2958cfd69704f5e70.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_1fe604add49546a8aa045112a43a1e
+bc__:%s\n' "$_hg1_rc"
+
+__HG1_1fe604add49546a8aa045112a43a1ebc__:0
+( uci set hg1.main.mode=router; uci commit hg1; root@OpenWrt:~# ( uci set hg1.main.mode=router; uci commit hg1; /usr/sbin/hg1-ne
+twork plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy; nft delete table brid
+ge hg1_guard; /etc/init.d/network restart; /etc/init.d/firewall restart; /etc/in
+it.d/dnsmasq restart ); _hg1_rc=$?; printf '\n__HG1_da66d52f155b4677b56fa55ed3b3
+d255__:%s\n' "$_hg1_rc"
+[  262.833778] br-lan: port 2(gpon0) entered disabled state
+[  262.837955] br-lan: port 1(eth0) entered disabled state
+[  262.897304] virtio_net virtio2 eth0: left allmulticast mode
+[  262.899569] virtio_net virtio2 eth0: left promiscuous mode
+[  262.900880] br-lan: port 1(eth0) entered disabled state
+[  262.948477] virtio_net virtio3 gpon0: left allmulticast mode
+[  262.948556] virtio_net virtio3 gpon0: left promiscuous mode
+[  262.948713] br-lan: port 2(gpon0) entered disabled state
+[  271.557888] 8021q: adding VLAN 0 to HW filter on device eth0
+[  271.622999] br-lan: port 1(eth0) entered blocking state
+[  271.625349] br-lan: port 1(eth0) entered disabled state
+[  271.626918] virtio_net virtio2 eth0: entered allmulticast mode
+[  271.632721] virtio_net virtio2 eth0: entered promiscuous mode
+[  272.553145] 8021q: adding VLAN 0 to HW filter on device gpon0
+[  272.626982] br-lan: port 1(eth0) entered blocking state
+[  272.631209] br-lan: port 1(eth0) entered forwarding state
+[  275.094187] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+
+__HG1_da66d52f155b4677b56fa55ed3b3d255__:0
+( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-wan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43' ); _hg1_rc=$?; printf '\n__HG1_3fe65aa18b1d45b682f087a3518f3c72__:%s\n' "$_hg1_rc"
+root@OpenWrt:~# ( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-
+wan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -
+o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43' ); _hg1_rc=$?; printf '\
+n__HG1_3fe65aa18b1d45b682f087a3518f3c72__:%s\n' "$_hg1_rc"
+
+__HG1_3fe65aa18b1d45b682f087a3518f3c72__:0
+( ubus call network.interface.wan status; ip rouroot@OpenWrt:~# ( ubus call network.interface.wan status; ip route; nft list tab
+le inet fw4 ); _hg1_rc=$?; printf '\n__HG1_eda83c77d6c5487da6a033aae4b85cf3__:%s
+\n' "$_hg1_rc"
+{
+	"up": true,
+	"pending": false,
+	"available": true,
+	"autostart": true,
+	"dynamic": false,
+	"uptime": 29,
+	"l3_device": "pppoe-wan",
+	"proto": "pppoe",
+	"device": "gpon0.20",
+	"updated": [
+		"addresses",
+		"routes"
+	],
+	"metric": 0,
+	"dns_metric": 0,
+	"delegation": true,
+	"ipv4-address": [
+		{
+			"address": "198.51.100.43",
+			"mask": 32,
+			"ptpaddress": "198.51.100.1"
+		}
+	],
+	"ipv6-address": [
+		
+	],
+	"ipv6-prefix": [
+		
+	],
+	"ipv6-prefix-assignment": [
+		
+	],
+	"route": [
+		{
+			"target": "0.0.0.0",
+			"mask": 0,
+			"nexthop": "198.51.100.1",
+			"source": "0.0.0.0/0"
+		}
+	],
+	"dns-server": [
+		
+	],
+	"dns-search": [
+		
+	],
+	"neighbors": [
+		
+	],
+	"inactive": {
+		"ipv4-address": [
+			
+		],
+		"ipv6-address": [
+			
+		],
+		"route": [
+			
+		],
+		"dns-server": [
+			
+		],
+		"dns-search": [
+			
+		],
+		"neighbors": [
+			
+		]
+	},
+	"data": {
+		
+	}
+}
+default via [1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto static 
+[1;35m192.0.2.0/24 [0mdev [1;36mbr-lan [0mproto kernel scope link src [1;35m192.0.2.1 [0m
+[1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto kernel scope link src [1;35m198.51.100.43 [0m
+table inet fw4 {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept comment "!fw4: Accept traffic from loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle inbound flows"
+		tcp flags & (fin | syn | rst | ack) == syn jump syn_flood comment "!fw4: Rate limit TCP syn packets"
+		iifname "br-lan" jump input_lan comment "!fw4: Handle lan IPv4/IPv6 input traffic"
+		iifname { "gpon0", "pppoe-wan" } jump input_wan comment "!fw4: Handle wan IPv4/IPv6 input traffic"
+		jump handle_reject
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle forwarded flows"
+		iifname "br-lan" jump forward_lan comment "!fw4: Handle lan IPv4/IPv6 forward traffic"
+		iifname { "gpon0", "pppoe-wan" } jump forward_wan comment "!fw4: Handle wan IPv4/IPv6 forward traffic"
+		jump handle_reject
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		oif "lo" accept comment "!fw4: Accept traffic towards loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle outbound flows"
+		oifname "br-lan" jump output_lan comment "!fw4: Handle lan IPv4/IPv6 output traffic"
+		oifname { "gpon0", "pppoe-wan" } jump output_wan comment "!fw4: Handle wan IPv4/IPv6 output traffic"
+	}
+
+	chain prerouting {
+		type filter hook prerouting priority filter; policy accept;
+		iifname "br-lan" jump helper_lan comment "!fw4: Handle lan IPv4/IPv6 helper assignment"
+	}
+
+	chain handle_reject {
+		meta l4proto tcp reject with tcp reset comment "!fw4: Reject TCP traffic"
+		reject comment "!fw4: Reject any other traffic"
+	}
+
+	chain syn_flood {
+		limit rate 25/second burst 50 packets return comment "!fw4: Accept SYN packets below rate-limit"
+		drop comment "!fw4: Drop excess packets"
+	}
+
+	chain input_lan {
+		jump accept_from_lan
+	}
+
+	chain output_lan {
+		jump accept_to_lan
+	}
+
+	chain forward_lan {
+		jump accept_to_wan comment "!fw4: Accept lan to wan forwarding"
+		jump accept_to_lan
+	}
+
+	chain helper_lan {
+	}
+
+	chain accept_from_lan {
+		iifname "br-lan" counter packets 0 bytes 0 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_lan {
+		oifname "br-lan" counter packets 5 bytes 548 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain input_wan {
+		meta nfproto ipv4 udp dport 68 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCP-Renew"
+		icmp type echo-request counter packets 0 bytes 0 accept comment "!fw4: Allow-Ping"
+		meta nfproto ipv4 meta l4proto igmp counter packets 0 bytes 0 accept comment "!fw4: Allow-IGMP"
+		meta nfproto ipv6 udp dport 546 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCPv6"
+		ip6 saddr fe80::/10 icmpv6 type . icmpv6 code { mld-listener-query . 0, mld-listener-report . 0, mld-listener-done . 0, mld2-listener-report . 0 } counter packets 0 bytes 0 accept comment "!fw4: Allow-MLD"
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply, nd-router-solicit, nd-router-advert } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1, nd-neighbor-solicit . 0, nd-neighbor-advert . 0 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		jump reject_from_wan
+	}
+
+	chain output_wan {
+		jump accept_to_wan
+	}
+
+	chain forward_wan {
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		meta l4proto esp counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-IPSec-ESP"
+		udp dport 500 counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-ISAKMP"
+		jump drop_to_wan
+	}
+
+	chain accept_to_wan {
+		meta nfproto ipv4 oifname { "gpon0", "pppoe-wan" } ct state invalid counter packets 0 bytes 0 drop comment "!fw4: Prevent NAT leakage"
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 accept comment "!fw4: accept wan IPv4/IPv6 traffic"
+	}
+
+	chain reject_from_wan {
+		iifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 jump handle_reject comment "!fw4: reject wan IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_wan {
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 drop comment "!fw4: drop wan IPv4/IPv6 traffic"
+	}
+
+	chain dstnat {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain srcnat {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname { "gpon0", "pppoe-wan" } jump srcnat_wan comment "!fw4: Handle wan IPv4/IPv6 srcnat traffic"
+	}
+
+	chain srcnat_wan {
+		meta nfproto ipv4 masquerade comment "!fw4: Masquerade IPv4 wan traffic"
+	}
+
+	chain raw_prerouting {
+		type filter hook prerouting priority raw; policy accept;
+	}
+
+	chain raw_output {
+		type filter hook output priority raw; policy accept;
+	}
+
+	chain mangle_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+	}
+
+	chain mangle_postrouting {
+		type filter hook postrouting priority mangle; policy accept;
+		oifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 egress MTU fixing"
+	}
+
+	chain mangle_input {
+		type filter hook input priority mangle; policy accept;
+	}
+
+	chain mangle_output {
+		type route hook output priority mangle; policy accept;
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 ingress MTU fixing"
+	}
+}
+
+__HG1_eda83c77d6c5487da6a033aae4b85cf3__:0
+root@OpenWrt:~# ( cat /proc/meminfo; logread | tail -n 70 ); _hg1_rc=$?; printf 
+'\n__HG1_7934bf0e41024966b68babb167f65a27__:%s\n' "$_hg1_rc"
+MemTotal:          21772 kB
+MemFree:            3116 kB
+MemAvailable:       7568 kB
+Buffers:               8 kB
+Cached:             7632 kB
+SwapCached:            0 kB
+Active:             5956 kB
+Inactive:           4020 kB
+Active(anon):        252 kB
+Inactive(anon):     2304 kB
+Active(file):       5704 kB
+Inactive(file):     1716 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Dirty:                 0 kB
+Writeback:             0 kB
+AnonPages:          2376 kB
+Mapped:             3096 kB
+Shmem:               220 kB
+KReclaimable:          0 kB
+Slab:               4104 kB
+SReclaimable:          0 kB
+SUnreclaim:         4104 kB
+KernelStack:         336 kB
+PageTables:          356 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:       10884 kB
+Committed_AS:       5580 kB
+VmallocTotal:    1048372 kB
+VmallocUsed:         620 kB
+VmallocChunk:          0 kB
+Percpu:               32 kB
+Balloon:               0 kB
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Network device 'lo' link is up
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Interface 'loopback' has link connectivity
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Network device 'gpon0' link is up
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: bridge 'br-lan' link is up
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Interface 'lan' has link connectivity
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: VLAN 'gpon0.20' link is up
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Interface 'wan' has link connectivity
+Fri Nov 13 05:35:41 2026 daemon.notice netifd: Interface 'wan' is setting up now
+Fri Nov 13 05:35:43 2026 kern.err kernel: [  275.094187] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+Fri Nov 13 05:35:43 2026 daemon.err modprobe: 4 modules could not be probed
+Fri Nov 13 05:35:43 2026 daemon.err modprobe: - ppp_generic
+Fri Nov 13 05:35:43 2026 daemon.err modprobe: - pppoe
+Fri Nov 13 05:35:43 2026 daemon.err modprobe: - pppox
+Fri Nov 13 05:35:43 2026 daemon.err modprobe: - slhc
+Fri Nov 13 05:35:45 2026 daemon.info pppd[2037]: Plugin pppoe.so loaded.
+Fri Nov 13 05:35:45 2026 daemon.info pppd[2037]: PPPoE plugin from pppd 2.5.2
+Fri Nov 13 05:35:45 2026 daemon.notice pppd[2037]: pppd 2.5.2 started by root, uid 0
+Fri Nov 13 05:35:45 2026 daemon.info pppd[2037]: PPP session is 1
+Fri Nov 13 05:35:45 2026 daemon.warn pppd[2037]: Connected to 2E:27:16:6E:55:96 via interface gpon0.20
+Fri Nov 13 05:35:45 2026 daemon.info pppd[2037]: Using interface pppoe-wan
+Fri Nov 13 05:35:46 2026 daemon.notice pppd[2037]: Connect: pppoe-wan <--> gpon0.20
+Fri Nov 13 05:35:46 2026 daemon.notice pppd[2037]: peer from calling number 2E:27:16:6E:55:96 authorized
+Fri Nov 13 05:35:46 2026 daemon.notice pppd[2037]: local  IP address 198.51.100.43
+Fri Nov 13 05:35:46 2026 daemon.notice pppd[2037]: remote IP address 198.51.100.1
+Fri Nov 13 05:35:48 2026 daemon.notice netifd: Network device 'pppoe-wan' link is up
+Fri Nov 13 05:35:49 2026 daemon.notice netifd: Interface 'wan6' is enabled
+Fri Nov 13 05:35:49 2026 daemon.notice netifd: Network alias 'pppoe-wan' link is up
+Fri Nov 13 05:35:49 2026 daemon.notice netifd: Interface 'wan6' has link connectivity
+Fri Nov 13 05:35:49 2026 daemon.notice netifd: Interface 'wan' is now up
+Fri Nov 13 05:36:01 2026 daemon.info dnsmasq[1298]: exiting on receipt of SIGTERM
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: started, version 2.92 cachesize 1000
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: DNS service limited to local subnets
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: UBus support enabled: connected to system bus
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq-dhcp[2330]: DHCP, IP range 192.0.2.100 -- 192.0.2.100, lease time 12h
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for test
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for onion
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for localhost
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for local
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for invalid
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for bind
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: using only locally-known addresses for lan
+Fri Nov 13 05:36:03 2026 daemon.warn dnsmasq[2330]: no servers found in /tmp/resolv.conf.d/resolv.conf.auto, will retry
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: read /etc/hosts - 12 names
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq[2330]: read /tmp/hosts/odhcpd.hosts.lan - 0 names
+Fri Nov 13 05:36:03 2026 daemon.info dnsmasq-dhcp[2330]: read /etc/ethers - 0 addresses
+Fri Nov 13 05:36:04 2026 user.notice firewall: Reloading firewall due to ifup of lan (br-lan)
+Fri Nov 13 05:36:10 2026 daemon.info dnsmasq[2330]: read /etc/hosts - 12 names
+Fri Nov 13 05:36:10 2026 daemon.info dnsmasq[2330]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Fri Nov 13 05:36:10 2026 daemon.info dnsmasq[2330]: read /tmp/hosts/odhcpd.hosts.lan - 0 names
+Fri Nov 13 05:36:10 2026 daemon.info dnsmasq-dhcp[2330]: read /etc/ethers - 0 addresses
+Fri Nov 13 05:36:11 2026 daemon.info dnsmasq[2330]: exiting on receipt of SIGTERM
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: started, version 2.92 cachesize 1000
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: DNS service limited to local subnets
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: UBus support enabled: connected to system bus
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq-dhcp[2742]: DHCP, IP range 192.0.2.100 -- 192.0.2.100, lease time 12h
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for test
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for onion
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for localhost
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for local
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for invalid
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for bind
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: using only locally-known addresses for lan
+Fri Nov 13 05:36:16 2026 daemon.warn dnsmasq[2742]: no servers found in /tmp/resolv.conf.d/resolv.conf.auto, will retry
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: read /etc/hosts - 12 names
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq[2742]: read /tmp/hosts/odhcpd.hosts.lan - 0 names
+Fri Nov 13 05:36:16 2026 daemon.info dnsmasq-dhcp[2742]: read /etc/ethers - 0 addresses
+
+__HG1_7934bf0e41024966b68babb167f65a27__:0
+( : > /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.sh ); _hg1_rc=$?; printf '\n__HG1_2bb52root@OpenWrt:~# ( : > /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.sh ); _
+hg1_rc=$?; printf '\n__HG1_2bb52a2d6e3f4df590efb66856a2cef5__:%s\n' "$_hg1_rc"
+
+__HG1_2bb52a2d6e3f4df590efb66856a2cef5__:0
+( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'set network.wan.device=gpon0.30'"'"' '"'"'set hg1.router_' >> /tmp/qemu-command-8019a2b005e34bdf891835root@OpenWrt:~# ( printf '%s' 'printf '"'"'%s\n'"'"' '"'"'set network.wan.device
+=gpon0.30'"'"' '"'"'set hg1.router_' >> /tmp/qemu-command-8019a2b005e34bdf891835
+d5ed07d610.sh ); _hg1_rc=$?; printf '\n__HG1_c7d171e2856b41c28abf5fcfb374803c__:
+%s\n' "$_hg1_rc"
+
+__HG1_c7d171e2856b41c28abf5fcfb374803c__:0
+( printf '%s' 'translation_down=vlan_rule'"'"' '"'"'set hg1.router_translation_down.ena' >> /tmproot@OpenWrt:~# ( printf '%s' 'translation_down=vlan_rule'"'"' '"'"'set hg1.rout
+er_translation_down.ena' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_1943436e8ad84a0aa6f95e579391f5b7__:%s\n' "$_hg1
+_rc"
+
+__HG1_1943436e8ad84a0aa6f95e579391f5b7__:0
+( printf '%s' 'bled=1'"'"' '"'"'set hg1.router_translation_down.direction=downstream'"'"' '"'"''root@OpenWrt:~# ( printf '%s' 'bled=1'"'"' '"'"'set hg1.router_translation_down.
+direction=downstream'"'"' '"'"'' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed
+07d610.sh ); _hg1_rc=$?; printf '\n__HG1_8e3631484fb7415595f36ceed13c4efb__:%s\n
+' "$_hg1_rc"
+
+__HG1_8e3631484fb7415595f36ceed13c4efb__:0
+( printf '%s' 'set hg1.router_translation_down.droot@OpenWrt:~# ( printf '%s' 'set hg1.router_translation_down.depth=1'"'"' '"'"
+'set hg1.router_transla' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_eab045f00f5341b6b842da6535c9154f__:%s\n' "$_hg1
+_rc"
+
+__HG1_eab045f00f5341b6b842da6535c9154f__:0
+( printf '%s' 'tion_down.outer_proto=802.1Q'"'"'root@OpenWrt:~# ( printf '%s' 'tion_down.outer_proto=802.1Q'"'"' '"'"'set hg1.ro
+uter_translation_down.o' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_ab4ae35ae54f4ff6b6979e31c1945431__:%s\n' "$_hg1
+_rc"
+
+__HG1_ab4ae35ae54f4ff6b6979e31c1945431__:0
+( printf '%s' 'uter_vid=20'"'"' '"'"'set hg1.rouroot@OpenWrt:~# ( printf '%s' 'uter_vid=20'"'"' '"'"'set hg1.router_translation_
+down.operation=retag_ou' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_b6dcacd8400248ae9549029d53a8789c__:%s\n' "$_hg1
+_rc"
+
+__HG1_b6dcacd8400248ae9549029d53a8789c__:0
+root@OpenWrt:~# ( printf '%s' 'ter'"'"' '"'"'set hg1.router_translation_down.new
+_vid=30'"'"' '"'"'set hg1.route' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed
+07d610.sh ); _hg1_rc=$?; printf '\n__HG1_9e43ec819df2480ab788820b64c47e20__:%s\n
+' "$_hg1_rc"
+
+__HG1_9e43ec819df2480ab788820b64c47e20__:0
+root@OpenWrt:~# ( printf '%s' 'r_translation_up=vlan_rule'"'"' '"'"'set hg1.rout
+er_translation_up.enabl' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_bf914ded0e7d45fda0017fda7b9ee14a__:%s\n' "$_hg1
+_rc"
+
+__HG1_bf914ded0e7d45fda0017fda7b9ee14a__:0
+( printf '%s' 'ed=1'"'"'root@OpenWrt:~# ( printf '%s' 'ed=1'"'"' '"'"'set hg1.router_translation_up.dire
+ction=upstream'"'"' '"'"'set hg' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed
+07d610.sh ); _hg1_rc=$?; printf '\n__HG1_cd1a233866c24a7c8d3ec0b69bd134f6__:%s\n
+' "$_hg1_rc"
+
+__HG1_cd1a233866c24a7c8d3ec0b69bd134f6__:0
+( printf '%s' '1.router_translation_up.depth=1'"root@OpenWrt:~# ( printf '%s' '1.router_translation_up.depth=1'"'"' '"'"'set hg1
+.router_translation_up.' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.s
+h ); _hg1_rc=$?; printf '\n__HG1_4e4a37a5f30d432280f7495d87e83894__:%s\n' "$_hg1
+_rc"
+
+__HG1_4e4a37a5f30d432280f7495d87e83894__:0
+( printf '%s' 'outer_proto=802.1Q'"'"' '"'"'set hg1.router_translation_up.outer_vid=30'"'"'' >> root@OpenWrt:~# ( printf '%s' 'outer_proto=802.1Q'"'"' '"'"'set hg1.router_trans
+lation_up.outer_vid=30'"'"'' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d6
+10.sh ); _hg1_rc=$?; printf '\n__HG1_f3f14445c1954839b33f75e21e2dd6c7__:%s\n' "$
+_hg1_rc"
+
+__HG1_f3f14445c1954839b33f75e21e2dd6c7__:0
+( printf '%s' ' '"'"'set hg1.router_translation_root@OpenWrt:~# ( printf '%s' ' '"'"'set hg1.router_translation_up.operation=ret
+ag_outer'"'"' '"'"'set hg1.' >> /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d6
+10.sh ); _hg1_rc=$?; printf '\n__HG1_1a6c6fb041f64d0db0151ddad574b87b__:%s\n' "$
+_hg1_rc"
+
+__HG1_1a6c6fb041f64d0db0151ddad574b87b__:0
+( printf '%s' 'router_translation_up.new_vid=20'root@OpenWrt:~# ( printf '%s' 'router_translation_up.new_vid=20'"'"' '"'"'commit
+ network'"'"' '"'"'commit hg1'"'"' ' >> /tmp/qemu-command-8019a2b005e34bdf891835
+d5ed07d610.sh ); _hg1_rc=$?; printf '\n__HG1_3e50cf8aaeeb4bf0aa6fc0bfdf0db754__:
+%s\n' "$_hg1_rc"
+
+__HG1_3e50cf8aaeeb4bf0aa6fc0bfdf0db754__:0
+( printf '%s' '| uci batch' >> /tmp/qemu-commandroot@OpenWrt:~# ( printf '%s' '| uci batch' >> /tmp/qemu-command-8019a2b005e34bd
+f891835d5ed07d610.sh ); _hg1_rc=$?; printf '\n__HG1_78a2bd1b62824a48837829cdae9e
+7ef3__:%s\n' "$_hg1_rc"
+
+__HG1_78a2bd1b62824a48837829cdae9e7ef3__:0
+root@OpenWrt:~# ( sh /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.sh; _hg1
+_script_rc=$?; rm -f /tmp/qemu-command-8019a2b005e34bdf891835d5ed07d610.sh; exit
+ "$_hg1_script_rc" ); _hg1_rc=$?; printf '\n__HG1_8fbcb35d81814f4eac7aff928ce429
+97__:%s\n' "$_hg1_rc"
+
+__HG1_8fbcb35d81814f4eac7aff928ce42997__:0
+root@OpenWrt:~# ( /etc/init.d/network stop; hg1-network plan > /tmp/hg1-policy &
+& uci batch < /tmp/hg1-policy && hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vla
+n apply /tmp/hg1-vlan-plan && /etc/init.d/network start; /etc/init.d/firewall re
+start; /etc/init.d/dnsmasq restart ); _hg1_rc=$?; printf '\n__HG1_2f36a573698541
+cf8c8e3ab1b2485e14__:%s\n' "$_hg1_rc"
+[  316.513001] br-lan: port 1(eth0) entered disabled state
+[  316.576277] virtio_net virtio2 eth0: left allmulticast mode
+[  316.587620] virtio_net virtio2 eth0: left promiscuous mode
+[  316.595921] br-lan: port 1(eth0) entered disabled state
+[  338.979357] 8021q: adding VLAN 0 to HW filter on device eth0
+[  339.031926] br-lan: port 1(eth0) entered blocking state
+[  339.033274] br-lan: port 1(eth0) entered disabled state
+[  339.034838] virtio_net virtio2 eth0: entered allmulticast mode
+[  339.040066] virtio_net virtio2 eth0: entered promiscuous mode
+[  339.562567] br-lan: port 1(eth0) entered blocking state
+[  339.566521] br-lan: port 1(eth0) entered forwarding state
+[  339.928925] 8021q: adding VLAN 0 to HW filter on device gpon0
+[  343.534390] module slhc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+
+__HG1_2f36a573698541cf8c8e3ab1b2485e14__:0
+( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-wan 2>/dev/null | grep -Fq '198.root@OpenWrt:~# ( for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-
+wan 2>/dev/null | grep -Fq '198.51.100.43' && break; sleep 1; done; command ip -
+o -4 addr show dev pppoe-wan | grep -Fq '198.51.100.43' ); _hg1_rc=$?; printf '\
+n__HG1_7963f2026fbf489c9043303d1e11ac0b__:%s\n' "$_hg1_rc"
+
+__HG1_7963f2026fbf489c9043303d1e11ac0b__:0
+( ubus call network.interface.wan status; ip route; nft list table inet fw4 ); _hg1_rc=$?; printroot@OpenWrt:~# ( ubus call network.interface.wan status; ip route; nft list tab
+le inet fw4 ); _hg1_rc=$?; printf '\n__HG1_51e05afbd9764f7a94ed2e6577e679af__:%s
+\n' "$_hg1_rc"
+{
+	"up": true,
+	"pending": false,
+	"available": true,
+	"autostart": true,
+	"dynamic": false,
+	"uptime": 27,
+	"l3_device": "pppoe-wan",
+	"proto": "pppoe",
+	"device": "gpon0.30",
+	"updated": [
+		"addresses",
+		"routes"
+	],
+	"metric": 0,
+	"dns_metric": 0,
+	"delegation": true,
+	"ipv4-address": [
+		{
+			"address": "198.51.100.43",
+			"mask": 32,
+			"ptpaddress": "198.51.100.1"
+		}
+	],
+	"ipv6-address": [
+		
+	],
+	"ipv6-prefix": [
+		
+	],
+	"ipv6-prefix-assignment": [
+		
+	],
+	"route": [
+		{
+			"target": "0.0.0.0",
+			"mask": 0,
+			"nexthop": "198.51.100.1",
+			"source": "0.0.0.0/0"
+		}
+	],
+	"dns-server": [
+		
+	],
+	"dns-search": [
+		
+	],
+	"neighbors": [
+		
+	],
+	"inactive": {
+		"ipv4-address": [
+			
+		],
+		"ipv6-address": [
+			
+		],
+		"route": [
+			
+		],
+		"dns-server": [
+			
+		],
+		"dns-search": [
+			
+		],
+		"neighbors": [
+			
+		]
+	},
+	"data": {
+		
+	}
+}
+default via [1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto static 
+[1;35m192.0.2.0/24 [0mdev [1;36mbr-lan [0mproto kernel scope link src [1;35m192.0.2.1 [0m
+[1;35m198.51.100.1 [0mdev [1;36mpppoe-wan [0mproto kernel scope link src [1;35m198.51.100.43 [0m
+table inet fw4 {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept comment "!fw4: Accept traffic from loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle inbound flows"
+		tcp flags & (fin | syn | rst | ack) == syn jump syn_flood comment "!fw4: Rate limit TCP syn packets"
+		iifname "br-lan" jump input_lan comment "!fw4: Handle lan IPv4/IPv6 input traffic"
+		iifname { "gpon0", "pppoe-wan" } jump input_wan comment "!fw4: Handle wan IPv4/IPv6 input traffic"
+		jump handle_reject
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle forwarded flows"
+		iifname "br-lan" jump forward_lan comment "!fw4: Handle lan IPv4/IPv6 forward traffic"
+		iifname { "gpon0", "pppoe-wan" } jump forward_wan comment "!fw4: Handle wan IPv4/IPv6 forward traffic"
+		jump handle_reject
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		oif "lo" accept comment "!fw4: Accept traffic towards loopback"
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle outbound flows"
+		oifname "br-lan" jump output_lan comment "!fw4: Handle lan IPv4/IPv6 output traffic"
+		oifname { "gpon0", "pppoe-wan" } jump output_wan comment "!fw4: Handle wan IPv4/IPv6 output traffic"
+	}
+
+	chain prerouting {
+		type filter hook prerouting priority filter; policy accept;
+		iifname "br-lan" jump helper_lan comment "!fw4: Handle lan IPv4/IPv6 helper assignment"
+	}
+
+	chain handle_reject {
+		meta l4proto tcp reject with tcp reset comment "!fw4: Reject TCP traffic"
+		reject comment "!fw4: Reject any other traffic"
+	}
+
+	chain syn_flood {
+		limit rate 25/second burst 50 packets return comment "!fw4: Accept SYN packets below rate-limit"
+		drop comment "!fw4: Drop excess packets"
+	}
+
+	chain input_lan {
+		jump accept_from_lan
+	}
+
+	chain output_lan {
+		jump accept_to_lan
+	}
+
+	chain forward_lan {
+		jump accept_to_wan comment "!fw4: Accept lan to wan forwarding"
+		jump accept_to_lan
+	}
+
+	chain helper_lan {
+	}
+
+	chain accept_from_lan {
+		iifname "br-lan" counter packets 0 bytes 0 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_lan {
+		oifname "br-lan" counter packets 5 bytes 548 accept comment "!fw4: accept lan IPv4/IPv6 traffic"
+	}
+
+	chain input_wan {
+		meta nfproto ipv4 udp dport 68 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCP-Renew"
+		icmp type echo-request counter packets 0 bytes 0 accept comment "!fw4: Allow-Ping"
+		meta nfproto ipv4 meta l4proto igmp counter packets 0 bytes 0 accept comment "!fw4: Allow-IGMP"
+		meta nfproto ipv6 udp dport 546 counter packets 0 bytes 0 accept comment "!fw4: Allow-DHCPv6"
+		ip6 saddr fe80::/10 icmpv6 type . icmpv6 code { mld-listener-query . 0, mld-listener-report . 0, mld-listener-done . 0, mld2-listener-report . 0 } counter packets 0 bytes 0 accept comment "!fw4: Allow-MLD"
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply, nd-router-solicit, nd-router-advert } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1, nd-neighbor-solicit . 0, nd-neighbor-advert . 0 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Input"
+		jump reject_from_wan
+	}
+
+	chain output_wan {
+		jump accept_to_wan
+	}
+
+	chain forward_wan {
+		icmpv6 type { destination-unreachable, time-exceeded, echo-request, echo-reply } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		icmpv6 type . icmpv6 code { packet-too-big . 0, parameter-problem . 0, parameter-problem . 1 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept comment "!fw4: Allow-ICMPv6-Forward"
+		meta l4proto esp counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-IPSec-ESP"
+		udp dport 500 counter packets 0 bytes 0 jump accept_to_lan comment "!fw4: Allow-ISAKMP"
+		jump drop_to_wan
+	}
+
+	chain accept_to_wan {
+		meta nfproto ipv4 oifname { "gpon0", "pppoe-wan" } ct state invalid counter packets 0 bytes 0 drop comment "!fw4: Prevent NAT leakage"
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 accept comment "!fw4: accept wan IPv4/IPv6 traffic"
+	}
+
+	chain reject_from_wan {
+		iifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 jump handle_reject comment "!fw4: reject wan IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_wan {
+		oifname { "gpon0", "pppoe-wan" } counter packets 0 bytes 0 drop comment "!fw4: drop wan IPv4/IPv6 traffic"
+	}
+
+	chain dstnat {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain srcnat {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname { "gpon0", "pppoe-wan" } jump srcnat_wan comment "!fw4: Handle wan IPv4/IPv6 srcnat traffic"
+	}
+
+	chain srcnat_wan {
+		meta nfproto ipv4 masquerade comment "!fw4: Masquerade IPv4 wan traffic"
+	}
+
+	chain raw_prerouting {
+		type filter hook prerouting priority raw; policy accept;
+	}
+
+	chain raw_output {
+		type filter hook output priority raw; policy accept;
+	}
+
+	chain mangle_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+	}
+
+	chain mangle_postrouting {
+		type filter hook postrouting priority mangle; policy accept;
+		oifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 egress MTU fixing"
+	}
+
+	chain mangle_input {
+		type filter hook input priority mangle; policy accept;
+	}
+
+	chain mangle_output {
+		type route hook output priority mangle; policy accept;
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname { "gpon0", "pppoe-wan" } tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu comment "!fw4: Zone wan IPv4/IPv6 ingress MTU fixing"
+	}
+}
+
+__HG1_51e05afbd9764f7a94ed2e6577e679af__:0
+root@OpenWrt:~# reboot
+root@OpenWrt:~# [  388.981282] br-lan: port 1(eth0) entered disabled state
+[  389.137669] virtio_net virtio2 eth0: left allmulticast mode
+[  389.140348] virtio_net virtio2 eth0: left promiscuous mode
+[  389.141304] br-lan: port 1(eth0) entered disabled state
+[  400.463939] reboot: Restarting system

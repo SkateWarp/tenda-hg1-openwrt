@@ -164,6 +164,21 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertFalse(got['packet_engine_active'])
         self.assertEqual(got['routes'], [])
 
+    def test_service_installation_preserves_direction_and_rejects_invalid_masks(self):
+        for direction,installed in [(3,1),(3,2),(3,3),(1,1),(2,2)]:
+            data=self.service_fixture()
+            data['packet_engine_active']=True
+            data['routes'][0].update(direction=direction,installed=installed)
+            (self.root/'proc/gpon_services').write_text(json.dumps(data))
+            got=self.call('overview')['services']
+            self.assertEqual(got['routes'][0]['installed'],installed)
+            self.assertTrue(got['packet_engine_active'])
+        for direction,installed in [(1,2),(2,3),(3,4),(3,-1),(3,'1')]:
+            data=self.service_fixture()
+            data['routes'][0].update(direction=direction,installed=installed)
+            (self.root/'proc/gpon_services').write_text(json.dumps(data))
+            self.assertIsNone(self.call('overview')['services'])
+
     def test_invalid_service_snapshot_is_not_used_as_traffic_evidence(self):
         for bad in ('gem', 'programs', 'flags', 'row', 'count', 'schema', 'oversized'):
             data = self.service_fixture()

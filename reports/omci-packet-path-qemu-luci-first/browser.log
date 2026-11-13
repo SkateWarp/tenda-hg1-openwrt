@@ -1,0 +1,50 @@
+Login page received
+Setting the root password through LuCI
+Opening hg1-overview
+Opening hg1-network
+Opening hg1-optics
+Opening hg1-vlan
+Opening interfaces
+Opening dhcp
+Opening dns
+Opening firewall
+Opening port-forwards
+Opening firewall-rules
+Opening system
+Opening software
+Opening password
+Opening backup-upgrade
+Opening telemetry
+Saving PPPoE settings through LuCI
+Saving optical identity through LuCI
+Saving telemetry through LuCI while delivery stays disabled
+Saving VLAN translation through LuCI
+Checking the visual overview against the saved rule
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+TargetClosedError: "route.fetch: Target page, context or browser has been closed
+Call log:
+[2m  - → POST https://127.0.0.1:40299/ubus/?1794548071350[22m
+[2m    - user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36[22m
+[2m    - accept: */*[22m
+[2m    - accept-encoding: gzip,deflate,br[22m
+[2m    - content-type: application/json[22m
+[2m    - origin: https://127.0.0.1:40299[22m
+[2m    - referer: https://127.0.0.1:40299/cgi-bin/luci/admin/network/hg1_overview[22m
+[2m    - sec-ch-ua: "Chromium";v="151", "Not=A?Brand";v="99"[22m
+[2m    - sec-ch-ua-mobile: ?0[22m
+[2m    - sec-ch-ua-platform: "Linux"[22m
+[2m    - content-length: 231[22m
+[2m  - ← 200 OK[22m
+[2m    - connection: Keep-Alive[22m
+[2m    - transfer-encoding: chunked[22m
+[2m    - keep-alive: timeout=5[22m
+[2m    - content-type: application/json[22m
+" while running route callback.
+Consider awaiting `await page.unrouteAll({ behavior: 'ignoreErrors' })`
+before the end of the test to ignore remaining routes in flight.
+    at /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/qemu_luci_browser.js:246:46
+
+Node.js v22.16.0

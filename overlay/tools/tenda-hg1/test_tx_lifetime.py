@@ -10,6 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 ETH = Path('target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek')
+GPON = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 FLOW = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/flowcore'
 
 
@@ -56,7 +57,7 @@ typedef int32_t s32; typedef int64_t s64;
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-unused-function',
                      '-Wno-unused-variable', '-ffunction-sections', '-fdata-sections',
-                     '-Wl,--gc-sections', '-I'+str(tmp), '-I'+str(FLOW),
+                     '-Wl,--gc-sections', '-I'+str(tmp), '-I'+str(FLOW), '-I'+str(GPON), '-I'+str(ROOT/ETH),
                      '-DTX_RING_SIZE='+str(count)]
             if generic:
                 flags.append('-DHG1_TX_GENERIC')
@@ -64,6 +65,7 @@ typedef int32_t s32; typedef int64_t s64;
                 flags.append('-DHG1_TX_BEFORE')
             sources = [str(ROOT/'tools/tenda-hg1/tx_lifetime_test.c'),
                        str(FLOW/'luna_gmac_logic.c'), str(FLOW/'rtl9602c_l34_logic.c')]
+            sources += [str(GPON/name) for name in ('gpon_omci_packet.c', 'gpon_omci_policy.c', 'gpon_omci_runtime.c')]
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             *flags, *sources, '-o', str(host)], check=True)

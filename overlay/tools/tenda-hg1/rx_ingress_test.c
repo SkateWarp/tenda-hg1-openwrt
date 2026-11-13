@@ -27,7 +27,7 @@ struct net_device {
     u8 dev_addr[6];
     bool running;
 };
-struct sk_buff { u8 *data; unsigned len, protocol; struct net_device *dev; };
+struct sk_buff { u8 *data; unsigned len, protocol, capacity; struct net_device *dev; };
 struct napi_struct { int unused; };
 struct rx_desc { u32 opts1, addr, opts2, opts3; };
 struct rtl9602c_rxq {
@@ -105,7 +105,7 @@ static struct sk_buff *allocate(void)
 {
     for (unsigned i = 0; i < 12; i++) if (!pool[i].live) {
         pool[i].live = true;
-        pool[i].skb = (struct sk_buff){.data=pool[i].bytes};
+        pool[i].skb = (struct sk_buff){.data=pool[i].bytes,.capacity=RX_BUF_SIZE};
         memset(pool[i].bytes, 0xa5, RX_BUF_SIZE);
         return &pool[i].skb;
     }
@@ -152,9 +152,9 @@ static void luna_rx_arm(struct rx_desc *r, struct sk_buff **skbs, dma_addr_t *dm
     skbs[i]=s; dmas[i]=dma; luna_rx_rearm(r,i,n,size);
 }
 static void skb_put(struct sk_buff *s, unsigned n)
-{ CHECK(n <= RX_BUF_SIZE && s->len == 0); s->len=n; }
+{ CHECK(s->len+n <= s->capacity); s->len+=n; }
 static void skb_pull(struct sk_buff *s, unsigned n)
-{ CHECK(n <= s->len); s->len-=n; s->data+=n; }
+{ CHECK(n <= s->len); s->len-=n; s->data+=n; s->capacity-=n; }
 #define ETH_RX_GEOM_SKB
 #include "eth_rx_geom.h"
 static const struct eth_rx_layout rtl9602c_rx_layout = {
@@ -184,6 +184,7 @@ static void rtl9602c_eth_omci_input(struct rtl9602c_eth *e, const u8 *data, unsi
         CHECK(omci_mic_ok(response,OMCI_LEN)); replies++;
     }
 }
+#include "packet_policy_test_boundary.h"
 #include "driver_rx.inc"
 
 static void reset(void)
@@ -269,7 +270,7 @@ static void packet_paths(void)
     reset(); ethernet(frame); packet(frame,96,0,2,0,85); drain(true);
     CHECK(wan_frames==1 && !lan_frames && notes==1 && !untags && ep.host_port==0xff);
     CHECK(delivered_len==96 && !memcmp(delivered,frame,96));
-    reset(); ethernet(frame); hg1_vlan_passthrough=false;
+    reset(); ethernet(frame); hg1_vlan_passthrough=false; ep.rx_binding_required=false;
     packet(frame,96,0,2,0,5); drain(true); CHECK(untags==1);
     for(unsigned i=0;i<2;i++) {
         reset(); ethernet(frame);
@@ -479,6 +480,35 @@ static void number(unsigned int n)
     puts(s+i);
 }
 
+static void policy_receive_cases(void)
+{
+    u8 frame[96];
+    for(unsigned u=0;u<2;u++) for(unsigned insert=0;insert<2;insert++)
+        for(unsigned fault=0;fault<5;fault++) for(unsigned napi=0;napi<2;napi++) {
+            reset();hg1_vlan_passthrough=false;
+            packet_policy_init(u?329:11,700,42,insert);packet_policy_frame(frame,true,500);
+            luna_rx_binding_set(42,fault==2?701:700,true);
+            if(fault==1)omci_runtime_withdraw(&packet_runtime);
+            packet_fault=fault;
+            packet(frame,64,0,2,0,42);drain(napi);
+            CHECK(!lan_frames && !omci_frames && !untags);
+            CHECK(wan_frames==(unsigned)!fault && wan.stats.rx_dropped==(unsigned)!!fault);
+            if(!fault) {
+                CHECK(delivered_len==64-4*insert);
+                CHECK(!memcmp(delivered,frame,12));
+                if(!insert) {
+                    CHECK(delivered[12]==0x81 && delivered[13]==0);
+                    CHECK(delivered[14]==0x60 && delivered[15]==100);
+                }
+                CHECK(!memcmp(delivered+(insert?12:16),frame+16,48));
+            }
+        }
+    reset();hg1_vlan_passthrough=false;
+    packet_policy_init(11,0,0,false);packet_policy_frame(frame,true,500);
+    luna_rx_binding_set(0,0,true);packet(frame,64,0,2,0,0);drain(true);
+    CHECK(wan_frames==1 && delivered[15]==100);
+}
+
 int main(void)
 {
     packet_paths(); descriptor_lifetime(); binding_paths();
@@ -487,6 +517,7 @@ int main(void)
 #endif
 #ifndef HG1_RX_BEFORE
     stream_fields(); admission_paths();
+    policy_receive_cases();
 #endif
     puts("HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:");
     number(checks); number(scenarios);

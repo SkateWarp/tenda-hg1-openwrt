@@ -71,6 +71,7 @@ static inline u32 crc32_le(u32 crc,const u8 *p,size_t n) {
                        str(source_root/FLOW/'luna_gmac_logic.c'),
                        str(source_root/FLOW/'rtl9602c_l34_logic.c'),
                        str(GPON/'gpon_omci_core.c'), str(GPON/'gpon_omci_me.c')]
+            sources += [str(GPON/name) for name in ('gpon_omci_packet.c', 'gpon_omci_policy.c', 'gpon_omci_runtime.c')]
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             '-pthread', '-DHG1_RX_THREADS',

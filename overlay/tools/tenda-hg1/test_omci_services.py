@@ -15,6 +15,12 @@ GPON = Path(os.environ.get('HG1_SERVICE_SOURCE_TREE', str(ROOT))) / 'target/linu
 
 class OmciServiceTests(unittest.TestCase):
     def test_service_protocol_and_graph(self):
+        self.run_service('omci_service_test.c')
+
+    def test_packet_adapter_publication_and_owned_resources(self):
+        self.run_service('packet_adapter_test.c')
+
+    def run_service(self, filename):
         with tempfile.TemporaryDirectory(prefix='hg1-omci-services-') as name:
             tmp = Path(name)
             (tmp / 'linux').mkdir()
@@ -59,17 +65,18 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
 }
 ''')
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
-                     '-Wno-unused-parameter', '-Wno-sign-compare',
+                     '-Wno-unused-parameter', '-Wno-sign-compare', '-Wno-unused-function',
                      '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                      '-I' + str(tmp), '-I' + str(GPON), '-I' + str(CURRENT_GPON), '-I' + str(kernel / 'include'),
                      '-I' + str(ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'),
                      '-include', 'linux/kernel.h']
             if os.environ.get('HG1_SERVICE_MODELS_ONLY'):
                 flags.append('-DHG1_SERVICE_MODELS_ONLY')
-            sources = [str(ROOT / 'tools/tenda-hg1/omci_service_test.c'),
+            sources = [str(ROOT / 'tools/tenda-hg1' / filename),
                        str(GPON / 'gpon_omci_me.c'), str(GPON / 'gpon_omci_core.c'),
                        str(CURRENT_GPON / 'gpon_omci_packet.c'),
-                       str(CURRENT_GPON / 'gpon_omci_policy.c')]
+                       str(CURRENT_GPON / 'gpon_omci_policy.c'),
+                       str(CURRENT_GPON / 'gpon_omci_runtime.c')]
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             *flags, *sources, '-o', str(host)], check=True)
@@ -80,7 +87,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 print(result.stdout)
                 result.check_returncode()
             records = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{')]
-            if not os.environ.get('HG1_SERVICE_MODELS_ONLY'):
+            if filename == 'omci_service_test.c' and not os.environ.get('HG1_SERVICE_MODELS_ONLY'):
                 self.assertEqual(len(records), 3)
                 self.assertTrue(records[0]['compiled'])
                 self.assertFalse(records[0]['packet_engine_active'])
@@ -102,7 +109,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
             mips = tmp / 'mips'
             subprocess.run([str(cc), '-static', '-nostdlib', '-ffreestanding',
                             '-fno-builtin', '-fno-stack-protector', '-fno-pic',
-                            '-mno-abicalls', '-G0', '-Wl,-e,_start', '-msoft-float',
+                            '-mno-abicalls', '-G0', '-Wl,-e,_start', '-Wl,--section-start=.bss=0x500000', '-msoft-float',
                             '-mips32', '-mfix-rlx', '-mno-branch-likely',
                             '-fno-schedule-insns2', *flags, *sources,
                             str(ROOT / 'tools/tenda-hg1/mips_test_runtime.c'),

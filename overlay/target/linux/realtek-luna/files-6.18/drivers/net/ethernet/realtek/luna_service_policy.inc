@@ -7,7 +7,7 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 	unsigned long flags;
 	unsigned int i, j, k;
 	int rc;
-	bool available;
+	bool available, active = false;
 
 	(void)unused;
 	p = kzalloc(sizeof(*p), GFP_KERNEL);
@@ -17,10 +17,13 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 	available = luna_omci.onu != NULL;
 	rc = available ? omci_service_policy_build(luna_omci.onu, p) : -ENODEV;
 	spin_unlock_irqrestore(&luna_omci_lock, flags);
+	for (i = 0; p->ready && i < p->routes; i++)
+		active |= luna_packet_route_state(p, i) != 0;
 	seq_printf(s, "{\"schema\":1,\"available\":%s,\"compiled\":%s,\"error\":%d,"
-		   "\"packet_engine_active\":false,\"graph\":{\"interworking_points\":%u,"
+		   "\"packet_engine_active\":%s,\"graph\":{\"interworking_points\":%u,"
 		   "\"routes\":%u,\"unresolved\":%u,\"unsupported\":%u,\"conflicts\":%u,\"locked\":%u},\"routes\":[",
 		   available ? "true" : "false", p->ready ? "true" : "false", rc,
+		   active ? "true" : "false",
 		   p->graph.interworking_points, p->graph.routes, p->graph.unresolved,
 		   p->graph.unsupported, p->graph.conflicts, p->graph.locked);
 	for (i = 0; i < p->routes; i++) {
@@ -28,9 +31,10 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 		const struct omci_service_route *path = &r->path;
 
 		seq_printf(s, "%s{\"uni_class\":%u,\"uni\":%u,\"gem\":%u,\"ctp\":%u,"
-			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"alloc\":",
+			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"alloc\":",
 			   i ? "," : "", path->uni_class, path->uni_inst, path->gem_port, path->ctp_inst,
-			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked);
+			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked,
+			   luna_packet_route_state(p, i));
 		if (path->flags & OMCI_SERVICE_ALLOC_KNOWN)
 			seq_printf(s, "%u", path->alloc_id);
 		else

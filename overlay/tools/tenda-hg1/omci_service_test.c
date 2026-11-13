@@ -7,6 +7,7 @@
 #include "gpon_omci_me.h"
 #include "gpon_omci_service.h"
 #include "gpon_omci_policy.h"
+#include "gpon_omci_runtime.h"
 
 static struct omci_onu onu;
 static struct omci_pool_attr pool_before[OMCI_POOL_MAX];
@@ -193,7 +194,7 @@ static void pool_and_veip(void)
 static struct omci_service_route routes[64];
 static struct omci_service_graph_stats stats;
 static struct omci_service_policy policy, policy_before;
-#ifndef __mips__
+#if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
 #include <stdarg.h>
 #include <stdlib.h>
 struct seq_file { char data[65536]; unsigned count; };
@@ -213,6 +214,7 @@ static void seq_printf(struct seq_file *s,const char *format,...)
 }
 static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
 static void seq_putc(struct seq_file *s,int ch) {seq_printf(s,"%c",ch);}
+static u8 luna_packet_route_state(const struct omci_service_policy *p, unsigned i) { return 0; }
 #include "luna_service_policy.inc"
 static void diagnostic(void)
 {
@@ -406,7 +408,7 @@ static void policy_packets(void)
     set(171,1,OMCI_ATTR_BIT(5),b+1,1,OMCI_RC_OK);filter(1,500,0x10);
     policy_build();CHECK(policy.routes==1 && policy.programs==1 && policy.filters==1 && !policy.mappers);
     CHECK(!policy.route[0].blocked);
-#ifndef __mips__
+#if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
     luna_omci.onu=&onu;diagnostic();
 #endif
     struct gpon_vlan_packet p=ethernet(3u<<13|100),input=p;
@@ -470,7 +472,7 @@ static void policy_mapper_and_capacity(void)
     for(unsigned i=0;i<9;i++)port(100+i,1,11,OMCI_VEIP_INST);
     for(unsigned i=0;i<8;i++){ctp(i,500+i,0x8001,3);iw(266,i,i,1,1);port(i,1,5,i);}
     CHECK(omci_service_policy_build(&onu,&policy)==-ENOSPC);CHECK(!policy.ready && policy.routes==64);
-#ifndef __mips__
+#if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
     diagnostic();luna_omci.onu=NULL;diagnostic();
 #endif
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_INVALID);
@@ -486,7 +488,7 @@ static void number(unsigned n)
 }
 int main(void)
 {
-#ifndef __mips__
+#if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
     setbuf(stdout, NULL);
 #endif
     mapper_protocol();pool_and_veip();

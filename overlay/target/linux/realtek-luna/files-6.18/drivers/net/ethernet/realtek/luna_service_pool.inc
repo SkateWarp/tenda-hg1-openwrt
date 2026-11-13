@@ -107,6 +107,7 @@ static void luna_svc_unpublish(unsigned int i)
 {
 	unsigned int k;
 
+	luna_packet_withdraw_flow(luna_svc_flow(i));
 	luna_svc_ready[i] = false;
 	for (k = 0; k < LUNA_SVC_VIDS; k++)
 		if ((READ_ONCE(luna_svc_vid_flow[k]) & 0xff) == luna_svc_flow(i))
@@ -324,6 +325,10 @@ static void luna_data_offload_reconcile(void)
 
 	if (!luna_omci.offload)
 		return;
+	/* The software packet policy must also see accelerated traffic. The
+	 * current L34 rules do not encode its filters, mapper and tag treatments. */
+	if (READ_ONCE(luna_packet_enabled))
+		goto close;
 	/* The worker can finish between a deferred install and this callback.
 	 * Keep its acknowledgement for the next poll instead of reopening an
 	 * engine which the unclaimed service would immediately need to close. */
@@ -536,7 +541,8 @@ static void luna_idle_tconts_sync(void)
 			       luna_data.tcont == LUNA_IDLE_TCONT_FIRST + i;
 
 		if (luna_idle_owned[i] && (!luna_idle_ready[i] || a == omcc ||
-		    (!primary && !gpon_ploam_data_alloc_known(&luna_ploam, a))))
+		    (!primary && !gpon_ploam_data_alloc_known(&luna_ploam, a) &&
+		     !luna_packet_requests_alloc(a))))
 			luna_idle_slot_free(i);
 	}
 	for (w = 0; w < ARRAY_SIZE(luna_ploam.data_alloc_assigned); w++) {

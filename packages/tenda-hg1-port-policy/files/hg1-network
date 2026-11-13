@@ -8,21 +8,26 @@ action=${1:-status}
 case "$action" in status|plan|apply|boot) ;; *) fail 'use status, plan, apply or boot';; esac
 mode=$(uci -q get hg1.main.mode) || fail 'missing datapath mode'
 accel=$(uci -q get hg1.main.acceleration) || fail 'missing acceleration policy'
+policy=$(uci -q get hg1.main.omci_policy || echo auto)
+endpoint=$(uci -q get hg1.main.omci_endpoint || echo 0)
 case "$mode" in router|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
+case "$policy" in auto|manual) ;; *) fail 'invalid OMCI packet policy';; esac
+case "$endpoint" in 0|11|329) ;; *) fail 'invalid OMCI endpoint';; esac
 param=/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough
+endpoint_param=/sys/module/luna_gpon/parameters/hg1_packet_uni
 vlan_count=$(hg1-vlan count) || fail 'invalid VLAN translation rules'
 case "$vlan_count" in ''|*[!0-9]*) fail 'invalid VLAN rule count';; esac
-want=0; [ "$mode" != passthrough ] && [ "$vlan_count" = 0 ] || want=1
+want=0; [ "$mode" != passthrough ] && [ "$vlan_count" = 0 ] && [ "$policy" = auto ] || want=1
 sw=0; hw=0
 if [ "$mode" = router ] && [ "$vlan_count" = 0 ]; then
     [ "$accel" = off ] || sw=1
-    [ "$accel" != hardware ] || hw=1
+    [ "$accel" != hardware ] || [ "$policy" != manual ] || hw=1
 fi
 if [ "$action" = status ]; then
     actual=unavailable
     [ ! -r "$param" ] || actual=$(cat "$param")
-    printf 'mode=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nhardware_qualified=false\n' "$mode" "$accel" "$sw" "$hw" "$actual"
+    printf 'mode=%s\nomci_policy=%s\nomci_endpoint=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nhardware_qualified=false\n' "$mode" "$policy" "$endpoint" "$accel" "$sw" "$hw" "$actual"
     exit 0
 fi
 retire_wan_vlan() {
@@ -173,6 +178,7 @@ EOF
 if [ "$action" = plan ]; then plan; exit 0; fi
 [ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
 [ -w "$param" ] || fail 'kernel has no HG1 transparent policy control'
+[ "$want" = 1 ] || [ -w "$endpoint_param" ] || fail 'automatic OMCI policy requires the matching HG1 kernel'
 mkdir -p /var/lock
 exec 9>/var/lock/hg1-network.lock
 flock -n 9 || fail 'another network change is running'
@@ -187,6 +193,8 @@ if ! hg1-vlan render > "$backup/vlan-policy"; then rm -rf "$backup"; fail 'inval
 hg1-vlan snapshot "$backup/vlan-previous"
 if ! wan_vid=$(wan_service_vlan); then rm -rf "$backup"; fail 'invalid GPON service VLAN'; fi
 wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
+old_endpoint=
+if [ -w "$endpoint_param" ]; then old_endpoint=$(cat "$endpoint_param"); fi
 old_vid=
 if [ -w "$wan_param" ]; then
     old_vid=$(cat "$wan_param")
@@ -209,6 +217,7 @@ rollback() {
         done
         printf '%s\n' "$current" > "$param" || restored=0
         [ -z "$old_vid" ] || printf '%s\n' "$old_vid" > "$wan_param" || restored=0
+        [ -z "$old_endpoint" ] || printf '%s\n' "$old_endpoint" > "$endpoint_param" || restored=0
         {
             if nft list table bridge hg1_guard >/dev/null 2>&1; then
                 printf '%s\n' 'delete table bridge hg1_guard'
@@ -244,6 +253,7 @@ if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
 hg1-vlan apply "$backup/vlan-policy"
 uci -q batch < "$backup/policy"
 [ -z "$old_vid" ] || printf '%s\n' "$wan_vid" > "$wan_param"
+[ -z "$old_endpoint" ] || printf '%s\n' "$endpoint" > "$endpoint_param"
 if [ "$mode" = passthrough ]; then
     retire_wan_vlan
     # Only traffic delivered locally is blocked. Bridged frames, including
@@ -265,7 +275,7 @@ if [ "$mode" = router ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
     nft delete table bridge hg1_guard
 fi
 # Publish only successful software policy state, never a hardware traffic claim.
-printf '{"schema":1,"mode":"%s","software_offload":%s,"hardware_offload":%s,"translation_rules":%s}\n' \
-    "$mode" "$sw" "$hw" "$vlan_count" > /var/run/hg1-network-status.json.tmp
+printf '{"schema":1,"mode":"%s","omci_policy":"%s","omci_endpoint":%s,"transparent_driver":%s,"software_offload":%s,"hardware_offload":%s,"translation_rules":%s}\n' \
+    "$mode" "$policy" "$endpoint" "$want" "$sw" "$hw" "$vlan_count" > /var/run/hg1-network-status.json.tmp
 mv /var/run/hg1-network-status.json.tmp /var/run/hg1-network-status.json
 logger -t hg1-network "Applied mode=$mode software_offload=$sw hardware_offload=$hw (hardware unqualified)" || true

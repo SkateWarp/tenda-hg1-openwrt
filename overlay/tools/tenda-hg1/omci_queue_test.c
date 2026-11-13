@@ -41,6 +41,7 @@ static int luna_omci_work, system_bh_highpri_wq, luna_olt_cap;
 static u64 clock_ns;
 static u8 input[OMCI_LEN], expected[OMCI_LEN];
 static unsigned expected_len, pending_kind, kicks, snapshots, sends, turnarounds;
+static unsigned withdrawals;
 static void lock(void) { CHECK(!locks); locks++; }
 static void unlock(void) { CHECK(locks == 1); locks--; }
 #define spin_lock_irqsave(p,f) do { (void)(p); (f)=0; lock(); } while(0)
@@ -84,7 +85,14 @@ static void luna_mon_frame(unsigned type, int direction, const u8 *p, unsigned n
     memcpy(copy,p,n); CHECK(!memcmp(copy,expected,n)); monitors++;
 }
 static int luna_omci_send(const u8 *p, int n)
-{ CHECK(!locks && n==OMCI_LEN && p[0]==0x55); sends++; return 0; }
+{
+    CHECK(!locks && n==OMCI_LEN && p[0]==0x55);
+#ifndef HG1_OMCI_QUEUE_BEFORE
+    CHECK(withdrawals==sends+1);
+#endif
+    sends++; return 0;
+}
+static void luna_packet_withdraw(void) { CHECK(!locks); withdrawals++; }
 static void luna_omci_turnaround(u64 time)
 { CHECK(time && time<=clock_ns); turnarounds++; }
 static int gpon_omci_is_bulk(const u8 *p, unsigned n) { consume(p,n); return 0; }
@@ -101,6 +109,7 @@ static void reset(void)
     memset(&luna_omci,0,sizeof(luna_omci));
     luna_omci.onu=&onu; luna_omci.cookie=&onu; luna_activation_ready=true;
     work_calls=read_calls=monitors=0; pending_kind=kicks=snapshots=sends=turnarounds=0;
+    withdrawals=0;
     luna_marks.omci_ms=0;
     for (unsigned i=0;i<OMCI_LEN;i++) input[i]=(u8)(i^0xa5);
 }
@@ -124,7 +133,7 @@ static void length_cases(void)
 #ifndef HG1_OMCI_QUEUE_BEFORE
         CHECK(luna_omci.oversize==(len>OMCI_LEN));
 #endif
-        CHECK(luna_marks.omci_ms && !sends); scenarios++;
+        CHECK(luna_marks.omci_ms && !sends && !withdrawals); scenarios++;
     }
 }
 static void queue_cases(void)

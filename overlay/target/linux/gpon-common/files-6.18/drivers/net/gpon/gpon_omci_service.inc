@@ -347,6 +347,21 @@ int omci_service_graph_walk(struct omci_onu *o, omci_service_route_fn emit,
 
 #include "gpon_omci_policy.h"
 
+void omci_service_resource(struct omci_onu *onu, const struct omci_service_route *route,
+			   struct omci_vlan_service *service)
+{
+	const struct omci_me_inst *ctp = omci_store_get(onu, OMCI_ME_GEM_CTP, route->ctp_inst);
+
+	memset(service, 0, sizeof(*service));
+	service->gem_port = route->gem_port;
+	service->alloc_id = route->alloc_id;
+	service->alloc_known = !!(route->flags & OMCI_SERVICE_ALLOC_KNOWN);
+	if (ctp) {
+		service->td_us_set = omci_ctp_td(onu, ctp, 7, &service->td_us);
+		service->td_ds_set = omci_ctp_td(onu, ctp, 13, &service->td_ds);
+	}
+}
+
 struct omci_policy_build {
 	struct omci_onu *onu;
 	struct omci_service_policy *policy;

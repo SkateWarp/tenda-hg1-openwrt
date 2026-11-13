@@ -54,11 +54,15 @@ function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-but
 
 function serviceModel(route, active) {
     var locked = !!(route.flags & 8), blocked = !!route.blocked;
+    var installed = active ? (route.installed || 0) : 0;
+    active = installed !== 0;
+    var running = installed === route.direction ? _('Policy active') :
+        installed === 1 ? _('Upstream active; downstream pending') : _('Downstream active; upstream pending');
     var programs = (route.programs || []).filter(function(index) { return index != null; }).length;
     return {
         interfaceName: route.uni_class === 329 ? _('VEIP') : _('Ethernet UNI'),
         direction: route.direction === 1 ? '←' : route.direction === 2 ? '→' : '↔',
-        state: blocked ? _('Operation not supported') : locked ? _('Locked by the OLT') : active ? _('Policy active') : _('Provisioned; policy not installed'),
+        state: blocked ? _('Operation not supported') : locked ? _('Locked by the OLT') : active ? running : _('Provisioned; policy not installed'),
         pending: blocked || locked || !active,
         allocation: route.alloc == null ? _('Allocation not assigned') : _('Allocation %s').format(route.alloc),
         action: programs ? _('VLAN policies: %s').format(programs) : _('No extended VLAN operation'),

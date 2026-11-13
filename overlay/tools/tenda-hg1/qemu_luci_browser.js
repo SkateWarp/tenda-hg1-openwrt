@@ -107,6 +107,8 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         console.log('Saving PPPoE settings through LuCI');
         await navigate('admin/network/hg1', '#cbi-hg1');
         await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
+        await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
+        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('329');
         await page.getByLabel('WAN protocol', {exact: true}).selectOption('pppoe');
         await page.getByLabel('WAN service VLAN', {exact: true}).fill('20');
         await page.getByLabel('PPPoE username', {exact: true}).fill('hg1-luci-lab');
@@ -117,6 +119,21 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         check('LuCI Save and Apply commits PPPoE, VLAN, credentials and MTU',
             wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
             wan.password === 'synthetic-luci-only' && wan.mtu === '1492');
+        let service = await readConfig('hg1', 'main');
+        check('LuCI saves automatic OMCI treatment and the VEIP endpoint',
+            service.omci_policy === 'auto' && service.omci_endpoint === '329');
+        await navigate('admin/network/hg1', '#cbi-hg1');
+        await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('manual');
+        await apply();
+        service = await readConfig('hg1', 'main');
+        check('LuCI keeps the selected endpoint when manual treatment hides the field',
+            service.omci_policy === 'manual' && service.omci_endpoint === '329');
+        await navigate('admin/network/hg1', '#cbi-hg1');
+        await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
+        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('11');
+        await apply();
+        service = await readConfig('hg1', 'main');
+        check('LuCI saves the Ethernet UNI endpoint', service.omci_policy === 'auto' && service.omci_endpoint === '11');
         for (const mode of ['passthrough', 'router']) {
             await navigate('admin/network/hg1', '#cbi-hg1');
             await page.getByLabel('Operating mode', {exact: true}).selectOption(mode);
@@ -256,7 +273,9 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
                 return box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
             }), {synthetic: true});
             await page.screenshot({path: path.join(output, 'hg1-services-synthetic-mobile.png'), fullPage: true});
-            await page.unroute(endpoint);
+            // A LuCI poll can still be awaiting route.fetch(). Remove the
+            // interceptor and finish those callbacks before closing its page.
+            await page.unrouteAll({ behavior: 'wait' });
         }
         check('No browser JavaScript exceptions', report.javascript_errors.length === 0);
         report.status = 'PASS';
@@ -269,7 +288,14 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         fs.writeFileSync(path.join(output, 'failure.html'), await page.content().catch(() => ''));
         process.exitCode = 1;
     } finally {
+        try {
+            await page.unrouteAll({ behavior: 'wait' });
+            await browser.close();
+        } catch (error) {
+            report.status = 'FAIL';
+            report.teardown_error = String(error);
+            process.exitCode = 1;
+        }
         fs.writeFileSync(path.join(output, 'browser.json'), JSON.stringify(report, null, 2) + '\n');
-        await browser.close();
     }
 })();

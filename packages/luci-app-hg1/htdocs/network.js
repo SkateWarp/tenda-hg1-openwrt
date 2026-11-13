@@ -19,6 +19,17 @@ return view.extend({
         o.value('passthrough', _('Pass all service VLANs transparently to Ethernet'));
         o.rmempty = false;
         o.description = _('Passthrough keeps VLAN tags, priorities and QinQ tags intact. The local PPPoE session and LAN DHCP server stop; the saved WAN settings return when router mode is selected. Management remains accessible from Ethernet at the LAN address.');
+        o = s.option(form.ListValue, 'omci_policy', _('Operator VLAN rules'));
+        o.value('auto', _('Apply the OLT configuration'));
+        o.value('manual', _('Keep the GPON tags for local configuration'));
+        o.default = 'auto'; o.rmempty = false; o.retain = true; o.depends('mode', 'router');
+        o.description = _('Automatic mode applies the selected OMCI service, priority mapping and VLAN treatment. Passthrough and enabled manual VLAN translations preserve the wire tags at this boundary and bypass automatic treatment.');
+        o = s.option(form.ListValue, 'omci_endpoint', _('OMCI service endpoint'));
+        o.value('0', _('Automatic: prefer VEIP, otherwise Ethernet UNI'));
+        o.value('329', _('VEIP'));
+        o.value('11', _('Ethernet UNI (PPTP)'));
+        o.default = '0'; o.rmempty = false; o.retain = true;
+        o.depends({ mode: 'router', omci_policy: 'auto' });
         o = s.option(form.ListValue, 'acceleration', _('Forwarding acceleration'));
         o.value('off', _('Disabled'));
         o.value('software', _('Software flow offload'));
@@ -26,7 +37,7 @@ return view.extend({
         o.depends('mode', 'router');
         o.retain = true;
         o.rmempty = false;
-        o.description = _('Hardware acceleration has not been qualified on a connected HG1. VLAN translation forces both software and hardware offload off so that packets traverse the configured rules.');
+        o.description = _('Hardware acceleration has not been qualified on a connected HG1. Automatic OMCI treatment keeps hardware offload disabled. Manual VLAN translation disables both forms of offload so that packets traverse the configured rules.');
         o = s.option(form.ListValue, 'ipv6', _('IPv6'));
         o.value('auto', _('Automatic'));
         o.value('0', _('Disabled'));
@@ -47,7 +58,7 @@ return view.extend({
         o = s.option(form.Value, '_service_vlan', _('WAN service VLAN'));
         o.depends('mode', 'router'); o.datatype = 'range(0,4094)'; o.rmempty = false;
         o.retain = true;
-        o.description = _('Use 0 for untagged traffic. Passthrough forwards all service VLANs regardless of this router setting.');
+        o.description = _('Use 0 for untagged traffic. In automatic OMCI mode this is the local VLAN after the operator treatment; in manual mode it is the GPON wire VLAN. Passthrough forwards all service VLANs regardless of this router setting.');
         o.cfgvalue = function() { var d = uci.get('network', 'wan', 'device') || 'gpon0'; return d == 'gpon0' ? '0' : d.replace(/^gpon0\./, ''); };
         o.write = function(section, value) { uci.set('network', 'wan', 'device', +value ? 'gpon0.' + Number(value) : 'gpon0'); };
         o = wan(form.Value, 'username', _('PPPoE username'));

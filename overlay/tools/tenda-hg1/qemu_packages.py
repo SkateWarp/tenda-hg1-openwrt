@@ -15,8 +15,7 @@ import time
 
 from qemu_control import ROOT, VM, inputs, record, save
 
-PACKAGES = [('luci-app-hg1', '2', '3'), ('tenda-hg1-port-policy', '1', '2'),
-            ('gpon-provision', '1-r2', '1-r3')]
+PACKAGES = [('luci-app-hg1', '3', '4'), ('tenda-hg1-port-policy', '2', '3')]
 
 
 def version_check(name, version):
@@ -64,6 +63,8 @@ def test(args):
  test "$(uci get network.wan.password)" = synthetic-package-password &&
  test "$(uci get network.wan.device)" = gpon0.30 &&
  test "$(uci get hg1.main.mode)" = router &&
+ test "$(uci get hg1.main.omci_policy)" = auto &&
+ test "$(uci get hg1.main.omci_endpoint)" = 11 &&
  test "$(uci get hg1.test_vlan.new_vid)" = 200 &&
  test "$(uci get gpon.identity.sn)" = TEST01234567 &&
  test "$(uci get gpon.optical.enabled)" = 0 &&
@@ -88,6 +89,8 @@ uci set network.wan.device=gpon0.30
 uci set network.wan.username=synthetic-package-user
 uci set network.wan.password=synthetic-package-password
 uci set hg1.main.mode=router
+uci set hg1.main.omci_policy=auto
+uci set hg1.main.omci_endpoint=11
 uci set hg1.test_vlan=vlan_rule
 uci set hg1.test_vlan.enabled=0
 uci set hg1.test_vlan.new_vid=200

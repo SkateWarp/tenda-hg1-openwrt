@@ -20,8 +20,8 @@ Selecting a WAN protocol in the web UI now enables that WAN; previously
 the qualification profile's `auto=0` could remain in effect.
 
 `hg1.main.acceleration` selects `off`, `software` or `hardware`.
-The default is `off`. `hardware` asks firewall4 for software flow offload
-with hardware offload; unsupported flows remain on the CPU. It does not
+The default is `off`. In manual router mode, `hardware` asks firewall4 for software flow offload
+with hardware offload; unsupported flows remain on the CPU. Automatic OMCI treatment inhibits hardware offload, while explicit user VLAN translation inhibits both forms. [The packet-policy guide](OMCI-SERVICE-POLICY.md) describes endpoint selection and the automatic/manual boundary. It does not
 promise that a flow actually reached the ASIC.
 
 The RTL9602C implementation currently accelerates IPv4 TCP/UDP NAPT with
