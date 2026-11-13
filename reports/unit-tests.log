@@ -106,6 +106,11 @@ Production OMCI packet interpreter: PASS; assertions / scenarios:
 186290
 34566
 ok
+test_held_length_and_queue_consumers (test_omci_queue.OmciQueueTests) ... OMCI queue assertions: 2341582
+OMCI queue scenarios: 65607
+OMCI queue assertions: 2341582
+OMCI queue scenarios: 65607
+ok
 test_service_protocol_and_graph (test_omci_services.OmciServiceTests) ... /home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
  1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
       |  ^
@@ -183,10 +188,20 @@ HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:
 265458
 16469
 ok
-test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 578 fault and recovery cases passed
+test_partial_install_retirement_and_handoff (test_service_pool.ServicePoolTests) ... GPON service ownership: 593 fault and recovery cases passed
 GPON service ownership: MIPS fault and recovery cases passed
 ok
 test_actual_transition_with_faults (test_switch_policy.SwitchPolicy) ... PASS: actual HG1 switch transition, learning, flush selection, readbacks, timeouts and restoration; simulated MMIO
+ok
+test_family_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... TX lifetime assertions: 31458
+TX lifetime scenarios: 2832
+TX lifetime assertions: 31458
+TX lifetime scenarios: 2832
+ok
+test_rtl9602c_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... TX lifetime assertions: 31603
+TX lifetime scenarios: 2834
+TX lifetime assertions: 31603
+TX lifetime scenarios: 2834
 ok
 test_hg1_check_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
 test_hg1_forced_upgrade_never_probes_or_writes (test_update_safety.UpgradeTests) ... ok
@@ -202,7 +217,7 @@ test_pop_then_retag_inner (test_vlan_translation.VlanCompiler) ... ok
 test_upstream_push_and_outer_retag (test_vlan_translation.VlanCompiler) ... ok
 
 ----------------------------------------------------------------------
-Ran 149 tests in 61.034s
+Ran 152 tests in 57.431s
 
 OK
 Production OMCI service graph: PASS; assertions / exchanges / policy bytes:

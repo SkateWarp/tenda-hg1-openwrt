@@ -51,9 +51,13 @@ static int luna_svc_teardown(unsigned int i)
 		return 0;
 	if (!luna_svc_geometry_ok(i))
 		return -EBUSY;
-	/* Wait for a producer that selected the old mapping before withdrawal. */
-	if (luna_omci.tx_fence)
-		luna_omci.tx_fence(luna_omci.cookie);
+	/* Serialize with selection and wait for this flow's submitted CPU DMA.
+	 * A pending descriptor must not outlive its GEM/queue ownership. */
+	if (!luna_omci.tx_idle)
+		return -ENODEV;
+	rc = luna_omci.tx_idle(luna_omci.cookie, flow);
+	if (rc)
+		return rc;
 	pi_packed_set(PI_PON_SIDVALID, flow, 1, 0);
 	if (pi_packed_get(PI_PON_SIDVALID, flow, 1))
 		return -EIO;
@@ -157,7 +161,7 @@ static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int
 		rc = luna_svc_teardown(i);
 		if (!rc && want)
 			rc = luna_svc_install(i, want);
-		if (rc)
+		if (rc && rc != -EAGAIN)
 			pr_warn_ratelimited("luna-gpon: service GEM %u on T-CONT %u failed (%d); owner retained\n",
 					    want, LUNA_IDLE_TCONT_FIRST + i, rc);
 	}

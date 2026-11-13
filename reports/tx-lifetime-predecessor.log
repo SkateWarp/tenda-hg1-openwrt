@@ -1,0 +1,33 @@
+test_family_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/tx_lifetime_test.c:230: completion_cases: Assertion `idle(f)==-11 && !barriers' failed.
+ERROR
+test_rtl9602c_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests) ... host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/tx_lifetime_test.c:230: completion_cases: Assertion `idle(f)==-11 && !barriers' failed.
+ERROR
+
+======================================================================
+ERROR: test_family_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_tx_lifetime.py", line 91, in test_family_dma_completion_and_publication
+    self.run_driver(True)
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_tx_lifetime.py", line 72, in run_driver
+    subprocess.run([str(host)], check=True, timeout=60, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-tx-lifetime-krr2jqpr/host']' died with <Signals.SIGABRT: 6>.
+
+======================================================================
+ERROR: test_rtl9602c_dma_completion_and_publication (test_tx_lifetime.TxLifetimeTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_tx_lifetime.py", line 88, in test_rtl9602c_dma_completion_and_publication
+    self.run_driver(False)
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_tx_lifetime.py", line 72, in run_driver
+    subprocess.run([str(host)], check=True, timeout=60, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-tx-lifetime-1jmlf9cq/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.701s
+
+FAILED (errors=2)

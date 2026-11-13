@@ -2,19 +2,19 @@ Connected to 52:54:00:12:34:02 via interface ac0.20
 using channel 1
 Using interface ppp0
 Connect: ppp0 <--> ac0.20
-sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x2c5e664a>]
-rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0xd746b819>]
-sent [LCP ConfAck id=0x1 <mru 1492> <magic 0xd746b819>]
-rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x2c5e664a>]
-sent [LCP EchoReq id=0x0 magic=0x2c5e664a]
+sent [LCP ConfReq id=0x1 <mru 1492> <magic 0xddebbab>]
+rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0x8ef80a12>]
+sent [LCP ConfAck id=0x1 <mru 1492> <magic 0x8ef80a12>]
+rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0xddebbab>]
+sent [LCP EchoReq id=0x0 magic=0xddebbab]
 peer from calling number 52:54:00:12:34:02 authorized
 sent [IPCP ConfReq id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x1 <addr 0.0.0.0> <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
 sent [IPCP ConfRej id=0x1 <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
-rcvd [IPV6CP ConfReq id=0x1 <addr fe80::dc72:44cc:16ca:5734>]
+rcvd [IPV6CP ConfReq id=0x1 <addr fe80::e023:e1d1:2d18:b055>]
 Unsupported protocol 'IPv6 Control Protocol' (0x8057) received
-sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a dc 72 44 cc 16 ca 57 34]
-rcvd [LCP EchoRep id=0x0 magic=0xd746b819]
+sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a e0 23 e1 d1 2d 18 b0 55]
+rcvd [LCP EchoRep id=0x0 magic=0x8ef80a12]
 rcvd [IPCP ConfAck id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x2 <addr 0.0.0.0>]
 sent [IPCP ConfNak id=0x2 <addr 198.51.100.42>]
@@ -26,10 +26,10 @@ Script /bin/true started (pid 39)
 Script /bin/true finished (pid 39), status = 0x0
 Terminating on signal 15
 Connect time 0.7 minutes.
-Sent 141639 bytes, received 140879 bytes.
-Script /bin/true started (pid 52)
+Sent 140859 bytes, received 140515 bytes.
+Script /bin/true started (pid 53)
 sent [LCP TermReq id=0x3 "User request"]
-Script /bin/true finished (pid 52), status = 0x0
+Script /bin/true finished (pid 53), status = 0x0
 Terminating on signal 15
 Modem hangup
 Connection terminated.
@@ -37,19 +37,19 @@ Connected to 52:54:00:12:34:02 via interface ac0.20
 using channel 2
 Using interface ppp0
 Connect: ppp0 <--> ac0.20
-sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x1f22e826>]
-rcvd [LCP ConfReq id=0x2 <mru 1492> <magic 0x7b567576>]
-sent [LCP ConfAck id=0x2 <mru 1492> <magic 0x7b567576>]
-rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x1f22e826>]
-sent [LCP EchoReq id=0x0 magic=0x1f22e826]
+sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x29179234>]
+rcvd [LCP ConfReq id=0x2 <mru 1492> <magic 0x27320e83>]
+sent [LCP ConfAck id=0x2 <mru 1492> <magic 0x27320e83>]
+rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x29179234>]
+sent [LCP EchoReq id=0x0 magic=0x29179234]
 peer from calling number 52:54:00:12:34:02 authorized
 sent [IPCP ConfReq id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x4 <addr 0.0.0.0> <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
 sent [IPCP ConfRej id=0x4 <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
-rcvd [IPV6CP ConfReq id=0x2 <addr fe80::40bd:98c4:bd5a:f050>]
+rcvd [IPV6CP ConfReq id=0x2 <addr fe80::14bb:714d:5747:38a5>]
 Unsupported protocol 'IPv6 Control Protocol' (0x8057) received
-sent [LCP ProtRej id=0x2 80 57 01 02 00 0e 01 0a 40 bd 98 c4 bd 5a f0 50]
-rcvd [LCP EchoRep id=0x0 magic=0x7b567576]
+sent [LCP ProtRej id=0x2 80 57 01 02 00 0e 01 0a 14 bb 71 4d 57 47 38 a5]
+rcvd [LCP EchoRep id=0x0 magic=0x27320e83]
 rcvd [IPCP ConfAck id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x5 <addr 0.0.0.0>]
 sent [IPCP ConfNak id=0x5 <addr 198.51.100.43>]
@@ -57,34 +57,34 @@ rcvd [IPCP ConfReq id=0x6 <addr 198.51.100.43>]
 sent [IPCP ConfAck id=0x6 <addr 198.51.100.43>]
 local  IP address 198.51.100.1
 remote IP address 198.51.100.43
-Script /bin/true started (pid 56)
-Script /bin/true finished (pid 56), status = 0x0
+Script /bin/true started (pid 57)
+Script /bin/true finished (pid 57), status = 0x0
 rcvd [LCP TermReq id=0x3 "User request"]
 LCP terminated by peer (User request)
 Connect time 0.3 minutes.
 Sent 45 bytes, received 183 bytes.
-Script /bin/true started (pid 58)
+Script /bin/true started (pid 59)
 sent [LCP TermAck id=0x3]
-Script /bin/true finished (pid 58), status = 0x0
+Script /bin/true finished (pid 59), status = 0x0
 Modem hangup
 Connection terminated.
 Connected to 52:54:00:12:34:02 via interface ac0.20
 using channel 3
 Using interface ppp0
 Connect: ppp0 <--> ac0.20
-sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x697cb82f>]
-rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0xc153e375>]
-sent [LCP ConfAck id=0x1 <mru 1492> <magic 0xc153e375>]
-rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x697cb82f>]
-sent [LCP EchoReq id=0x0 magic=0x697cb82f]
+sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x727ea657>]
+rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0x66a01309>]
+sent [LCP ConfAck id=0x1 <mru 1492> <magic 0x66a01309>]
+rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x727ea657>]
+sent [LCP EchoReq id=0x0 magic=0x727ea657]
 peer from calling number 52:54:00:12:34:02 authorized
 sent [IPCP ConfReq id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x1 <addr 0.0.0.0> <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
 sent [IPCP ConfRej id=0x1 <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
-rcvd [IPV6CP ConfReq id=0x1 <addr fe80::19d2:62f8:8c62:b7f0>]
+rcvd [IPV6CP ConfReq id=0x1 <addr fe80::2071:9cfc:39fe:03a4>]
 Unsupported protocol 'IPv6 Control Protocol' (0x8057) received
-sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a 19 d2 62 f8 8c 62 b7 f0]
-rcvd [LCP EchoRep id=0x0 magic=0xc153e375]
+sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a 20 71 9c fc 39 fe 03 a4]
+rcvd [LCP EchoRep id=0x0 magic=0x66a01309]
 rcvd [IPCP ConfAck id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x2 <addr 0.0.0.0>]
 sent [IPCP ConfNak id=0x2 <addr 198.51.100.43>]
@@ -92,34 +92,34 @@ rcvd [IPCP ConfReq id=0x3 <addr 198.51.100.43>]
 sent [IPCP ConfAck id=0x3 <addr 198.51.100.43>]
 local  IP address 198.51.100.1
 remote IP address 198.51.100.43
-Script /bin/true started (pid 78)
-Script /bin/true finished (pid 78), status = 0x0
+Script /bin/true started (pid 80)
+Script /bin/true finished (pid 80), status = 0x0
 rcvd [LCP TermReq id=0x2 "User request"]
 LCP terminated by peer (User request)
-Connect time 0.7 minutes.
+Connect time 0.8 minutes.
 Sent 45 bytes, received 183 bytes.
-Script /bin/true started (pid 81)
+Script /bin/true started (pid 82)
 sent [LCP TermAck id=0x2]
-Script /bin/true finished (pid 81), status = 0x0
+Script /bin/true finished (pid 82), status = 0x0
 Modem hangup
 Connection terminated.
 Connected to 52:54:00:12:34:02 via interface ac0.20
 using channel 4
 Using interface ppp0
 Connect: ppp0 <--> ac0.20
-sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x64f7f2a9>]
-rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0x5954dcf4>]
-sent [LCP ConfAck id=0x1 <mru 1492> <magic 0x5954dcf4>]
-rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x64f7f2a9>]
-sent [LCP EchoReq id=0x0 magic=0x64f7f2a9]
+sent [LCP ConfReq id=0x1 <mru 1492> <magic 0x1532b1ad>]
+rcvd [LCP ConfReq id=0x1 <mru 1492> <magic 0x112cd212>]
+sent [LCP ConfAck id=0x1 <mru 1492> <magic 0x112cd212>]
+rcvd [LCP ConfAck id=0x1 <mru 1492> <magic 0x1532b1ad>]
+sent [LCP EchoReq id=0x0 magic=0x1532b1ad]
 peer from calling number 52:54:00:12:34:02 authorized
 sent [IPCP ConfReq id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x1 <addr 0.0.0.0> <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
 sent [IPCP ConfRej id=0x1 <ms-dns1 0.0.0.0> <ms-dns2 0.0.0.0>]
-rcvd [IPV6CP ConfReq id=0x1 <addr fe80::d578:b80b:ca28:0307>]
+rcvd [IPV6CP ConfReq id=0x1 <addr fe80::1c4d:09d1:a48e:b855>]
 Unsupported protocol 'IPv6 Control Protocol' (0x8057) received
-sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a d5 78 b8 0b ca 28 03 07]
-rcvd [LCP EchoRep id=0x0 magic=0x5954dcf4]
+sent [LCP ProtRej id=0x2 80 57 01 01 00 0e 01 0a 1c 4d 09 d1 a4 8e b8 55]
+rcvd [LCP EchoRep id=0x0 magic=0x112cd212]
 rcvd [IPCP ConfAck id=0x1 <addr 198.51.100.1>]
 rcvd [IPCP ConfReq id=0x2 <addr 0.0.0.0>]
 sent [IPCP ConfNak id=0x2 <addr 198.51.100.43>]
@@ -127,14 +127,14 @@ rcvd [IPCP ConfReq id=0x3 <addr 198.51.100.43>]
 sent [IPCP ConfAck id=0x3 <addr 198.51.100.43>]
 local  IP address 198.51.100.1
 remote IP address 198.51.100.43
-Script /bin/true started (pid 83)
-Script /bin/true finished (pid 83), status = 0x0
+Script /bin/true started (pid 84)
+Script /bin/true finished (pid 84), status = 0x0
 rcvd [LCP TermReq id=0x2 "User request"]
 LCP terminated by peer (User request)
 Connect time 0.8 minutes.
 Sent 45 bytes, received 183 bytes.
-Script /bin/true started (pid 86)
+Script /bin/true started (pid 87)
 sent [LCP TermAck id=0x2]
-Script /bin/true finished (pid 86), status = 0x0
+Script /bin/true finished (pid 87), status = 0x0
 Modem hangup
 Connection terminated.

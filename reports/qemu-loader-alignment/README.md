@@ -1,0 +1,7 @@
+# QEMU loader failure in the expanded component test
+
+The first big-endian MIPS service-ownership test terminated with a host segmentation fault before QEMU executed a guest instruction. The failing executable has SHA-256 `9b8a43cc70905e2c57ca14ae22c26ee77e2a886678bf388175f4b6fa641312e5`. Its writable LOAD segment has zero file bytes and starts at `0x00415434`, inside a page. The host backtrace locates the fault in `load_elf_binary` while zeroing that first partial page. The system-call trace shows the writable mapping starting at `0x00416000`; the instruction trace is empty.
+
+The [QEMU 4.2.1 loader source](https://gitlab.com/qemu-project/qemu/-/blob/v4.2.1/linux-user/elfload.c) skips the file mapping for a file-empty segment, maps BSS from the following page boundary and still clears the initial partial page. The test now links its freestanding BSS at the aligned address `0x00500000`. This is a component-test executable layout change; it does not alter the HG1 firmware link layout, deadlines or service implementation. Native sanitizers and the corrected MIPS execution pass all 593 service scenarios. TX and OMCI queue tests use the same aligned test-runtime convention.
+
+The retained evidence is the original ELF program-header listing, host backtrace, system-call trace and empty guest trace. It establishes a host loader failure rather than a fault in executed HG1 instructions. It does not emulate the RTL9602C or establish optical behavior.

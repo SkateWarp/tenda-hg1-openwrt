@@ -1,0 +1,24 @@
+test_held_length_and_queue_consumers (test_omci_queue.OmciQueueTests) ... /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_queue_test.c: In function ‘result’:
+/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_queue_test.c:184:5: warning: this ‘while’ clause does not guard... [-Wmisleading-indentation]
+  184 |     while(i) text[j++]=digits[--i]; text[j]=0; puts(text);
+      |     ^~~~~
+/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_queue_test.c:184:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘while’
+  184 |     while(i) text[j++]=digits[--i]; text[j]=0; puts(text);
+      |                                     ^~~~
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/omci_queue_test.c:58: consume: Assertion `len <= 48' failed.
+ERROR
+
+======================================================================
+ERROR: test_held_length_and_queue_consumers (test_omci_queue.OmciQueueTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/test_omci_queue.py", line 46, in test_held_length_and_queue_consumers
+    subprocess.run([str(host)], check=True, timeout=60, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-omci-queue-bo87_bo1/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.564s
+
+FAILED (errors=1)

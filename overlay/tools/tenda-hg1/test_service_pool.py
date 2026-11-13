@@ -48,6 +48,9 @@ class ServicePoolTests(unittest.TestCase):
             subprocess.run([str(cc), '-DHG1_SERVICE_MIPS', '-static', '-nostdlib',
                             '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
                             '-fno-pic', '-mno-abicalls', '-G0', '-Wl,-e,_start',
+                            # QEMU 4.2 cannot load an unaligned, file-empty BSS
+                            # segment. Align the freestanding test's BSS only.
+                            '-Wl,--section-start=.bss=0x500000',
                             '-msoft-float', '-mips32', '-mfix-rlx',
                             '-mno-branch-likely', '-fno-schedule-insns2', *flags,
                             test, str(ROOT/'tools/tenda-hg1/mips_test_runtime.c'),

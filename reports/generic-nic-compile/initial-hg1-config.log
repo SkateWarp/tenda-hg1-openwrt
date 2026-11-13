@@ -1,0 +1,7 @@
+drivers/net/ethernet/realtek/luna_eth.c:2978:5: error: redefinition of 'rtl9602c_eth_omci_tx_dropped'
+ 2978 | u32 rtl9602c_eth_omci_tx_dropped(void)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from drivers/net/ethernet/realtek/luna_eth.c:60:
+drivers/net/ethernet/realtek/luna_gpon_nic.h:91:19: note: previous definition of 'rtl9602c_eth_omci_tx_dropped' with type 'u32(void)' {aka 'unsigned int(void)'}
+   91 | static inline u32 rtl9602c_eth_omci_tx_dropped(void) { return 0; }
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~

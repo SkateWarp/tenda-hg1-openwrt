@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "architectures": [
+    "native x86_64 with address and undefined-behavior sanitizers",
+    "freestanding MIPS32 big-endian under QEMU 4Kc"
+  ],
+  "rtl9602c": {
+    "assertions_per_architecture": 31603,
+    "scenarios_per_architecture": 2834
+  },
+  "family_driver": {
+    "assertions_per_architecture": 31458,
+    "scenarios_per_architecture": 2832
+  },
+  "ring_slots": 2048,
+  "software_metadata_bytes_per_nic": 2048,
+  "production_scope": "Extracted actual TX producers, slot helpers, reclaim functions and completion callbacks, with actual flowcore selection helpers; modeled DMA and locking boundaries",
+  "predecessor": "Both callbacks report a submitted DMA-owned flow as ready; negative control fails",
+  "cpu_dma_retirement_implemented": true,
+  "switch_pon_pipeline_quiescence_qualified": false,
+  "hardware_offload_retirement_qualified": false,
+  "packet_engine_active": false,
+  "physical_hardware_tested": false,
+  "logs": [
+    "tx-lifetime.log",
+    "tx-lifetime-predecessor.log",
+    "unit-tests.log"
+  ],
+  "sources": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c": "39a22338a881437cc78c84a4a00d996e8d0a6789a5dab62a199fec86f640bed8",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c": "e101347fb7b73ba9385859d76e6bff748a57c2a92751e72f2ad0901216df00c5",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2737e8baebfb2d900036d583b5140e7279cac6eddda8335b9bfb934a7d4f5655",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h": "90b981b3130c568a001abc0972c9ba028b7e8bce351a1c35775c3502fc8b21a3",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "b7c0007a0ff755109de5d678d6a565e03d9797432188a019c361b6e6bc76d1cd",
+    "tools/tenda-hg1/test_tx_lifetime.py": "8b0ac4f8d6341f1bd78335256983e2b3637a1dabf059a66e3b56eaf52b9a0949",
+    "tools/tenda-hg1/tx_lifetime_test.c": "14aaea7be9027600ef09d49d1eed499d4199f51d03cdcce3fae219883912bfe8",
+    "tools/tenda-hg1/mips_test_runtime.c": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5"
+  }
+}

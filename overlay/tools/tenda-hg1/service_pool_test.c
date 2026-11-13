@@ -67,15 +67,23 @@ static struct {
     bool data_tcont_installed;
 } luna_ploam;
 struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
-static struct { void (*tx_fence)(void *); void *cookie; } luna_omci;
+static struct { int (*tx_idle)(void *, u8); void *cookie; } luna_omci;
 static u32 packed[PACKED_COUNT][128], rates[256], gtc_regs[256];
 static u32 alloc_cam[32], gem_cam[32];
 static unsigned steps, fail_at, fail_mode, cases, fences, writes;
 static unsigned main_alloc_writes;
+static int pending_flow;
+static u32 queried_flows;
 /* Mode 1: refuse before effect; 2: uncertain completion after effect;
  * mode 3: acknowledge a dropped write, caught by the production readback. */
 static bool fail(void) { return ++steps == fail_at; }
-static void fence(void *cookie) { fences++; }
+static int tx_idle(void *cookie, u8 flow)
+{
+    (void)cookie;
+    assert(flow < 32);
+    fences++; queried_flows |= BIT(flow);
+    return pending_flow == flow ? -EAGAIN : 0;
+}
 static unsigned reg_at(unsigned reg) { return reg; }
 static u16 gpon_gem_us_port_id(u16 gem) { return gem & 0xfff; }
 static bool gpon_data_alloc_valid(u16 a) { return a <= 4095 && a != 254 && a != 255; }
@@ -191,7 +199,8 @@ static void reset(unsigned family)
     luna_data_admitted = gpon_data_installed = gpon_data_tcont_installed = false;
     steps = fail_at = fail_mode = fences = writes = main_alloc_writes = 0;
     ctrl_queue = true; relatch_us = true; sidvalid_last = false;
-    luna_omci.tx_fence = fence;
+    luna_omci.tx_idle = tx_idle;
+    pending_flow = -1; queried_flows = 0;
     /* A failed zero write must be distinguishable from reset defaults. */
     for (unsigned q = 0; q < 128; q++) {
         rates[128 + q] = 3;
@@ -358,10 +367,56 @@ static void ownership_cases(void)
     cases += 11;
 }
 
+static void pending_dma_cases(unsigned family)
+{
+    struct omci_vlan_service svc = service(1024, 3000, 500);
+    for (unsigned flow = GPON_DATA_FLOW; flow <= GPON_CTRL_FLOW; flow += 2) {
+        reset(family); assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024));
+        luna_data.gem_dirty = luna_data.stamp_dirty = luna_data.sid_dirty = true;
+        luna_data.armed.installed = luna_data_admitted = true;
+        gem_cam[1] = BIT(16) | 3000;
+        gtc_regs[0x204 / 4] = gtc_regs[0x20c / 4] = 3000;
+        packed[PI_PON_SIDVALID][1] = packed[PI_PON_SIDVALID][3] = 1;
+        unsigned before = writes;
+        pending_flow = flow;
+        for (unsigned retry = 0; retry < 4; retry++) {
+            assert(luna_data_retire() == -EAGAIN);
+            assert(!luna_data_admitted && !luna_data.armed.installed);
+            assert(writes == before && luna_data.alloc_dirty && luna_data.gem_dirty);
+            assert(luna_data.stamp_dirty && luna_data.sid_dirty && luna_data.queue_dirty);
+            assert(queried_flows & BIT(flow));
+        }
+        pending_flow = -1;
+        assert(!luna_data_retire()); assert(!luna_data_dirty());
+        assert(!gem_cam[1] && !alloc_cam[8]); cases++;
+    }
+    reset(family); assert(!luna_idle_install(0, 1024)); assert(!luna_svc_install(0, 3000));
+    luna_svc_publish(&svc, 1); pending_flow = luna_svc_flow(0);
+    unsigned before = writes;
+    for (unsigned retry = 0; retry < 4; retry++) {
+        assert(luna_idle_release(1024) == -EAGAIN);
+        assert(!luna_svc_ready[0] && !luna_svc_vid_flow[0]);
+        assert(writes == before && luna_idle_owned[0] && luna_svc_gem[0] == 3000);
+        assert(gem_cam[4] == (BIT(16) | 3000) && alloc_cam[9] == (BIT(16) | 1024));
+        assert(gpon_install_tcont(GPON_DATA_TCONT, 1024) == -EAGAIN);
+        assert(!main_alloc_writes);
+    }
+    pending_flow = -1; assert(!luna_idle_release(1024)); assert_empty(0); cases++;
+    /* A missing NIC completion callback cannot erase an outstanding owner. */
+    reset(family); assert(!luna_idle_install(0, 1024)); assert(!luna_svc_install(0, 3000));
+    luna_omci.tx_idle = NULL; before = writes;
+    assert(luna_idle_release(1024) == -ENODEV && writes == before);
+    luna_omci.tx_idle = tx_idle; assert(!luna_idle_release(1024)); cases++;
+    assert(!gpon_install_tcont(GPON_DATA_TCONT, 1024)); before = writes;
+    luna_omci.tx_idle = NULL;
+    assert(luna_data_retire() == -ENODEV && writes == before);
+    luna_omci.tx_idle = tx_idle; assert(!luna_data_retire()); cases++;
+}
+
 int main(void)
 {
     for (unsigned family = 0; family < 3; family++) {
-        run_faults(family); main_handoff_faults(family);
+        run_faults(family); main_handoff_faults(family); pending_dma_cases(family);
     }
     ownership_cases();
 #ifndef HG1_SERVICE_MIPS

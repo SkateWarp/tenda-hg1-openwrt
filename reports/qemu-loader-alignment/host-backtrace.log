@@ -1,0 +1,16 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[New Thread 0x7ffff72a0700 (LWP 3902093)]
+
+Thread 1 "qemu-mips" received signal SIGSEGV, Segmentation fault.
+__memset_avx2_erms () at ../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S:151
+151	../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S: No such file or directory.
+#0  __memset_avx2_erms () at ../sysdeps/x86_64/multiarch/memset-vec-unaligned-erms.S:151
+#1  0x00005555556b95ef in ?? ()
+#2  0x00005555556b9a48 in load_elf_binary ()
+#3  0x00005555556bbb92 in loader_exec ()
+#4  0x000055555563f41d in main ()
+rdi            0x7fff70415434      140735076717620
+rsi            0x0                 0
+rdx            0x7fff70415434      140735076717620
+rip            0x7ffff78a0d71      0x7ffff78a0d71 <__memset_avx2_erms+17>

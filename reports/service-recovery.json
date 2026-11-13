@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scenarios_per_architecture": 578,
+  "scenarios_per_architecture": 593,
   "architectures": [
     "native x86_64 with address and undefined-behavior sanitizers",
     "freestanding MIPS32 big-endian under QEMU 4Kc"
@@ -18,10 +18,11 @@
   ],
   "physical_hardware_tested": false,
   "sources": {
-    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2fc49d54dacf0c4bf313007d834a9b3204c5ce33357ca7b0426a3212acfc052b",
-    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "38a87d58a30301668ba05830c7491817b30133ff274f492080f4d93917146ebc",
-    "tools/tenda-hg1/service_pool_test.c": "6b3a54917cf5b6dde4c78b8e6f7ee8b954ad78eaeaff47e5905c291264af3307",
-    "tools/tenda-hg1/test_service_pool.py": "a7372875d542288f9ed017dcf49732f74e9750e6a1f4d86ca5786b4a99bb360c",
-    "tools/tenda-hg1/mips_test_runtime.c": "16e56a0815e042d2ba0c1e8d7ee2d091029d5a1c49d020a1b842b785c7782b3b"
-  }
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2737e8baebfb2d900036d583b5140e7279cac6eddda8335b9bfb934a7d4f5655",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "b7c0007a0ff755109de5d678d6a565e03d9797432188a019c361b6e6bc76d1cd",
+    "tools/tenda-hg1/service_pool_test.c": "c9dddf5dc713a562324cdb4b182bc7e5be7f9ab158bad83c62b1d15081f949d0",
+    "tools/tenda-hg1/test_service_pool.py": "55006079b7d6c22247755884fffc197d5154a14241776aa3437ceabfcd797d5e",
+    "tools/tenda-hg1/mips_test_runtime.c": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5"
+  },
+  "cpu_dma_pending_retains_owner": true
 }

@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "architectures": [
+    "native x86_64 with address and undefined-behavior sanitizers",
+    "freestanding MIPS32 big-endian under QEMU 4Kc"
+  ],
+  "assertions_per_architecture": 2341582,
+  "scenarios_per_architecture": 65607,
+  "held_capacity": 48,
+  "valid_wire_lengths_exercised": 65536,
+  "queue_positions_exercised": 64,
+  "production_scope": "Actual queue layout, enqueue and poll functions; protocol, monitor and both diagnostic readers use bounded test adapters",
+  "upstream_backport": "https://github.com/alphaonex86/openwrt/commit/ac9c72498202ffcf6e1dd4cd7c43bc662ab66a1a",
+  "predecessor": "A 49-byte input passes length 49 for a 48-byte object and fails the consumer bound",
+  "physical_hardware_tested": false,
+  "wire_dma_length_and_mic_convention_qualified": false,
+  "logs": [
+    "omci-queue.log",
+    "omci-queue-predecessor.log",
+    "unit-tests.log"
+  ],
+  "sources": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2737e8baebfb2d900036d583b5140e7279cac6eddda8335b9bfb934a7d4f5655",
+    "tools/tenda-hg1/test_omci_queue.py": "966410b0c288ed194097f98c282bf7e5fb3359d6af7b276dda093129fdcedfb6",
+    "tools/tenda-hg1/omci_queue_test.c": "1014ad9f5b83cba8af168b3e12092134febe8a8870d256fcb7c9ba6ba400a5e3",
+    "tools/tenda-hg1/mips_test_runtime.c": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5"
+  }
+}
