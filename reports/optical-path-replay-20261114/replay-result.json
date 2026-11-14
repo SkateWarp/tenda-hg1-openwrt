@@ -1,0 +1,147 @@
+{
+  "status": "PASS_EXACT_PRIVATE_TRACE_REPLAY",
+  "scope": "Pinned optical algorithm instructions replay observed reads; peripheral and OS functions remain modeled. No hardware access.",
+  "calibration_helper_operations_matched": 364,
+  "ddmi_operations_matched": 255,
+  "all_read_and_write_values_matched": true,
+  "vmpd_derived_from_same_capture": true,
+  "unit_parameters_or_results_exported": false,
+  "selected_calls": [
+    {
+      "call": 1654,
+      "operation": "W",
+      "register": "0x212",
+      "ddmi_event_index": 142,
+      "source_chain": [
+        {
+          "call": "update_ddmi+0x50",
+          "target": "ddmi_tx_power+0x0"
+        },
+        {
+          "call": "ddmi_tx_power+0x10",
+          "target": "update_ddmi_tx_power+0x0"
+        },
+        {
+          "call": "update_ddmi_tx_power+0x1f8",
+          "target": "rtl8290b_txPower2_get+0x0"
+        },
+        {
+          "call": "rtl8290b_txPower2_get+0x108",
+          "target": "_rtl8290b_vmpd12_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_vmpd12_get+0x34",
+          "target": "_rtl8290b_sdadc_code_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_sdadc_code_get+0x90",
+          "target": "rtl8290b_setReg"
+        }
+      ],
+      "gpio0": [
+        1,
+        1
+      ],
+      "ticks": [
+        21376,
+        21376
+      ]
+    },
+    {
+      "call": 1657,
+      "operation": "R",
+      "register": "0x212",
+      "ddmi_event_index": 143,
+      "source_chain": [
+        {
+          "call": "update_ddmi+0x50",
+          "target": "ddmi_tx_power+0x0"
+        },
+        {
+          "call": "ddmi_tx_power+0x10",
+          "target": "update_ddmi_tx_power+0x0"
+        },
+        {
+          "call": "update_ddmi_tx_power+0x1f8",
+          "target": "rtl8290b_txPower2_get+0x0"
+        },
+        {
+          "call": "rtl8290b_txPower2_get+0x108",
+          "target": "_rtl8290b_vmpd12_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_vmpd12_get+0x34",
+          "target": "_rtl8290b_sdadc_code_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_sdadc_code_get+0xb0",
+          "target": "rtl8290b_setRegBit+0x0"
+        },
+        {
+          "call": "rtl8290b_setRegBit+0x28",
+          "target": "rtl8290b_getReg"
+        }
+      ],
+      "gpio0": [
+        0,
+        0
+      ],
+      "ticks": [
+        21377,
+        21377
+      ]
+    }
+  ],
+  "selected_waits": [
+    {
+      "before_ddmi_event_index": 143,
+      "ticks": 1,
+      "source_chain": [
+        {
+          "call": "update_ddmi+0x50",
+          "target": "ddmi_tx_power+0x0"
+        },
+        {
+          "call": "ddmi_tx_power+0x10",
+          "target": "update_ddmi_tx_power+0x0"
+        },
+        {
+          "call": "update_ddmi_tx_power+0x1f8",
+          "target": "rtl8290b_txPower2_get+0x0"
+        },
+        {
+          "call": "rtl8290b_txPower2_get+0x108",
+          "target": "_rtl8290b_vmpd12_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_vmpd12_get+0x34",
+          "target": "_rtl8290b_sdadc_code_get+0x0"
+        },
+        {
+          "call": "_rtl8290b_sdadc_code_get+0xa0",
+          "target": "_europa_delay+0x0"
+        }
+      ]
+    }
+  ],
+  "original_interpreter_sha256": "5486d363c8dbf245a0a8f9fc9d84241a0e566f7f36cc411b85b6747168ea4484",
+  "gpio_writer_identified": false,
+  "zero_tx_contract": {
+    "callee": "_rtl8290b_vmpd12_get",
+    "zero_output_store_offset": "0x128",
+    "zero_path_return": -1,
+    "caller": "rtl8290b_txPower2_get",
+    "caller_continues_with_zero_output": true,
+    "caller_overwrites_return_at": "0x118",
+    "first_observed_tx_accumulator_is_zero": true,
+    "note": "The negative helper return is ignored by the original caller. This is separate from cold VMPD calibration."
+  },
+  "modern_sequence_comparison": {
+    "matched_operations": 255,
+    "delay_calls": 11,
+    "requested_delay_us": 110000,
+    "valid_channels": 29,
+    "fsu_pending": true,
+    "hardware_access": false
+  }
+}

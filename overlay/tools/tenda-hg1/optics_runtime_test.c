@@ -143,6 +143,14 @@ int main(void) {
  bus.elapsed+=3000000;jiffies+=3000;hg1_optics_service_locked();
  assert(hg1_opt.running && hg1_opt.sequence.fsu_pending && hg1_opt.ddm_cycles==2);
  assert(hg1_optics_valid()==31 && activation_calls==1 && !capture_writes);
+ /* The captured stock cycle has a zero TX accumulator before bursts.
+  * Preserve other channels without inventing a dBm value or ending FSU. */
+ reset(0);assert(!hg1_optics_start_locked());bus.registers[0x31d]=0x43;
+ bus.registers[0x3b3]=bus.registers[0x3b4]=bus.registers[0x3b5]=0;
+ hg1_optics_service_locked();
+ assert(hg1_opt.running && !hg1_opt.error && hg1_opt.sequence.fsu_pending);
+ assert(hg1_optics_valid()==29 && !hg1_opt.sample.tx_power);
+ assert(!(luna_optic_last.have & GPON_OPTIC_TX) && activation_calls==1);
  /* Any I/O fault during a pending-FSU service still stops acquisition and
   * clears samples; a subsequent service must not perform another bus call. */
  for(unsigned i=1;i<=service_calls;i++) {

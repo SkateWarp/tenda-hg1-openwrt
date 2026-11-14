@@ -1,0 +1,33 @@
+{
+  "status": "PASS_REPRODUCED_AND_MUTATIONS_REJECTED",
+  "replay_result_identical": true,
+  "original_binary_executed": false,
+  "hardware_access": false,
+  "negative_cases": [
+    {
+      "case": "changed_adc_write",
+      "rejected": true
+    },
+    {
+      "case": "missing_call",
+      "rejected": true
+    }
+  ],
+  "harness": {
+    "path": "compare_modern.c",
+    "bytes": 3222,
+    "sha256": "e356c1c535fd9fb5f68ed062bf5a252de69eaff488fd2b60521461e59b5fec3d"
+  },
+  "replay_script": {
+    "path": "replay_driver.py",
+    "bytes": 8973,
+    "sha256": "57ef694694aa540ae5313366af9defc26a281841fc3c901f928dd8adfe1dbc80"
+  },
+  "production_sequence": {
+    "path": "hg1_optics_sequence.c",
+    "bytes": 55750,
+    "sha256": "dc3825fb006ca553e3075fe20b674c48c8591c93800891a85683044ff5707d7c"
+  },
+  "native_asan_ubsan_comparison": true,
+  "scope": "Observed bus replies replayed through the pinned instruction model and host-compiled production C; no electrical or complete-kernel emulation."
+}

@@ -78,8 +78,33 @@ int main(void)
     assert(!hg1_optics_backend_status(backend, &status));
     assert(status.fsu_pending && !status.ddm_valid && !status.error);
     hg1_optics_backend_destroy(backend);
+    /* A zero TX accumulator is observed without bursts. Keep the cycle and
+     * pending FSU alive; zero is not a logarithmic optical-power reading. */
+    memory_setup(&memory, 0, 0);
+    data[1500] = 0;
+    assert(!hg1_optics_backend_create(data, sizeof(data), 0, &bus, &backend));
+    assert(!hg1_optics_backend_cold(backend, 2000000));
+    memory.registers[0x31d] = 0x43;
+    memory.registers[0x3b3] = memory.registers[0x3b4] = memory.registers[0x3b5] = 0;
+    assert(!hg1_optics_backend_ddm(backend));
+    assert(!hg1_optics_backend_sample(backend, &next));
+    assert(next.valid_channels == 29 && !next.tx_power_01uw);
+    assert(!hg1_optics_backend_status(backend, &status));
+    assert(status.fsu_pending && status.ddm_valid && !status.error);
+    assert(!hg1_optics_backend_ddm(backend));
+    assert(!hg1_optics_backend_sample(backend, &next) && next.valid_channels == 31);
+    hg1_optics_backend_destroy(backend);
+    /* The separate cold VMPD input still requires a usable signal. */
+    memory_setup(&memory, 0, 0);
+    memory.registers[0x30b] = memory.registers[0x30c] = memory.registers[0x30d] = 0;
+    assert(!hg1_optics_backend_create(data, sizeof(data), 0, &bus, &backend));
+    assert(hg1_optics_backend_cold(backend, 2000000) == -ENODATA);
+    calls = memory.calls;
+    assert(hg1_optics_backend_ddm(backend) == -ENODATA && memory.calls == calls);
+    hg1_optics_backend_destroy(backend);
     puts("{\"passed\":true,\"alternating_channels\":true,\"per_channel_timestamps\":true,"
          "\"cached_read_has_no_io\":true,\"failed_cycle_invalidates_sample\":true,"
-         "\"samples_while_fsu_pending\":true,\"erc_readiness_retained\":true}");
+         "\"samples_while_fsu_pending\":true,\"erc_readiness_retained\":true,"
+         "\"empty_tx_keeps_sampling\":true,\"cold_zero_signal_still_fatal\":true}");
     return 0;
 }

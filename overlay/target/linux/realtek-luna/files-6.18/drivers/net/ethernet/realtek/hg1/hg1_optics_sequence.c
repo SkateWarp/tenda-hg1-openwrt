@@ -1316,8 +1316,10 @@ static int hg1_seq_tx_vmpd(struct hg1_seq_startup *start, bool patch, u32 *value
 	if (hg1_seq_read_adc(start, 0x3b3, &signal))
 		return start->error;
 	if (!signal) {
-		start->error = -ENODATA;
-		return start->error;
+		/* Stock stores zero here, then its TX conversion continues. This
+		 * is an empty TX sample, not an I/O or cold-calibration failure. */
+		*value = 0;
+		return 0;
 	}
 	if (hg1_seq_read_adc(start, 0x314, &offset))
 		return start->error;
