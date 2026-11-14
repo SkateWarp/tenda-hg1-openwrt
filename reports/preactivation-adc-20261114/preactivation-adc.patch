@@ -1,0 +1,72 @@
+--- a/luna_hg1_optics.inc
++++ b/luna_hg1_optics.inc
+@@ -29,29 +29,30 @@
+ 	return luna_stopping ? -ESHUTDOWN :
+ 		ktime_get_ns() >= hg1_opt.deadline ? -ETIMEDOUT : 0;
+ }
++static int hg1_adc_observe(char op, unsigned reg, int rc);
+ static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
+ {
+-	int ret = hg1_optics_budget();
++	int ret = hg1_adc_observe('r', reg, hg1_optics_budget());
+ 	if (ret) return ret;
+ 	ret = bosa_read_reg(reg);
+-	if (ret < 0) return ret;
++	if (ret < 0) return hg1_adc_observe('R', reg, ret);
+ 	*value = ret;
+-	return hg1_optics_budget();
++	return hg1_adc_observe('R', reg, hg1_optics_budget());
+ }
+ static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
+ {
+-	int ret = hg1_optics_budget();
++	int ret = hg1_adc_observe('w', reg, hg1_optics_budget());
+ 	if (ret) return ret;
+ 	ret = bosa_write_reg(reg, value);
+-	return ret ? ret : hg1_optics_budget();
++	return hg1_adc_observe('W', reg, ret ?: hg1_optics_budget());
+ }
+ static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+ {
+-	int ret = hg1_optics_budget();
++	int ret = hg1_adc_observe('d', low, hg1_optics_budget());
+ 	if (ret) return ret;
+ 	if (!low || high < low || high > 1000000) return -EINVAL;
+ 	usleep_range(low, high + (low == high ? 100 : 0));
+-	return hg1_optics_budget();
++	return hg1_adc_observe('D', low, hg1_optics_budget());
+ }
+ static u64 hg1_optics_time(void *ctx)
+ {
+@@ -112,6 +113,8 @@
+ 		(unsigned)gpon_hold, (unsigned)laser_off, (unsigned)skip_bosa,
+ 		(unsigned)luna_hg1_optics_ready, ret, sampled);
+ }
++
++#include "hg1_adc_observe.inc"
+ 
+ static int hg1_optics_start_locked(void)
+ {
+@@ -184,6 +187,7 @@
+ 		hg1_event_observe("after-event-7", ret, -1);
+ 	}
+ 	hg1_event_observe("after-events-before-readiness", ret, -1);
++	if (!ret) ret = hg1_adc_probe();
+ 	if (ret) goto fail;
+ 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
+ 	 * FSU is then checked at the file's cadence and bounded during O5. */
+--- a/hg1/hg1_optics_sequence.c
++++ b/hg1/hg1_optics_sequence.c
+@@ -1316,8 +1316,10 @@
+ 	if (hg1_seq_read_adc(start, 0x3b3, &signal))
+ 		return start->error;
+ 	if (!signal) {
+-		start->error = -ENODATA;
+-		return start->error;
++		/* Stock stores zero here, then its TX conversion continues. This
++		 * is an empty TX sample, not an I/O or cold-calibration failure. */
++		*value = 0;
++		return 0;
+ 	}
+ 	if (hg1_seq_read_adc(start, 0x314, &offset))
+ 		return start->error;

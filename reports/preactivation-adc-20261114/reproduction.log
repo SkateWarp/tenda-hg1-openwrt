@@ -1,0 +1,15 @@
+python3 check_contract.py
+Pinned sequence and physical diagnostic owner: PASS
+mkdir -p /home/anyelo/hg1-preactivation-adc-20261114/reproduction-final
+cc -std=gnu11 -O1 -g -ffunction-sections -fdata-sections -Wl,--gc-sections -I. -I/home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src -I/home/anyelo/tenda-hg1-port/overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek -no-pie -fsanitize=address,undefined adc-owner-test.c /home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src/hg1_optics_sequence.c /home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src/hg1_optics_io.c -o /home/anyelo/hg1-preactivation-adc-20261114/reproduction-final/adc-owner-native
+/home/anyelo/hg1-preactivation-adc-20261114/reproduction-final/adc-owner-native
+ADC diagnostic: PASS; actual owner and sequence, simulated hardware boundaries; guard and I/O faults stop without retry; activation failure remains fatal.
+TX transactions: 242; injected faults: 4114
+mkdir -p /home/anyelo/hg1-preactivation-adc-20261114/reproduction-final
+/home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc -std=gnu11 -O1 -g -ffunction-sections -fdata-sections -Wl,--gc-sections -I. -I/home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src -I/home/anyelo/tenda-hg1-port/overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek -DHG1_RUNTIME_MIPS -static -nostdlib -ffreestanding \
+	-fno-builtin -fno-stack-protector -fno-pic -mno-abicalls -G0 -Wl,-e,_start \
+	-msoft-float -mips32 -mfix-rlx -mno-branch-likely -fno-schedule-insns2 \
+	adc-owner-test.c /home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src/hg1_optics_sequence.c /home/anyelo/tenda-hg1-port/overlay/package/utils/gpon-provision/src/hg1_optics_io.c /home/anyelo/tenda-hg1-port/overlay/tools/tenda-hg1/mips_test_runtime.c -lgcc -o /home/anyelo/hg1-preactivation-adc-20261114/reproduction-final/adc-owner-mips
+/home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/tenda-hg1-20261112-build/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_udivdi3.o): warning: linking abicalls files with non-abicalls files
+qemu-mips -cpu 4Kc /home/anyelo/hg1-preactivation-adc-20261114/reproduction-final/adc-owner-mips
+ADC diagnostic: PASS; actual owner and sequence, simulated hardware boundaries; guard and I/O faults stop without retry; activation failure remains fatal.
