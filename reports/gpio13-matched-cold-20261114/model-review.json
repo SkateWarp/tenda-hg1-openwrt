@@ -1,0 +1,18 @@
+{
+  "model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_token_max": 131072,
+  "started_utc": "2026-11-14T19:29:39.397382+00:00",
+  "completed_utc": "2026-11-14T19:30:28.968356+00:00",
+  "exit_code": 0,
+  "finish_reasons": [
+    "stop"
+  ],
+  "input": "Matched diagnostic register and timing observations; no member SDK files.",
+  "supervisor_review": [
+    "Use the recorded event, settle, ADC and GPIO order. The suggestion to move the 0x385 read into the GPIO13-low interval does not match this experiment.",
+    "Distinguish persistence after restoring GPIO13 from a verified activation handoff.",
+    "The qualified GPIO provider uses a single-bit mask in a whole-word DATA read-modify-write. A new hardware masked-write facility is not established.",
+    "Keep the first cold power request and the later observed interaction distinct. Software register observations do not establish pad voltage or optical output."
+  ]
+}

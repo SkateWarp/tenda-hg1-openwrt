@@ -58,7 +58,7 @@ The driver includes corrections for [receive isolation](overlay/tools/tenda-hg1/
 
 [Per-GEM encryption policy](overlay/tools/tenda-hg1/GEM-ENCRYPTION.md) and [checked AES key exchange](overlay/tools/tenda-hg1/AES-KEY-LIFECYCLE.md) are implemented with failure handling. Active-bank completion and physical encrypted traffic are not qualified. The image includes no foreign optical calibration, subscriber credentials, default password, vendor firmware dump or private signing key. It generates its HTTPS certificate and key at first boot.
 
-The first [GPIO13 comparison](reports/gpio13-state-20261114/README.md) reached its high control and retained `EIO` when GPIO0 read high after the low request. The first attempt at the low arm stopped at the initial power request. After a physical power cycle, the [low arm](reports/gpio13-after-power-cycle-20261114/README.md) completed in the same RAM kernel, and GPIO0 read low immediately after the request and after GPIO13 returned high. The differing boot histories leave the cause unresolved. Both completed arms stopped before ranging.
+The [matched GPIO13 comparison](reports/gpio13-matched-cold-20261114/README.md) shows different GPIO0 DATA outcomes after the same cold optical sequence and matched power cycles. The late low request returned `EIO` with GPIO13 high and read back low with GPIO13 low. The low arm kept that readback after GPIO13 returned high. Both diagnostics stopped before ranging. A software reset can still produce an [earlier failure at the first power request](reports/gpio13-state-20261114/README.md).
 
 ## Modular updates
 
