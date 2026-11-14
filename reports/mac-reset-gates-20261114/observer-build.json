@@ -1,0 +1,70 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7880044,
+    "sha256": "ae0afa48d7094decfa6f1d2b8a0ea51f02929370489cd4b0aa97e74bcc8c147a"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1924218,
+    "sha256": "825dad4d6fc647e8a14548f611c55e4482ac920f5828b33806ac60e3b9ccb3a6"
+  },
+  "driver": {
+    "bytes": 458617,
+    "sha256": "5d65b0af621114914febc9d4fccdf931dc94ea4a04070e5ed8e1e9314a7f2d6a"
+  },
+  "owner": {
+    "bytes": 17803,
+    "sha256": "25d32da54b8edcb052ecfc0e99cefddd9a4d8ae90845ba21ae792af7dd1045ba"
+  },
+  "decoded": {
+    "bytes": 6345169,
+    "sha256": "e16e52d431279e5040b765b4471d2eab71ae28bfcef8ac544c1f2308c1fe18fb"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 21:11:00 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807467d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d5c7a"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807467d0",
+  "crc32": "0198e742"
+}

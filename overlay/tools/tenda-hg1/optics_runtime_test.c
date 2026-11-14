@@ -138,6 +138,11 @@ static unsigned gpon_rd(unsigned reg) {
  return capture[2+(reg-0x2400)/4];
 }
 static unsigned pi_rd(unsigned reg) { assert(reg==PI_PONIP_CTL_US); return tx_gate; }
+static bool luna_upstream_closed(void) {
+ return gpon_rd(GPON_GTC_US_CFG) == GPON_US_CFG_BEN_POLAR &&
+        !(gpon_rd(GPON_GTC_US_PROC_MODE) & BIT(0)) &&
+        !(pi_rd(PI_PONIP_CTL_US) & BIT(0));
+}
 static unsigned sw_rd(unsigned reg) {
  if(reg==SOC_IO_GPIO_EN) return pad_select;
  assert(reg==SOC_IO_MODE_EN); return pad_mode;

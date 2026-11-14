@@ -1,0 +1,81 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7889088,
+    "sha256": "b210169e627687cf28644019bfe2c8dcc7793a9b25060815884aafc657e7d6e1"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1926526,
+    "sha256": "e033a47e1f567021abdd4ee099ada9df3a163eac0594a9cf3fa396b92c52bb98"
+  },
+  "driver": {
+    "bytes": 459636,
+    "sha256": "bbfe89416a83411eba9c0cf11e6211f2fc6b19bf52dd1cb0a767c9263ae98844"
+  },
+  "owner": {
+    "bytes": 15357,
+    "sha256": "c703e0eaf1939d664416112516551e99dca16c2bb4da7d77c6078f220a510845"
+  },
+  "decoded": {
+    "bytes": 6353521,
+    "sha256": "88b71f2610ae1fbce04cb279a9d536f1f502efed1bb275b083531961926f67b7"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 21:43:00 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807467d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d657e"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807467d0",
+  "crc32": "48fdf0c2",
+  "production_driver": {
+    "bytes": 455345,
+    "sha256": "74919dcc55db61d56569e21955fce73452894fa90cb3d7af10bec7c927fb3e72"
+  },
+  "production_owner": {
+    "bytes": 15745,
+    "sha256": "c47f26a765c4710f4fa793e30f9097d52a0b83d6a9ee21d1bffacba9ed1c1731"
+  },
+  "stops_before_readiness": true,
+  "stops_before_ranging": true,
+  "checked_gate_closure_after_reset_even_on_timeout": true
+}

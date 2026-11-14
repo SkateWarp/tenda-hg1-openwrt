@@ -30,9 +30,7 @@ static int hg1_optics_read_tx_locked(bool disable)
 
 	lockdep_assert_held(&bosa_lock);
 	if (READ_ONCE(luna_activation_ready) ||
-	    gpon_rd(GPON_GTC_US_CFG) != GPON_US_CFG_BEN_POLAR ||
-	    (gpon_rd(GPON_GTC_US_PROC_MODE) & BIT(0)) ||
-	    (pi_rd(PI_PONIP_CTL_US) & BIT(0)) ||
+	    !luna_upstream_closed() ||
 	    (sw_rd(SOC_IO_GPIO_EN) & pins) != pins ||
 	    sw_rd(SOC_IO_MODE_EN) != 0x01024040)
 		return -EPERM;
