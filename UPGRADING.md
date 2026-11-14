@@ -28,4 +28,6 @@ Run the component checks and a complete build in the candidate tree, using its i
 
 Only adopt the revision after reviewing that evidence. Update the upstream lock and, when intentionally changed, the feed lock and kernel source records. Export the candidate's uncommitted changes with `export_overlay.py` after its HEAD matches the new lock. Regenerate the source manifest, reconstruct another clean tree with `prepare.py`, and publish the source change as a verified commit. This keeps the adopted base explicit and prevents an experimental candidate from silently replacing the working build.
 
+The prepared tree contains the portable RTL8290B sources at the provisioner and kernel paths. Edit them in `package/utils/gpon-provision/src` and run `python3 tools/tenda-hg1/sync_optics.py` from that tree before export. The exporter checks that the two inputs agree and records one shared source for both destinations. A kernel-version directory change can reuse the same sequencer source.
+
 Applications can still be updated independently through the matching signed package feed. A firmware update is necessary when the platform or kernel changes. The aim is to keep version changes to source integration and validation, while limiting manual edits to actual upstream conflicts or interface changes; compatibility across arbitrary releases is not assumed.

@@ -13,6 +13,12 @@ PACKAGES = {
     'package/utils/tenda-hg1-port-policy': 'tenda-hg1-port-policy',
     'package/network/services/ont-mongoose': 'ont-mongoose',
 }
+OPTICS_PACKAGE = 'package/utils/gpon-provision/src'
+OPTICS_KERNEL = 'target/linux/realtek-luna/files-*/drivers/net/ethernet/realtek/hg1'
+SHARED_OPTICS_FILES = (
+    'hg1_optics.h', 'hg1_optics_backend.h', 'hg1_optics_backend_compat.h',
+    'hg1_optics_io.c', 'hg1_optics_sequence.c', 'hg1_optics_sequence.h',
+)
 
 
 def group(name):
@@ -39,6 +45,29 @@ def main():
     changed = set(git('diff', '--name-only', '-z', lock['commit']).decode().split('\0')) - {''}
     added = set(git('ls-files', '--others', '--exclude-standard', '-z', '--',
                     'configs', 'package', 'target', 'tools/tenda-hg1').decode().split('\0')) - {''}
+
+    # The kernel and APK both compile the sequencer at their normal source paths.
+    # Store their shared sources once in the port and verify any prepared copies
+    # before replacing the previous export.
+    shared = {}
+    for name in sorted(added):
+        path = Path(name)
+        if path.name not in SHARED_OPTICS_FILES or not path.parent.match(OPTICS_KERNEL):
+            continue
+        canonical = f'{OPTICS_PACKAGE}/{path.name}'
+        if canonical not in added:
+            continue
+        kernel_file = source / path
+        package_file = source / canonical
+        for file in (kernel_file, package_file):
+            if file.is_symlink() or not file.is_file():
+                raise ValueError('unexpected shared optical source: ' + str(file))
+        if kernel_file.read_bytes() != package_file.read_bytes():
+            raise ValueError(f'shared optical sources differ: {name} and {canonical}')
+        if (kernel_file.stat().st_mode ^ package_file.stat().st_mode) & 0o111:
+            raise ValueError(f'shared optical source modes differ: {name} and {canonical}')
+        shared[name] = canonical
+
     files, removed, patches = [], [], []
     # Only these generated directories are replaced, never the source worktree.
     for directory in ('overlay', 'packages', 'patches'):
@@ -73,15 +102,17 @@ def main():
         if name in changed:
             entry['patch'] = 'patches/' + group(name) + '.patch'
         else:
-            storage = 'overlay/' + name
+            source_name = shared.get(name, name)
+            storage = 'overlay/' + source_name
             for prefix, package in PACKAGES.items():
-                if name.startswith(prefix + '/'):
-                    storage = 'packages/' + package + name[len(prefix):]
+                if source_name.startswith(prefix + '/'):
+                    storage = 'packages/' + package + source_name[len(prefix):]
                     break
-            target = ROOT / storage
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
-            target.chmod(mode)
+            if source_name == name:
+                target = ROOT / storage
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                target.chmod(mode)
             entry['source'] = storage
         files.append(entry)
     manifest = {'schema': 2, 'upstream_commit': lock['commit'], 'files': files,

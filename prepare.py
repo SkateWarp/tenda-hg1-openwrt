@@ -55,8 +55,8 @@ def main():
         if 'source' in entry:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / entry['source'], target)
-            target.chmod(entry['mode'])
         verify(target, entry)
+        target.chmod(entry['mode'])
         if target.stat().st_mode & 0o777 != entry['mode']:
             raise ValueError('prepared source mode differs: ' + entry['path'])
     for name in manifest['removed']:

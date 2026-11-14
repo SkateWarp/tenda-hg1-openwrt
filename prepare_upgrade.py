@@ -191,6 +191,7 @@ def prepare_candidate(port, destination, revision, repository=None):
             for entry in manifest['files']:
                 path = within(tree, entry['path'])
                 verify(path, entry)
+                path.chmod(entry['mode'])
                 if path.stat().st_mode & 0o777 != entry['mode']:
                     raise ValueError('prepared source mode differs: ' + entry['path'])
             report['baseline_manifest_verified'] = True
