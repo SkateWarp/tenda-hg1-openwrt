@@ -1,0 +1,126 @@
+{
+  "command": [
+    "make",
+    "-f",
+    "Makefile.check",
+    "check",
+    "MIPS_CC=/home/anyelo/mips-tc/bin/mips-linux-gcc",
+    "OUT=/home/anyelo/hg1-gpio13-state-20261114/publication-software-check"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 3.39,
+  "bounded_stop": null,
+  "cases": [
+    {
+      "case": 0,
+      "passed": true,
+      "return": 0,
+      "main": 0,
+      "cleanup": 0,
+      "writes": 3,
+      "requested_wait_us": 100
+    },
+    {
+      "case": 1,
+      "passed": true,
+      "return": -5,
+      "main": -5,
+      "cleanup": 0,
+      "writes": 3,
+      "requested_wait_us": 0
+    },
+    {
+      "case": 2,
+      "passed": true,
+      "return": -11,
+      "main": -11,
+      "cleanup": 0,
+      "writes": 0,
+      "requested_wait_us": 0
+    },
+    {
+      "passed": true,
+      "cases": 149,
+      "assertions": 8211,
+      "baseline_callbacks": 14,
+      "modeled_io_only": true
+    },
+    {
+      "passed": true,
+      "cases": 27,
+      "assertions": 2461,
+      "smp_build": 0,
+      "target_ecanceled": 158,
+      "actual_adapter_source": true,
+      "modeled_hardware": true
+    },
+    {
+      "passed": true,
+      "cases": 1,
+      "assertions": 13,
+      "smp_build": 1,
+      "target_ecanceled": 158,
+      "actual_adapter_source": true,
+      "modeled_hardware": true
+    },
+    {
+      "case": 0,
+      "passed": true,
+      "return": 0,
+      "main": 0,
+      "cleanup": 0,
+      "writes": 3,
+      "requested_wait_us": 100
+    },
+    {
+      "case": 1,
+      "passed": true,
+      "return": -5,
+      "main": -5,
+      "cleanup": 0,
+      "writes": 3,
+      "requested_wait_us": 0
+    },
+    {
+      "case": 2,
+      "passed": true,
+      "return": -11,
+      "main": -11,
+      "cleanup": 0,
+      "writes": 0,
+      "requested_wait_us": 0
+    },
+    {
+      "passed": true,
+      "cases": 149,
+      "assertions": 8211,
+      "baseline_callbacks": 14,
+      "modeled_io_only": true
+    },
+    {
+      "passed": true,
+      "cases": 27,
+      "assertions": 2461,
+      "smp_build": 0,
+      "target_ecanceled": 158,
+      "actual_adapter_source": true,
+      "modeled_hardware": true
+    }
+  ],
+  "host_flags": "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie",
+  "empty_control_source": "int main(void) { return 0; }\n",
+  "control_matrix": {
+    "empty-pie": {
+      "executions": 10,
+      "passed": 8,
+      "stopped_for_output_limit": 2
+    },
+    "empty-no-pie": {
+      "executions": 10,
+      "passed": 10,
+      "stopped_for_output_limit": 0
+    }
+  },
+  "original_failure": "First publication PIE smoke run emitted repeated AddressSanitizer:DEADLYSIGNAL and was terminated. Previously passing helper binary and an empty PIE reproduced this independently. Runtime root cause remains unproven.",
+  "full_local_reproduction_record_sha256": "d0ef1145541a87fc5864444223be636d8005a8eeea2b95ff00da58668fd65150"
+}

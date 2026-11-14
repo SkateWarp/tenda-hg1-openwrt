@@ -1,0 +1,46 @@
+{
+  "status": "BUILT_AND_SOFTWARE_VALIDATED_PENDING_PHYSICAL_PREFLIGHT",
+  "module_sha256": "6f3a31b5c494dd373412a10e73db93f024b6f6e222d0d0928d3e21380c9973ca",
+  "source_sha256": {
+    "hg1_gpio_baseline_module.c": "bb17ea726df7e901144d5c46b70ec575388231d991e2f353ae7d42d83c2ec705",
+    "hg1_gpio_baseline_seq.c": "e0a0c6e11290bf8aa3519309a091b31c8aee2224bad68239d3daac63f4b56778",
+    "hg1_gpio_baseline_seq.h": "ff520aca6708b2166da6e4e92999742aa424f0db8864a71a83e282e02dbc3703",
+    "Makefile": "518e822df1c0a4b88def738f8297a1dcd533f39935a960ebf4eefc73792191f3"
+  },
+  "kernel_sha256": "1f48825ec52fd8da6c3ebc0751b3cccf0401ead26766e35e7bba789634d02612",
+  "config_sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605",
+  "imports": [
+    "__udelay",
+    "__wbflush",
+    "_printk",
+    "arch_local_irq_restore",
+    "arch_local_irq_save",
+    "ioremap_prot",
+    "iounmap",
+    "ktime_get_mono_fast_ns",
+    "memcpy",
+    "of_machine_compatible_match",
+    "param_ops_bool"
+  ],
+  "all_imports_exported": true,
+  "modinfo": "\nString dump of section '.modinfo':\n  [     0]  license=GPL v2\n  [     f]  parmtype=confirm_stopped:bool\n  [    2d]  depends=\n  [    36]  name=hg1_gpio_baseline\n  [    4d]  vermagic=6.18.63 MIPS32_R1 32BIT \n\n",
+  "module_bytes": 11936,
+  "loaded": false,
+  "initial_audit_failure": "Compiler and linker succeeded; first import allowlist omitted compiler-generated memcpy. Disassembly shows the single memcpy in hg1_gpio_baseline_run initializing the688-byte const zero result. Symbol is exported; allowlist corrected after review.",
+  "zero_template_symbol": "00000050 000002b0 r hg1_gpio_baseline_zero",
+  "warnings": [
+    "Kernel Module.symvers absent; actual vmlinux.symvers supplied through KBUILD_EXTRA_SYMBOLS and all imports independently checked.",
+    "CONFIG_MODULE_STRIPPED removes MODULE_DESCRIPTION metadata; description remains present in reviewed source."
+  ],
+  "adapter_tests": {
+    "actual_adapter_and_helper_sources": true,
+    "native_asan_ubsan_cases": 27,
+    "native_assertions": 2461,
+    "mips_qemu_cases": 27,
+    "mips_assertions": 2461,
+    "smp_build_rejection_cases": 1,
+    "smp_assertions": 13,
+    "kernel_ecanceled": 158,
+    "modeled_hardware_only": true
+  }
+}

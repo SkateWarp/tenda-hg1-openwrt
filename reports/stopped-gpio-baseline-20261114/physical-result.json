@@ -1,0 +1,92 @@
+{
+  "status": "LOW_REQUEST_READS_HIGH_RESTORATION_VERIFIED",
+  "observed_utc": "2026-11-14T13:11:44.318255+00:00",
+  "uptime_seconds": 27785.09,
+  "module_sha256": "6f3a31b5c494dd373412a10e73db93f024b6f6e222d0d0928d3e21380c9973ca",
+  "stages": {
+    "1": {
+      "name": "PRECHECK",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    },
+    "2": {
+      "name": "LOW0_PRE",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    },
+    "3": {
+      "name": "LOW0_REQ",
+      "kind": "request",
+      "record": "valid=1 cb_status=0 guard_fail=0x0400 pre_data=0xffffb71f readback=0xffffb71f"
+    },
+    "4": {
+      "name": "LOW0_POST",
+      "kind": "snapshot",
+      "record": "not captured"
+    },
+    "5": {
+      "name": "LOW0_WAIT10",
+      "kind": "snapshot",
+      "record": "not captured"
+    },
+    "6": {
+      "name": "LOW0_WAIT100",
+      "kind": "snapshot",
+      "record": "not captured"
+    },
+    "7": {
+      "name": "CLEAN13_PRE",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    },
+    "8": {
+      "name": "CLEAN13_REQ",
+      "kind": "request",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 pre_data=0xffffb71f readback=0xffffb71f"
+    },
+    "9": {
+      "name": "CLEAN13_POST",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    },
+    "10": {
+      "name": "CLEAN0_PRE",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    },
+    "11": {
+      "name": "CLEAN0_REQ",
+      "kind": "request",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 pre_data=0xffffb71f readback=0xffffb71f"
+    },
+    "12": {
+      "name": "CLEAN0_POST",
+      "kind": "snapshot",
+      "record": "valid=1 cb_status=0 guard_fail=0x0000 state: mode=0x01024040 dir=0x00002001 data=0xffffb71f select=0x00002001 uscfg=0x00000008 proc=0x00000000 gate=0x00000002"
+    }
+  },
+  "low_request_attempted": true,
+  "requested_data_word_derived_from_reviewed_callback": "0xffffb71e",
+  "immediate_data_readback": "0xffffb71f",
+  "gpio0_already_output_before_request": true,
+  "gpio13_remained_high_in_all_captured_data_words": true,
+  "helper_elapsed_ns": 40960,
+  "requested_wait_us": 0,
+  "main_status": -5,
+  "cleanup_status": 0,
+  "same_optical_owner_state": true,
+  "mutation_module_resident": false,
+  "uart_matches_dmesg": true,
+  "uart_sha256": "3d3bed3cb3499b0808b55edfc1ccd80be5eb220eadf2e3d09bde458531296478",
+  "original_bootloader_and_all_four_partitions_match": true,
+  "all_17_runtime_files_match": true,
+  "ssh_and_authenticated_https": true,
+  "fibre_connected": false,
+  "limitations": [
+    "Only an immediate LOW readback was taken: main waits and later main snapshots were skipped after failure.",
+    "The40.96us interval covers the helper including restoration, not a measured low pulse.",
+    "This does not prove the GPIO state was continuous since the earlier failed startup.",
+    "GPIO13 LOW remains untested in this experiment; no electrical/latch semantics or causal writer are established.",
+    "No optical start, BOSA transaction, O5, OMCI or service traffic test occurred."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "status": "SOURCE_REVIEW_PENDING_ADAPTER_TESTS",
+  "authorship": "GLM 5.3 MAX adapter; supervisor changed only ioremap failure predicate and removed unused linux/err.h include.",
+  "correction": "ioremap returns NULL on failure. The draft also accepted ERR_PTR as a failure but unmap_all would pass that non-NULL error pointer to iounmap. Use the actual NULL contract; do not introduce invalid pointer cleanup. This unreachable-under-contract branch was unnecessary.",
+  "helper_unchanged": true,
+  "source_sha256": {
+    "hg1_gpio_baseline_seq.c": "e0a0c6e11290bf8aa3519309a091b31c8aee2224bad68239d3daac63f4b56778",
+    "Makefile": "518e822df1c0a4b88def738f8297a1dcd533f39935a960ebf4eefc73792191f3",
+    "hg1_gpio_baseline_seq.h": "ff520aca6708b2166da6e4e92999742aa424f0db8864a71a83e282e02dbc3703",
+    "hg1_gpio_baseline_module.c": "bb17ea726df7e901144d5c46b70ec575388231d991e2f353ae7d42d83c2ec705"
+  }
+}
