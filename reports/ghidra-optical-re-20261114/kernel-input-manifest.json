@@ -1,0 +1,138 @@
+{
+  "stock": {
+    "path": "/home/anyelo/kmod-build/vmlinux.bin",
+    "base_address": "0x80000000",
+    "size": 9777556,
+    "sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d"
+  },
+  "verified_spans": 19,
+  "function_spans": [
+    {
+      "name": "gpio_init",
+      "address": "0x80146794",
+      "size": 20,
+      "sha256": "6cc337813c67680eef05071909810a79dbe5780f88553681fadeb616e113dddd"
+    },
+    {
+      "name": "gpio_data_get",
+      "address": "0x80146948",
+      "size": 156,
+      "sha256": "0f66da696c91b11d1c797e6e569fddc66e7fe70efeab050358c3c62fedb8a2d2"
+    },
+    {
+      "name": "gpio_direction_get",
+      "address": "0x801469e4",
+      "size": 156,
+      "sha256": "897ff117368e9d84312885cf1149660bccd225a39489cd417243ce2590a490b4"
+    },
+    {
+      "name": "gpio_data_set",
+      "address": "0x80146de4",
+      "size": 204,
+      "sha256": "544428f97ce070e78775c920f3b039272ff6f7c8b6905f3d7536411c246d9321"
+    },
+    {
+      "name": "gpio_direction_set",
+      "address": "0x80146eb0",
+      "size": 204,
+      "sha256": "a22005dcf84e8e162df86348b14f07beeedb1f952c7cbd479e9fed667abcd662"
+    },
+    {
+      "name": "gpio_enable_get",
+      "address": "0x80146f7c",
+      "size": 112,
+      "sha256": "e7a81303236a54e30aa77ae73896a7be1cbf814b6e3e3d6c813b5fe9bcaeb4a6"
+    },
+    {
+      "name": "gpio_enable_set",
+      "address": "0x80146fec",
+      "size": 100,
+      "sha256": "6cc18c26935f47c433fceb07699e7eba08fbf9a16d05b37cd8686a905311f2bf"
+    },
+    {
+      "name": "bsp_gpio_config",
+      "address": "0x800071ec",
+      "size": 176,
+      "sha256": "de26f316e670c3d49c51e668a7ca57833f50b2253d13261286ceb57fd63fbfea"
+    },
+    {
+      "name": "rtk_gpio_init",
+      "address": "0x8015df18",
+      "size": 40,
+      "sha256": "63c59b5a05f3f60c932338cf4f4493a89da1e9aa92f60d9895ab081bfe0046b6"
+    },
+    {
+      "name": "rtk_gpio_state_set",
+      "address": "0x8015df40",
+      "size": 40,
+      "sha256": "cf6e6ac706f6afeabec6194aa1a0707aaff49c93fcfeab7ffa5d15c01e67b68b"
+    },
+    {
+      "name": "rtk_gpio_state_get",
+      "address": "0x8015df68",
+      "size": 40,
+      "sha256": "d9e60a7f6e6062d7836cf01a617c2c8a021ad713637f3b7985b36e05f28bdbdd"
+    },
+    {
+      "name": "rtk_gpio_mode_set",
+      "address": "0x8015df90",
+      "size": 40,
+      "sha256": "bbfecfa804d10a7e220037ff2c2944170625728d3982a83810fe63fedd8f57bd"
+    },
+    {
+      "name": "rtk_gpio_mode_get",
+      "address": "0x8015dfb8",
+      "size": 40,
+      "sha256": "11b032b6a9355dc228e362751b15c5ec017184ed498b5ca061c0af9ec7a957e2"
+    },
+    {
+      "name": "rtk_gpio_databit_get",
+      "address": "0x8015dfe0",
+      "size": 40,
+      "sha256": "7b9f5d823d16f72336b4f17ab4d4287071947f662d3125ffb3ed30a2b90ed80c"
+    },
+    {
+      "name": "rtk_gpio_databit_set",
+      "address": "0x8015e008",
+      "size": 40,
+      "sha256": "c362dead92c7c109bb3d5e6d2447ab48a16d3eec23f83beba639e82dcfeb6625"
+    },
+    {
+      "name": "rtk_gpio_intr_set",
+      "address": "0x8015e030",
+      "size": 40,
+      "sha256": "31576707c24d576b5d8d7528be44bdb0f2c1064291e5e5c849944e6faf00f508"
+    },
+    {
+      "name": "rtk_gpio_intr_get",
+      "address": "0x8015e058",
+      "size": 40,
+      "sha256": "db1fb005a4de188208d073d5a92b86315cec9d0218f75befc5de3b3a873d2f4e"
+    },
+    {
+      "name": "rtk_gpio_intrStatus_clean",
+      "address": "0x8015e080",
+      "size": 40,
+      "sha256": "ca03568c4f64e3eb8d8cf1e26a8d851821de8d9b7c66192c1f40f8411204c6f4"
+    },
+    {
+      "name": "rtk_gpio_intrStatus_get",
+      "address": "0x8015e0a8",
+      "size": 40,
+      "sha256": "555bfaa36b694a4b8a7792fa4fe2b4d807a56b5029245b2929cfe873764929da"
+    },
+    {
+      "name": "ioal_socMem32_write",
+      "address": "0x8016585c",
+      "size": 64,
+      "sha256": "afd98bba960aac2126147c1569cd946f2a04ab2fa40011702bee1ea7d240e28b"
+    },
+    {
+      "name": "ioal_socMem32_read",
+      "address": "0x8016589c",
+      "size": 120,
+      "sha256": "707e7233180f627bd980a46866689780575d3b8953eda13a5a2807db26157366"
+    }
+  ],
+  "notes": "GPIO spans and wrapper chain pinned by earlier archived contract. ioal boundaries additionally checked in original disassembly; function labels are analyst assignments, not recovered debug symbols."
+}

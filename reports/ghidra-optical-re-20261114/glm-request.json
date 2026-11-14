@@ -1,0 +1,63 @@
+{
+  "started_utc": "2026-11-14T13:30:59.570174+00:00",
+  "model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_token_max": 131072,
+  "brief": "runs/ghidra-gpio-causality-max-brief.txt",
+  "inputs": [
+    {
+      "path": "runs/ghidra-gpio-causality-max-brief.txt",
+      "bytes": 6870,
+      "sha256": "c61f473ba8bbf7abff14641cc1f1d9b7a22518f36d168a724b479bf62f7222a3"
+    },
+    {
+      "path": "evidence/ghidra-gpio-causality/decompiled-startup-and-control.c",
+      "bytes": 16548,
+      "sha256": "03e47c9c3683b466107f23109436ae249f2b64d3305c9efa84b1379a7304c764"
+    },
+    {
+      "path": "evidence/ghidra-gpio-causality/original-startup-assembly.txt",
+      "bytes": 72280,
+      "sha256": "3afc718f862e74a61908dd327a692aea0b681671a63aa90491022259fe2e6037"
+    },
+    {
+      "path": "evidence/stopped-baseline-context/physical-result.json",
+      "bytes": 3791,
+      "sha256": "dbe65f8705ed26d7af07d19d3115a86bc7ce024a2cd85aefaf0cb393ba612f07"
+    },
+    {
+      "path": "evidence/stopped-baseline-context/gpio-result.json",
+      "bytes": 1539,
+      "sha256": "03ded03d93c889d90648b1eb2e85c3a63be1a64a3c346f4bf831c3605667365c"
+    },
+    {
+      "path": "evidence/stopped-baseline-context/gpio-rows.json",
+      "bytes": 4719,
+      "sha256": "c3492a6110a5ed0e7191c87374335fd8ba4f48909837c3a43bf45040cc013917"
+    },
+    {
+      "path": "evidence/modern-diagnostic-gpio-provider.c",
+      "bytes": 5021,
+      "sha256": "be81bd2b0b1f466e895c3938c920e31def78b8607757845ca45dbcc7e96a5c0c"
+    },
+    {
+      "path": "ghidra/import-validation-v1.json",
+      "bytes": 8269,
+      "sha256": "6eaacef4cc736901355d5381a0b80ea2b62800944234890ab14e9828e0d77b5e"
+    }
+  ],
+  "run_name": "ghidra-gpio-causality-max-1",
+  "scope": "Request provenance only. Completed model conclusions require separate supervisor review.",
+  "kernel_read_evidence": [
+    "ghidra/stock-gpio-v2/rtk_gpio_databit_set.c",
+    "ghidra/stock-gpio-v2/rtk_gpio_mode_set.c",
+    "ghidra/stock-gpio-v2/rtk_gpio_state_set.c",
+    "ghidra/stock-gpio-v2/rtk_gpio_init.c",
+    "ghidra/stock-gpio-v2/gpio_data_set.c",
+    "ghidra/stock-gpio-v2/gpio_data_get.c",
+    "ghidra/stock-gpio-v2/gpio_direction_set.c",
+    "ghidra/stock-gpio-v2/gpio_enable_set.c",
+    "ghidra/stock-gpio-v2/ioal_socMem32_write.c",
+    "ghidra/stock-gpio-v2/bsp_gpio_config.c"
+  ]
+}

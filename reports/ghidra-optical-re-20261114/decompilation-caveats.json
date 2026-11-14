@@ -1,0 +1,41 @@
+{
+  "module": {
+    "import_validation": "import-validation-v1.json",
+    "completed_selected_functions": 34,
+    "warning_sites": [
+      {
+        "function": "rtl8290b_apc_init",
+        "analysis_branch_address": "0x0001650c",
+        "missing_delay_instruction_address": "0x00016510",
+        "original_section": ".text.rtl8290b_apc_init",
+        "original_delay_offset": "0x6ec",
+        "original_word": "0x7c11100f",
+        "observation": "Generic MIPS decoder lacks ABSR at this site. Recovered prior pinned Lexra opcode table identifies0x7c11100f as absr v0,s1. Encoding and mask verified; no Ghidra language or p-code repair applied. Preserve original assembly and qualify APC C."
+      },
+      {
+        "functions": [
+          "europa_poling_init",
+          "user_parameter_init"
+        ],
+        "external_address": "0x00028068",
+        "symbol": "printk",
+        "observation": "Decompiler warned about disassembling the external stub. Compare original tail-call assembly."
+      },
+      {
+        "functions": [
+          "laser_drv_functionCtrl",
+          "laser_drv_faultReleaseIntrHandle"
+        ],
+        "analysis_address": "0x0001ce34",
+        "observation": "Unrecovered jump table and indirect-jump-as-call warnings; do not infer complete switch/control behavior."
+      }
+    ],
+    "absr_prior_evidence": "ghidra-absr-prior-evidence.json"
+  },
+  "stock_kernel": {
+    "v1_issue": "Without explicit ABI signatures the gpio_data_set C omitted the second ioal_socMem32_write argument, even though assembly passes it. This is a decompiler prototype issue, not a real one-argument call.",
+    "correction": "Apply independently checked known GPIO/ioal signatures and export v2; retain v1 and validate instruction bytes unchanged.",
+    "v1_comment_issue": "Generic exporter called addresses non-runtime for module use; stock flat-kernel addresses instead preserve old virtual addresses and never identify current modern-kernel code. v2 exporter has explicit address mode.",
+    "final_export": "stock-gpio-v3:17 explicit signatures with the configured MIPS compiler default calling convention,21 functions byte/coverage checked. Earlier v1/v2 retained privately."
+  }
+}

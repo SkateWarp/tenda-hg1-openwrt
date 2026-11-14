@@ -1,0 +1,30 @@
+{
+  "status": "REQUIRES_EXPORT_VALIDATION",
+  "started_utc": "2026-11-14T13:22:23.912675+00:00",
+  "command": [
+    "/home/anyelo/tools/ghidra_12.2_PUBLIC/support/analyzeHeadless",
+    "/home/anyelo/hg1-opencode-re-20261114/ghidra/projects",
+    "HG1_Original_v1",
+    "-import",
+    "/home/anyelo/hg1-opencode-re-20261114/ghidra/inputs/europa_drv.ko",
+    "-processor",
+    "MIPS:BE:32:default",
+    "-cspec",
+    "default",
+    "-analysisTimeoutPerFile",
+    "180",
+    "-max-cpu",
+    "2",
+    "-scriptPath",
+    "/home/anyelo/hg1-opencode-re-20261114/ghidra/scripts",
+    "-postScript",
+    "HG1Export.java",
+    "/home/anyelo/hg1-opencode-re-20261114/ghidra/exports-v1",
+    "/home/anyelo/hg1-opencode-re-20261114/ghidra/selection-v1.txt"
+  ],
+  "firmware_executed": false,
+  "physical_device_access": false,
+  "exit_code": 0,
+  "completed_utc": "2026-11-14T13:22:39.164740+00:00",
+  "export_marker": true
+}

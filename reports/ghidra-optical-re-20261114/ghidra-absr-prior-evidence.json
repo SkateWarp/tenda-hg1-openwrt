@@ -1,0 +1,23 @@
+{
+  "observation": "Recovered prior project RE identifies the word Ghidra could not decode. This is an unsupported instruction in the selected Ghidra language, not a newly unexplained original-program operation. No bytes were patched and no Ghidra p-code override has been installed.",
+  "module_function": "rtl8290b_apc_init",
+  "section_offset": "0x6ec",
+  "word": "0x7c11100f",
+  "mnemonic": "absr",
+  "decoded_operands": "v0,s1",
+  "mask_match_verified": true,
+  "encoding_reference": {
+    "source": "https://gist.github.com/hackpascal/c07dd5e3745f90b45e5ed6c1e86fde41",
+    "source_sha256": "888e368a249b50e6e9ba6fd944d7dca365ea07b82bd9053227f92dc2c8706695",
+    "source_size": 69833,
+    "match": "0x7c00000f",
+    "mask": "0xffe007ff",
+    "operands": "d,t",
+    "semantics_source": "https://picture.iczhiku.com/resource/eetop/SHieAlLfYESzwbnn.pdf",
+    "semantics": "LX5280 Datasheet Release 1.9: signed 32-bit absolute value; nonsaturating INT_MIN stays INT_MIN."
+  },
+  "patch_sha_reverified": true,
+  "prior_review": "/home/anyelo/rtl9602c-linux/artifacts/rtl8290b-apc-review/review.json",
+  "datasheet_refetch_status": "Web fetch returned403 in this turn. Full arithmetic semantics are cited by the prior reviewed record, not newly revalidated from the PDF here.",
+  "scope": "Encoding identification verified locally; do not treat generic Ghidra APC C as fixed. Current GPIO0 failure precedes APC."
+}
