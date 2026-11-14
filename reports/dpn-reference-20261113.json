@@ -1,0 +1,69 @@
+{
+  "repository": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt",
+  "commit": "47074c7da249b1b6ecebc490ee65d4f2fea08ca3",
+  "scope": "Source and architecture review; no build, test-suite execution, deployment or hardware qualification.",
+  "files": [
+    {
+      "path": "README.md",
+      "blob": "ae6f8c87a3df1a0f700d8dcfb74901010a6310d0"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "blob": "fcd987e6ecc9a2e76a80b5cc6e9b0b8608f606e0"
+    },
+    {
+      "path": "docs/BOA.md",
+      "blob": "60258cb1ba398d7331b057326872642304e4b577"
+    },
+    {
+      "path": "scripts/build-kmod.sh",
+      "blob": "1c7e8652f4150ae497bde52c4e1dd91ff40abf21"
+    },
+    {
+      "path": "package/rtk-vendor/Makefile",
+      "blob": "c1d436a1d162e29fb971a834e515da7180c07062"
+    },
+    {
+      "path": "package/luci-app-nijika/htdocs/luci-static/resources/view/nijika/provision.js",
+      "blob": "42dfdcd0d9ef94479742c555df5be82a4f77d69b"
+    },
+    {
+      "path": "scripts/build-rootfs.sh",
+      "blob": "6fec083ce82be8e070ab09b0c3fd0b2fc2a54673"
+    },
+    {
+      "path": "package/luci-app-nijika/Makefile",
+      "blob": "8931d20fadc4562a21b75b7b3456ed6cde327dbf"
+    },
+    {
+      "path": "build.conf",
+      "blob": "f4d99c6fc1d5886154e383a1160b55f90b74ec46"
+    },
+    {
+      "path": "tools/omci-capture.sh",
+      "blob": "69b26e5bef546db554a30a6ed41646568b78d190"
+    }
+  ],
+  "observations": {
+    "openwrt_userspace": "25.12.5 armsr/armv8",
+    "kernel": "stock Realtek 5.10.70",
+    "vendor_userspace": "chroot /rtk, shared kernel and network stack",
+    "pppoe_nat_acceleration_owner": "stock vendor stack",
+    "openwrt_packages_removed": [
+      "ppp",
+      "ppp-mod-pppoe",
+      "firewall4",
+      "nftables"
+    ],
+    "hardware": "RTL9607DQ Cortex-A55, GN25L95, NAND/UBI",
+    "reference_uses": [
+      "matching SDK ABI checks for optional stock-kernel modules",
+      "separate LuCI package and backend",
+      "OMCI service, VLAN and queue-map presentation",
+      "one-class-at-a-time capture with explicit truncation handling"
+    ],
+    "qualification_caveat": "README says the image has not booted on hardware; architecture documentation describes previous boots. No hardware status is inferred from this inconsistent wording."
+  },
+  "imported_drivers": false,
+  "changed_hg1_runtime": false
+}
