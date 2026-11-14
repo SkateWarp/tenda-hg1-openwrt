@@ -1,0 +1,57 @@
+{
+  "status": "COMPLETE_PENDING_REVIEW",
+  "started_utc": "2026-11-14T12:19:07.519709+00:00",
+  "model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_token_max": 131072,
+  "exit_code": 0,
+  "finish_reasons": [
+    "tool-calls",
+    "tool-calls",
+    "stop"
+  ],
+  "final_text_bytes": 17325,
+  "completed_utc": "2026-11-14T12:30:02.502752+00:00",
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "total": 35789,
+        "input": 2867,
+        "output": 22,
+        "reasoning": 32850,
+        "cache": {
+          "write": 0,
+          "read": 50
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "total": 36064,
+        "input": 33321,
+        "output": 112,
+        "reasoning": 71,
+        "cache": {
+          "write": 0,
+          "read": 2560
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "total": 77559,
+        "input": 4771,
+        "output": 4857,
+        "reasoning": 32091,
+        "cache": {
+          "write": 0,
+          "read": 35840
+        }
+      }
+    }
+  ],
+  "review": "Complete output received; proposal rejected for missing NULL include, mutation after pre-write refusal, and false restoration failure. No proposal code loaded on the board."
+}
