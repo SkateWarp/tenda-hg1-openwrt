@@ -62,7 +62,7 @@ The [matched GPIO13 comparison](reports/gpio13-matched-cold-20261114/README.md) 
 
 The optical owner now uses the measured GPIO sequence after calibration. The RAM test verified GPIO0 low with the original pad routing and GPIO13 restored high. The MAC also verifies that state before releasing TX_DISABLE and verifies GPIO0 again before opening upstream. The release and opening are covered by the simulated lifecycle tests. [Optical preparation tests](reports/checked-optical-tx-20261114/README.md)
 
-The [GPON MAC reset tests](reports/mac-reset-gates-20261114/README.md) found that the automatic upstream start bit remained set after the ordinary reset handshake. The HG1 driver now closes and verifies the upstream gates on both sides of the reset. A software reboot with GPIO0 initially reading low completed same-unit calibration and passed the final GPIO check in RAM. The diagnostic stopped before ranging. The earlier first-request failure with GPIO0 already high remains open.
+The automatic upstream start bit remained set after the ordinary GPON MAC reset handshake. The HG1 driver now closes and verifies the upstream gates on both sides of the reset. A software reboot with GPIO0 initially reading low completed same-unit calibration and passed the final GPIO check in RAM. The diagnostic stopped before ranging. Short-interval reboots after optical shutdown reproduced GPIO0 high across the reset, followed by a low input before optical startup. The original first-request failure with GPIO0 still high at optical startup remains open. [GPON MAC reset tests](reports/mac-reset-gates-20261114/README.md) · [Follow-up GPIO0 trace](reports/gpio0-after-stop-20261114/README.md)
 
 ## Modular updates
 

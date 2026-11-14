@@ -1,0 +1,79 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7889416,
+    "sha256": "0a49031f00903d4d6f67519a76b205e03d36fa8a511505d632f88ec12ca0311f"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1926328,
+    "sha256": "20a160887a6e4131818ec636e5986b0d35b41cef4e4d18b9914e9b528f194db2"
+  },
+  "driver": {
+    "bytes": 461590,
+    "sha256": "4ebf7df062e6f52d94cc5d95f9a5221fff5e2abc5e703dc65dfbb943e5668af2"
+  },
+  "owner": {
+    "bytes": 15335,
+    "sha256": "44d21a1594a92efe0c75cb76da3faa3ab738996c5bc6f33eeb0ba44d3fd14aaf"
+  },
+  "decoded": {
+    "bytes": 6353777,
+    "sha256": "911209e69403aeed468472d2ee6578f9570a95d3bf278699da3800543f4276e6"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 22:06:00 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80746cd0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d64b8"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80746cd0",
+  "crc32": "7612bc36",
+  "cutoff": "after optical event setup, before checked TX refresh",
+  "stops_before_readiness": true,
+  "stops_before_ranging": true,
+  "before_refresh": true,
+  "reference": {
+    "bytes": 1925959,
+    "sha256": "ec137b011b0b34efa328f1c45c5ad9592d2b081e214879f5cf4cadd05670da9a"
+  },
+  "added_gpio_observations": "buffered samples from MAC reset completion through HG1 RX staging"
+}
