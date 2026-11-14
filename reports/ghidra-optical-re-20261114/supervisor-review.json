@@ -1,0 +1,66 @@
+{
+  "status": "ACCEPTED_OFFLINE_NEXT_STEP_WITH_SUPERVISOR_CORRECTIONS",
+  "actual_model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_ceiling": 131072,
+  "runs": [
+    {
+      "name": "ghidra-gpio-causality-max-1",
+      "status": "COMPLETE_PENDING_REVIEW",
+      "started_utc": "2026-11-14T13:30:59.570174+00:00",
+      "completed_utc": "2026-11-14T13:45:33.693048+00:00",
+      "finish_reasons": [
+        "tool-calls",
+        "tool-calls",
+        "tool-calls",
+        "tool-calls",
+        "tool-calls",
+        "tool-calls",
+        "stop"
+      ],
+      "final_sha256": "0a236a9f3784c74a693c4f1de131effc2aad0b12b8dee89f6b74db8cd9ff5ad6",
+      "receipt_sha256": "3c40549b86e535738607c6a093b2d62f5b6723b29f92eb06ab2b9d8a70033a92"
+    },
+    {
+      "name": "ghidra-gpio-review-corrections-max-1",
+      "status": "COMPLETE_PENDING_REVIEW",
+      "started_utc": "2026-11-14T13:47:57.747231+00:00",
+      "completed_utc": "2026-11-14T13:48:36.887144+00:00",
+      "finish_reasons": [
+        "stop"
+      ],
+      "final_sha256": "6386992544c814bf011ea07695acf73298101eff89ffd5cdbb6a4e59e318a98c",
+      "receipt_sha256": "763986a7e961793b1728ed7802c81b1255e0a9dde59d45bbb101436773f435d0"
+    },
+    {
+      "name": "ghidra-direction-correction-max-1",
+      "status": "COMPLETE_PENDING_REVIEW",
+      "started_utc": "2026-11-14T13:50:17.576267+00:00",
+      "completed_utc": "2026-11-14T13:50:26.026856+00:00",
+      "finish_reasons": [
+        "stop"
+      ],
+      "final_sha256": "40832c041779437ab0c6aecbe51bf2f076e996cad29bf959b8bccb380518ac3b",
+      "receipt_sha256": "27cd3a2f2313d109eb5b7a9d59bbcf6f9026ad530929aa4db97060b3aeefda64"
+    }
+  ],
+  "accepted": "Export original I2C implementations and collect candidate IO_MODE_EN/GPIO DATA access sites. Preserve the existing readback guards.",
+  "corrections": [
+    "Earlier low-success and current low-failure runs use different pinned kernel binaries/configurations; not a controlled same-image comparison.",
+    "Earlier probes did demonstrate GPIO0 HIGH-to-LOW; the stock initial mapper request was alreadyLOW.",
+    "Separated snapshots do not prove continuous HIGH; skipped cold initialization does not establish off-chip reset defaults.",
+    "Event-read and runtime-gap timing are correlation, not release/ACK causality or dynamic caller proof.",
+    "A static candidate scan cannot prove absence of all writers or establish output-latch versus pad-read semantics.",
+    "Selected module exports do not cover all direct, indirect or raw stores.",
+    "pdir=0/ddir=0 use Linux gpiod direction enums:0isOUTPUT,1isINPUT; raw DIR bits use1forOUTPUT."
+  ],
+  "new_i2c_exports": {
+    "functions": 18,
+    "validation": "i2c-validation-v2.json",
+    "scope": "Nine archived I2C operations, DAL bodies and wrappers. C signatures explicitly set; instruction bytes/coverage checked. Not a hardware-state qualification."
+  },
+  "production_driver_changed": false,
+  "additional_device_mutation": false,
+  "calibration_modified": false,
+  "direction_correction_acknowledged_by_glm": true
+}
