@@ -1,0 +1,96 @@
+{
+  "status": "PASS",
+  "before": {
+    "sha256": "17dd06f7f35e032ab122121209e83c22ccb58ab5e971e767abdb1b2c94bd8eac",
+    "tables": {
+      "sds_analog_golden": {
+        "address": "0x80479278",
+        "bytes": 1592,
+        "section": ".init.data",
+        "section_writable": true,
+        "allocated": true,
+        "sha256": "d86c7d9de5221b856de939d59c6438f99605a36c4f43096ea1b0589bbfb16568",
+        "inside_init_memory": true,
+        "overlaps_init_memory": true
+      },
+      "fib_reg0_banks": {
+        "address": "0x80479268",
+        "bytes": 16,
+        "section": ".init.data",
+        "section_writable": true,
+        "allocated": true,
+        "sha256": "82cbae4a9ccc3975e843efa77bb79e1f9c3030e71bd85843d5723bc619c09ff8",
+        "inside_init_memory": true,
+        "overlaps_init_memory": true
+      }
+    },
+    "init_begin": "0x80456000",
+    "init_end": "0x80580000",
+    "runtime_function_section": ".text"
+  },
+  "after": {
+    "sha256": "ea7c97bf5609ebd420defc60afa7a0fff44c8d3d09ddda4fab999611541b6e07",
+    "tables": {
+      "sds_analog_golden": {
+        "address": "0x803ebf60",
+        "bytes": 1592,
+        "section": ".rodata",
+        "section_writable": true,
+        "allocated": true,
+        "sha256": "d86c7d9de5221b856de939d59c6438f99605a36c4f43096ea1b0589bbfb16568",
+        "inside_init_memory": false,
+        "overlaps_init_memory": false
+      },
+      "fib_reg0_banks": {
+        "address": "0x803ebf50",
+        "bytes": 16,
+        "section": ".rodata",
+        "section_writable": true,
+        "allocated": true,
+        "sha256": "82cbae4a9ccc3975e843efa77bb79e1f9c3030e71bd85843d5723bc619c09ff8",
+        "inside_init_memory": false,
+        "overlaps_init_memory": false
+      }
+    },
+    "init_begin": "0x80456000",
+    "init_end": "0x80580000",
+    "runtime_function_section": ".text"
+  },
+  "corrected_object": {
+    "sha256": "74b069047366aa9c0830c26ae830c3efbe2bb3311be808157a7478208061b8cd",
+    "tables": {
+      "sds_analog_golden": {
+        "address": "0x0",
+        "bytes": 1592,
+        "section": ".rodata.sds_analog_golden",
+        "section_writable": false,
+        "allocated": true,
+        "sha256": "d86c7d9de5221b856de939d59c6438f99605a36c4f43096ea1b0589bbfb16568"
+      },
+      "fib_reg0_banks": {
+        "address": "0x0",
+        "bytes": 16,
+        "section": ".rodata.fib_reg0_banks",
+        "section_writable": false,
+        "allocated": true,
+        "sha256": "82cbae4a9ccc3975e843efa77bb79e1f9c3030e71bd85843d5723bc619c09ff8"
+      }
+    },
+    "runtime_function_section": ".text.gpon_serdes_init"
+  },
+  "table_bytes_identical": true,
+  "retained_table_bytes": 1608,
+  "predecessor_modpost": {
+    "returncode": 1,
+    "section_mismatches": 4,
+    "fatal": true
+  },
+  "corrected_modpost": {
+    "returncode": 0,
+    "section_mismatches": 0,
+    "fatal": false
+  },
+  "effective_section_mismatches_are_fatal": true,
+  "hardware_reinitialization_exercised": false,
+  "scope": "Actual MIPS object relocations and linked ELF lifetime. No runtime memory protection or optical hardware qualification."
+}

@@ -1,0 +1,73 @@
+{
+  "status": "PASS_REGISTER_INTERPRETATION_CORRECTED",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "stock_trace_fields": {
+    "data": {
+      "uncached_address": "0xb800330c",
+      "meaning": "GPIO bank 0 data; bit 0 is GPIO0"
+    },
+    "dir": {
+      "uncached_address": "0xb8003308",
+      "meaning": "GPIO bank 0 direction; bit set denotes output"
+    },
+    "select": {
+      "uncached_address": "0xbb000048",
+      "meaning": "GPIO selection for bank 0"
+    },
+    "mode": {
+      "uncached_address": "0xbb00004c",
+      "meaning": "GPIO selection for bank 1; original label is incorrect"
+    }
+  },
+  "actual_io_mode_en_uncached_address": "0xbb023018",
+  "actual_io_mode_en_captured_by_stock_observer": false,
+  "modern_mode_field_reads_actual_io_mode_en": true,
+  "stock_and_modern_mode_fields_comparable": false,
+  "gpio0_transition_evidence_unchanged": true,
+  "verified_gpio_stock_spans": 19,
+  "verified_i2c_stock_spans": 13,
+  "selected_contract_fingerprints": [
+    {
+      "name": "GPIO selection metadata",
+      "address": "0x8090cc50",
+      "bytes": 24,
+      "sha256": "a0584fab3f11a29cdc81cbf1b67da97c450da1fd3a5d1327062d703f2177294c",
+      "words": [
+        "0x48",
+        "0x1",
+        "0x10000",
+        "0x3f0000",
+        "0x0",
+        "0x80915db0"
+      ]
+    },
+    {
+      "name": "IO mode metadata",
+      "address": "0x8090cc38",
+      "bytes": 24,
+      "sha256": "37281c73fec5d3e12c01884923eafe3248c13e24c21491be38bf746a6c52ac1b",
+      "words": [
+        "0x23018",
+        "0x13",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x80915d18"
+      ]
+    },
+    {
+      "name": "GPIO data read",
+      "address": "0x80146948",
+      "bytes": 156,
+      "sha256": "0f66da696c91b11d1c797e6e569fddc66e7fe70efeab050358c3c62fedb8a2d2"
+    },
+    {
+      "name": "GPIO data write",
+      "address": "0x80146de4",
+      "bytes": 204,
+      "sha256": "544428f97ce070e78775c920f3b039272ff6f7c8b6905f3d7536411c246d9321"
+    }
+  ],
+  "hardware_access_in_this_audit": false,
+  "raw_previous_trace_edited": false
+}
