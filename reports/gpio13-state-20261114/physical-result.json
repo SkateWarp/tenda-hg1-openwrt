@@ -1,0 +1,98 @@
+{
+  "status": "CONTROL_COMPLETED_LOW_ARM_NOT_REACHED",
+  "image_sha256": "69b26d2430b77eb321de85ecf68ee7c20a8eefc99109ba15cfd01170786fb53d",
+  "arms": {
+    "H": {
+      "adc_elapsed_ms": 267.53984,
+      "probe_last_snapshot_ms": 381.0912,
+      "retained_boundaries": 426,
+      "uart_reported_boundaries": 114,
+      "gpio0_timing": {
+        "arm": "H",
+        "attempted": "1",
+        "requested": "0",
+        "immediate": "1",
+        "direction": "0",
+        "late10": "1",
+        "late100": "1",
+        "ns10": "12160",
+        "ns100": "120320",
+        "result": "-5"
+      },
+      "gpio0_slot_levels": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "gpio13_preparation_level": 1,
+      "independent_controls_held_at_reported_boundaries": true,
+      "diagnostic_summary": {
+        "arm": "H",
+        "main_rc": "-5",
+        "cleanup_rc": "0",
+        "final_rc": "-5",
+        "g13_restore_rc": "0",
+        "g13_restore_level": "1",
+        "g13_restore_dir": "0",
+        "boundaries": "426",
+        "recorder_full": "0",
+        "slots_expected": "10",
+        "deadlines_ms": "1000/500"
+      },
+      "provider_writes": [
+        "[  198.181880] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+        "[  198.182008] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002000 desired=00002000 sampled=00002000",
+        "[  198.426955] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+        "[  198.427084] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002000 desired=00002000 sampled=00002000",
+        "[  198.427514] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+        "[  198.427588] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002000 desired=00002001 sampled=00002001",
+        "[  199.994831] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  200.272763] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71f desired=ffffb71e sampled=ffffb71f",
+        "[  200.272887] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001",
+        "[  200.375779] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  200.375929] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  200.375995] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002001 desired=00002001 sampled=00002001",
+        "[  200.376236] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  200.376296] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001"
+      ],
+      "all_four_protected_partitions_unchanged": true,
+      "all_17_configuration_access_files_unchanged": true,
+      "ssh_and_authenticated_https": true
+    },
+    "L": {
+      "status": "NOT_REACHED",
+      "not_a_negative_low_arm_result": true,
+      "initial_power_request_failed_before_probe": true,
+      "cold_configured": false,
+      "post_cold_configured": false,
+      "error": -5,
+      "provider_writes": [
+        "[  257.051713] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  257.051842] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002000 desired=00002000 sampled=00002000",
+        "[  257.285989] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  257.286118] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002000 desired=00002000 sampled=00002000",
+        "[  257.286613] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71f desired=ffffb71e sampled=ffffb71f",
+        "[  257.286695] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002000 desired=00002001 sampled=00002001",
+        "[  257.388417] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  257.388480] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00002001 desired=00002001 sampled=00002001",
+        "[  257.388719] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+        "[  257.388778] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001"
+      ],
+      "all_four_protected_partitions_unchanged": true,
+      "all_17_configuration_access_files_unchanged": true,
+      "ssh_and_authenticated_https": true
+    }
+  },
+  "no_production_driver_change": true,
+  "normal_activation_reached": false,
+  "fibre_connected": false,
+  "electrical_measurement": false,
+  "fresh_software_boots_not_power_cycles": true
+}
