@@ -1,0 +1,179 @@
+{
+  "status": "PASS_GUARDED_HANDOFF_BEFORE_ACTIVATION",
+  "start": "Physical power cycle, original U-Boot, verified TFTP to RAM",
+  "pre_start_gpio": [
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003dfd select0=00002001 select1=00000200 mode_after=01024040",
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003dfd select0=00002001 select1=00000200 mode_after=01024040",
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003dfd select0=00002001 select1=00000200 mode_after=01024040"
+  ],
+  "read_only_prestart_observer": true,
+  "pre_start_uptime_seconds": 178.85,
+  "bosa_boot_readback": {
+    "w41": "0x1a",
+    "ctrl2": "0x81",
+    "status2": "0xd8"
+  },
+  "first_power_request_result": 0,
+  "guarded_handoff_result": 0,
+  "sampled_gpio13_low_interval_ms": 275.526,
+  "gpio_data_writes": [
+    {
+      "time_seconds": 192.333006,
+      "pin": 13,
+      "before": "ffffb71e",
+      "desired": "ffffb71e",
+      "sampled": "ffffb71e"
+    },
+    {
+      "time_seconds": 192.811939,
+      "pin": 13,
+      "before": "ffffb71e",
+      "desired": "ffffb71e",
+      "sampled": "ffffb71e"
+    },
+    {
+      "time_seconds": 192.812512,
+      "pin": 0,
+      "before": "ffffb71e",
+      "desired": "ffffb71e",
+      "sampled": "ffffb71e"
+    },
+    {
+      "time_seconds": 194.360035,
+      "pin": 13,
+      "before": "ffffb71f",
+      "desired": "ffff971f",
+      "sampled": "ffff971f"
+    },
+    {
+      "time_seconds": 194.635146,
+      "pin": 0,
+      "before": "ffff971f",
+      "desired": "ffff971e",
+      "sampled": "ffff971e"
+    },
+    {
+      "time_seconds": 194.635561,
+      "pin": 13,
+      "before": "ffff971e",
+      "desired": "ffffb71e",
+      "sampled": "ffffb71e"
+    },
+    {
+      "time_seconds": 194.635696,
+      "pin": 13,
+      "before": "ffffb71e",
+      "desired": "ffffb71e",
+      "sampled": "ffffb71e"
+    },
+    {
+      "time_seconds": 194.635994,
+      "pin": 0,
+      "before": "ffffb71e",
+      "desired": "ffffb71f",
+      "sampled": "ffffb71f"
+    }
+  ],
+  "same_unit_calibration_matches_previous": true,
+  "normal_activation_reached": false,
+  "fibre_connected": false,
+  "containment_before": {
+    "status": "PASS",
+    "arm": "TX",
+    "phase": "before",
+    "diagnostic": "guarded-handoff",
+    "optics": {
+      "schema": 1,
+      "attempted": 0,
+      "running": 0,
+      "error": 0,
+      "cold_configured": 0,
+      "post_cold_configured": 0,
+      "fsu_pending": 0,
+      "supervision": "polled",
+      "valid_channels": 0,
+      "temperature_q8": 0,
+      "vcc_100uv": 0,
+      "bias_2ua": 0,
+      "tx_power_01uw": 0,
+      "rx_power_01uw": 0,
+      "tx_cdbm": 0,
+      "rx_cdbm": 0,
+      "event_cycles": 0,
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 0,
+      "age_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "guards": [
+      "Y",
+      "Y",
+      "Y"
+    ],
+    "all_17_config_access_files_match": true,
+    "all_four_protected_partitions_match": true,
+    "original_bootloader_retained": true,
+    "nor_write_compiled_out": true,
+    "ssh": true,
+    "https_authenticated": true,
+    "fibre_connected": false
+  },
+  "containment_after": {
+    "status": "PASS",
+    "arm": "TX",
+    "phase": "after",
+    "diagnostic": "guarded-handoff",
+    "optics": {
+      "schema": 1,
+      "attempted": 1,
+      "running": 0,
+      "error": -158,
+      "cold_configured": 1,
+      "post_cold_configured": 1,
+      "fsu_pending": 1,
+      "supervision": "polled",
+      "valid_channels": 0,
+      "temperature_q8": 0,
+      "vcc_100uv": 0,
+      "bias_2ua": 0,
+      "tx_power_01uw": 0,
+      "rx_power_01uw": 0,
+      "tx_cdbm": 0,
+      "rx_cdbm": 0,
+      "event_cycles": 0,
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 0,
+      "age_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "guards": [
+      "Y",
+      "Y",
+      "Y"
+    ],
+    "all_17_config_access_files_match": true,
+    "all_four_protected_partitions_match": true,
+    "original_bootloader_retained": true,
+    "nor_write_compiled_out": true,
+    "ssh": true,
+    "https_authenticated": true,
+    "fibre_connected": false
+  },
+  "uart_observations": [
+    "[  192.812756] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=12480 ns100=104000 original_result=0",
+    "[  192.813069] luna-gpon: HG1 guarded startup power result 0",
+    "[  194.635430] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=12480 ns100=104320 original_result=0",
+    "[  194.635640] luna-gpon: HG1 guarded handoff result 0"
+  ],
+  "initial_ssh_result": "Unavailable before the RAM startup reached Dropbear. Rechecked after TCP port 22 became available; image and deadlines unchanged."
+}

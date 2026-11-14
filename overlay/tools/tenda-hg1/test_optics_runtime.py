@@ -8,13 +8,19 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 SRC=ROOT/'package/utils/gpon-provision/src'
 ETH=ROOT/'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+GPON=ROOT/'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 class OpticsRuntimeTests(unittest.TestCase):
     def test_lifecycle_and_failures(self):
         with tempfile.TemporaryDirectory(prefix='hg1-runtime-') as name:
-            out=Path(name)/'test'
+            tmp=Path(name)
+            out=tmp/'test'
+            (tmp/'linux').mkdir()
+            (tmp/'linux/types.h').write_text('#include <stdbool.h>\n')
             flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
-                   '-Wl,--gc-sections','-I'+str(SRC),'-I'+str(ETH)]
-            sources=[str(ROOT/'tools/tenda-hg1/optics_runtime_test.c'),str(SRC/'hg1_optics_sequence.c')]
+                   '-Wl,--gc-sections','-I'+str(SRC),'-I'+str(ETH),'-I'+str(GPON),
+                   '-I'+str(tmp)]
+            sources=[str(ROOT/'tools/tenda-hg1/optics_runtime_test.c'),str(SRC/'hg1_optics_sequence.c'),
+                     str(GPON/'gpon_range_gate.c')]
             # Backend supplies the same checked byte-map functions; its unused
             # replay API is removed by --gc-sections.
             sources += [str(SRC/'hg1_optics_io.c')]

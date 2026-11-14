@@ -1,0 +1,61 @@
+{
+  "status": "ATTEMPTED",
+  "emulator": "QEMU emulator version 4.2.1 (Debian 1:4.2-3ubuntu6.30)",
+  "firmware_architecture": "ELF32 big-endian MIPS, Lexra RLX5281/Taroko",
+  "exact_cpu_model_available": false,
+  "exact_board_model_available": false,
+  "kernel": {
+    "bytes": 6226972,
+    "sha256": "19171e11d2ad27ed2574a1d69cb05ee1403d26ceb616f94b978b3fbb986c7c36"
+  },
+  "rootfs": {
+    "bytes": 3832588,
+    "sha256": "4caa19a8551df532fc36fb4ca6fa763370407ba7c0c60b193583ad669c14be1f"
+  },
+  "full_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "system_attempts": [
+    {
+      "exit_code": 1,
+      "termination": "exited",
+      "elapsed_seconds": 0.043,
+      "linux_banner_on_console": false,
+      "console": "hg1-malta.log",
+      "trace": "hg1-malta.trace",
+      "machine": "malta",
+      "cpu": "4Kc",
+      "ram_mib": 32,
+      "rootfs_attachment_requested_read_only": true,
+      "observed_limit": "Malta PROM at physical 0x2000 overlaps the HG1 kernel ELF load segment"
+    },
+    {
+      "exit_code": 0,
+      "termination": "trace_limit",
+      "elapsed_seconds": 0.469,
+      "linux_banner_on_console": false,
+      "console": "hg1-mipssim.log",
+      "trace": "hg1-mipssim.trace",
+      "machine": "mipssim",
+      "cpu": "4Kc",
+      "ram_mib": 32,
+      "rootfs_attachment_requested_read_only": false,
+      "observed_limit": "Missing RTL9602C MMIO at 0x18001300; data bus exception in prom_init"
+    }
+  ],
+  "target_userspace_attempt": {
+    "exit_code": -4,
+    "termination": "exited",
+    "elapsed_seconds": 0.183,
+    "linux_banner_on_console": false,
+    "console": "hg1-busybox.log",
+    "trace": "hg1-busybox.trace",
+    "binary": {
+      "bytes": 532517,
+      "sha256": "a5b51ce261ecd42a568af1d6e6bb99bbb4b4690c335663e3b17ea013d495bc73"
+    },
+    "echo_reached": false,
+    "observed_limit": "SIGILL at Lexra mflxc0 $3,$8 (0x40634000), the target musl TLS access"
+  },
+  "scope": "Unmodified firmware attempted on available MIPS models. Malta/MIPSsim are not RTL9602C hardware. No optical, flash, Ethernet, L34 or persistence qualification.",
+  "upstream_reference": "https://www.qemu.org/docs/master/system/target-mips.html"
+}

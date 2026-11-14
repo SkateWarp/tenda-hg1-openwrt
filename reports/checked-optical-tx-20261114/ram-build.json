@@ -1,0 +1,70 @@
+{
+  "status": "BOOTED_GUARDED_COLD_HANDOFF",
+  "install_to_flash": false,
+  "nor_writes_enabled": false,
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7888252,
+    "sha256": "fcdb60139830f3dcc0876e9bf794a04a25343aaf956865a0d7c89a388ed288a0"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1926242,
+    "sha256": "669ee399300cbf04e3d604e1f278fdf348d1a862a0b3d435d9877d0b41aa0ff1"
+  },
+  "diagnostic_owner": {
+    "bytes": 16455,
+    "sha256": "9f0f51da062717a89cae06fbb1beb4239c7f191cad1928743b45fbcae5a34e1a"
+  },
+  "candidate_owner": {
+    "bytes": 16244,
+    "sha256": "657b82f456bbd999910d1efa2eb96be6515421a8af8f3c026a14ba314a130174"
+  },
+  "decoded": {
+    "bytes": 6352753,
+    "sha256": "90cda902422d41248e218842c706e5493f03d2a9c930de33e03c0df0b66bdb8d"
+  },
+  "source_address": "0x81000000",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807467d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d6462"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807467d0",
+  "crc32": "c8e29364",
+  "source_includes_unqualified_warm_gpio13_phase": true,
+  "artifact_status_details": "This diagnostic stops before activation. The successful cold run did not exercise its early GPIO13-low branch."
+}

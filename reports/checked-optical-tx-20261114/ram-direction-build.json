@@ -1,0 +1,63 @@
+{
+  "status": "BOOTED_READ_ONLY_PREFLIGHT",
+  "clear_before_calibration": true,
+  "nor_writes_enabled": false,
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "kernel": {
+    "bytes": 7879396,
+    "sha256": "80712a401059ac26377d896b4428a9fc596d33960769f0aa76c82e0622e49f30"
+  },
+  "uimage": {
+    "bytes": 1923723,
+    "sha256": "ebed6d2f2705728babfd20daf88c7ef2e911407d6b38efe8a272d793221a767c"
+  },
+  "owner": {
+    "bytes": 17803,
+    "sha256": "25d32da54b8edcb052ecfc0e99cefddd9a4d8ae90845ba21ae792af7dd1045ba"
+  },
+  "decoded": {
+    "bytes": 6344561,
+    "sha256": "19f9ca3593616b602f26bc641b2c43ab21f0dfb97bf7daaff180fa77022f0b8e"
+  },
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807467d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d5a8b"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "crc32": "cc2ac615",
+  "direction_change_executed": false
+}

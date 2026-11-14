@@ -1,0 +1,31 @@
+{
+  "status": "FAIL",
+  "kernel": {
+    "bytes": 7304228,
+    "sha256": "de8c1e682c87450372a50f99640361864892c1b0c0be806c1ad570457b2eca98"
+  },
+  "rootfs": {
+    "bytes": 3832404,
+    "sha256": "40968fcb5a9a1357eeedf73a353be1dc2320c431b0ad20a9461fb243ba8bebeb"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "boot1_procd_netifd_uhttpd_rpcd_jffs2",
+      "pass": true
+    },
+    {
+      "name": "boot1_luci_https_entry",
+      "pass": true,
+      "http_status": 403,
+      "bytes": 2803,
+      "sha256": "134d7842fab29646ee50b5e816c54cf10982ac8bb92c9dd1efcffb0aa3c605c8"
+    }
+  ],
+  "error": "Orderly guest reboot timed out",
+  "finished_utc": "2026-11-14T20:01:51.528493+00:00"
+}

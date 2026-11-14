@@ -1,0 +1,104 @@
+{
+  "status": "CONDITION_NOT_OBSERVED",
+  "reference_revision": "f19959c513dad16f9cf41c134245f780c35fa433",
+  "boards": [
+    "ODI DFP-34X-2C2 RTL9602C/GN25L95",
+    "HG1 RTL9602C/RTL8290B"
+  ],
+  "gpio0_high_required_before_diagnostic": true,
+  "direction_change_executed": false,
+  "boot_observations": [
+    {
+      "trial": "warm-control",
+      "boot_gpio0_DATA_bit": 1,
+      "bosa_boot_readbacks": {
+        "w41": "0x2b",
+        "ctrl2": "0x4d",
+        "status2": "0xc8"
+      },
+      "mac_initialization_reached_burst_enable_inactive": true
+    },
+    {
+      "trial": "warm-gpio13-low",
+      "boot_gpio0_DATA_bit": 1,
+      "bosa_boot_readbacks": {
+        "w41": "0x2b",
+        "ctrl2": "0x4d",
+        "status2": "0xc8"
+      },
+      "mac_initialization_reached_burst_enable_inactive": true
+    },
+    {
+      "trial": "cold-handoff",
+      "boot_gpio0_DATA_bit": 0,
+      "bosa_boot_readbacks": {
+        "w41": "0x1a",
+        "ctrl2": "0x81",
+        "status2": "0xd8"
+      },
+      "mac_initialization_reached_burst_enable_inactive": true
+    },
+    {
+      "trial": "warm-direction-test-entry",
+      "boot_gpio0_DATA_bit": 0,
+      "bosa_boot_readbacks": {
+        "w41": "0x2b",
+        "ctrl2": "0x4d",
+        "status2": "0xc8"
+      },
+      "mac_initialization_reached_burst_enable_inactive": true
+    }
+  ],
+  "pad_samples": [
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+    "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040"
+  ],
+  "containment": {
+    "status": "PASS",
+    "arm": "TX",
+    "phase": "idle",
+    "diagnostic": "gpio0-direction-before-low",
+    "optics": {
+      "schema": 1,
+      "attempted": 0,
+      "running": 0,
+      "error": 0,
+      "cold_configured": 0,
+      "post_cold_configured": 0,
+      "fsu_pending": 0,
+      "supervision": "polled",
+      "valid_channels": 0,
+      "temperature_q8": 0,
+      "vcc_100uv": 0,
+      "bias_2ua": 0,
+      "tx_power_01uw": 0,
+      "rx_power_01uw": 0,
+      "tx_cdbm": 0,
+      "rx_cdbm": 0,
+      "event_cycles": 0,
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 0,
+      "age_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "guards": [
+      "Y",
+      "Y",
+      "Y"
+    ],
+    "all_17_config_access_files_match": true,
+    "all_four_protected_partitions_match": true,
+    "original_bootloader_retained": true,
+    "nor_write_compiled_out": true,
+    "ssh": true,
+    "https_authenticated": true,
+    "fibre_connected": false
+  },
+  "boot_precheck_correction": "An initial readiness probe used mixed-case Dropbear text. The verified pinned SSH session then reached the diagnostic precondition check."
+}

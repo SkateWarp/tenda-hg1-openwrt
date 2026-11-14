@@ -3,6 +3,7 @@
  * GPIOs, clock, and GPON boundary. This is not an ASIC or electrical model. */
 #include "hg1_optics_sequence.h"
 #include "hg1_optics_replay.c"
+#include "gpon_range_gate.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <assert.h>
@@ -11,6 +12,7 @@
 #define mutex_lock(x) ((void)(x))
 #define mutex_unlock(x) ((void)(x))
 #define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
 #define time_after(a,b) ((long)((b)-(a)) < 0)
 #define time_after_eq(a,b) ((long)((a)-(b)) >= 0)
 #define msecs_to_jiffies(x) ((unsigned long)(x))
@@ -19,6 +21,20 @@
 #define module_param_cb(...)
 #define MODULE_PARM_DESC(...)
 #define GPON_BWMAP_CTRL 0x200c
+#define GPON_GTC_US_CFG 0x5014
+#define GPON_GTC_US_PROC_MODE 0x5200
+#define GPON_GTC_US_PLOAM_CFG 0x5100
+#define GPON_GTC_US_WRITE_PROTECT 0x5018
+#define GPON_US_CFG_BEN_POLAR BIT(3)
+#define GPON_US_CFG_VAL 0x0c18
+#define GPON_US_PLM_CRC_GEN_EN BIT(1)
+#define GPON_US_PLM_ONUID_OVRD BIT(0)
+#define GPON_US_WP_UNLOCK 0xcc19
+#define GPON_US_WP_LOCK 0
+#define PLM_US_QUEUE_NOMSG 7
+#define PI_PONIP_CTL_US 0x20d8
+#define SOC_IO_GPIO_EN 0x48
+#define SOC_IO_MODE_EN 0x23018
 #define GPON_OPTIC_VCC 1
 #define GPON_OPTIC_RX 2
 #define GPON_OPTIC_TX 4
@@ -39,27 +55,74 @@ static int bosa_lock, gpon_fsm_state, bosa_laser_up;
 static int luna_optical_init_error,bosa_cal_error;
 static int laser_tx_pwr=1,laser_tx_dis=2;
 static int power_level,disable_level,activation_calls,activate_error,gpio_error,firmware_error;
+static int offload_error;
 static bool luna_hg1,luna_driver_ready,luna_stopping,luna_hg1_rx_staged,luna_hg1_identity_staged;
 static bool luna_hg1_optics_ready,gpon_hold,laser_off,skip_bosa;
+static bool luna_activation_ready,force_laser,datapath_rearm,optics_self_managed;
+static bool generic_bosa;
+static int generic_calibrations;
+static unsigned tx_config, tx_process, tx_gate;
+static unsigned pad_select, pad_mode, disable_edges;
+static bool power_output;
+static u8 gpon_sn_bytes[8];
+enum tx_fault {
+ TX_OK, TX_DISABLE_SET, TX_DISABLE_READ, TX_ADC_GUARD, TX_ADC_TIMEOUT,
+ TX_POWER_WRITE, TX_RESTORE_SET, TX_RESTORE_HIGH, TX_REQUIESCE_HIGH,
+ TX_IDENTITY_GATE, TX_RELEASE_HIGH, TX_RELEASE_GATE, TX_POWER_DIRECTION
+};
+static enum tx_fault tx_fault;
 static struct { bool hold; } luna_ploam_cfg_live;
 static unsigned capture[66],capture_writes,omci_publications;
 static u64 ktime_get_ns(void) { return bus.elapsed*1000; }
 static void usleep_range(unsigned low,unsigned high) { bus.elapsed+=high; jiffies=(unsigned long)(bus.elapsed/1000); }
-static int bosa_read_reg(unsigned reg) { u8 v; int r=memory_read(&bus,reg,&v); return r?r:v; }
+static int bosa_read_reg(unsigned reg) {
+ u8 v; int r=memory_read(&bus,reg,&v);
+ if(reg==0x385 && !r) power_level=1;
+ if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_GUARD)
+  tx_process=1;
+ if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_TIMEOUT)
+  bus.elapsed+=500000;
+ return r?r:v;
+}
 static int bosa_write_reg(unsigned reg,u8 value) { return memory_write(&bus,reg,value); }
-static int luna_gpio_drive(int pin,bool level,const char *what) {
- if(gpio_error) return -EIO;
- if(pin==laser_tx_pwr) power_level=level; else disable_level=level;
+static int gpiod_get_raw_value(int pin) { return pin==laser_tx_pwr?power_level:disable_level; }
+static int gpiod_get_direction(int pin) {
+ return pin==laser_tx_pwr && (!power_output || tx_fault==TX_POWER_DIRECTION) ? 1 : 0;
+}
+static int gpiod_set_raw_value(int pin,int level) {
+ assert(pin==laser_tx_dis && !luna_activation_ready);
+ disable_level=level;
+ disable_edges++;
+ if (!level && tx_fault==TX_DISABLE_SET) return -EIO;
+ if (!level && tx_fault==TX_DISABLE_READ) disable_level=1;
+ if (level && tx_fault==TX_RESTORE_SET) return -EACCES;
+ if (level && tx_fault==TX_RESTORE_HIGH) power_level=1;
  return 0;
 }
-static int luna_quiesce_begin_locked(void) { disable_level=1; return gpio_error?-EIO:0; }
-static int luna_quiesce_finish_locked(int error) { return error; }
-static int luna_quiesce_locked(void) { return luna_quiesce_finish_locked(luna_quiesce_begin_locked()); }
-static int luna_activate_locked(bool changed) {
- activation_calls++;
- assert(luna_hg1_optics_ready && bosa_laser_up && !gpon_hold && !laser_off && !skip_bosa);
- if(activate_error) return -EIO;
- disable_level=0; return 0;
+static int luna_gpio_drive(int pin,bool level,const char *what) {
+ if(gpio_error) return -EIO;
+ if(pin==laser_tx_pwr) {
+  if(!level && power_level && disable_level) return -EIO;
+  if(!level && !disable_level && tx_fault==TX_POWER_WRITE) return -ENXIO;
+  power_level=level;
+  power_output=true;
+ } else {
+  disable_level=level;
+  if(!level && tx_fault==TX_RELEASE_HIGH) power_level=1;
+  if(!level && tx_fault==TX_RELEASE_GATE) tx_gate=1;
+ }
+ return 0;
+}
+static int luna_quiesce_begin_locked(void) {
+ luna_activation_ready=false; tx_config=GPON_US_CFG_BEN_POLAR; tx_process=tx_gate=0;
+ disable_level=1;
+ if(luna_hg1_optics_ready && tx_fault==TX_REQUIESCE_HIGH) power_level=1;
+ return gpio_error?-EIO:0;
+}
+static int luna_quiesce_finish_locked(int error) { return error ?: offload_error; }
+static int luna_quiesce_locked(void) {
+ int ret = luna_quiesce_begin_locked();
+ return luna_quiesce_finish_locked(ret ?: (luna_hg1_optics_ready ? activate_error : 0));
 }
 static void luna_resume_poll(void) {}
 static int request_firmware_direct(const struct firmware **out,const char *name,void *device) {
@@ -67,8 +130,44 @@ static int request_firmware_direct(const struct firmware **out,const char *name,
  assert(!strcmp(name,"hg1-rtl8290b.bin")); *out=&fw; return 0;
 }
 static void release_firmware(const struct firmware *f) {}
-static unsigned gpon_rd(unsigned reg) { return reg==0x2010?capture[0]:capture[2+(reg-0x2400)/4]; }
-static void gpon_wr(unsigned reg,unsigned value) { assert(reg==0x200c); capture_writes++; }
+static unsigned gpon_rd(unsigned reg) {
+ if(reg==GPON_GTC_US_CFG) return tx_config;
+ if(reg==GPON_GTC_US_PROC_MODE) return tx_process;
+ if(reg==0x2010) return capture[0];
+ assert(reg>=0x2400 && reg<0x2500 && !(reg&3));
+ return capture[2+(reg-0x2400)/4];
+}
+static unsigned pi_rd(unsigned reg) { assert(reg==PI_PONIP_CTL_US); return tx_gate; }
+static unsigned sw_rd(unsigned reg) {
+ if(reg==SOC_IO_GPIO_EN) return pad_select;
+ assert(reg==SOC_IO_MODE_EN); return pad_mode;
+}
+static void gpon_wr(unsigned reg,unsigned value) {
+ if(reg==GPON_BWMAP_CTRL) { capture_writes++; return; }
+ assert(reg==GPON_GTC_US_PLOAM_CFG || reg==GPON_GTC_US_WRITE_PROTECT);
+}
+static void gpon_wr_us_protected(unsigned reg, unsigned value) {
+ assert(reg==GPON_GTC_US_CFG);
+ assert(luna_activation_ready && !disable_level && !power_level);
+ tx_config=value;
+ activation_calls++;
+}
+static void gpon_field(unsigned reg, unsigned hi, unsigned lo, unsigned value) {
+ assert(reg==GPON_GTC_US_PROC_MODE && hi==0 && lo==0 && value==1);
+ tx_process=value;
+}
+static bool gpon_sn_is_set(const u8 *sn) { return sn[0] != 0; }
+static bool bosa_regs_live(void) { return generic_bosa; }
+static int luna_gn_calibrate_locked(void) { generic_calibrations++; return -ENODEV; }
+static void gpon_apply_identity_change(void) {
+ assert(tx_config==GPON_US_CFG_BEN_POLAR && !tx_process && !tx_gate);
+ if(tx_fault==TX_IDENTITY_GATE) tx_gate=1;
+}
+static int gpon_send_cpu_ploam(u8 queue, const u8 *packet) {
+ assert(queue==PLM_US_QUEUE_NOMSG && packet[0]==0xff && packet[1]==4 && tx_process);
+ return 0;
+}
+static void gpon_us_feed_rearm(void) { assert(luna_activation_ready); }
 static int gpon_ddm_uw10_to_cdbm(u32 value) { return value?100:0; }
 static void rtl9602c_eth_omci_set_optical(int rx,int tx) { omci_publications++; }
 static int sysfs_streq(const char *a,const char *b) { return !strncmp(a,b,strlen(b)) && (a[strlen(b)]=='\n'||!a[strlen(b)]); }
@@ -80,14 +179,21 @@ static void seq_printf(struct seq_file *s,const char *fmt,...) {
 }
 static void seq_putc(struct seq_file *s,char c) { seq_printf(s,"%c",c); }
 static void seq_puts(struct seq_file *s,const char *str) { seq_printf(s,"%s",str); }
+#include "luna_hg1_optics.h"
+#include "luna_activation.inc"
 #include "luna_hg1_optics.inc"
 static void reset(unsigned fail) {
  memset(&hg1_opt,0,sizeof(hg1_opt));memset(file_data,0,sizeof(file_data));
  memory_setup(&bus,fail,0);memset(capture,0,sizeof(capture));
  file_data[512]=133;file_data[264]=0x9c;file_data[265]=0x40;file_data[1440]=1;file_data[1356]=0x20;
  luna_hg1=luna_driver_ready=luna_hg1_rx_staged=luna_hg1_identity_staged=true;
- luna_stopping=luna_hg1_optics_ready=false;gpon_hold=laser_off=skip_bosa=true;
- gpon_fsm_state=1;power_level=disable_level=1;activation_calls=activate_error=gpio_error=firmware_error=0;
+ luna_stopping=luna_hg1_optics_ready=false;bosa_laser_up=0;gpon_hold=laser_off=skip_bosa=true;
+ luna_activation_ready=false; luna_ploam_cfg_live.hold=true;gpon_sn_bytes[0]=1;
+ tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
+ pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
+ power_output=generic_bosa=optics_self_managed=false;generic_calibrations=0;
+ gpon_fsm_state=1;power_level=0;disable_level=1;activation_calls=activate_error=gpio_error=firmware_error=0;
+ offload_error=0;
  jiffies=0;capture_writes=omci_publications=0;fw.size=sizeof(file_data);
 }
 int main(void) {
@@ -95,6 +201,7 @@ int main(void) {
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;
  assert(hg1_opt.running && hg1_opt.sequence.cold_configured && hg1_opt.sequence.post_cold_configured);
  assert(!power_level && !disable_level && activation_calls==1);
+ assert(!generic_calibrations);
  assert(!hg1_optics_start_locked() && bus.calls==cold_calls && activation_calls==1);
  hg1_optics_service_locked();assert(hg1_opt.running && hg1_opt.ddm_cycles==1 && hg1_optics_valid()==29);
  bus.elapsed+=4000000;jiffies+=4000;hg1_optics_service_locked();
@@ -105,7 +212,8 @@ int main(void) {
  assert(strstr(output.text,"\"running\":1") && strstr(output.text,"\"valid_channels\":31"));
 #endif
  jiffies+=16000;assert(!hg1_optics_valid());
- hg1_optics_stop_locked(0);assert(!hg1_opt.running && !luna_hg1_optics_ready && power_level && disable_level);
+ assert(!hg1_optics_set("stop", NULL));
+ assert(!hg1_opt.running && !luna_hg1_optics_ready && power_level && disable_level);
  calls=bus.calls;assert(hg1_optics_start_locked()==-EALREADY && bus.calls==calls);
  /* Every cold byte transaction, including writes that reached the device. */
  for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=cold_calls;i++) {
@@ -126,7 +234,42 @@ int main(void) {
  reset(0);luna_hg1_identity_staged=false;assert(hg1_optics_start_locked()==-EAGAIN && !bus.calls);
  reset(0);bus.registers[0x394]=0;assert(hg1_optics_start_locked()==-ENODEV && !bus.writes && !activation_calls);
  reset(0);gpio_error=1;assert(hg1_optics_start_locked()==-EIO && !bus.calls);
- reset(0);activate_error=1;assert(hg1_optics_start_locked()==-EIO && power_level && disable_level);
+ reset(0);activate_error=-EIO;assert(hg1_optics_start_locked()==-EIO && power_level && disable_level);
+ static const int tx_errors[] = {
+  [TX_DISABLE_SET]=-EIO, [TX_DISABLE_READ]=-EIO, [TX_ADC_GUARD]=-EPERM,
+  [TX_ADC_TIMEOUT]=-ETIMEDOUT, [TX_POWER_WRITE]=-ENXIO, [TX_RESTORE_SET]=-EACCES,
+  [TX_RESTORE_HIGH]=-EIO, [TX_REQUIESCE_HIGH]=-EIO, [TX_IDENTITY_GATE]=-EPERM,
+  [TX_RELEASE_HIGH]=-EIO,
+  [TX_RELEASE_GATE]=-EPERM, [TX_POWER_DIRECTION]=-EIO,
+ };
+ for (unsigned fault=TX_DISABLE_SET;fault<=TX_POWER_DIRECTION;fault++) {
+  reset(0);tx_fault=fault;
+  assert(hg1_optics_start_locked()==tx_errors[fault]);
+  assert(!hg1_opt.running && !luna_activation_ready && !activation_calls);
+  assert(power_level && disable_level && gpon_hold && !tx_process && !tx_gate);
+  assert(tx_config==GPON_US_CFG_BEN_POLAR && !hg1_opt.tx_prepare_deadline);
+  assert(disable_edges==(fault==TX_POWER_DIRECTION?0:2));
+ }
+ reset(0);file_data[1500]=1;assert(!hg1_optics_start_locked());
+ assert(luna_activation_ready && disable_edges==2 && !power_level && !disable_level);
+ /* A retained high readback stops startup before calibration. Shutdown can
+  * succeed later while the first error remains available for telemetry. */
+ reset(0);power_level=1;assert(hg1_optics_start_locked()==-EIO);
+ assert(!bus.calls && !disable_edges && !luna_activation_ready && !activation_calls);
+ assert(power_level && disable_level && hg1_opt.error==-EIO);
+ assert(!hg1_optics_set("stop", NULL) && hg1_opt.error==-EIO);
+ offload_error=-EBUSY;
+ assert(hg1_optics_set("stop", NULL)==-EBUSY && hg1_opt.error==-EIO);
+ /* Other boards still select their own existing optical backends. */
+ reset(0);luna_hg1=false;gpon_hold=laser_off=skip_bosa=false;
+ assert(luna_activate_locked(false)==-ENODEV && generic_calibrations==1);
+ assert(!activation_calls && !luna_activation_ready && disable_level);
+ reset(0);luna_hg1=false;gpon_hold=laser_off=skip_bosa=false;
+ optics_self_managed=true;assert(!luna_activate_locked(false));
+ assert(!generic_calibrations && activation_calls==1);
+ reset(0);luna_hg1=false;gpon_hold=laser_off=skip_bosa=false;
+ generic_bosa=true;assert(luna_activate_locked(false)==-ENODEV);
+ assert(!generic_calibrations && !activation_calls && disable_level);
  reset(0);assert(!hg1_optics_start_locked());bus.registers[0x31d]=0;gpon_fsm_state=5;
  hg1_optics_service_locked();assert(hg1_opt.running && hg1_opt.sequence.fsu_pending);
  bus.elapsed+=31000000;jiffies+=31000;hg1_optics_service_locked();assert(hg1_opt.error==-ETIMEDOUT && !hg1_opt.running);

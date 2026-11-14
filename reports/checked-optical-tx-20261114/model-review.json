@@ -1,0 +1,43 @@
+{
+  "matched-gpio13-cold-next-max-20261114": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "started_utc": "2026-11-14T19:29:39.397382+00:00",
+    "completed_utc": "2026-11-14T19:30:28.968356+00:00",
+    "finish_reasons": [
+      "stop"
+    ]
+  },
+  "checked-late-tx-review-max-20261114": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "started_utc": "2026-11-14T19:43:16.410914+00:00",
+    "completed_utc": "2026-11-14T19:51:09.543785+00:00",
+    "finish_reasons": [
+      "stop"
+    ]
+  },
+  "review_assessment": [
+    "The cold trial order was ADC after event setup, not before reading 0x385.",
+    "Existing luna_gpio_drive returns an immediate level/direction error. The final owner additionally checks route and GPIO state directly before reverting TX_DISABLE.",
+    "The 500 ms deadline covers the full new low-GPIO13 phase and remains subordinate to the owner budget. Restoration is attempted and checked even after an earlier error.",
+    "The existing quiesce finish path returns its prior error if any. The suggested duplicate error chaining was unnecessary.",
+    "The first review preceded the warm-start candidate. The physical and harness checks distinguish the first GPIO0 write from the post-calibration write."
+  ],
+  "warm-gpio0-first-write-max-20261114": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "started_utc": "2026-11-14T20:01:39.355649+00:00",
+    "completed_utc": "2026-11-14T20:01:43.929935+00:00",
+    "status": "INCOMPLETE",
+    "finish_reasons": [],
+    "final_text_bytes": 0,
+    "provider_rejection": {
+      "kind": "provider_usage_quota",
+      "reset_after_reported": "1d 3h"
+    }
+  }
+}

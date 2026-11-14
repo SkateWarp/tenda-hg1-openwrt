@@ -19,15 +19,69 @@ static struct {
 	u64 deadline;
 	bool attempted, running;
 	int error;
+	u64 tx_prepare_deadline;
 	u32 event_cycles, bandwidth_cycles, ddm_cycles;
 } hg1_opt;
 static struct proc_dir_entry *hg1_optics_proc;
 
+static int hg1_optics_read_tx_locked(bool disable)
+{
+	const u32 pins = BIT(0) | BIT(13);
+
+	lockdep_assert_held(&bosa_lock);
+	if (READ_ONCE(luna_activation_ready) ||
+	    gpon_rd(GPON_GTC_US_CFG) != GPON_US_CFG_BEN_POLAR ||
+	    (gpon_rd(GPON_GTC_US_PROC_MODE) & BIT(0)) ||
+	    (pi_rd(PI_PONIP_CTL_US) & BIT(0)) ||
+	    (sw_rd(SOC_IO_GPIO_EN) & pins) != pins ||
+	    sw_rd(SOC_IO_MODE_EN) != 0x01024040)
+		return -EPERM;
+
+	if (gpiod_get_raw_value(laser_tx_dis) != disable ||
+	    gpiod_get_direction(laser_tx_dis) != 0)
+		return -EIO;
+
+	if (gpiod_get_direction(laser_tx_pwr) != 0)
+		return -EIO;
+	return gpiod_get_raw_value(laser_tx_pwr);
+}
+
+/* The MAC verifies the power state established by this owner on both
+ * sides of the TX_DISABLE transition while upstream is still gated.
+ */
+static int hg1_optics_check_tx_locked(bool disable)
+{
+	int ret = hg1_optics_read_tx_locked(disable);
+
+	if (ret < 0)
+		return ret;
+	return ret ? -EIO : 0;
+}
+
+static bool hg1_optics_inhibited(void)
+{
+	return gpon_hold && laser_off && skip_bosa && !luna_hg1_optics_ready &&
+	       !bosa_laser_up && luna_ploam_cfg_live.hold;
+}
+
 static int hg1_optics_budget(void)
 {
+	u64 now = ktime_get_ns();
+	int ret;
+
 	lockdep_assert_held(&bosa_lock);
-	return luna_stopping ? -ESHUTDOWN :
-		ktime_get_ns() >= hg1_opt.deadline ? -ETIMEDOUT : 0;
+	if (luna_stopping)
+		return -ESHUTDOWN;
+	if (now >= hg1_opt.deadline)
+		return -ETIMEDOUT;
+	if (!hg1_opt.tx_prepare_deadline)
+		return 0;
+	if (now >= hg1_opt.tx_prepare_deadline)
+		return -ETIMEDOUT;
+	if (!hg1_optics_inhibited())
+		return -EPERM;
+	ret = hg1_optics_read_tx_locked(false);
+	return ret < 0 ? ret : 0;
 }
 static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
 {
@@ -79,7 +133,69 @@ static int hg1_optics_capture_write(void *ctx, unsigned reg, unsigned value)
 	return 0;
 }
 
-static void hg1_optics_stop_locked(int error)
+static int hg1_optics_restore_tx_disable_locked(int first)
+{
+	int restore;
+
+	/* A failed setter may already have changed the pin. Restore the
+	 * inhibit before observing the deadline or reporting either error.
+	 */
+	restore = gpiod_set_raw_value(laser_tx_dis, true);
+	if (!first && ktime_get_ns() >= hg1_opt.tx_prepare_deadline)
+		first = -ETIMEDOUT;
+	hg1_opt.tx_prepare_deadline = 0;
+	if (!restore) {
+		int power = first ? hg1_optics_read_tx_locked(true) :
+				    hg1_optics_check_tx_locked(true);
+
+		if (power < 0)
+			restore = power;
+	}
+	if (restore)
+		pr_err("luna-gpon: HG1 TX preparation could not verify restored state: %d\n",
+		       restore);
+	return first ?: (restore ?: hg1_optics_budget());
+}
+
+/* The event setup can leave GPIO0 reading high. Reacquire the calibrated
+ * TX sample before the low request, with the upstream gates closed.
+ */
+static int hg1_optics_prepare_tx_locked(void)
+{
+	u32 sample;
+	int first;
+
+	first = hg1_optics_budget();
+	if (first)
+		return first;
+	if (!hg1_optics_inhibited())
+		return -EPERM;
+	first = hg1_optics_read_tx_locked(true);
+	if (first < 0)
+		return first;
+
+	/* Bound the interval from the first GPIO13 write to its restoration. */
+	hg1_opt.tx_prepare_deadline = ktime_get_ns() + 500000000ULL;
+	first = gpiod_set_raw_value(laser_tx_dis, false);
+	if (!first)
+		first = hg1_optics_delay(NULL, 10000, 10200);
+	if (!first)
+		first = hg1_seq_tx_power_refresh(&hg1_opt.sequence,
+						hg1_opt.parameters, sizeof(hg1_opt.parameters),
+						&sample);
+	if (!first)
+		first = hg1_optics_budget();
+	if (!first)
+		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+	if (!first)
+		first = hg1_optics_check_tx_locked(false);
+	if (!first)
+		first = hg1_optics_budget();
+
+	return hg1_optics_restore_tx_disable_locked(first);
+}
+
+static int hg1_optics_stop_locked(int error)
 {
 	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
@@ -101,6 +217,7 @@ static void hg1_optics_stop_locked(int error)
 	luna_optical_init_error = bosa_cal_error = hg1_opt.error;
 	if (stop_rc)
 		pr_err("luna-gpon: HG1 optical stop incomplete (%d)\n", stop_rc);
+	return stop_rc;
 }
 
 static int hg1_optics_start_locked(void)
@@ -145,6 +262,7 @@ static int hg1_optics_start_locked(void)
 	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+	if (!ret) ret = hg1_optics_prepare_tx_locked();
 	if (ret) goto fail;
 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
 	 * FSU is then checked at the file's cadence and bounded during O5. */
@@ -289,7 +407,7 @@ static int hg1_optics_set(const char *value, const struct kernel_param *kp)
 	mutex_lock(&bosa_lock);
 	if (!luna_hg1 || !luna_driver_ready || luna_stopping) ret = -ENODEV;
 	else if (sysfs_streq(value, "start")) ret = hg1_optics_start_locked();
-	else { hg1_optics_stop_locked(0); ret = hg1_opt.error; }
+	else ret = hg1_optics_stop_locked(0);
 	mutex_unlock(&bosa_lock);
 	return ret;
 }

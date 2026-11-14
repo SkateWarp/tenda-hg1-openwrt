@@ -1,0 +1,33 @@
+{
+  "status": "OFFLINE_CANDIDATES",
+  "base": "OpenWrt SNAPSHOT r0-17e9e83, Linux 6.18.63",
+  "profile": "MIPS production kernel relink with reviewed sources and existing SquashFS and sysupgrade metadata.",
+  "no_device_install": true,
+  "registered_with_olt": false,
+  "install_test_qualified": false,
+  "bank_checks": 15,
+  "board_checks": 23,
+  "layout": "hg1-stock-single-v2",
+  "kernel": {
+    "name": "kernel.bin",
+    "bytes": 1421951,
+    "sha256": "2e9d7bd55428fcf1a190cef5c831b20c4604789883a351f7164ecc0326912a65"
+  },
+  "rootfs": {
+    "name": "unsigned-rootfs.bin",
+    "bytes": 3832404,
+    "sha256": "40968fcb5a9a1357eeedf73a353be1dc2320c431b0ad20a9461fb243ba8bebeb"
+  },
+  "artifacts": [
+    {
+      "name": "hg1-stock-migration-candidate.bin",
+      "bytes": 7905280,
+      "sha256": "4bd35e57c6f41fe9be82bd419f7043a5325bd6a5a51c5856c3420bfca1b4cc65"
+    },
+    {
+      "name": "hg1-sysupgrade-candidate.bin",
+      "bytes": 5263615,
+      "sha256": "c64b5fe39c32cd103acbad74501b47c53c3484b1b2f9d8e05972804f66200074"
+    }
+  ]
+}

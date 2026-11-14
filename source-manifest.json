@@ -932,6 +932,13 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_packet_skb.h"
     },
     {
+      "bytes": 2636,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc",
+      "sha256": "b02d3e62be9d6c005fe44ff3a17329600b860d7b557bbf19cc9690777eab97c8",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc"
+    },
+    {
       "bytes": 3748,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_aes.inc",
@@ -960,11 +967,11 @@
       "sha256": "4a9c9dec3d003c423c04a7fb713200abcf6e0218e81bc25b11e22d7a20697892"
     },
     {
-      "bytes": 456529,
+      "bytes": 454326,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "e59c6d4c05b0fe2bfab29af65b65a52bd5c277e36398ea15fbfe9c32dd2a8b5d"
+      "sha256": "55ae457e370e2e48530a9a0f9026a4fd3268979594ce2cd9ed71acbc8ffe7727"
     },
     {
       "bytes": 7148,
@@ -974,10 +981,17 @@
       "sha256": "b190d427a839fc3f6b19732dc2aee9ab2713023f64332f3a82ddcc35b1bbd7d5"
     },
     {
-      "bytes": 12638,
+      "bytes": 249,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.h",
+      "sha256": "f83f50316679b0339c7303933803dc6d06cc81fb7e9d02e16169cf7c315679b0",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.h"
+    },
+    {
+      "bytes": 15863,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc",
-      "sha256": "eda256df8ce9068d03c747b3d3cdec1c3cc4e678875dd9eb756fdadaa961ab99",
+      "sha256": "7d28e22bbac5ca47a0eede1c89684d1bdbb56456d05cd90bf1fc156b3338b76f",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc"
     },
     {
@@ -1191,10 +1205,10 @@
       "source": "overlay/tools/tenda-hg1/OPTICS-AUDIT.md"
     },
     {
-      "bytes": 11733,
+      "bytes": 11248,
       "mode": 420,
       "path": "tools/tenda-hg1/OPTICS-PERSISTENCE.md",
-      "sha256": "d7080a5e346c0c30c7ebca221decdf87d17424a5b4b12a0583e1a3dcf3069937",
+      "sha256": "0af7541484b3b5708d8db8323c90c0a99855d26541cea174cfba9ca80371b546",
       "source": "overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md"
     },
     {
@@ -1478,10 +1492,10 @@
       "source": "overlay/tools/tenda-hg1/omci_vlan_test.c"
     },
     {
-      "bytes": 10680,
+      "bytes": 16904,
       "mode": 420,
       "path": "tools/tenda-hg1/optics_runtime_test.c",
-      "sha256": "d334ca9bde730a29df6580bba37199d86605fb361aa6d6d039d9b446840ebddc",
+      "sha256": "84d4fcefb76165e27d2b1ddf5aa5974da8d0f45f978b015ac59aebf49d05cce3",
       "source": "overlay/tools/tenda-hg1/optics_runtime_test.c"
     },
     {
@@ -1926,10 +1940,10 @@
       "source": "overlay/tools/tenda-hg1/test_optics_guard.py"
     },
     {
-      "bytes": 1914,
+      "bytes": 2205,
       "mode": 420,
       "path": "tools/tenda-hg1/test_optics_runtime.py",
-      "sha256": "3cea951ac03f81e874df3f74db7ea335609a618a02381f3f8c30370a90fe040e",
+      "sha256": "66cb37c649e5e7040bdf6c060faf65f846d1acc76d4ab4fb43807ae91f5080c5",
       "source": "overlay/tools/tenda-hg1/test_optics_runtime.py"
     },
     {
@@ -2080,9 +2094,9 @@
       ]
     },
     {
-      "bytes": 205934,
+      "bytes": 208493,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "353e114875eeb0c19d742824359d9b51cb89f8a918783ff7532081072a9017e6",
+      "sha256": "95b6d46f008b55f8e7158fe01e234e5ee265cc195554990cc71f5b076f79b577",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",

@@ -1,0 +1,69 @@
+{
+  "software_reset": true,
+  "pre_start_gpio": "mode_before=01024040 dir0=00002000 data0=ffffb71f dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+  "first_request_result": -5,
+  "early_optical_programming_reached": false,
+  "handoff_checkpoint_reached": false,
+  "after": {
+    "status": "PASS",
+    "arm": "TX",
+    "phase": "after",
+    "diagnostic": "guarded-handoff",
+    "optics": {
+      "schema": 1,
+      "attempted": 1,
+      "running": 0,
+      "error": -5,
+      "cold_configured": 0,
+      "post_cold_configured": 0,
+      "fsu_pending": 0,
+      "supervision": "polled",
+      "valid_channels": 0,
+      "temperature_q8": 0,
+      "vcc_100uv": 0,
+      "bias_2ua": 0,
+      "tx_power_01uw": 0,
+      "rx_power_01uw": 0,
+      "tx_cdbm": 0,
+      "rx_cdbm": 0,
+      "event_cycles": 0,
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 0,
+      "age_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "guards": [
+      "Y",
+      "Y",
+      "Y"
+    ],
+    "all_17_config_access_files_match": true,
+    "all_four_protected_partitions_match": true,
+    "original_bootloader_retained": true,
+    "nor_write_compiled_out": true,
+    "ssh": true,
+    "https_authenticated": true,
+    "fibre_connected": false
+  },
+  "observations": [
+    "[    0.893222] luna-gpon: RAM timing TX_DISABLE inhibit GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=135360 original_result=0",
+    "[    1.427050] luna-gpon: RAM timing TX_DISABLE inhibit GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103680 original_result=0",
+    "[  283.098157] luna-gpon: RAM timing TX_DISABLE inhibit GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12480 ns100=104320 original_result=0",
+    "[  283.345897] luna-gpon: RAM timing TX_DISABLE inhibit GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103680 original_result=0",
+    "[  283.346396] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=1 direction=0 late10=1 late100=1 ns10=11840 ns100=103040 original_result=-5",
+    "[  283.346466] luna-gpon: RAM timing power routing select=00002001 mode=01024040",
+    "[  283.447649] luna-gpon: RAM settling sample=0 ns=10560 power=1 disable=1 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02354270 i2c_command=00000000",
+    "[  283.447790] luna-gpon: RAM settling sample=1 ns=1628800 power=1 disable=1 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02354270 i2c_command=00000000",
+    "[  283.447876] luna-gpon: RAM settling sample=2 ns=10884480 power=1 disable=1 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02354270 i2c_command=00000000",
+    "[  283.447961] luna-gpon: RAM settling sample=3 ns=101135040 power=1 disable=1 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02354270 i2c_command=00000000",
+    "[  283.448048] luna-gpon: RAM settling complete samples=4 closed=1 original_result=-5 retained",
+    "[  283.448347] luna-gpon: RAM timing TX_DISABLE inhibit GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103680 original_result=0",
+    "[  283.448643] luna-gpon: RAM timing HG1 TX power off GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103360 original_result=0",
+    "[  283.448713] luna-gpon: RAM timing power routing select=00002001 mode=01024040"
+  ]
+}
