@@ -133,6 +133,25 @@ int main(void) {
  /* No-fiber O1 is not an FSU timeout; it can wait for registration. */
  reset(0);assert(!hg1_optics_start_locked());bus.registers[0x31d]=0;
  bus.elapsed+=60000000;jiffies+=60000;hg1_optics_service_locked();assert(hg1_opt.running);
+ /* Pending FSU must not starve the independent DDMI sampling cycle. The
+  * status still reports pending; sampling neither retries nor reactivates. */
+ reset(0);assert(!hg1_optics_start_locked());bus.registers[0x31d]=0x43;
+ calls=bus.calls;hg1_optics_service_locked();service_calls=bus.calls-calls;
+ assert(hg1_opt.running && hg1_opt.sequence.fsu_pending && hg1_opt.ddm_cycles==1);
+ assert(hg1_optics_valid()==29 && activation_calls==1 && !capture_writes);
+ hg1_optics_service_locked();assert(hg1_opt.ddm_cycles==1);
+ bus.elapsed+=3000000;jiffies+=3000;hg1_optics_service_locked();
+ assert(hg1_opt.running && hg1_opt.sequence.fsu_pending && hg1_opt.ddm_cycles==2);
+ assert(hg1_optics_valid()==31 && activation_calls==1 && !capture_writes);
+ /* Any I/O fault during a pending-FSU service still stops acquisition and
+  * clears samples; a subsequent service must not perform another bus call. */
+ for(unsigned i=1;i<=service_calls;i++) {
+  reset(0);assert(!hg1_optics_start_locked());bus.registers[0x31d]=0x43;
+  bus.fail_at=bus.calls+i;hg1_optics_service_locked();
+  assert(hg1_opt.error==-EIO && !hg1_opt.running && power_level && disable_level);
+  assert(!hg1_optics_valid() && activation_calls==1);calls=bus.calls;
+  hg1_optics_service_locked();assert(calls==bus.calls);faults++;
+ }
  /* Exercise exact capture range/stride and the stock grouping criteria. */
  reset(0);file_data[1560]=3;assert(!hg1_optics_start_locked());gpon_fsm_state=5;
  capture[2]=(1u<<23)|(2u<<24);capture[3]=(50u<<16)|1;

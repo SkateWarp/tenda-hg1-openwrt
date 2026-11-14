@@ -242,7 +242,9 @@ static void hg1_optics_service_locked(void)
 		if (!ret && bandwidth.captured) hg1_opt.bandwidth_cycles++;
 		hg1_opt.next_bandwidth = jiffies + msecs_to_jiffies(5000);
 	}
-	if (!hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_ddm)) {
+	/* Stock starts its DDMI worker while FSU is still pending. The cycle
+	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
+	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
 		ret = hg1_seq_ddmi_cycle(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters), &sample);
 		if (ret && ret != -EAGAIN) goto fail;
 		if (!ret) hg1_optics_cache(&sample);

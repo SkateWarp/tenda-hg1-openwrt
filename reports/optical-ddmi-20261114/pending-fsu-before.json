@@ -1,0 +1,6 @@
+{
+  "expected_failure_confirmed": true,
+  "exit_status": -6,
+  "reason": "The unmodified runtime does not sample DDMI while FSU is pending.",
+  "assertion": "pending-fsu-before: /home/anyelo/tenda-hg1-port/overlay/tools/tenda-hg1/optics_runtime_test.c:140: main: Assertion `hg1_opt.running && hg1_opt.sequence.fsu_pending && hg1_opt.ddm_cycles==1' failed."
+}

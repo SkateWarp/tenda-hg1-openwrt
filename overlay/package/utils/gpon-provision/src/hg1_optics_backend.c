@@ -85,7 +85,8 @@ int hg1_optics_backend_ddm(struct hg1_optics_backend *b)
     if (!b) return -EINVAL;
     err = b->start.error ? b->start.error : b->map.error;
     if (err) goto invalid;
-    if (!b->start.post_cold_configured || b->start.fsu_pending) {
+    /* DDMI has its own busy/ERC checks and can run while FSU is pending. */
+    if (!b->start.post_cold_configured) {
         err = -EAGAIN;
         goto invalid;
     }

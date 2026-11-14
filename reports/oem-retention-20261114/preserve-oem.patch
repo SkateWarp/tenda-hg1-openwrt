@@ -1,0 +1,11 @@
+--- a/luna_gpon.c
++++ b/luna_gpon.c
+@@ -10236,7 +10236,7 @@
+ 
+ 	/* IO_MODE_EN.OEM_EN routes the optical front-end pads -- ...
+ 	 * dev/MEASURED-luna_gpon.c.md sec 258. */
+-	if (!is_9607c && !is_9603cvd) {
++	if (!is_9607c && !is_9603cvd && !luna_hg1) {
+ 		u32 before = sw_rd(SOC_IO_MODE_EN);
+ 
+ 		sw_field(SOC_IO_MODE_EN, swc->io_oem_en, swc->io_oem_en, 1);

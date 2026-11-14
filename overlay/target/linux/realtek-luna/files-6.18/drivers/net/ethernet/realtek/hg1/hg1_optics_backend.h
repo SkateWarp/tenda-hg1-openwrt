@@ -44,6 +44,8 @@ int hg1_optics_backend_create(const uint8_t *, size_t, unsigned,
                               const struct hg1_optics_bus *, struct hg1_optics_backend **);
 int hg1_optics_backend_cold(struct hg1_optics_backend *, unsigned timeout_us);
 int hg1_optics_backend_fsu(struct hg1_optics_backend *);
+/* Requires cold/post-cold setup, not completed FSU. The sequencer retains
+ * per-cycle busy/ERC readiness checks; sampling does not change FSU state. */
 int hg1_optics_backend_ddm(struct hg1_optics_backend *);
 /* Cached read only: never triggers I/O or calibration. Zeroes output and
  * returns -ENODATA before a sample, or the sticky error after a failed cycle. */

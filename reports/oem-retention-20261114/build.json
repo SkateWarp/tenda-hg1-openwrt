@@ -1,0 +1,72 @@
+{
+  "status": "BUILT_NOT_BOOTED",
+  "purpose": "Minimal physical HG1 RAM console",
+  "install_to_flash": false,
+  "nor_writes_enabled": false,
+  "diagnostic": {
+    "kind": "Preserve the original boot-time OEM_EN state for HG1 by skipping one inherited bit-19 write. All activation, GPIO readback and shutdown checks retained; all other source files unchanged from the retained-table settling diagnostic.",
+    "driver_before_sha256": "b63bb3e55bdcd510e4a18475c8e065046040541feeb3d6af0966d27efab5fd27",
+    "driver_after_sha256": "7e88cc0e8ee3effce24d6f74495234cf9a4db173003b543da5df841d213a7323",
+    "patch": {
+      "bytes": 357,
+      "sha256": "4109c9d128423358aae7d668ea484bbb8dab32331dac088bd3cf770e786792c9"
+    },
+    "base_uimage": {
+      "bytes": 1926006,
+      "sha256": "c23299a4d47020e6cd07a331c3316d2576e689865d04e0c49e2e1c786aaa0b60"
+    },
+    "section_mismatches_fatal": true,
+    "failure_checks_retained": true,
+    "automatic_optical_retry": false
+  },
+  "source_build_id": "2026-11-13T22:36:15.599754+00:00",
+  "firmware_rootfs": {
+    "bytes": 3832384,
+    "sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b"
+  },
+  "kernel_elf": {
+    "bytes": 7888044,
+    "sha256": "3eb020da215bf844bb5447f77cf27759ac6ac14afce0ec8e6739b29c51b97929"
+  },
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "initramfs_spec": {
+    "bytes": 598,
+    "sha256": "3b338a3192fb733d010fada864afe52475336bdab67e14df0604c8011630e3af"
+  },
+  "init": {
+    "bytes": 392,
+    "sha256": "5430870a909b7ba1d510802ec9d074204162a4a68dcd60637b804dd28ab019d5"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1926179,
+    "sha256": "153eb886f24b709693d0c3461aec8114affdbb4295324a914e1f8243e9ffa5b7"
+  },
+  "decoded_image": {
+    "bytes": 6352721,
+    "sha256": "6b6263560d31aa6855d03cbbb66136cb5b466603cf43cb492ff4ae27348f7eb5"
+  },
+  "scope": "Separate kernel copy; exact current firmware BusyBox and libraries. No init services, persistent mounts, optical provisioning or flashing. RAM source address and loader workspace must be reviewed before boot.",
+  "diagnostic_baseline": {
+    "kind": "Read-only samples after a failed GPIO0 low request, at nominal additional waits of 0, 1, 9 and 90 ms. Original EIO outcome retained; no retries, new I2C transactions or extra MMIO writes.",
+    "driver_before_sha256": "2cb61561438a0c6907d3613ddc25d9feaae3ebb4451be81552b38ffebe50258f",
+    "driver_after_sha256": "b63bb3e55bdcd510e4a18475c8e065046040541feeb3d6af0966d27efab5fd27",
+    "patch": {
+      "bytes": 2862,
+      "sha256": "25bbf0b856c2e23e4cc7e461b714fbbe3d824b0f4ba341c6823c79cb1155d7e4"
+    },
+    "retained_tables_patch": {
+      "bytes": 790,
+      "sha256": "5b61ae2d6a68f7669255ce7ded7421767a9fd8d9d2c22e10b2a0ebe14c694590"
+    },
+    "section_mismatches_fatal": true,
+    "failure_checks_retained": true,
+    "automatic_optical_retry": false
+  }
+}

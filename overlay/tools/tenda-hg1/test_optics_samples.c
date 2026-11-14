@@ -22,9 +22,16 @@ int main(void)
     assert(hg1_optics_backend_sample(backend, &next) == -ENODATA);
     assert(!memcmp(&next, &empty, sizeof(next)));
     assert(!memory.calls);
+    assert(hg1_optics_backend_ddm(backend) == -EAGAIN && !memory.calls);
     assert(!hg1_optics_backend_cold(backend, 2000000));
-    assert(!hg1_optics_backend_fsu(backend));
+    /* The original DDMI worker runs while FSU still reports pending. */
+    memory.registers[0x31d] = 0x43;
+    assert(hg1_optics_backend_fsu(backend) == -EAGAIN);
+    assert(!hg1_optics_backend_status(backend, &status));
+    assert(status.fsu_pending && !status.ddm_valid);
     assert(!hg1_optics_backend_ddm(backend));
+    assert(!hg1_optics_backend_status(backend, &status));
+    assert(status.fsu_pending && status.ddm_valid);
     calls = memory.calls;
     assert(!hg1_optics_backend_sample(backend, &first));
     assert(memory.calls == calls);
@@ -41,6 +48,7 @@ int main(void)
     assert(next.sampled_us[HG1_OPTICS_BIAS_CURRENT] == first.sampled_us[HG1_OPTICS_BIAS_CURRENT]);
     assert(next.sampled_us[HG1_OPTICS_VCC] == memory.elapsed);
     assert(next.sampled_us[HG1_OPTICS_RX_POWER] > first.sampled_us[HG1_OPTICS_RX_POWER]);
+    assert(!hg1_optics_backend_status(backend, &status) && status.fsu_pending);
     memory.registers[0x253] |= 0x10; /* A busy cycle must invalidate cached validity. */
     assert(hg1_optics_backend_ddm(backend) == -EAGAIN);
     assert(hg1_optics_backend_sample(backend, &next) == -ENODATA);
@@ -59,7 +67,19 @@ int main(void)
     assert(hg1_optics_backend_ddm(backend) == -EIO);
     assert(memory.calls == calls);
     hg1_optics_backend_destroy(backend);
+    /* A factory mode that needs ERC readiness must still defer that cycle. */
+    memory_setup(&memory, 0, 0);
+    data[1500] = 1;
+    assert(!hg1_optics_backend_create(data, sizeof(data), 0, &bus, &backend));
+    assert(!hg1_optics_backend_cold(backend, 2000000));
+    memory.registers[0x31d] = 0x43;
+    assert(hg1_optics_backend_ddm(backend) == -EAGAIN);
+    assert(hg1_optics_backend_sample(backend, &next) == -ENODATA);
+    assert(!hg1_optics_backend_status(backend, &status));
+    assert(status.fsu_pending && !status.ddm_valid && !status.error);
+    hg1_optics_backend_destroy(backend);
     puts("{\"passed\":true,\"alternating_channels\":true,\"per_channel_timestamps\":true,"
-         "\"cached_read_has_no_io\":true,\"failed_cycle_invalidates_sample\":true}");
+         "\"cached_read_has_no_io\":true,\"failed_cycle_invalidates_sample\":true,"
+         "\"samples_while_fsu_pending\":true,\"erc_readiness_retained\":true}");
     return 0;
 }

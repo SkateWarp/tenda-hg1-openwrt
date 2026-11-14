@@ -1,0 +1,74 @@
+{
+  "status": "PASS_PINNED_CODE_AND_RUNTIME_COMPARISON",
+  "original_module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "functions": [
+    {
+      "section": ".text.europa_ddmi_polling_thread",
+      "bytes": 140,
+      "sha256": "ad61d97c396e7a2a2dcc621917c0c8056e34c2e91297d65811d4bc5179d51f5f",
+      "instructions": {
+        "0x44": "0260f809",
+        "0x58": "2404012c",
+        "0x64": "1040fff6"
+      },
+      "relocation_targets": {
+        "0x20": "update_ddmi",
+        "0x24": "schedule_timeout",
+        "0x1c": "kthread_should_stop"
+      },
+      "references_fsu_flag": false
+    },
+    {
+      "section": ".text.update_ddmi",
+      "bytes": 264,
+      "sha256": "b0e48efc37f50ed88ab65aad2157ab340b413fa91c977e008022b6696cf13682",
+      "instructions": {
+        "0x18": "24050010",
+        "0x20": "24040253",
+        "0x30": "14400030",
+        "0x44": "24040268"
+      },
+      "relocation_targets": {
+        "0x10": "drv_getAsicRegBits",
+        "0x48": "ddmi_tx_power",
+        "0x74": "ddmi_rx_power",
+        "0x94": "ddmi_tx_bias",
+        "0xa4": "ddmi_temperature",
+        "0xc8": "ddmi_vcc"
+      },
+      "references_fsu_flag": false
+    },
+    {
+      "section": ".text.rtl8290b_fsuDoneFlag_check",
+      "bytes": 384,
+      "sha256": "b05b13974d57505828128118b769618188fb33dabc658d0bc1415f29a67cdc28",
+      "instructions": {
+        "0x28": "2404024d",
+        "0x34": "240500b0",
+        "0x44": "2404031d",
+        "0x4c": "3044003c",
+        "0x54": "30440030",
+        "0x58": "24030030"
+      },
+      "relocation_targets": {
+        "0x14": "fsu_flag",
+        "0x24": "rtl8290b_setReg",
+        "0x38": "rtl8290b_getReg"
+      },
+      "references_fsu_flag": true
+    }
+  ],
+  "observed_pending_fsu_polls": 101,
+  "fsu_selector": "0xb0",
+  "fsu_status": "0x43",
+  "fsu_completion_mask": "0x30",
+  "fsu_completion_value": "0x30",
+  "other_context_calls_with_ddmi_entry_sequence": 255,
+  "ddmi_sequence_calls_before_initializer_return": 24,
+  "ddmi_sequence_overlaps_pending_fsu_poll_window": true,
+  "context_identification": "Inferred from the captured operation sequence and pinned code; no task name was captured.",
+  "consequence": "Full FSU completion is not a prerequisite for the original DDMI cycle. The cycle-specific busy and ERC checks remain separate.",
+  "unit_parameters_exported": false,
+  "hardware_access_in_audit": false,
+  "activation_failure_resolved": false
+}
