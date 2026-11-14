@@ -1,0 +1,47 @@
+{
+  "status": "PASS_STATIC_LAYOUT_REVIEW_NOT_BOOTED",
+  "kernel_sha256": "5d61f386d14ac8450e6169e9dd6d51bf360b7d44f8d3a627e0c3c940ad00de46",
+  "kernel_bytes": 1283030,
+  "full_crc32": "2fd6a502",
+  "kernel_entry_and_load": "0x80000000",
+  "decoded_end": "0x80953194",
+  "bss_end_exclusive": "0x80981fc0",
+  "matches_installed_bank_backup": true,
+  "regions": [
+    {
+      "name": "kernel and BSS",
+      "start": "0x80000000",
+      "end_exclusive": "0x80981fc0"
+    },
+    {
+      "name": "compressed source",
+      "start": "0x81000000",
+      "end_exclusive": "0x811393d6"
+    },
+    {
+      "name": "loader stack/heap",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader image",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US/arguments",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "bootargs": "console=ttyS0,115200 mtdparts=physmap-flash:256K(boot)ro,8K(env)ro,8K(env2)ro,200K(config)ro,1280K(k0)ro,2580K(r0)ro,1280K(k1)ro,2580K(r1)ro,4K@0ro,4K@0ro,4K@0ro,4K@0ro,1280K@4332K(linux)ro,2580K@5612K(rootfs)ro root=31:7 ro init=/bin/sh panic=0",
+  "volatile_environment_only": true,
+  "normal_vendor_init_bypassed": true,
+  "all_mtd_partitions_requested_readonly": true,
+  "device_flags_must_be_checked_before_driver_load": true
+}

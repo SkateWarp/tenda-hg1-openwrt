@@ -1,0 +1,105 @@
+{
+  "status": "OBSERVED_REGISTER_READBACK",
+  "samples": [
+    {
+      "call": 1497,
+      "operation": "i2c_read",
+      "phase": 0,
+      "enter": 2993,
+      "leave": 2994,
+      "ticks_since_start": [
+        58,
+        58
+      ],
+      "gpio0": [
+        0,
+        1
+      ],
+      "gpio13": [
+        0,
+        0
+      ],
+      "direction": [
+        "0x8002001",
+        "0x8002001"
+      ],
+      "selection_bank0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "io_mode_en": [
+        "0x1024040",
+        "0x1024040"
+      ]
+    },
+    {
+      "call": 1656,
+      "operation": "i2c_read",
+      "phase": 1,
+      "enter": 3311,
+      "leave": 3312,
+      "ticks_since_start": [
+        66,
+        66
+      ],
+      "gpio0": [
+        1,
+        1
+      ],
+      "gpio13": [
+        0,
+        0
+      ],
+      "direction": [
+        "0x8002001",
+        "0x8002001"
+      ],
+      "selection_bank0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "io_mode_en": [
+        "0x1024040",
+        "0x1024040"
+      ]
+    },
+    {
+      "call": 1657,
+      "operation": "i2c_read",
+      "phase": 1,
+      "enter": 3313,
+      "leave": 3314,
+      "ticks_since_start": [
+        67,
+        67
+      ],
+      "gpio0": [
+        0,
+        0
+      ],
+      "gpio13": [
+        0,
+        0
+      ],
+      "direction": [
+        "0x8002001",
+        "0x8002001"
+      ],
+      "selection_bank0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "io_mode_en": [
+        "0x1024040",
+        "0x1024040"
+      ]
+    }
+  ],
+  "additional_wrapped_gpio_setters_between_samples": 0,
+  "first_high_to_first_low_ticks": 9,
+  "tick_hz": 100,
+  "adjacent_runtime_call_arguments_and_values_omitted": true,
+  "pin_voltage_or_optical_output_measured": false,
+  "causal_writer_identified": false,
+  "scope": "Snapshots across the selected read and between two later SDK calls. The observer does not trace internal SDK or unrelated kernel writes; timestamps have 10 ms resolution."
+}

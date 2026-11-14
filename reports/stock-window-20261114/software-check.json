@@ -1,0 +1,36 @@
+{
+  "status": "PASS_BUFFER_SOFTWARE_CHECKS",
+  "native_sanitizers": [
+    "AddressSanitizer",
+    "UndefinedBehaviorSanitizer"
+  ],
+  "native_exit_status": 0,
+  "mips_qemu_exit_status": 0,
+  "mips_test_toolchain": "Bootlin mips-linux GCC 10.3.0",
+  "covered": "All 17 wrappers preserve calls and results; nested ordering, overflow, error outputs, IRQ state model, initialization cutoff, bounded draining, late completion, failed initialization and tick wrap. Hardware IRQ delivery is not modeled.",
+  "artifacts": {
+    "observer.c": {
+      "bytes": 8060,
+      "sha256": "dad5db8c1fd13b2ff44d3a1318842a25fa1f711923b2356b8995bbe37bf474f3"
+    },
+    "test_observer.c": {
+      "bytes": 7660,
+      "sha256": "a5411cadc451592430ccef4ca976ba72ee352ca0b18612fa7172f977a4c2e734"
+    },
+    "test-observer-native": {
+      "bytes": 82856,
+      "sha256": "3fac139a00adb04edee3608e4f35b760762af3fcb1e63ce934e63df68593b23c"
+    },
+    "test-observer-mips-stock-tc": {
+      "bytes": 128872,
+      "sha256": "2d74ebee0642ff43cb280b6ed1ec04b497fa94cc46aea7d186cfddbb59467b43"
+    }
+  },
+  "initial_environment_failure": {
+    "binary": "test-observer-mips",
+    "runtime": "OpenWrt target musl",
+    "exit_status": 132,
+    "observation": "Generic QEMU stopped with SIGILL after set_thread_area; no successful firmware-runtime emulation is claimed. The successful component test uses the separate Bootlin runtime.",
+    "log_sha256": "73493bf5d7666d17f31d6983ce997f1ec81a853396171c01b1682e2c4fb18531"
+  }
+}
