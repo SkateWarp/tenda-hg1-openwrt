@@ -1,0 +1,75 @@
+{
+  "status": "STATIC_COMPARISON_WITH_SUPERVISOR_CORRECTIONS",
+  "actual_model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_ceiling": 131072,
+  "original_module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "original_kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "modern_source_provenance": "modern-source-provenance.json",
+  "original_setup": {
+    "initial_clock_request_khz": 65,
+    "initial_divider": 479,
+    "unmatched_clock_request_khz": 99,
+    "unmatched_divider": 314,
+    "part_number_comparison_table": "0x80924e60",
+    "non_null_table_entries": 3,
+    "table_matching": "Exact NUL-terminated comparison after up to 16 reads; an early failed read may leave unfilled buffer bytes.",
+    "unmatched_success": "Enable, probe, disable, change clock, enable.",
+    "matched_success": "Enable, probe, return without the second clock change.",
+    "failure_limit": "A failure after disabling can leave the bus disabled.",
+    "rtl8290b_module_clock_request_khz": 1000,
+    "rtl8290b_module_divider": 30,
+    "rtl8290b_module_nominal_clock_get_khz": 1008
+  },
+  "modern_transport": {
+    "bus": 1,
+    "bus_enable_bit": 14,
+    "restore_pad": "N in the saved 2026-11-14T04:54:33Z observation",
+    "per_transaction": "Enable selected bus; rewrite slave ID, address/data widths and divider; issue command; wait; optionally clear enable.",
+    "divider": 624,
+    "nominal_khz": 50,
+    "completion": "EN and BUSY both clear; sample-latched NACK; finite 1000-iteration poll with 10us delays after a 600..700us initial sleep. Not a hard wall-time deadline."
+  },
+  "stock_transport": {
+    "per_transaction": "Selected synchronous DAL bodies update slave ID and command/address/data registers without rewriting IO_MODE_EN.",
+    "completion": "BUSY clear; sample-latched NACK; unbounded polling in the examined bodies.",
+    "irq": "Selected API read/write wrappers mask and restore interrupts."
+  },
+  "boot_observation": "recorded-boot-probe.json",
+  "no_completion_patch": true,
+  "no_new_device_access": true,
+  "limitations": [
+    "Only the selected I2C functions are compared, not every writer or every caller.",
+    "Bus1/bit14 applies to the selected board transport; generic parameterized bus helpers can select another bus.",
+    "Nominal rates are calculated software contracts, not waveform measurements.",
+    "Successful boot reads refute universal startup timeout for those calls; they do not exclude later failures, peripheral read effects, timing or concurrent actors.",
+    "Timeout alone does not identify EN as the retained bit; absent log text does not prove nonexecution.",
+    "No GPIO0 electrical cause or output-latch/pad semantics have been established."
+  ],
+  "runs": [
+    {
+      "name": "ghidra-i2c-comparison-max-1",
+      "status": "COMPLETE_PENDING_REVIEW",
+      "started_utc": "2026-11-14T13:56:47.100698+00:00",
+      "completed_utc": "2026-11-14T14:03:18.895305+00:00",
+      "finish_reasons": [
+        "stop"
+      ],
+      "receipt_sha256": "aa26f837254022c47675cd889197d1c23bf4d8c7631b8b93782d30397a3f6d3a",
+      "final_sha256": "33c46dc6b17a3f0c28293983af665c462c940310c273c363f411e09a2b602b14"
+    },
+    {
+      "name": "ghidra-i2c-boot-corrections-max-1",
+      "status": "COMPLETE_PENDING_REVIEW",
+      "started_utc": "2026-11-14T14:04:55.622815+00:00",
+      "completed_utc": "2026-11-14T14:06:36.829046+00:00",
+      "finish_reasons": [
+        "stop"
+      ],
+      "receipt_sha256": "4756aad90263fc6534a2e91dc5b93a0078926b710497aa210442ab8cd7b8dbd3",
+      "final_sha256": "87b4154ac56c6bd8356261ab5952b3418df0fdb1731df0e7a7ec64256c712fef"
+    }
+  ],
+  "glm_withdrew_polling_patch": true,
+  "supervisor_followup_scope": "First collect lexical register-17 helper-call candidates, then inspect bounded Ghidra windows. Neither candidate search nor negative result establishes all writers or a port gap. GPIO13 late low arm never ran."
+}

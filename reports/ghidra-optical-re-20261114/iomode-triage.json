@@ -1,0 +1,71 @@
+{
+  "status": "FIRST_LITERAL_CANDIDATES_REVIEWED",
+  "method": "Manual straight-line argument review of the Ghidra windows, with MIPS delay slots retained. Not full function or CFG analysis.",
+  "candidate_count": 14,
+  "discarded_for_overwritten_a0": [
+    "0x8012549c",
+    "0x80125588",
+    "0x8013ced8",
+    "0x8013cef0",
+    "0x8013cf48",
+    "0x8013cf60"
+  ],
+  "known_i2c_field72_sites": [
+    "0x80152370",
+    "0x80152664",
+    "0x80152720",
+    "0x80152770"
+  ],
+  "additional_iomode_sites": [
+    {
+      "site": "0x801254b0",
+      "field": 64,
+      "argument": "Pointer to caller argument at sp+0x20; value not bounded by this window."
+    },
+    {
+      "site": "0x8012559c",
+      "field": 66,
+      "argument": "Pointer to caller argument at sp+0x20; value not bounded by this window."
+    },
+    {
+      "site": "0x8013cec0",
+      "field": 67,
+      "argument": "Pointer to word explicitly set to 3; do not infer accepted field value without checking helper behavior."
+    },
+    {
+      "site": "0x8013cf30",
+      "field": 67,
+      "argument": "Pointer to word explicitly set to 0."
+    }
+  ],
+  "field_metadata": [
+    {
+      "field": 64,
+      "shift": 22,
+      "width": 1
+    },
+    {
+      "field": 66,
+      "shift": 20,
+      "width": 1
+    },
+    {
+      "field": 67,
+      "shift": 19,
+      "width": 1
+    },
+    {
+      "field": 72,
+      "shift": 13,
+      "width": 2
+    }
+  ],
+  "mode_fields_sha256": "8b9ed4f29d2a69d5e80a636d45a24ac0c3f70f057a79f3b639f0eeb64ae0cb6c",
+  "limitations": [
+    "Only the first lexical candidate selection is reviewed.",
+    "Additional sites affect bits22,20,19, not field72 bits13..14.",
+    "Function boundaries, dynamic caller/timing and effective peripheral writes remain to be checked.",
+    "No claim is made that unobserved writers are absent or that these differences explain the failure.",
+    "The diagnostic GPIO13-low selector did not reach its late low arm; its mere command-line presence is not execution evidence."
+  ]
+}

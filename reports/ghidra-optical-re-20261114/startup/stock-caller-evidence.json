@@ -1,0 +1,94 @@
+{
+  "status": "STATIC_STOCK_SOCKET_OPTION_CALLER_VALIDATED",
+  "hg1_stock_kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "reference_revision": "5090fbcb6ba743dd7b1314811ef557bad0460147",
+  "nf_register_sockopt_export": {
+    "entry": "0x808e79a4",
+    "value": "0x802a0ff4",
+    "name": "0x808fbc2f"
+  },
+  "registration": {
+    "call": "0x809445a8",
+    "argument_reference": "0x809445ac",
+    "description": "The delay slot completes the address of the socket-option descriptor in a0."
+  },
+  "descriptor": {
+    "address": "0x80925070",
+    "layout": "Local Linux 2.6.30 nf_sockopt_ops with compatibility callbacks",
+    "protocol_family": 2,
+    "set_optmin": "0x27e8",
+    "set_optmax": "0x3726",
+    "set_pointer_address": "0x80925084",
+    "set_handler": "0x80171a40"
+  },
+  "dispatch": {
+    "selector": "0x3103",
+    "selector_decimal": 12547,
+    "selector_load": "0x801729f4",
+    "comparison": "0x80172b68",
+    "case_start": "0x80175cd8",
+    "call": "0x80175d04",
+    "argument_load": "0x80175d00",
+    "stack_offset": "0x118",
+    "argument_bytes": 4,
+    "copy_helper": "0x80002d44",
+    "validation": "A bounded instruction walk from the set handler with a1 equal to 0x3103 reached the case in 18 instruction steps plus branch delay slots. All selected Ghidra windows match the flat stock kernel."
+  },
+  "neighboring_calls": [
+    {
+      "site": "0x80175c54",
+      "target": "0x801809e4",
+      "export": "rtk_gponapp_autoTcont_set"
+    },
+    {
+      "site": "0x80175c90",
+      "target": "0x801808ec",
+      "export": "rtk_gponapp_autoBoh_set"
+    },
+    {
+      "site": "0x80175cc8",
+      "target": "0x80180800",
+      "export": "rtk_gponapp_eqdOffset_set"
+    },
+    {
+      "site": "0x80175d04",
+      "target": "0x8015524c",
+      "export": "rtk_gpon_autoDisTx_set"
+    },
+    {
+      "site": "0x80175d70",
+      "target": "0x8017f6c4",
+      "export": "rtk_gponapp_extMsg_set"
+    }
+  ],
+  "mapper": {
+    "base": "0x80922920",
+    "slot": "0x8f4",
+    "pointer": "0x80923214",
+    "body": "0x8013ce78"
+  },
+  "public_selector_comparison": {
+    "base": 10216,
+    "group": 23,
+    "gponBase": 12516,
+    "withoutOldFpga": 12546,
+    "withOldFpga": 12548,
+    "stock": 12547
+  },
+  "byte_checks": [
+    {
+      "file": "stock-dispatch-windows/validation.json",
+      "instruction_words": 176
+    },
+    {
+      "file": "stock-selector-windows/validation.json",
+      "instruction_words": 34
+    },
+    {
+      "file": "stock-registration-windows/validation.json",
+      "instruction_words": 16
+    }
+  ],
+  "execution_observed": false,
+  "hardware_conclusion": "The writer is reachable via the verified stock socket-option case. Startup invocation and the cause of the GPIO0 readback remain unknown."
+}

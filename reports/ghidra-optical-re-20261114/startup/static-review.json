@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "kernel_aligned_jump_candidates": {
+    "0x8015524c": [
+      "0x80175d04"
+    ],
+    "0x8013ce78": []
+  },
+  "stock_mapper_init": {
+    "slot": "0x6b8",
+    "body": "0x80140dd4"
+  },
+  "register_fields": [
+    {
+      "id": 17,
+      "offset": "0x23018",
+      "descriptor": "0x8090cc38",
+      "fields": {
+        "67": {
+          "lsb": 19,
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 264,
+      "offset": "0x22090",
+      "descriptor": "0x8090e360",
+      "fields": {
+        "736": {
+          "lsb": 11,
+          "width": 1
+        },
+        "740": {
+          "lsb": 6,
+          "width": 2
+        }
+      }
+    }
+  ],
+  "userspace_wrapper": {
+    "sha256": "bfe4c06932d468bdf24b939a38a2ae8560ec867abb97597d9d963664ec6605c1",
+    "wrapper": "0x93bb8",
+    "bytes": 176,
+    "selector": "0x3103",
+    "argument_bytes": 4,
+    "calls": [
+      {
+        "name": "socket",
+        "got": "0xfffe0",
+        "site": "0x93be8"
+      },
+      {
+        "name": "setsockopt",
+        "got": "0x10021c",
+        "site": "0x93c18"
+      },
+      {
+        "name": "close",
+        "got": "0x100178",
+        "site": "0x93c2c"
+      }
+    ],
+    "same_library_direct_jump_candidates": [],
+    "same_library_gp_relative_load_candidates": [],
+    "matching_got_displacements": [
+      -25276
+    ],
+    "ghidra": {
+      "window_sha256": "a3bb4965e846528d5e4cee7b0145fb6f9d9496bafae3fe238d113713b41485f9",
+      "words": 44
+    },
+    "same_selector_getter": {
+      "selector_site": "0x953e4",
+      "call": "0x953f4",
+      "got": "0x1001b8",
+      "name": "getsockopt",
+      "ghidra": {
+        "window_sha256": "a3bb4965e846528d5e4cee7b0145fb6f9d9496bafae3fe238d113713b41485f9",
+        "words": 22
+      }
+    }
+  },
+  "factory_rootfs_elf_scan": {
+    "elf_files": 234,
+    "direct_imports": [],
+    "definitions": [
+      {
+        "file": "lib/librtk.so",
+        "symbol": "rtk_gpon_autoDisTx_set"
+      },
+      {
+        "file": "lib/librtk.so",
+        "symbol": "dal_rtl9602c_gpon_autoDisTx_set"
+      }
+    ],
+    "startup_programs": [
+      {
+        "file": "bin/checkomci",
+        "sha256": "bb9337faedccac117bfdacfdeae05698e819681a68bb8fa9ea0ec2d5cf5e1317",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      },
+      {
+        "file": "bin/diag",
+        "sha256": "fbe564991f473c35f87f7fbfbb42f69d1ff8c086541c05936e83814565565c2e",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      },
+      {
+        "file": "bin/europacli",
+        "sha256": "54ca1f49c18a0c080a962c54caefef046ac0442dc37ad0e3874b7dc06cb10b6b",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      },
+      {
+        "file": "bin/initRGapi",
+        "sha256": "b12c7a449ec28a2bce30d6989bd728535ea48ea1d1ef2a1ddc3375a1c80dcb8f",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      },
+      {
+        "file": "bin/omci_app",
+        "sha256": "e44bd4c2b2258eb61de865163ed7e540cde7b69cd8d5c84aba5d7545860f82c1",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      },
+      {
+        "file": "bin/pondetect",
+        "sha256": "db6cb626490b2c1d898d7e34dfb1b3510e32d910fa1fd825452499abb306184d",
+        "direct_setsockopt_import": false,
+        "direct_dlsym_import": false
+      }
+    ],
+    "without_symbol_table": [
+      "lib/libcrypt-0.9.30.3.so",
+      "lib/libdl-0.9.30.3.so",
+      "lib/libpr.so",
+      "lib/libresolv-0.9.30.3.so"
+    ]
+  },
+  "limits": [
+    "The scope is the extracted stock image and selected local Ghidra windows.",
+    "Symbol and aligned instruction scans do not resolve computed calls, raw syscalls, or a different installed root filesystem.",
+    "The static evidence cannot establish invocation on a device or the electrical cause of the GPIO0 readback."
+  ]
+}

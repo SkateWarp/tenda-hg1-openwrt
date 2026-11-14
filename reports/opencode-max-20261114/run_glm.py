@@ -9,12 +9,66 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parent
 BINARY = '/home/anyelo/.opencode/bin/opencode'
 
 
-def assess(rows, exit_code, parse_error=False):
+def quota_rejection(line):
+    """Classify only this process's explicit provider stream-error log."""
+    markers = ('level=ERROR', 'message="stream error"',
+               'providerID=opencode-go', 'modelID=glm-5.3',
+               'AI_APICallError: OpenCode Go usage limit reached')
+    if not all(marker in line for marker in markers):
+        return None
+    reset = re.search(r'resets in ([0-9hdm ,]+)\)', line)
+    return dict(kind='provider_usage_quota',
+                reset_after_reported=reset.group(1) if reset else None)
+
+
+def wait_child(child, error_path, receipt_path, report, interval=0.5):
+    """Allow normal reasoning/retries; stop an explicit quota rejection."""
+    offset = 0
+    pending = ''
+    while True:
+        code = child.poll()
+        with error_path.open('rb') as f:
+            f.seek(offset)
+            chunk = f.read(65536)
+            offset += len(chunk)
+        pending += chunk.decode('utf-8', errors='replace')
+        lines = pending.splitlines(keepends=True)
+        pending = ''
+        if lines and not lines[-1].endswith(('\n', '\r')):
+            pending = lines.pop()
+            if code is not None:
+                lines.append(pending)
+                pending = ''
+        for line in lines:
+            rejection = quota_rejection(line)
+            if rejection:
+                report['provider_rejection'] = rejection
+                report['rejection_detected_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                report['status'] = 'PROVIDER_QUOTA_REJECTED'
+                receipt_path.write_text(json.dumps(report, indent=2) + '\n')
+                if child.poll() is None:
+                    try:
+                        child.terminate()
+                    except ProcessLookupError:
+                        pass
+                try:
+                    return child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    return child.wait()
+        pending = pending[-65536:]
+        if code is not None and not chunk:
+            return code
+        time.sleep(interval)
+
+
+def assess(rows, exit_code, parse_error=False, provider_rejection=False):
     finishes = [x.get('part', {}).get('reason') for x in rows if x.get('type') == 'step_finish']
     last_start = max((i for i, x in enumerate(rows) if x.get('type') == 'step_start'), default=-1)
     last_finish = max((i for i, x in enumerate(rows) if x.get('type') == 'step_finish'), default=-1)
@@ -24,7 +78,7 @@ def assess(rows, exit_code, parse_error=False):
     error_event = any(x.get('type') == 'error' for x in rows)
     unfinished_tail = any(x.get('type') in ('step_start', 'text', 'tool_use')
                           for x in rows[last_finish + 1:])
-    complete = (exit_code == 0 and not parse_error and not truncated and not error_event
+    complete = (exit_code == 0 and not parse_error and not truncated and not error_event and not provider_rejection
                 and not unfinished_tail and last_finish > last_start
                 and bool(final.strip()) and bool(finishes) and finishes[-1] == 'stop')
     status = 'COMPLETE_PENDING_REVIEW' if complete else 'TRUNCATED' if truncated else 'INCOMPLETE'
@@ -65,7 +119,8 @@ def main():
     assert config['provider']['opencode-go']['models']['glm-5.3']['options']['reasoningEffort'] == 'max'
     assert config['agent']['hg1-re']['variant'] == 'max'
     command = [BINARY, 'run', args.message, '--pure', '--format', 'json', '--variant', 'max',
-               '--model', 'opencode-go/glm-5.3', '--agent', 'hg1-re']
+               '--model', 'opencode-go/glm-5.3', '--agent', 'hg1-re',
+               '--print-logs', '--log-level', 'ERROR']
     if args.session:
         command += ['--session', args.session]
     else:
@@ -85,7 +140,7 @@ def main():
             child.send_signal(number)
         for number in (signal.SIGINT, signal.SIGTERM):
             signal.signal(number, forward)
-        code = child.wait()
+        code = wait_child(child, paths['.stderr'], paths['.receipt.json'], report)
     rows = []
     parse_error = False
     for line in paths['.jsonl'].read_text().splitlines():
@@ -93,14 +148,16 @@ def main():
             rows.append(json.loads(line))
         except json.JSONDecodeError:
             parse_error = True
-    status, finishes, final = assess(rows, code, parse_error)
+    status, finishes, final = assess(rows, code, parse_error, bool(report.get('provider_rejection')))
     report.update(status=status,
                   exit_code=code, finish_reasons=finishes, session_ids=sorted({x['sessionID'] for x in rows if 'sessionID' in x}),
                   final_text_bytes=len(final.encode()), completed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
     if status == 'COMPLETE_PENDING_REVIEW':
         paths['.final.txt'].write_text(final + '\n')
     else:
-        report['next_action'] = 'Keep maximum effort. Review the reason, split the deliverable and start a smaller fresh task; never accept partial code.'
+        report['next_action'] = ('Keep maximum effort. Retry only after the provider quota resets; no account or billing change is authorized by this launcher.'
+                                if report.get('provider_rejection') else
+                                'Keep maximum effort. Review the reason, split the deliverable and start a smaller fresh task; never accept partial code.')
     paths['.receipt.json'].write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if status == 'COMPLETE_PENDING_REVIEW' else 2)

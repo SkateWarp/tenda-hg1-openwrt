@@ -1,0 +1,52 @@
+{
+  "status": "WRAPPER_CHAIN_VALIDATED_DIRECT_CALLER_STILL_UNATTRIBUTED",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "export_name": "rtk_gpon_autoDisTx_set",
+  "export_name_address": "0x808f2bcf",
+  "export_entry_address": "0x808e4ad4",
+  "export_entry_bytes": "8015524c808f2bcf",
+  "wrapper": "0x8015524c",
+  "mapper_base": "0x80922920",
+  "mapper_slot": "0x8f4",
+  "mapper_pointer_address": "0x80923214",
+  "target": "0x8013ce78",
+  "references": [
+    {
+      "target": "0x8013ce78",
+      "aligned_pointer_matches": [
+        "0x80923214"
+      ],
+      "raw_direct_jumps": []
+    },
+    {
+      "target": "0x8015524c",
+      "aligned_pointer_matches": [
+        "0x808e4ad4"
+      ],
+      "raw_direct_jumps": [
+        {
+          "site": "0x80175d04",
+          "word": "0c055493"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Reference candidates scanned as aligned bytes across the whole image, including possible data.",
+    "The export name/value pairing is consistent with the archived layout and the wrapper slot matches the original mapper pointer. Parent function and dispatch selector remain unassigned.",
+    "No indirect caller census or dynamic execution attribution."
+  ],
+  "wrapper_instruction_review": {
+    "load_mapper_slot": "0x8f4",
+    "dispatch": "Returns status18 if the slot is NULL; otherwise tail-jumps through t9, preserving argument a0.",
+    "span_address": "0x8015524c",
+    "span_bytes": 40,
+    "span_sha256": "6591b59e77f877f3093f6099c297af518d66bef8c694af19a5fd1b1637f61521"
+  },
+  "direct_caller_instruction_review": {
+    "site": "0x80175d04",
+    "argument": "a0 loaded from sp+0x118 immediately before the call.",
+    "source_path": "A nearby path copies four bytes through helper0x80002d44; full parent-function/dispatch mapping not reconstructed.",
+    "dynamic_execution_proven": false
+  }
+}

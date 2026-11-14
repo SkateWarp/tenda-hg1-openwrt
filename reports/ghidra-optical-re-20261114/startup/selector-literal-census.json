@@ -1,0 +1,39 @@
+{
+  "mips_elfs_with_executable_ranges": 233,
+  "direct_a2_literals": 2,
+  "files": [
+    {
+      "file": "lib/librtk.so",
+      "sites": [
+        {
+          "segment": "PT_LOAD",
+          "address": "0x93c14",
+          "file_offset": "0x93c14"
+        },
+        {
+          "segment": "PT_LOAD",
+          "address": "0x953e4",
+          "file_offset": "0x953e4"
+        }
+      ]
+    }
+  ],
+  "scope": "Direct aligned addiu/ori a2,zero,0x3103 encodings in supported big-endian MIPS ELF executable regions. Does not identify computed selectors.",
+  "disposition": [
+    {
+      "file": "lib/librtk.so",
+      "site": "0x93c14",
+      "call": "0x93c18",
+      "api": "setsockopt",
+      "function": "rtk_gpon_autoDisTx_set"
+    },
+    {
+      "file": "lib/librtk.so",
+      "site": "0x953e4",
+      "call": "0x953f4",
+      "api": "getsockopt",
+      "function": "rtk_gpon_tcontCounter_get",
+      "consequence": "Same numeric selector in the get namespace. It does not reach the set callback."
+    }
+  ]
+}

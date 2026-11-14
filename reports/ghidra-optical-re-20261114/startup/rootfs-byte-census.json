@@ -1,0 +1,117 @@
+{
+  "status": "COMPLETE",
+  "stock_rootfs_archive_sha256": "5372e423c6d649f29b147d2ed5dec86b8fb693249ea7ba1b8912d0797b3f1629",
+  "regular_files": 387,
+  "counts": {
+    "name": {
+      "files": 1,
+      "hits": 2,
+      "non_word_aligned_hits": 2
+    },
+    "decimal_text": {
+      "files": 0,
+      "hits": 0,
+      "non_word_aligned_hits": 0
+    },
+    "hex_text": {
+      "files": 0,
+      "hits": 0,
+      "non_word_aligned_hits": 0
+    },
+    "be32": {
+      "files": 3,
+      "hits": 3,
+      "non_word_aligned_hits": 1
+    },
+    "le32": {
+      "files": 7,
+      "hits": 7,
+      "non_word_aligned_hits": 7
+    },
+    "be16": {
+      "files": 10,
+      "hits": 31,
+      "non_word_aligned_hits": 30
+    },
+    "le16": {
+      "files": 28,
+      "hits": 47,
+      "non_word_aligned_hits": 44
+    }
+  },
+  "name": [
+    {
+      "path": "lib/librtk.so",
+      "file_offsets": [
+        "0x263c7",
+        "0x2b053"
+      ]
+    }
+  ],
+  "be32": [
+    {
+      "path": "bin/eponoamd",
+      "file_offsets": [
+        "0x82cf1"
+      ]
+    },
+    {
+      "path": "bin/udhcpc",
+      "file_offsets": [
+        "0x8180"
+      ]
+    },
+    {
+      "path": "bin/udhcpd",
+      "file_offsets": [
+        "0xb850"
+      ]
+    }
+  ],
+  "le32": [
+    {
+      "path": "bin/boa",
+      "file_offsets": [
+        "0x1702"
+      ]
+    },
+    {
+      "path": "bin/diag",
+      "file_offsets": [
+        "0xf3a"
+      ]
+    },
+    {
+      "path": "bin/dnsmasq",
+      "file_offsets": [
+        "0x15002"
+      ]
+    },
+    {
+      "path": "lib/libmib.so",
+      "file_offsets": [
+        "0xf0a"
+      ]
+    },
+    {
+      "path": "lib/librtk.so",
+      "file_offsets": [
+        "0x5c46"
+      ]
+    },
+    {
+      "path": "lib/omci/mib_MacBridgePortFilterPreassign.so",
+      "file_offsets": [
+        "0x3b32"
+      ]
+    },
+    {
+      "path": "lib/omci/mib_PrivateVlanCfg.so",
+      "file_offsets": [
+        "0x3b52"
+      ]
+    }
+  ],
+  "scope": "Fresh exact archive regular-file extraction. Raw byte search at every file position. The name pattern is case insensitive and accepts space, underscore or hyphen between parts.",
+  "limits": "Byte matches are candidates, not calls. Splitting or computing identifiers and selectors or unpacking nested data can evade this scan."
+}

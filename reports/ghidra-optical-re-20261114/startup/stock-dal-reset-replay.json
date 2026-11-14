@@ -1,0 +1,144 @@
+{
+  "scope": "Executed DAL init/reset/done/internal helpers and SDK wrappers; scalar register transfers, MAC calls, memset and logging are modeled.",
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "limits": [
+    "No modeled hardware reset defaults or live-engine quiescence.",
+    "The stock loop bounds reads, not elapsed time.",
+    "Runtime mapper/HAL bindings are modeled; selected backing records are pinned.",
+    "No mode, clocks, constructor, laser inhibition or hardware execution."
+  ],
+  "original_report_sha256": "cdb0caff70707d81777a3dd0bfb221f825668168e7eb052d15afb4e725631e3a",
+  "selected_operations": [
+    {
+      "type": "field_write",
+      "offset": "0x70000c",
+      "arguments": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x70000c",
+      "arguments": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "field_read",
+      "offset": "0x70000c",
+      "arguments": [
+        8,
+        1,
+        1
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x706260",
+      "arguments": [
+        0,
+        7,
+        40
+      ]
+    },
+    {
+      "type": "write",
+      "offset": "0x705018",
+      "arguments": [
+        52249
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x705040",
+      "arguments": [
+        7,
+        9,
+        290
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x705040",
+      "arguments": [
+        0,
+        7,
+        50
+      ]
+    },
+    {
+      "type": "write",
+      "offset": "0x705018",
+      "arguments": [
+        0
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0xf02568",
+      "arguments": [
+        8,
+        8,
+        48
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x70126c",
+      "arguments": [
+        0,
+        13,
+        7999
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x70126c",
+      "arguments": [
+        26,
+        6,
+        1
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x705188",
+      "arguments": [
+        16,
+        15,
+        80
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x70526c",
+      "arguments": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x706024",
+      "arguments": [
+        16,
+        5,
+        16
+      ]
+    },
+    {
+      "type": "field_write",
+      "offset": "0x706024",
+      "arguments": [
+        0,
+        10,
+        256
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "status": "PASS",
+  "module_sha256": "838c504ee8307820491c9ae708d8201eaada8cf757ea6c201ae1f5a875aa7855",
+  "checked_functions": [
+    {
+      "name": "rtl8290b_i2c_init",
+      "elf_symbol": "rtl8290b_i2c_init",
+      "section": ".text.unlikely",
+      "section_offset": "0x78",
+      "bytes": 552,
+      "sha256": "4e545839b5647d3abceaa049d30efc9d511e4921d522ff8331baae6292e0eea0"
+    },
+    {
+      "name": "rtl8290_gpio_init",
+      "elf_symbol": "rtl8290_gpio_init",
+      "section": ".text",
+      "section_offset": "0x14d48",
+      "bytes": 224,
+      "sha256": "f5bd88b35fda325287c954f0fd913987669fe7c36e46a3b1dbd7a6dcc749c56d"
+    },
+    {
+      "name": "rtl8290b_getReg",
+      "elf_symbol": "rtl8290b_getReg",
+      "section": ".text",
+      "section_offset": "0xc1c",
+      "bytes": 824,
+      "sha256": "5ae995249428134e4b37577a9e5ade7586544f547e14ee4d064a47f570f3546d"
+    },
+    {
+      "name": "rtl8290b_setReg",
+      "elf_symbol": "rtl8290b_setReg",
+      "section": ".text",
+      "section_offset": "0x92c",
+      "bytes": 752,
+      "sha256": "252aa30438a3df2ee093235b3959e86c8779fe960f7816ca40e3295f8270e739"
+    },
+    {
+      "name": "rtl8290b_txDisPinEn_set",
+      "elf_symbol": "rtl8290b_txDisPinEn_set",
+      "section": ".text",
+      "section_offset": "0x4804",
+      "bytes": 140,
+      "sha256": "9d56dae0f518e022a8ce7b97532e46df56595f2e35515182a97d3ed34556d8c8"
+    },
+    {
+      "name": "rtl8290b_txSdPinEn_set",
+      "elf_symbol": "rtl8290b_txSdPinEn_set",
+      "section": ".text",
+      "section_offset": "0x48d0",
+      "bytes": 140,
+      "sha256": "b016005923c80305dd4f9763e36c5551b7d32458690de1c723881d18a4bacad3"
+    },
+    {
+      "name": "rtl8290b_fsuDoneFlag_check",
+      "elf_symbol": "rtl8290b_fsuDoneFlag_check",
+      "section": ".text",
+      "section_offset": "0xa0bc",
+      "bytes": 540,
+      "sha256": "dcea29e1db538ca096ae8448ccfb402f293caad65550f82f72024afca237ebf6"
+    },
+    {
+      "name": "rtl8290b_apc_init",
+      "elf_symbol": "rtl8290b_apc_init",
+      "section": ".text.unlikely",
+      "section_offset": "0x24d0",
+      "bytes": 2340,
+      "sha256": "17dd23b35d6e81ca4177002b2eddfcc2de52fc336f1e1d4daf857dfefe0bf7b4"
+    },
+    {
+      "name": "rtl8290b_user_parameter_init",
+      "elf_symbol": "rtl8290b_user_parameter_init",
+      "section": ".text.unlikely",
+      "section_offset": "0x3248",
+      "bytes": 1300,
+      "sha256": "e7b9e87b277e7c8f98338ee41d4e761444976cf1c3a2860748c17c487a1cd33f"
+    },
+    {
+      "name": "europa_poling_init",
+      "elf_symbol": "europa_poling_init",
+      "section": ".text",
+      "section_offset": "0xbae0",
+      "bytes": 484,
+      "sha256": "ebca4a55a7f740332ee4ac00bfc4fc58fbbce030a79f33dae8f5d1c5a19f87ff"
+    },
+    {
+      "name": "europa_LoopMon_thread",
+      "elf_symbol": "europa_LoopMon_thread",
+      "section": ".text",
+      "section_offset": "0xb4f4",
+      "bytes": 280,
+      "sha256": "435a27d9b122b2a270352bd3c907d14f537d028f00c63cf10a41bf91576fa1ea"
+    },
+    {
+      "name": "europa_module_init",
+      "elf_symbol": "init_module",
+      "section": ".init.text",
+      "section_offset": "0x0",
+      "bytes": 1032,
+      "sha256": "969a5fe0a52e0c7f9acd3472381aa495eb619f3d3521c6948a42e1542b7247a8"
+    }
+  ],
+  "checked_bytes": 8608,
+  "relocation_counts": {
+    "5": 320,
+    "6": 372
+  },
+  "scope": "Selected ELF function spans and relocated Ghidra instruction bytes. C, DWARF and hardware semantics are outside the byte check."
+}

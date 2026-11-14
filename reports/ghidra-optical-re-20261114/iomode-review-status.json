@@ -1,0 +1,20 @@
+{
+  "status": "SUPERVISOR_TRIAGE_COMPLETE_GLM_REVIEW_PENDING_QUOTA",
+  "model": "opencode-go/glm-5.3",
+  "effort": "max",
+  "output_ceiling": 131072,
+  "attempted_run": "ghidra-iomode-triage-max-1",
+  "started_utc": "2026-11-14T14:11:31.395304+00:00",
+  "completed_utc": "2026-11-14T14:17:47.073482+00:00",
+  "finish_reasons": [],
+  "final_text_bytes": 0,
+  "receipt_sha256": "69a646225dad980ca018fd880cbd17e8397299f0d70063af06135cb1aeceac46",
+  "provider_rejection": "OpenCode Go five-hour usage quota; not an output truncation or credential-expiration result.",
+  "next_review": "Ask the same model at MAX to review the candidate windows, field masking and caller chain after quota reset. The new candidate triage has not been approved by GLM.",
+  "root_validations": [
+    "iomode-window-validation.json",
+    "iomode-expanded-validation.json",
+    "iomode-caller-validation.json"
+  ],
+  "device_mutation": false
+}

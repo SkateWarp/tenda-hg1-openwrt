@@ -1,0 +1,40 @@
+{
+  "status": "STATIC_ROUTE_CONFIRMED",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "diag_sha256": "fbe564991f473c35f87f7fbfbb42f69d1ff8c086541c05936e83814565565c2e",
+  "librtk_sha256": "bfe4c06932d468bdf24b939a38a2ae8560ec867abb97597d9d963664ec6605c1",
+  "europa_module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "europacli_sha256": "54ca1f49c18a0c080a962c54caefef046ac0442dc37ad0e3874b7dc06cb10b6b",
+  "gpon_debug": {
+    "shell_command": "gpon set debug enable",
+    "disable_command": "gpon set debug disable",
+    "parser_callback": "0x526864",
+    "callback_got_slot": "0x5bb3bc",
+    "callback_got_symbol": "rtk_gpon_debug_set",
+    "userspace_wrapper": "0x94094",
+    "level": 0,
+    "selector": "0x30fd",
+    "argument_bytes": 4,
+    "selector_compare": "0x80172bf4",
+    "case": "0x80175b90",
+    "setter": "0x80180714",
+    "store": "0x8017f074",
+    "flag": "0x80962040",
+    "print_helper": "0x8017f078",
+    "printk": "0x8000449c",
+    "limits": "The inner setter requires initialized GPON state. The outer set case does not return the inner setter status. The diag setup calls rtk_core_init."
+  },
+  "europa": {
+    "debug_storage": "europa_debug_level",
+    "initial_byte": 1,
+    "read_and_write_symbols": [
+      "europa_debug_level_get",
+      "europa_debug_level_set"
+    ],
+    "setter_exported_to_modules": false,
+    "setter_backed_by_load_parameter": false,
+    "example_consumer": "rtl8290_tx_power_get",
+    "runtime_messages": "Selected optical and FSU paths use printk. The user-level CLI calls local SDK I2C APIs."
+  },
+  "physical_test_performed": false
+}

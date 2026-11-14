@@ -1,0 +1,469 @@
+{
+  "status": "PASS",
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "successful_cases": 6,
+  "io_failure_cases": 54,
+  "cases": [
+    {
+      "input": 1,
+      "initial_word": "0x0",
+      "gpio_select_pin": 13,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0x80000"
+        ],
+        [
+          "0x22090",
+          "0x0"
+        ],
+        [
+          "0x22090",
+          "0x800"
+        ],
+        [
+          "0x48",
+          "0x0"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    },
+    {
+      "input": 1,
+      "initial_word": "0xffffffff",
+      "gpio_select_pin": 13,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0xffffffff"
+        ],
+        [
+          "0x22090",
+          "0xffffff3f"
+        ],
+        [
+          "0x22090",
+          "0xffffff3f"
+        ],
+        [
+          "0x48",
+          "0xffffdfff"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    },
+    {
+      "input": 0,
+      "initial_word": "0x0",
+      "gpio_select_pin": 34,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0x0"
+        ],
+        [
+          "0x22090",
+          "0x0"
+        ],
+        [
+          "0x22090",
+          "0x0"
+        ],
+        [
+          "0x4c",
+          "0x0"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    },
+    {
+      "input": 0,
+      "initial_word": "0xffffffff",
+      "gpio_select_pin": 34,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0xfff7ffff"
+        ],
+        [
+          "0x22090",
+          "0xffffff3f"
+        ],
+        [
+          "0x22090",
+          "0xfffff73f"
+        ],
+        [
+          "0x4c",
+          "0xfffffffb"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    },
+    {
+      "input": 2,
+      "initial_word": "0x0",
+      "gpio_select_pin": 34,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0x0"
+        ],
+        [
+          "0x22090",
+          "0x0"
+        ],
+        [
+          "0x22090",
+          "0x0"
+        ],
+        [
+          "0x4c",
+          "0x0"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    },
+    {
+      "input": 2,
+      "initial_word": "0xffffffff",
+      "gpio_select_pin": 34,
+      "gpio_select_value": 0,
+      "return": 0,
+      "write_requests": [
+        [
+          "0x70526c",
+          "0x0"
+        ],
+        [
+          "0x23018",
+          "0xfff7ffff"
+        ],
+        [
+          "0x22090",
+          "0xffffff3f"
+        ],
+        [
+          "0x22090",
+          "0xfffff73f"
+        ],
+        [
+          "0x4c",
+          "0xfffffffb"
+        ]
+      ],
+      "fault_cases": [
+        {
+          "failed_io": 1,
+          "trace_events": 1,
+          "return": -121
+        },
+        {
+          "failed_io": 2,
+          "trace_events": 2,
+          "return": -1
+        },
+        {
+          "failed_io": 3,
+          "trace_events": 3,
+          "return": -1
+        },
+        {
+          "failed_io": 4,
+          "trace_events": 4,
+          "return": -1
+        },
+        {
+          "failed_io": 5,
+          "trace_events": 5,
+          "return": -1
+        },
+        {
+          "failed_io": 6,
+          "trace_events": 6,
+          "return": -1
+        },
+        {
+          "failed_io": 7,
+          "trace_events": 7,
+          "return": -1
+        },
+        {
+          "failed_io": 8,
+          "trace_events": 8,
+          "return": -1
+        },
+        {
+          "failed_io": 9,
+          "trace_events": 9,
+          "return": -1
+        }
+      ]
+    }
+  ],
+  "scope": "Pinned stock wrapper, DAL, GPIO selection, register addressing and field insertion execute as MIPS instructions. I/O reads, writes and failures exist in a software model only.",
+  "limits": [
+    "Invocation is deliberately selected by the harness.",
+    "No timing, physical GPIO, optical output, or normal boot inference follows."
+  ]
+}

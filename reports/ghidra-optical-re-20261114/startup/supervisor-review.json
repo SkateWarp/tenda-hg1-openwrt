@@ -1,0 +1,70 @@
+{
+  "status": "COMPLETE_WITH_SUPERVISOR_CORRECTIONS",
+  "runs": [
+    {
+      "model": "opencode-go/glm-5.3",
+      "effort": "max",
+      "output_token_max": 131072,
+      "started_utc": "2026-11-14T17:03:59.517077+00:00",
+      "completed_utc": "2026-11-14T17:08:04.342994+00:00",
+      "exit_code": 0,
+      "finish_reasons": [
+        "stop"
+      ],
+      "final_text_bytes": 7364,
+      "tokens": {
+        "total": 77184,
+        "input": 44685,
+        "output": 2179,
+        "reasoning": 29296,
+        "cache": {
+          "write": 0,
+          "read": 1024
+        }
+      },
+      "receipt_sha256": "cf999ead83aad9a5ec43ae45fcc9a7e3ea785f9c8a6ad16c18074dcc712b564b",
+      "final_sha256": "341c1d3d3d12bd53c53464970a0c6ad56f6393d93fb991923d4ea94cd2fe8ae9",
+      "file_count": 22,
+      "input_bytes": 98522
+    },
+    {
+      "model": "opencode-go/glm-5.3",
+      "effort": "max",
+      "output_token_max": 131072,
+      "started_utc": "2026-11-14T17:21:39.451997+00:00",
+      "completed_utc": "2026-11-14T17:22:46.042544+00:00",
+      "exit_code": 0,
+      "finish_reasons": [
+        "stop"
+      ],
+      "final_text_bytes": 1182,
+      "tokens": {
+        "total": 11203,
+        "input": 826,
+        "output": 257,
+        "reasoning": 9078,
+        "cache": {
+          "write": 0,
+          "read": 1042
+        }
+      },
+      "receipt_sha256": "48ef15d50271861d3418b81763119590654af0ccd4bdb98d821089d69313f9c0",
+      "final_sha256": "eb017f3bffe434348f7e0d7efdc7dcf625b357d9a80735bea7b72822eaf8f275",
+      "file_count": 1,
+      "input_bytes": 2200
+    }
+  ],
+  "gp3000_reference_sent_to_model": true,
+  "reviewed_findings": [
+    "The stock wrapper sends a four-byte argument at SOL_IP level 0, option 0x3103. The first answer described the option number as a level. The follow-up corrected it.",
+    "The restricted stock capture did not record a completed selection-disable request through the observed mapper. The normal vendor boot has not been traced.",
+    "The stock body has no direct GPIO0 DATA or DIR write. The present modern readback failure occurs with OEM_EN clear. This leaves indirect effects and independent failure mechanisms unresolved.",
+    "The measured 40.96 microseconds includes the helper and cleanup. It is not a GPIO pulse or request-and-readback timing measurement.",
+    "In the replay, fault nine is the attempted GPIO selection write. Earlier faults can stop execution before the selection call.",
+    "The supplementary full-file search found the function name only in the defining library dynamic strings. In the three big-endian 32-bit matches, two span the DHCP router and time-server option strings and one is an unaligned EPON daemon data match. Seven little-endian matches in big-endian files do not establish a caller.",
+    "The diagnostic GPON SDK logging toggle and the Europa internal debug byte are separate controls. The optical GPIO mapper traces do not depend on either setting."
+  ],
+  "remaining_model_limit": "The follow-up uses only for indirect mux or pad involvement. That limitation can apply to a possible connection to this stock body. It does not exclude unrelated register writers, initial state, or electrical causes of the modern readback failure.",
+  "firmware_change": false,
+  "device_operation": false
+}

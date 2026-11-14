@@ -1,0 +1,41 @@
+{
+  "status": "BOOT_PROBE_CONFIRMED_IN_RECORDED_LOG",
+  "checked_utc": "2026-11-14T13:59:52.270348+00:00",
+  "log": {
+    "private_path": "/home/anyelo/hg1-gpio13-state-20261114/stopped-probe-dmesg-before-private.txt",
+    "sha256": "cdb427392c64d79b1ee42c04638ee3baecf618853890f4f014deb4fce09a3636",
+    "selected_lines": [
+      {
+        "line": 10,
+        "text": "[    0.000000] Kernel command line: console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0 console=ttyS0,115200 rdinit=/init panic=5 luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0 luna_gpon.full_serdes_reinit=0 luna_gpon.hg1_gpio13_low=1"
+      },
+      {
+        "line": 82,
+        "text": "[    1.107183] luna-gpon: PON SerDes up (family-lib 9602C, analog ready)"
+      },
+      {
+        "line": 83,
+        "text": "[    1.123581] luna-gpon: BOSA RTL8290B num=0x8290 vid=0x01 detected | w41=0x2b(rxpwdn=0) ctrl2=0x4d(los_tri=1) status2=0xc8(rx_los=0)"
+      },
+      {
+        "line": 85,
+        "text": "[    1.150081] luna-gpon: RTL boot programming skipped; GN awaits per-unit calibration"
+      }
+    ]
+  },
+  "matching_source": "/home/anyelo/hg1-gpio13-state-20261114/linux/drivers/net/ethernet/realtek/luna_gpon.c",
+  "source_sha256": "7e88cc0e8ee3effce24d6f74495234cf9a4db173003b543da5df841d213a7323",
+  "observed_values": {
+    "chip": "0x8290",
+    "vendor_id": "0x01",
+    "w41": "0x2b",
+    "ctrl2": "0x4d",
+    "status2": "0xc8"
+  },
+  "limits": [
+    "This is the saved pre-baseline dmesg from the current diagnostic boot, not a new device observation.",
+    "Successful identification plus the matching source establish the six startup reads of 0x390, 0x391, 0x394, 0x229, 0x254 and 0x383. They do not establish those values at the later GPIO failure or identify a causal read side effect.",
+    "The code forces skip_bosa=true on HG1; the successful log after SerDes is consistent with the later probe path. No exported parameter was read in this task.",
+    "The selected probe does not read 0x385; this is not an assertion about every optical read in the boot."
+  ]
+}

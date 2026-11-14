@@ -1,0 +1,75 @@
+{
+  "repository": "https://github.com/jameywine/GPL-for-GP3000",
+  "revision": "5090fbcb6ba743dd7b1314811ef557bad0460147",
+  "sdk_tree_sha1": "32950cea45b97d7de33de922c4ee2425e74d9f57",
+  "stock_reference": {
+    "proprietary_module": {
+      "path": "linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/src/app/europa/drv_8290b_5_10-mips-g2.30-rt/europa_8290b_drv.ko_0.3.28",
+      "bytes": 685116,
+      "git_blob_sha1": "2b2c2f38088238249f05c419713704f566f6fd61",
+      "sha256": "838c504ee8307820491c9ae708d8201eaada8cf757ea6c201ae1f5a875aa7855",
+      "format": "ELF32 BE ET_REL MIPS32r2 O32",
+      "vermagic": "5.10.226 SMP mod_unload MIPS32_R2 32BIT",
+      "module_license": "Proprietary",
+      "debug_info": "DWARF and symbol table. The primary DWARF compilation path names the RTL9607C demo build.",
+      "source_dir_contents": [
+        "europa_8290b_drv.ko_0.3.28",
+        "insert_europa.sh"
+      ]
+    },
+    "hg1_module": {
+      "sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+      "vermagic": "2.6.30.9 mod_unload RLX 32BIT"
+    }
+  },
+  "references": [
+    {
+      "purpose": "RTL9602C pin routing and automatic transmit-disable",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/src/dal/rtl9602c/dal_rtl9602c_gpon.c#L7686-L7788",
+      "git_blob_sha1": "7125df9b5c1b00eca0211c96fa5b848c0874ee4f"
+    },
+    {
+      "purpose": "RTDRV set handler",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/system/linux/rtdrv/rtdrv_netfilter.c#L1372-L1388",
+      "git_blob_sha1": "22be2adcccf691aed521edebdb7ada57ec386423"
+    },
+    {
+      "purpose": "GPON command enum",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/system/linux/rtdrv/rtdrv_netfilter.h#L669-L710",
+      "git_blob_sha1": "4795ac186389a82860514a56ef7d864a2a2ae7de"
+    },
+    {
+      "purpose": "RTDRV command offset arithmetic",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/system/linux/rtdrv/rtdrv_cmdoffset.h#L7-L34",
+      "git_blob_sha1": "5cf21b0b3a02583eddeddc41bc49782d4b4930a7"
+    },
+    {
+      "purpose": "Userspace RTDRV wrapper",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/system/linux/rtk/rtusr/src/rtusr_gpon.c#L787-L793",
+      "git_blob_sha1": "a6b0a65a235f6dc231bb70e1027a5c73092bd483"
+    },
+    {
+      "purpose": "Disabled automatic transmit-disable call on the O4 to O5 transition",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/src/module/gpon/gpon_fsm.c#L219-L257",
+      "git_blob_sha1": "b0c00e9216b778b88cc058fcedd730c4a0ab7168"
+    },
+    {
+      "purpose": "RT I2C wrappers translate ports and dispatch through RT_MAPPER",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/src/rtk/rt/rt_i2c.c#L227-L309",
+      "git_blob_sha1": "fbee1e6614f9204e6d22d801e5605a8540c8b28e"
+    },
+    {
+      "purpose": "RTL9602C I2C DAL, identical blob in the already archived AVM source",
+      "url": "https://github.com/jameywine/GPL-for-GP3000/blob/5090fbcb6ba743dd7b1314811ef557bad0460147/linux-5.10.x/drivers/net/ethernet/realtek/rtl86900/sdk/src/dal/rtl9602c/dal_rtl9602c_i2c.c",
+      "git_blob_sha1": "d8db13fce4f846d62e7ca7007bb1f563fb082c05"
+    }
+  ],
+  "selectors": {
+    "base": 10216,
+    "group": 23,
+    "gponBase": 12516,
+    "withoutOldFpga": 12546,
+    "withOldFpga": 12548,
+    "stock": 12547
+  }
+}
