@@ -1,0 +1,17 @@
+{
+  "preparation_failures_and_corrections": [
+    "Initial backup helper import executed its top-level backup again and stopped at exclusive file creation; no earlier backup was overwritten.",
+    "The generic V26 kernel matches the installed bank. The installed rootfs is modified; independent extraction established that the installed optical module differs only in one log-priority byte, with executable sections identical.",
+    "The minimal stock boot exposes all fourteen MTD partitions read-only. The final panic argument lost its zero during command-line construction; actual kernel.panic is zero and all protection arguments were retained.",
+    "An Ethernet transfer through BusyBox nc failed. That build has no connect-timeout option, and the PID 1 shell lacks terminal job control. The command eventually returned; no driver was loaded by that attempt.",
+    "An attempt to acquire job control by redirecting a shell to ttyS0 did not succeed.",
+    "Original BusyBox help and echo execute under QEMU user mode. Original awk reaches an unsupported Lexra instruction, and the original diag exits with SIGSEGV; these are emulator observations, not physical driver results.",
+    "The first serial decoder used a bare length expression and unavailable math support. The second decoder discarded NUL through the old awk printf implementation; the full-byte test detected the mismatch.",
+    "The corrected decoder emits octal escapes and uses the original echo. All 256 byte values, repeated three times, matched on the physical board before the module transfer.",
+    "The transport initially refused an underscore in the reviewed RAM filename; the allowlist was corrected before opening the serial port.",
+    "The return TFTP server was first launched with a blocking host wait that expired before any device command. Inspection confirmed the restricted native server was still listening; the existing server then completed the transfer and the device CRC matched. No server was duplicated."
+  ],
+  "flash_writes": false,
+  "instrumented_module_load": "Completed subsequently; see physical-result.json.",
+  "calibration_source": "Current same-device protected config; private snapshots only."
+}

@@ -1,0 +1,27 @@
+{
+  "status": "PASS_STATIC_REVIEW_NOT_LOADED",
+  "original_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "instrumented_sha256": "cd0d82ab391fe9b7e45dab9b10c7c4efa0620e0edf3490e8596ee57458479ed6",
+  "bytes": 224732,
+  "original_executable_sections_unchanged": 371,
+  "module_metadata_and_original_data_unchanged": true,
+  "same_undefined_symbols": true,
+  "new_undefined_symbols": [],
+  "observer_unsupported_opcodes": [],
+  "redirected_calls": [
+    "rtk_i2c_read",
+    "rtk_i2c_write",
+    "rtk_gpio_databit_set",
+    "rtk_gpio_mode_set",
+    "rtk_gpio_state_set",
+    "rtk_gpio_intr_set"
+  ],
+  "initializer_relocation": "Original module init relocation points to observer; observer calls original initializer exactly once and returns its result.",
+  "extra_device_writes": false,
+  "output": "Selected GPIO/I2C observations buffered in RAM and printed after initialization.",
+  "limitations": [
+    "Observation reads and wrapper overhead alter timing.",
+    "The bounded observation buffer is diagnostic; it is not a general concurrent trace facility.",
+    "No ABI claim for other kernels or modules. No vendor module is included in the OpenWrt image."
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "status": "PASS_STOCK_DRIVER_INITIALIZATION_OBSERVED",
+  "kernel": "2.6.30.9",
+  "module_return": 0,
+  "observed_sdk_calls": 1512,
+  "selected_observations": 20,
+  "dropped_observations": 0,
+  "same_gpio0_transition_observed": true,
+  "status_read_384": "0x30",
+  "status_read_385": "0xa0",
+  "gpio0_before_385": 0,
+  "gpio0_after_385": 1,
+  "gpio29_interrupt_configured_by_original_driver": true,
+  "mtd_flags": {
+    "mtd0": "0x800",
+    "mtd1": "0x800",
+    "mtd10": "0x800",
+    "mtd11": "0x800",
+    "mtd12": "0x800",
+    "mtd13": "0x800",
+    "mtd2": "0x800",
+    "mtd3": "0x800",
+    "mtd4": "0x800",
+    "mtd5": "0x800",
+    "mtd6": "0x800",
+    "mtd7": "0x800",
+    "mtd8": "0x800",
+    "mtd9": "0x800"
+  },
+  "boot_environment_and_config_device_digests_unchanged": true,
+  "fibre_connected": false,
+  "gpon_registration_tested": false,
+  "calibration_staging": "Read-only tmpfs, current same-unit file",
+  "flash_write": false,
+  "limitations": [
+    "Successful module initialization is not optical or GPON qualification.",
+    "GPIO observations do not establish pad function, polarity or the electrical cause of the transition.",
+    "Diagnostic wrapper overhead changes timing; selected observations are printed only after initializer return.",
+    "The stock driver lowers TX_DISABLE during initialization; the modern diagnostic keeps it asserted until its activation gate."
+  ]
+}

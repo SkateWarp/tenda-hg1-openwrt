@@ -1,0 +1,87 @@
+--- a/luna_hg1_optics.inc
++++ b/luna_hg1_optics.inc
+@@ -103,6 +103,16 @@
+ 		pr_err("luna-gpon: HG1 optical stop incomplete (%d)\n", stop_rc);
+ }
+ 
++static void hg1_event_observe(const char *stage, int ret, int sampled)
++{
++	pr_info("luna-gpon: RAM event %s power=%d disable=%d pdir=%d ddir=%d select=%08x mode=%08x guards=%u%u%u ready=%u rc=%d sampled=%d\n",
++		stage, gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		gpiod_get_direction(laser_tx_pwr), gpiod_get_direction(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN),
++		(unsigned)gpon_hold, (unsigned)laser_off, (unsigned)skip_bosa,
++		(unsigned)luna_hg1_optics_ready, ret, sampled);
++}
++
+ static int hg1_optics_start_locked(void)
+ {
+ 	const struct firmware *fw;
+@@ -134,24 +144,60 @@
+ 	if (!ret) ret = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);
++	pr_info("luna-gpon: RAM timing after-cold power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					      sizeof(hg1_opt.parameters));
++	pr_info("luna-gpon: RAM timing after-post-cold power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	/* Stock's B-chip status setup. Service the latched events by polling,
+ 	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
+-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
+-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
++	hg1_event_observe("before-events", ret, -1);
++	if (!ret) {
++		ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
++		hg1_event_observe("after-event-1", ret, -1);
++	}
++	if (!ret) {
++		ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
++		hg1_event_observe("after-event-2", ret, -1);
++	}
++	if (!ret) {
++		ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
++		hg1_event_observe("after-event-3", ret, -1);
++	}
++	if (!ret) {
++		ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
++		hg1_event_observe("after-event-4", ret, (ret ? -1 : (int)ignored));
++	}
++	if (!ret) {
++		ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
++		hg1_event_observe("after-event-5", ret, (ret ? -1 : (int)ignored));
++	}
++	if (!ret) {
++		ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
++		hg1_event_observe("after-event-6", ret, -1);
++	}
++	if (!ret) {
++		ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
++		hg1_event_observe("after-event-7", ret, -1);
++	}
++	hg1_event_observe("after-events-before-readiness", ret, -1);
+ 	if (ret) goto fail;
+ 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
+ 	 * FSU is then checked at the file's cadence and bounded during O5. */
+ 	luna_hg1_optics_ready = true;
++	hg1_event_observe("after-ready", ret, -1);
+ 	bosa_laser_up = 1;
++	hg1_event_observe("after-laser-up-state", ret, -1);
+ 	gpon_hold = laser_off = skip_bosa = false;
++	hg1_event_observe("after-guard-state", ret, -1);
+ 	luna_ploam_cfg_live.hold = false;
++	hg1_event_observe("after-ploam-state", ret, -1);
++	pr_info("luna-gpon: RAM timing before-activation power=%d disable=%d select=%08x mode=%08x rc=%d\n",
++		gpiod_get_raw_value(laser_tx_pwr), gpiod_get_raw_value(laser_tx_dis),
++		sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN), ret);
+ 	ret = luna_activate_locked(false);
+ 	if (ret) goto fail;
+ 	hg1_opt.running = true;

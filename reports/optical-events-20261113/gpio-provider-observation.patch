@@ -1,0 +1,26 @@
+--- a/gpio-luna.c
++++ b/gpio-luna.c
+@@ -32,12 +32,21 @@
+ static void luna_gpio_update(struct luna_gpio *lg, void __iomem *reg, u32 mask, bool set)
+ {
+ 	unsigned long flags;
+-	u32 v;
++	u32 v, desired, sampled = 0;
++	bool observe = mask == BIT(0) || mask == BIT(13);
+ 
+ 	raw_spin_lock_irqsave(&lg->lock, flags);
+ 	v = readl(reg);
+-	writel(set ? v | mask : v & ~mask, reg);
++	desired = set ? v | mask : v & ~mask;
++	writel(desired, reg);
++	if (observe) sampled = readl(reg);
+ 	raw_spin_unlock_irqrestore(&lg->lock, flags);
++	/* Print outside the raw lock; the readback was captured under the lock. */
++	if (observe)
++		pr_info("luna-gpio: RAM write bank=%s reg=%s mask=%08x before=%08x desired=%08x sampled=%08x\n",
++			lg->gc.label, reg == lg->pad_en ? "select" :
++			reg == lg->base + LUNA_GPIO_DIR ? "direction" : "data",
++			mask, v, desired, sampled);
+ }
+ 
+ static int luna_gpio_request(struct gpio_chip *gc, unsigned int offset)
