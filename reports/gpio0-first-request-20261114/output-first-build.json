@@ -1,0 +1,82 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7889756,
+    "sha256": "5e6b39f8c30c8146879376f1c78fb07efdfd6f82b00a1a32bdb0e5d4128269f5"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1927044,
+    "sha256": "7852ec9f02635448f5eef232d8c9a81db62a7ad10b214949064138943a3382d3"
+  },
+  "driver": {
+    "bytes": 465359,
+    "sha256": "9d64d1379aadf736576467d025bb788ea36c9ce381f85b8b1ac9a1061218b97f"
+  },
+  "owner": {
+    "bytes": 16605,
+    "sha256": "9a766af6115c65b61cce555162c8b8ba2e0e75cd85322c818cde80cb4630421c"
+  },
+  "decoded": {
+    "bytes": 6353969,
+    "sha256": "40c78de918c979c219b80306138413d29c2c01bd291b1bc044da5df7f611b8b6"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 22:29:00 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807477d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d6784"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807477d0",
+  "crc32": "241db594",
+  "cutoff": "after optical event setup, before checked TX refresh",
+  "stops_before_readiness": true,
+  "stops_before_ranging": true,
+  "before_refresh": true,
+  "reference": {
+    "bytes": 1927049,
+    "sha256": "2d11348fb46015b782a6cc25cee0672c4015f1051161b363a3e7b1f2b57fed2c"
+  },
+  "added_gpio_observations": "receiver staging through driver readiness and the existing 50 ms idle work",
+  "observation_limit_seconds": 180,
+  "gpio0_sequence": "set high output before requesting low only for a high input",
+  "gpio13_sequence": "remains high for initial power and event cutoff"
+}
