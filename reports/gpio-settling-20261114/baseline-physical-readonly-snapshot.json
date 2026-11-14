@@ -1,0 +1,82 @@
+{
+  "status": "PASS_READONLY_SNAPSHOT",
+  "kernel_elf_sha256": "47e83349ad8d8da6433e0f2cffd5beb487ea0df7768ff1c2d8a44537a2b9d941",
+  "kernel_config_sha256": "bb3be4ffa04dd26f0ebc2afdb0618d05607a074deab054eaa4937afbfe5f2a95",
+  "uts_version": "#1 Fri Nov 13 00:00:00 UTC 2026",
+  "module_sha256": "cd4d5baf8dda971dc1759a8c58efc335de8efb19cb0e1cacb1cd52aa9fd9b436",
+  "source_sha256": "50acfd2bb3ad769616baa7da51f7822e5760692324e43e0b824ffb750092d368",
+  "imports": [
+    "__wbflush",
+    "ioremap_prot",
+    "iounmap",
+    "of_machine_compatible_match",
+    "proc_create_single_data",
+    "seq_printf"
+  ],
+  "samples": [
+    "mode_before=010a4040 dir0=00002000 data0=ffff371e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=010a4040",
+    "mode_before=010a4040 dir0=00002000 data0=ffff371e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=010a4040",
+    "mode_before=010a4040 dir0=00002000 data0=ffff371e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=010a4040"
+  ],
+  "initial_optics": {
+    "schema": 1,
+    "attempted": 0,
+    "running": 0,
+    "error": 0,
+    "cold_configured": 0,
+    "post_cold_configured": 0,
+    "fsu_pending": 0,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "final_optics": {
+    "schema": 1,
+    "attempted": 0,
+    "running": 0,
+    "error": 0,
+    "cold_configured": 0,
+    "post_cold_configured": 0,
+    "fsu_pending": 0,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "guards_unchanged": true,
+  "nor_writes_compiled_out": true,
+  "optical_attempt": false,
+  "register_writes": false,
+  "lifetime": "Read-only proc endpoint remains until reboot; this diagnostic kernel disables module unload. No worker or IRQ handler."
+}

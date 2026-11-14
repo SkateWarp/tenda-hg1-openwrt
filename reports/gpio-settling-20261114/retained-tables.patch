@@ -1,0 +1,20 @@
+--- a/luna_gpon.c
++++ b/luna_gpon.c
+@@ -4040,7 +4040,7 @@
+ 
+ /* Full SerDes analog + WSDS configuration -- the operating ...
+  * dev/MEASURED-luna_gpon.c.md sec 114. */
+-static const struct { u32 off; u32 val; } sds_analog_golden[] __initconst = {
++static const struct { u32 off; u32 val; } sds_analog_golden[] = {
+ 	/* WSDS analog front + digital RX-path config */
+ 	{ 0x22000, 0x00000805 }, { 0x22008, 0x0000ffff }, { 0x2201c, 0x0000ffff },
+ 	{ 0x22020, 0x0000ffff }, { 0x22038, 0x00000900 }, { 0x22048, 0x000000ff },
+@@ -4107,7 +4107,7 @@
+ 
+ /* FIB_REG0 bank bases; FP_CFG_FIB_PDOWN (bit11) cleared = fiber power on. */
+ #define FIB_REG0_PDOWN		BIT(11)
+-static const u32 fib_reg0_banks[] __initconst = {
++static const u32 fib_reg0_banks[] = {
+ 	0x22c00, 0x22c80, 0x22d00, 0x22d80,
+ };
+ 

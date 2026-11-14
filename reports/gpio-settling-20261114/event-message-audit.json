@@ -1,0 +1,126 @@
+{
+  "status": "PASS_PINNED_EVENT_MESSAGE_AUDIT",
+  "module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "section": ".text.laser_drv_intrHandle",
+  "section_sha256": "eeec0db49324bb8e7da6caa881d5c2f806e62e2b13cca3ac812ca0449d8c499f",
+  "events": [
+    {
+      "register": "0x384",
+      "mask": "0x80",
+      "instruction_offset": "0x74",
+      "instruction": "32620080",
+      "message_relocation_offset": "0x80",
+      "symbol_index": 657,
+      "message": "<0>TX_DIS_INT"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x40",
+      "instruction_offset": "0x94",
+      "instruction": "32620040",
+      "message_relocation_offset": "0xa0",
+      "symbol_index": 658,
+      "message": "<0>DDMI_TX_DIS_INT"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x20",
+      "instruction_offset": "0xb4",
+      "instruction": "32620020",
+      "message_relocation_offset": "0xc0",
+      "symbol_index": 659,
+      "message": "<0>DDMI_WRITE_INT"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x10",
+      "instruction_offset": "0xe4",
+      "instruction": "32620010",
+      "message_relocation_offset": "0xf0",
+      "symbol_index": 660,
+      "message": "<0>FAULT_RELEASE_INT"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x8",
+      "instruction_offset": "0x104",
+      "instruction": "32620008",
+      "message_relocation_offset": "0x110",
+      "symbol_index": 661,
+      "message": "<0>FAULT_INT !!!!"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x4",
+      "instruction_offset": "0x124",
+      "instruction": "32620004",
+      "message_relocation_offset": "0x130",
+      "symbol_index": 662,
+      "message": "<0>LOST_INT"
+    },
+    {
+      "register": "0x384",
+      "mask": "0x2",
+      "instruction_offset": "0x144",
+      "instruction": "32620002",
+      "message_relocation_offset": "0x150",
+      "symbol_index": 663,
+      "message": "<0>RSSI_ER_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x20",
+      "instruction_offset": "0x248",
+      "instruction": "32020020",
+      "message_relocation_offset": "0x254",
+      "symbol_index": 665,
+      "message": "<0>TX_SD_TOGGLE_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x10",
+      "instruction_offset": "0x268",
+      "instruction": "32020010",
+      "message_relocation_offset": "0x274",
+      "symbol_index": 656,
+      "message": "<0>UNDER_TX_DIS_RELEASE_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x8",
+      "instruction_offset": "0x288",
+      "instruction": "32020008",
+      "message_relocation_offset": "0x294",
+      "symbol_index": 666,
+      "message": "<0>UNDER_RX_OVER_POWER_RELEASE_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x4",
+      "instruction_offset": "0x2a8",
+      "instruction": "32020004",
+      "message_relocation_offset": "0x2b4",
+      "symbol_index": 667,
+      "message": "<0>WDOG_TIMEOUT_FAULT_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x2",
+      "instruction_offset": "0x2c8",
+      "instruction": "32020002",
+      "message_relocation_offset": "0x2d0",
+      "symbol_index": 668,
+      "message": "<0>RX_OVER_POWER_INT"
+    },
+    {
+      "register": "0x385",
+      "mask": "0x1",
+      "instruction_offset": "0x2e4",
+      "instruction": "32100001",
+      "message_relocation_offset": "0x2f0",
+      "symbol_index": 669,
+      "message": "<0>SW_REQ_INT"
+    }
+  ],
+  "scope": "Selected instruction masks and their original diagnostic strings. Labels do not establish board wiring, electrical polarity, fault causation or permission to bypass activation checks."
+}

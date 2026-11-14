@@ -1,0 +1,99 @@
+{
+  "status": "OBSERVED",
+  "kernel_elf_sha256": "47e83349ad8d8da6433e0f2cffd5beb487ea0df7768ff1c2d8a44537a2b9d941",
+  "kernel_config_sha256": "bb3be4ffa04dd26f0ebc2afdb0618d05607a074deab054eaa4937afbfe5f2a95",
+  "uts_version": "#1 Fri Nov 13 00:00:00 UTC 2026",
+  "module_sha256": "3927d54116dfa6e394f5765d8eec7e0e63936ff6605185c98cf1487e9591155b",
+  "source_sha256": "1459f64f00784647d6d24ba3f4b3024154b5bc5d46668199ac921ebbb2274bae",
+  "imports": [
+    "__udelay",
+    "__wbflush",
+    "_printk",
+    "arch_local_irq_restore",
+    "arch_local_irq_save",
+    "ioremap_prot",
+    "iounmap",
+    "of_machine_compatible_match",
+    "param_ops_bool"
+  ],
+  "load_status": 0,
+  "load_output": "",
+  "load_error": "",
+  "before_pad": "mode_before=010a4040 dir0=00002001 data0=ffff371f dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=010a4040",
+  "after_pad": "mode_before=010a4040 dir0=00002001 data0=ffff371f dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=010a4040",
+  "trace": [
+    "[ 2832.521024] hg1-pad-probe: initial mode=010a4040 dir=00002001 data=ffff371f select=00002001 us=00000008 process=00000000 gate=00000002",
+    "[ 2832.521163] hg1-pad-probe: requested-low mode=010a4040 dir=00002001 data=ffff371e select=00002001 us=00000008 process=00000000 gate=00000002",
+    "[ 2832.521235] hg1-pad-probe: oem-cleared mode=01024040 dir=00002001 data=ffff371e select=00002001 us=00000008 process=00000000 gate=00000002",
+    "[ 2832.521303] hg1-pad-probe: restored-high mode=01024040 dir=00002001 data=ffff371f select=00002001 us=00000008 process=00000000 gate=00000002",
+    "[ 2832.521369] hg1-pad-probe: restored-mode mode=010a4040 dir=00002001 data=ffff371f select=00002001 us=00000008 process=00000000 gate=00000002",
+    "[ 2832.521437] hg1-pad-probe: restored=1 register-writes=4"
+  ],
+  "initial_optics": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "final_optics": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "after_guards": [
+    "Y",
+    "Y",
+    "Y"
+  ],
+  "after_protection": [
+    "0",
+    "0x0"
+  ],
+  "physical_pin_voltage_measured": false,
+  "production_code_changed": false
+}
