@@ -1,0 +1,31 @@
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI packet adapter: PASS; assertions / scenarios:
+2680
+17
+./home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1365:2: warning: missing initializer for field ‘me’ of ‘const struct omci_farend_profile’ [-Wmissing-field-initializers]
+ 1365 |  [OMCI_FAREND_GENERIC] = { "generic", { 0 }, 0x80 },
+      |  ^
+/home/anyelo/tenda-hg1-20261112-build/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c:1361:6: note: ‘me’ declared here
+ 1361 |  u16 me[2][2];  /* class, instance this far end provisions on every ONU */
+      |      ^~
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+55313
+5333
+8914
+.
+----------------------------------------------------------------------
+Ran 2 tests in 19.126s
+
+OK
+Production OMCI packet adapter: PASS; assertions / scenarios:
+2680
+17
+Production OMCI service graph: PASS; assertions / exchanges / policy bytes:
+58236
+5333
+8914

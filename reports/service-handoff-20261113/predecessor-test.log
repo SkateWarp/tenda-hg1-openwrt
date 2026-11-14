@@ -1,0 +1,16 @@
+host: /home/anyelo/tenda-hg1-20261112-build/tools/tenda-hg1/service_pool_test.c:986: downstream_handoff_capacity: Assertion `luna_svc_owned[waiting] && luna_svc_downstream[waiting] && luna_svc_ready[waiting] && luna_svc_gem[waiting] == 500 + waiting' failed.
+E
+======================================================================
+ERROR: test_partial_install_retirement_and_handoff (__main__.ServicePoolTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_service_pool.py", line 48, in test_partial_install_retirement_and_handoff
+    subprocess.run([str(host)], check=True, timeout=45)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-service-pool-330adsx2/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 2.052s
+
+FAILED (errors=1)

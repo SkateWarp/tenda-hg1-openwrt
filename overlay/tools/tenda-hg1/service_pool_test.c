@@ -958,9 +958,90 @@ static void downstream_resources(unsigned family)
     assert(!writes);all_clear();cases++;
 }
 
+static void downstream_handoff_capacity(unsigned family)
+{
+    /* Two receiving GEMs must not both surrender their CAM owner for the
+     * same last queue. Request order may differ from their flow-slot order. */
+    for (unsigned reverse = 0; reverse < 2; reverse++)
+        for (unsigned last = 0; last < 2; last++) {
+            reset(family);
+            for (unsigned i = 0; i < 2; i++)
+                assert(!luna_svc_downstream_install(i, 500 + i, 2));
+            assert(!luna_idle_install(0, 1000));
+            unsigned bit = last ? swc->tcont_queue_max - 1 : 0;
+            unsigned next = last ? bit - 1 : 1;
+            unsigned winner = reverse, waiting = 1 - winner;
+            unsigned base = luna_tcont_phys_qid(8);
+            u32 full = swc->tcont_queue_max == 32 ? ~0u : 255;
+            u32 foreign = full & ~BIT(bit);
+            struct omci_vlan_service svc[2] = {
+                service(1000, 500 + winner, 100),
+                service(1000, 500 + waiting, 200),
+            };
+            packed[PI_PON_SCH_QMAP][8] = foreign;
+            packet_flows = (1ull << 4) | (1ull << 5);
+            luna_services_sync(svc, ARRAY_SIZE(svc));
+            assert_service(winner, 500 + winner);
+            assert(luna_svc_queue[winner] == base + bit);
+            assert(luna_svc_owned[waiting] && luna_svc_downstream[waiting] &&
+                   luna_svc_ready[waiting] && luna_svc_gem[waiting] == 500 + waiting);
+            assert(gem_cam[4 + waiting] == (BIT(16) | (500 + waiting)));
+            assert(!packed[PI_PON_SIDVALID][4 + waiting]);
+            assert(packet_flows == (1ull << (4 + waiting)));
+            assert(packed[PI_PON_SCH_QMAP][8] == full);
+
+            /* A full queue group is stable, including the still-admitted
+             * receive path. Existing upstream VLAN publication still updates. */
+            unsigned before = writes;
+            svc[0].vid = 101;
+            luna_services_sync(svc, ARRAY_SIZE(svc));
+            assert(writes == before && luna_svc_ready[waiting]);
+            assert(packet_flows == (1ull << (4 + waiting)));
+            assert(luna_svc_vid_flow[0] == (101u << 8 | (4 + winner)));
+
+            /* Releasing another queue upgrades only the waiting GEM, keeping
+             * both wire identities on their original flow slots. */
+            foreign &= ~BIT(next);
+            packed[PI_PON_SCH_QMAP][8] &= ~BIT(next);
+            luna_services_sync(svc, ARRAY_SIZE(svc));
+            assert_service(winner, 500 + winner);
+            assert_service(waiting, 500 + waiting);
+            assert(luna_svc_queue[winner] == base + bit);
+            assert(luna_svc_queue[waiting] == base + next);
+            assert(!packet_flows && packed[PI_PON_SCH_QMAP][8] == full);
+            invariants();
+            packed[PI_PON_SCH_QMAP][8] &= ~foreign;
+            all_clear();
+            cases++;
+        }
+
+    /* A new GEM at the front of a request list cannot acquire a full flow
+     * pool. It must not prevent a later, already-owned GEM from upgrading. */
+    for (unsigned edge = 0; edge < 2; edge++) {
+        reset(family);
+        for (unsigned i = 0; i < LUNA_SVC_N; i++)
+            assert(!luna_svc_downstream_install(i, 1000 + i, 2));
+        assert(!luna_idle_install(0, 2000));
+        unsigned selected = edge ? LUNA_SVC_N - 1 : 0;
+        struct omci_vlan_service svc[2] = {
+            service(2000, 3000, 100), service(2000, 1000 + selected, 200),
+        };
+        luna_services_sync(svc, ARRAY_SIZE(svc));
+        assert_service(selected, 1000 + selected);
+        for (unsigned i = 0; i < LUNA_SVC_N; i++) {
+            assert(luna_svc_owned[i] && luna_svc_ready[i] && luna_svc_gem[i] == 1000 + i);
+            assert(luna_svc_downstream[i] == (i != selected));
+            assert(gem_cam[4 + i] == (BIT(16) | (1000 + i)));
+        }
+        all_clear();
+        cases++;
+    }
+}
+
 int main(void)
 {
     for(unsigned family=0;family<3;family++) {
+        downstream_handoff_capacity(family);
         downstream_resources(family); allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
         allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
         shared_and_capacity(family); pending_and_foreign(family);

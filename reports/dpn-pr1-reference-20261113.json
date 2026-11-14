@@ -1,0 +1,55 @@
+{
+  "repository": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt",
+  "pull_request": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1",
+  "title": "Add D-Link DPN-FX3060V B1 support",
+  "base_sha": "47074c7da249b1b6ecebc490ee65d4f2fea08ca3",
+  "head_sha": "8e086c2c9f2eed55aabdbe5976249a197f53afbd",
+  "head_repository": "idiazraz/dpn-fx3060v-a1-openwrt",
+  "state_at_review": "open",
+  "merged_at_review": false,
+  "changed_files": [
+    "devices/dpn-fx3060v-b1/NOTES.md",
+    "devices/dpn-fx3060v-b1/device.conf",
+    "package/nijika-base/files/lib/preinit/75_nijika_rootfs_data"
+  ],
+  "comments_reviewed": [
+    {
+      "id": 6320587869,
+      "url": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1#issuecomment-6320587869"
+    },
+    {
+      "id": 6320863305,
+      "url": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1#issuecomment-6320863305"
+    },
+    {
+      "id": 6329423782,
+      "url": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1#issuecomment-6329423782"
+    },
+    {
+      "id": 6329495824,
+      "url": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1#issuecomment-6329495824"
+    },
+    {
+      "id": 6334097131,
+      "url": "https://github.com/PururinCollective/dpn-fx3060v-a1-openwrt/pull/1#issuecomment-6334097131"
+    }
+  ],
+  "scope": "All three changed-file patches and all five discussion comments reviewed. No build, tests or hardware reproduction of this PR.",
+  "findings": {
+    "architecture": "Original Realtek Linux 5.10.70 with OpenWrt userspace; no modern PON-driver replacement.",
+    "board": "B1 external RTL8221B 2.5 GbE PHY; duplicated switch-index fingerprint is measured, cause remains a mapping hypothesis.",
+    "kernel_limit_bytes": 6291456,
+    "rootfs_volume_limit_bytes": 26284032,
+    "first_boot": "Retries only UBI volume creation and initial formatting, at most eight attempts with one-second delays. Any failure is retried; the per-boot mount stays single-attempt.",
+    "persistence_cause": "Author-reported read-only first boot. Original failure logs not retained; transient UBI busy is a hypothesis.",
+    "module_abi": "Author reports vanilla 5.10.70 WireGuard module loaded but caused an oops on interface creation, attributed to Realtek structure-layout differences; not reproduced locally.",
+    "recovery": "Author follow-up states both banks now contain NijikaWrt, superseding initial stock-bank-preserved claim.",
+    "qualification": "Author reports B1 boot and userspace observations, with follow-up probe output. This review has no O5, PPPoE traffic or throughput evidence."
+  },
+  "related_resources_not_read": [
+    "Linked issue #2",
+    "Linked full-probe gist"
+  ],
+  "hg1_application": "Retain measured storage limits, actual-overlay checks and module ABI scrutiny. UBI-specific code is inapplicable to HG1 NOR/JFFS2.",
+  "imported_code": false
+}

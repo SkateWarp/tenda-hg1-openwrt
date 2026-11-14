@@ -1,0 +1,227 @@
+{
+  "status": "PASS",
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "gpio_accesses_in_modeled_calls": 0,
+  "cases": [
+    {
+      "register": "0x384",
+      "modeled_reply": 48,
+      "initialized": true,
+      "result": 0,
+      "output": 48,
+      "trace": [
+        [
+          "read",
+          143368,
+          2147483678
+        ],
+        [
+          "write",
+          143368,
+          2148876318
+        ],
+        [
+          "read",
+          188,
+          0
+        ],
+        [
+          "write",
+          188,
+          132
+        ],
+        [
+          "write",
+          196,
+          1
+        ],
+        [
+          "read",
+          196,
+          5
+        ],
+        [
+          "read",
+          196,
+          1
+        ],
+        [
+          "read",
+          204,
+          48
+        ]
+      ],
+      "irq_status_writes": [
+        "0x400000",
+        "0x400001"
+      ],
+      "unique_instruction_addresses": 633,
+      "modeled_call_boundaries": [
+        "0x80165a84",
+        "0x80165af8"
+      ],
+      "uninitialized_stack_reads": [
+        [
+          2148610260,
+          2415927108,
+          4
+        ]
+      ],
+      "gpio_accesses": 0
+    },
+    {
+      "register": "0x385",
+      "modeled_reply": 160,
+      "initialized": true,
+      "result": 0,
+      "output": 160,
+      "trace": [
+        [
+          "read",
+          143368,
+          2147483678
+        ],
+        [
+          "write",
+          143368,
+          2148876318
+        ],
+        [
+          "read",
+          188,
+          0
+        ],
+        [
+          "write",
+          188,
+          133
+        ],
+        [
+          "write",
+          196,
+          1
+        ],
+        [
+          "read",
+          196,
+          5
+        ],
+        [
+          "read",
+          196,
+          1
+        ],
+        [
+          "read",
+          204,
+          160
+        ]
+      ],
+      "irq_status_writes": [
+        "0x400000",
+        "0x400001"
+      ],
+      "unique_instruction_addresses": 633,
+      "modeled_call_boundaries": [
+        "0x80165a84",
+        "0x80165af8"
+      ],
+      "uninitialized_stack_reads": [
+        [
+          2148610260,
+          2415927108,
+          4
+        ]
+      ],
+      "gpio_accesses": 0
+    },
+    {
+      "register": "0x385",
+      "modeled_reply": 160,
+      "initialized": false,
+      "result": 15,
+      "output": 2779096485,
+      "trace": [],
+      "irq_status_writes": [
+        "0x400000",
+        "0x400001"
+      ],
+      "unique_instruction_addresses": 55,
+      "modeled_call_boundaries": [],
+      "uninitialized_stack_reads": [],
+      "gpio_accesses": 0
+    }
+  ],
+  "stack_seed_invariance_cases": 768,
+  "additional_spans": [
+    {
+      "name": "sdk_i2c_read",
+      "address": "0x8015e290",
+      "bytes": 124,
+      "sha256": "1dcefc528cda1a175157085d901453d56b8ed43702b779f6b07340ebbe08436b"
+    },
+    {
+      "name": "dal_i2c_read",
+      "address": "0x801523ec",
+      "bytes": 380,
+      "sha256": "c115b7e7b85806db8758dd775290c0d265d335100b889629b358b4dd8679b8e4"
+    },
+    {
+      "name": "field_get",
+      "address": "0x80112e60",
+      "bytes": 380,
+      "sha256": "a5ef70a39d6926e66a881e48f547050350d8d4a13e4713d990b2ebe32632f708"
+    },
+    {
+      "name": "array_word_read",
+      "address": "0x80113804",
+      "bytes": 232,
+      "sha256": "f43a6c8834dcc0fda58078b42063d45b36810d300e8c73ad62ceaeadb3f017a9"
+    },
+    {
+      "name": "array_word_write",
+      "address": "0x80113cdc",
+      "bytes": 232,
+      "sha256": "0bd2687f5b493a7cf923443f95d156f7e517a19ecd779631493db3d82fb5788f"
+    }
+  ],
+  "interpreter_sources": [
+    {
+      "path": "gpon_mode_audit.py",
+      "sha256": "84564a28c28847cba41ade524431683dc06865e17543af2d0f814e6912c336a2"
+    },
+    {
+      "path": "rtl8290b_stock_trace.py",
+      "sha256": "5486d363c8dbf245a0a8f9fc9d84241a0e566f7f36cc411b85b6747168ea4484"
+    },
+    {
+      "path": "check_i2c_evidence.py",
+      "sha256": "75581bf3493555b72816ca7b962141d40e4164ebaabe25b7854079db976b0d79"
+    },
+    {
+      "path": "check_watchdog_evidence.py",
+      "sha256": "c839e6475824de4d079a8902d2ea85e0a5ba3831576d710c195417df419b1f2f"
+    },
+    {
+      "path": "isa_audit.py",
+      "sha256": "f6e56417614907afcb012c4585ad0e01a0b11acdca1f2029991ec209354cf5c8"
+    }
+  ],
+  "evidence_locks": [
+    {
+      "path": "gpon-mode-lock.json",
+      "sha256": "ea8585164bb0ac94f897571b5b23178a4af1937e55d1046d8f012c0e918b67cc"
+    },
+    {
+      "path": "i2c-evidence-lock.json",
+      "sha256": "79f6617b7e213c184c5c71f756469eb8e56db6c68a53445731c9e20e7928622c"
+    }
+  ],
+  "limits": [
+    "Executes original API, DAL and register-addressing instructions with modeled MMIO and CP0 status.",
+    "The observed optical response bytes are inputs, not optical hardware emulation.",
+    "The stock field setter reads an unwritten adjacent stack word; all 256 uniform stack seeds produce the same result and I/O trace in these cases.",
+    "No interrupt delivery, concurrent kernel writer, pin level or I2C electrical behavior is modeled.",
+    "Does not explain the physical GPIO0 transition or authorize bypassing activation checks."
+  ]
+}

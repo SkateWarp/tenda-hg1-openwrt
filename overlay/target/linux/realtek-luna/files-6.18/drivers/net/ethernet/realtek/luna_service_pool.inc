@@ -284,22 +284,10 @@ static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int
 		u16 alloc = 0;
 		int a = luna_alloc_slot(luna_svc_tcont[i]);
 
-		if (!luna_svc_owned[i])
+		/* Receive-only owners are upgraded one at a time in the install
+		 * pass. A free queue here is not yet reserved for this owner. */
+		if (!luna_svc_owned[i] || luna_svc_downstream[i])
 			continue;
-		if (luna_svc_downstream[i]) {
-			/* Keep reception while an added upstream direction waits for
-			 * its allocation. A ready allocation permits an explicit handoff. */
-			int next;
-
-			if (!luna_svc_request(svc, n, luna_svc_gem[i], &alloc))
-				continue;
-			next = luna_alloc_find(alloc);
-			if (next < 0 || !luna_idle_ready[next] ||
-			    luna_pick_queue(LUNA_IDLE_TCONT_FIRST + next, false) < 0)
-				continue;
-			luna_svc_teardown(i);
-			continue;
-		}
 		if (luna_svc_ready[i] && a >= 0 && luna_idle_ready[a] &&
 		    luna_svc_request(svc, n, luna_svc_gem[i], &alloc) && luna_idle_alloc[a] == alloc)
 			continue;
@@ -318,12 +306,21 @@ static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int
 		for (i = 0; i < LUNA_SVC_N; i++)
 			if (luna_svc_owned[i] && luna_svc_gem[i] == gem)
 				break;
-		if (i != LUNA_SVC_N)
-			continue;
-		for (i = 0; i < LUNA_SVC_N && luna_svc_owned[i]; i++)
-			;
-		if (i == LUNA_SVC_N)
-			break;
+		if (i != LUNA_SVC_N) {
+			if (!luna_svc_downstream[i] ||
+			    luna_pick_queue(LUNA_IDLE_TCONT_FIRST + a, false) < 0)
+				continue;
+			/* Reserve this GEM's queue before considering another handoff.
+			 * Teardown failure retains the old owner and forbids replacement. */
+			if (luna_svc_teardown(i))
+				continue;
+		} else {
+			for (i = 0; i < LUNA_SVC_N && luna_svc_owned[i]; i++)
+				;
+			/* A later request may upgrade an existing receive-only slot. */
+			if (i == LUNA_SVC_N)
+				continue;
+		}
 		rc = luna_svc_install(i, LUNA_IDLE_TCONT_FIRST + a, gem);
 		if (rc && rc != -EAGAIN)
 			pr_warn_ratelimited("luna-gpon: service GEM %u allocation %u install failed (%d); owner retained\n",
