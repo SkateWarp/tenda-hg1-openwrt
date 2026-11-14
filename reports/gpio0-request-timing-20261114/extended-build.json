@@ -1,0 +1,84 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7890152,
+    "sha256": "6279b5724f1afa3aea9d1fb09d7b17490140cc4108fb6c4c5f10bac32c740275"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1927918,
+    "sha256": "f3c2754bf3932db4693dbee6c2e5def44168eb4487341e4b001a068c7686e8b1"
+  },
+  "driver": {
+    "bytes": 467010,
+    "sha256": "b83c0e2142aa5a78ed238c023fc926a7324a596e7c35d3ccb9cfdd8a7d423e85"
+  },
+  "owner": {
+    "bytes": 17008,
+    "sha256": "aa9d55988c4c34075daafe96c2c2421d1407daf77628936ad7f7402fb67d421e"
+  },
+  "decoded": {
+    "bytes": 6354161,
+    "sha256": "500e1babc3ae407ad0a888e12435b444a93f8e6dd5bef87c1f0fae891af23b60"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 23:32:00 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807477d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d6aee"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807477d0",
+  "crc32": "76e21591",
+  "cutoff": "after optical event setup, before checked TX refresh",
+  "stops_before_readiness": true,
+  "stops_before_ranging": true,
+  "before_refresh": true,
+  "observation_limit_seconds": 180,
+  "variable": "luna_gpon.hg1_late_gpio0",
+  "gpio0_sequence": "normal GPIO descriptor request at driver probe or immediately before its first power operation",
+  "gpio13_sequence": "inhibit remains high throughout the guarded diagnostic",
+  "reference": {
+    "bytes": 1927252,
+    "sha256": "5f351ddadb5b714807d35d0b890a08362661b9d62e00dd88d34d41159a5d03e9"
+  },
+  "settling_observation_nominal_ms": 700,
+  "settling_preserves_first_error": true
+}

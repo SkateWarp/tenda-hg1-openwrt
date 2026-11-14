@@ -1,0 +1,193 @@
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -44,6 +44,7 @@
+ #include <linux/workqueue.h>
+ #include <linux/of.h>
+ #include <linux/gpio/consumer.h>
++#include <linux/gpio/driver.h>
+ #include <linux/onu_crashlog.h>	/* every O5 loss kept in the unit's flash */
+ #include <linux/time.h>		/* time64_to_tm: the O5 loss in UTC */
+ #include <linux/of_address.h>	/* of_address_to_resource: the board's reserved PBO pools */
+@@ -9796,6 +9797,44 @@
+  * dev/MEASURED-luna_gpon.c.md sec 255. */
+ static struct gpio_desc *laser_tx_dis;	/* from DT; NULL = this board has none */
+ static struct gpio_desc *laser_tx_pwr;
++
++/* RAM comparison. Hold a device reference for raw reads without .request. */
++static bool hg1_late_gpio0;
++module_param(hg1_late_gpio0, bool, 0400);
++
++static struct gpio_device *hg1_gpio0_device;
++static struct gpio_desc *hg1_gpio0_reader;
++
++static int __init hg1_probe_gpio0_reader(struct device_node *optic)
++{
++	struct of_phandle_args args;
++	struct gpio_desc *desc;
++	struct gpio_device *gdev;
++	int ret;
++
++	ret = of_parse_phandle_with_args(optic, "tx-power-gpios", "#gpio-cells", 0, &args);
++	if (ret)
++		return ret;
++	gdev = args.args_count == 2 && args.args[0] == 0 ?
++		gpio_device_find_by_fwnode(of_fwnode_handle(args.np)) : NULL;
++	of_node_put(args.np);
++	if (!gdev)
++		return -ENODEV;
++	desc = gpio_device_get_desc(gdev, 0);
++	if (IS_ERR(desc)) {
++		gpio_device_put(gdev);
++		return PTR_ERR(desc);
++	}
++	hg1_gpio0_device = gdev;
++	hg1_gpio0_reader = desc;
++	return 0;
++}
++
++static struct gpio_desc *hg1_gpio0_sample_desc(void)
++{
++	return laser_tx_pwr ?: hg1_gpio0_reader;
++}
++
+ /* Board pad routing: IO_GPIO_EN w0 w1, GPIO dir/data ABCD, dir/data EFGH. A board
+  * that declares none keeps its bootloader's pads (the X100DG's I2C bus 1, 2026-10-01). */
+ static u32 board_gpio_pads[6];
+@@ -9879,7 +9918,7 @@
+ }
+ 
+ /* An absent property is a board without that pin; any other error is fatal. */
+-static struct gpio_desc *__init luna_laser_gpio_get(struct device_node *np,
++static struct gpio_desc *luna_laser_gpio_get(struct device_node *np,
+ 						    const char *con_id, int *err)
+ {
+ 	struct gpio_desc *d;
+@@ -9899,6 +9938,10 @@
+ 	gpiod_put(laser_tx_dis);
+ 	gpiod_put(laser_tx_pwr);
+ 	laser_tx_dis = laser_tx_pwr = NULL;
++	if (hg1_gpio0_device)
++		gpio_device_put(hg1_gpio0_device);
++	hg1_gpio0_reader = NULL;
++	hg1_gpio0_device = NULL;
+ }
+ 
+ static int __init luna_laser_gpio_from_dt(void)
+@@ -9910,7 +9953,12 @@
+ 	if (!np)
+ 		return luna_hg1 ? -ENODEV : 0;
+ 	laser_tx_dis = luna_laser_gpio_get(np, "tx-disable", &err);
+-	laser_tx_pwr = luna_laser_gpio_get(np, "tx-power", &err);
++	if (luna_hg1 && hg1_late_gpio0) {
++		if (!err)
++			err = hg1_probe_gpio0_reader(np);
++	} else {
++		laser_tx_pwr = luna_laser_gpio_get(np, "tx-power", &err);
++	}
+ 	board_gpio_pads_set = !of_property_read_u32_array(np, "realtek,gpio-pads",
+ 							   board_gpio_pads, 6);
+ 	optics_self_managed = of_property_read_bool(np, "realtek,optics-self-managed");
+@@ -9927,7 +9975,7 @@
+ 		optics_self_managed ? "self-managed" : "host-calibrated");
+ 	if (err)
+ 		luna_laser_gpio_put();
+-	if (!err && luna_hg1 && (!laser_tx_dis || !laser_tx_pwr || bosa_i2c_bus != 1)) {
++	if (!err && luna_hg1 && (!laser_tx_dis || !hg1_gpio0_sample_desc() || bosa_i2c_bus != 1)) {
+ 		luna_laser_gpio_put();
+ 		return -ENODEV;
+ 	}
+@@ -10074,8 +10122,8 @@
+ 		return;
+ 	hg1_quiesce_samples[n].stage = stage;
+ 	hg1_quiesce_samples[n].ns = ktime_get_ns();
+-	hg1_quiesce_samples[n].power = gpiod_get_raw_value(laser_tx_pwr);
+-	hg1_quiesce_samples[n].direction = gpiod_get_direction(laser_tx_pwr);
++	hg1_quiesce_samples[n].power = gpiod_get_raw_value(hg1_gpio0_sample_desc());
++	hg1_quiesce_samples[n].direction = gpiod_get_direction(hg1_gpio0_sample_desc());
+ 	hg1_quiesce_samples[n].disable = gpiod_get_raw_value(laser_tx_dis);
+ 	hg1_quiesce_count++;
+ }
+@@ -10168,8 +10216,8 @@
+ 		return;
+ 	sample.ns = ktime_get_ns();
+ 	sample.previous_ns = last->ns;
+-	sample.power = gpiod_get_raw_value(laser_tx_pwr);
+-	sample.direction = gpiod_get_direction(laser_tx_pwr);
++	sample.power = gpiod_get_raw_value(hg1_gpio0_sample_desc());
++	sample.direction = gpiod_get_direction(hg1_gpio0_sample_desc());
+ 	sample.disable = gpiod_get_raw_value(laser_tx_dis);
+ 	sample.disable_direction = gpiod_get_direction(laser_tx_dis);
+ 	sample.mode = sw_rd(SOC_IO_MODE_EN);
+@@ -10256,8 +10304,8 @@
+ 	us_cfg = gpon_rd(GPON_GTC_US_CFG);
+ 	us_proc = gpon_rd(GPON_GTC_US_PROC_MODE);
+ 	us_ctl = pi_rd(PI_PONIP_CTL_US);
+-	power = gpiod_get_raw_value(laser_tx_pwr);
+-	power_dir = gpiod_get_direction(laser_tx_pwr);
++	power = gpiod_get_raw_value(hg1_gpio0_sample_desc());
++	power_dir = gpiod_get_direction(hg1_gpio0_sample_desc());
+ 	disable = gpiod_get_raw_value(laser_tx_dis);
+ 	disable_dir = gpiod_get_direction(laser_tx_dis);
+ 	select = sw_rd(SOC_IO_GPIO_EN);
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -218,6 +218,51 @@
+ 	return stop_rc;
+ }
+ 
++/* RAM comparison. Keep the provider's original DATA-then-direction request. */
++static int hg1_optics_claim_gpio0_locked(void)
++{
++	struct device_node *np;
++	struct gpio_desc *desc;
++	u32 select;
++	int before, direction, after, after_dir, ret;
++
++	if (!hg1_late_gpio0 || laser_tx_pwr)
++		return laser_tx_pwr ? 0 : -ENODEV;
++	lockdep_assert_held(&bosa_lock);
++	select = sw_rd(SOC_IO_GPIO_EN);
++	if (!hg1_gpio0_reader || !hg1_optics_inhibited() ||
++	    READ_ONCE(luna_activation_ready) || !luna_upstream_closed() ||
++	    sw_rd(SOC_IO_MODE_EN) != 0x01024040 ||
++	    (select & (BIT(0) | BIT(13))) != BIT(13) ||
++	    gpiod_get_raw_value(laser_tx_dis) != 1 || gpiod_get_direction(laser_tx_dis) != 0)
++		return -EPERM;
++	before = gpiod_get_raw_value(hg1_gpio0_reader);
++	direction = gpiod_get_direction(hg1_gpio0_reader);
++	if (before < 0 || direction != 1)
++		return before < 0 ? before : -EIO;
++	np = of_find_node_by_path("/pon-optics");
++	if (!np)
++		return -ENODEV;
++	ret = 0;
++	desc = luna_laser_gpio_get(np, "tx-power", &ret);
++	of_node_put(np);
++	if (ret || !desc)
++		return ret ?: -ENODEV;
++	if (desc != hg1_gpio0_reader) {
++		gpiod_put(desc);
++		return -ENODEV;
++	}
++	laser_tx_pwr = desc;
++	after = gpiod_get_raw_value(desc);
++	after_dir = gpiod_get_direction(desc);
++	pr_info("luna-gpon: HG1 late GPIO0 claim before=%d dir_before=%d after=%d dir_after=%d select=%08x,%08x\n",
++		before, direction, after, after_dir, select, sw_rd(SOC_IO_GPIO_EN));
++	if (after < 0 || after_dir != direction || !luna_upstream_closed() ||
++	    gpiod_get_raw_value(laser_tx_dis) != 1 || gpiod_get_direction(laser_tx_dis) != 0)
++		return -EIO;
++	return hg1_optics_budget();
++}
++
+ static int hg1_optics_start_locked(void)
+ {
+ 	const struct firmware *fw;
+@@ -246,6 +291,7 @@
+ 	hg1_opt.sequence.mode = 0;
+ 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+ 	ret = luna_quiesce_locked();
++	if (!ret) ret = hg1_optics_claim_gpio0_locked();
+ 	if (!ret) ret = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);

@@ -1,0 +1,58 @@
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -9987,15 +9987,20 @@
+ /* Private RAM diagnostic. Reads only; preserves the original GPIO failure. */
+ static void hg1_gpio_observe_settling(void)
+ {
+-	static const unsigned int waits_us[] = { 0, 1000, 9000, 90000 };
++	static const unsigned int waits_us[] = {
++		0, 1000, 9000, 90000, 100000, 100000, 100000,
++		100000, 100000, 100000,
++	};
+ 	struct settling_sample {
+ 		u64 ns;
+-		int power, disable, direction;
++		int power, disable, disable_direction, direction;
+ 		u32 select, mode, us, process, gate, i2c_config, i2c_command;
+ 	} samples[ARRAY_SIZE(waits_us)];
+ 	u64 started = ktime_get_ns();
+ 	unsigned int i, count = 0;
+ 	bool closed = false;
++
++	lockdep_assert_held(&bosa_lock);
+ 
+ 	/* The caller holds bosa_lock after quiescing. Never continue this
+ 	 * observation if the independent transmit inhibits are not present. */
+@@ -10005,6 +10010,7 @@
+ 			usleep_range(waits_us[i], waits_us[i] + 200);
+ 		s->power = gpiod_get_raw_value(laser_tx_pwr);
+ 		s->disable = gpiod_get_raw_value(laser_tx_dis);
++		s->disable_direction = gpiod_get_direction(laser_tx_dis);
+ 		s->direction = gpiod_get_direction(laser_tx_pwr);
+ 		s->select = sw_rd(SOC_IO_GPIO_EN);
+ 		s->mode = sw_rd(SOC_IO_MODE_EN);
+@@ -10016,7 +10022,10 @@
+ 		s->i2c_command = sw_rd(I2C_IND_CMD + I2C_BUS_STRIDE);
+ 		s->ns = ktime_get_ns() - started;
+ 		count++;
+-		closed = s->disable == 1 && s->direction == 0 &&
++		closed = gpon_hold && laser_off && skip_bosa &&
++			!READ_ONCE(luna_activation_ready) && !READ_ONCE(luna_stopping) &&
++			s->disable == 1 && s->disable_direction == 0 &&
++			s->direction == 0 && s->mode == 0x01024040 &&
+ 			(s->select & (BIT(0) | BIT(13))) == (BIT(0) | BIT(13)) &&
+ 			s->us == GPON_US_CFG_BEN_POLAR &&
+ 			!(s->process & BIT(0)) && !(s->gate & BIT(0));
+@@ -10026,9 +10035,10 @@
+ 	/* Log after sampling so console output does not occupy the intervals. */
+ 	for (i = 0; i < count; i++) {
+ 		const struct settling_sample *s = &samples[i];
+-		pr_info("luna-gpon: RAM settling sample=%u ns=%llu power=%d disable=%d direction=%d select=%08x mode=%08x us=%08x process=%08x gate=%08x i2c_config=%08x i2c_command=%08x\n",
++		pr_info("luna-gpon: RAM settling sample=%u ns=%llu power=%d disable=%d disable_direction=%d direction=%d select=%08x mode=%08x us=%08x process=%08x gate=%08x i2c_config=%08x i2c_command=%08x\n",
+ 			i, (unsigned long long)s->ns, s->power, s->disable,
+-			s->direction, s->select, s->mode, s->us, s->process,
++			s->disable_direction, s->direction, s->select, s->mode,
++			s->us, s->process,
+ 			s->gate, s->i2c_config, s->i2c_command);
+ 	}
+ 	pr_info("luna-gpon: RAM settling complete samples=%u closed=%u original_result=-5 retained\n",
