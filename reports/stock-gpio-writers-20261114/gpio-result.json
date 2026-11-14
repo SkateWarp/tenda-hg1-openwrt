@@ -1,0 +1,56 @@
+{
+  "status": "PASS_COMPLETE_GLOBAL_GPIO_CAPTURE",
+  "header": {
+    "calls": 8,
+    "reserved": 8,
+    "complete": 8,
+    "dropped": 0,
+    "pending": 0,
+    "conflicts": 0,
+    "start": 21416,
+    "cutoff": 21576,
+    "hz": 100
+  },
+  "operation_counts": {
+    "gpio_mode_set": 3,
+    "gpio_state_set": 3,
+    "gpio_databit_set": 2
+  },
+  "caller_addresses": [
+    "0xc0153c88",
+    "0xc0153d10",
+    "0xc0153d98"
+  ],
+  "calls_with_return_address_in_kernel_image": [],
+  "gpio0_data_setter_calls": [
+    6
+  ],
+  "gpio0_transitions_inside_optical_sdk_calls": [
+    {
+      "call": 1497,
+      "phase": 0,
+      "gpio0_before": 0,
+      "gpio0_after": 1,
+      "ticks_since_window_start": [
+        58,
+        58
+      ]
+    }
+  ],
+  "wrapped_optical_calls": 1956,
+  "mapper_closed_without_ownership_conflicts": true,
+  "failed_gpio_calls": [],
+  "original_initializer_return": 0,
+  "no_flash_write_by_observer": true,
+  "no_peripheral_write_added_by_observer": true,
+  "full_i2c_log_private": true,
+  "fibre_connected": false,
+  "limitations": [
+    "Only GPIO data, direction and enable mapper callbacks are covered.",
+    "Direct DAL or BSP calls and raw memory stores bypass these callbacks.",
+    "Mapper-root replacement or temporary callback changes during the window are not continuously monitored.",
+    "Return-address ranges alone are not complete call-stack attribution.",
+    "Snapshots and instrumentation perturb timing; jiffies resolve 10 ms.",
+    "No voltage, optical power, O5 or service traffic was measured."
+  ]
+}

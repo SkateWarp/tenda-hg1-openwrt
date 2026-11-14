@@ -1,0 +1,170 @@
+{
+  "status": "PASS_COMPLETE_BOUNDED_STOCK_TRACE",
+  "header": {
+    "result": 0,
+    "calls": 1956,
+    "reserved": 1956,
+    "complete": 1956,
+    "dropped": 0,
+    "pending": 0,
+    "start": 21416,
+    "returned": 21475,
+    "cutoff": 21576,
+    "hz": 100
+  },
+  "initial_final_pads": {
+    "data": [
+      "0xffffb71e",
+      "0xfffb971e"
+    ],
+    "dir": [
+      "0x8000000",
+      "0x8002001"
+    ],
+    "select0": [
+      "0x8080000",
+      "0x28082001"
+    ],
+    "select1": [
+      "0x200",
+      "0x200"
+    ],
+    "io_mode": [
+      "0x1024040",
+      "0x1024040"
+    ]
+  },
+  "init_ticks": 59,
+  "post_init_ticks": 101,
+  "operation_counts_by_phase": {
+    "0": {
+      "i2c_width_get": 2,
+      "i2c_clock_get": 2,
+      "i2c_init": 1,
+      "i2c_enable_set": 1,
+      "i2c_enable_get": 2,
+      "i2c_width_set": 1,
+      "i2c_clock_set": 1,
+      "i2c_read": 452,
+      "gpio_mode_set": 3,
+      "gpio_state_set": 3,
+      "gpio_databit_set": 2,
+      "i2c_write": 1051,
+      "gpio_intr_set": 1,
+      "irq_gpioISR_register": 1
+    },
+    "1": {
+      "i2c_read": 278,
+      "i2c_write": 155
+    }
+  },
+  "distinct_thread_info_contexts": 3,
+  "overlapping_calls": [],
+  "failed_operations": [],
+  "selected_rows": 31,
+  "pad_observation_changes": [
+    {
+      "order": 28,
+      "call": 14,
+      "side": "leave",
+      "operation": "gpio_mode_set",
+      "phase": 0,
+      "ticks_since_start": 7,
+      "register_changes": {
+        "dir": [
+          "0x8000000",
+          "0x8002000"
+        ]
+      }
+    },
+    {
+      "order": 30,
+      "call": 15,
+      "side": "leave",
+      "operation": "gpio_state_set",
+      "phase": 0,
+      "ticks_since_start": 7,
+      "register_changes": {
+        "select0": [
+          "0x8080000",
+          "0x8082000"
+        ]
+      }
+    },
+    {
+      "order": 34,
+      "call": 17,
+      "side": "leave",
+      "operation": "gpio_mode_set",
+      "phase": 0,
+      "ticks_since_start": 7,
+      "register_changes": {
+        "dir": [
+          "0x8002000",
+          "0x8002001"
+        ]
+      }
+    },
+    {
+      "order": 36,
+      "call": 18,
+      "side": "leave",
+      "operation": "gpio_state_set",
+      "phase": 0,
+      "ticks_since_start": 7,
+      "register_changes": {
+        "select0": [
+          "0x8082000",
+          "0x8082001"
+        ]
+      }
+    },
+    {
+      "order": 2984,
+      "call": 1492,
+      "side": "leave",
+      "operation": "gpio_state_set",
+      "phase": 0,
+      "ticks_since_start": 58,
+      "register_changes": {
+        "select0": [
+          "0x8082001",
+          "0x28082001"
+        ]
+      }
+    },
+    {
+      "order": 2994,
+      "call": 1497,
+      "side": "leave",
+      "operation": "i2c_read",
+      "phase": 0,
+      "ticks_since_start": 58,
+      "register_changes": {
+        "data": [
+          "0xffff971e",
+          "0xffff971f"
+        ]
+      }
+    },
+    {
+      "order": 3313,
+      "call": 1657,
+      "side": "enter",
+      "operation": "i2c_read",
+      "phase": 1,
+      "ticks_since_start": 67,
+      "register_changes": {
+        "data": [
+          "0xffff971f",
+          "0xffff971e"
+        ]
+      }
+    }
+  ],
+  "source_log_is_private": true,
+  "source_rows_include_calibration": true,
+  "peripheral_writes_added_by_observer": false,
+  "fibre_connected": false,
+  "voltage_or_optical_output_measured": false
+}

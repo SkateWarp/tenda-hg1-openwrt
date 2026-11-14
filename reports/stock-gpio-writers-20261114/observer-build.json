@@ -1,0 +1,272 @@
+{
+  "status": "PASS_STATIC_REVIEW_NOT_LOADED",
+  "original_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "observer_source_sha256": "252b1f2c1284b0c50302b8afb7e7cb1f1c00c04d0c193d6e77be2c0ab51ece4f",
+  "instrumented_sha256": "ea7ca7695705a23e9da0583b223fb6c3aa323c3c0343b98c0b01a21f4652487b",
+  "bytes": 232080,
+  "original_executable_sections_unchanged": 371,
+  "module_metadata_and_original_data_unchanged": true,
+  "new_undefined_symbols": [
+    "jiffies",
+    "msleep",
+    "hg1_gpio_arm",
+    "hg1_gpio_close"
+  ],
+  "new_exports_verified": true,
+  "companion_sha256": "9f3a3741ee35b08b426f382ed46635a050d2ba95f45581bbb4bbcb5d3c56e4f5",
+  "companion_bytes": 10744,
+  "companion_source_sha256": "b7700abce81cd56b814457d42f14318ca0bfb271aeebb714ded3133fc0ef2896",
+  "companion_descriptor_source_sha256": "64c3f1219fe17d08e68ebeaafecc5ac08df6fd68398394fe87eb7b5ad526caeb",
+  "companion_buffer_bytes": 94208,
+  "companion_exit_callback": false,
+  "companion_exports": [
+    "hg1_gpio_arm",
+    "hg1_gpio_close"
+  ],
+  "mapper_runtime_contract": "Exact wrapper instructions, validated root and mapper, and all three original callbacks before any pointer store.",
+  "mapper_ram_slots": [
+    "0x8092370c",
+    "0x80923700",
+    "0x809236f8"
+  ],
+  "observer_unsupported_opcodes": [],
+  "cp0_status_sequences_verified": [
+    {
+      "object": "observer",
+      "section": ".text.end.part.0",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.end.part.0",
+      "offset": "0xb8",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.begin",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.begin",
+      "offset": "0x118",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.begin",
+      "offset": "0x14c",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x74",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0xdc",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x118",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x14c",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x17c",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x1ac",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x1e4",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x208",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x24c",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x288",
+      "kind": "restore"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x2c4",
+      "kind": "save"
+    },
+    {
+      "object": "observer",
+      "section": ".text.hg1_trace_init",
+      "offset": "0x304",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.leave.part.0",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.leave.part.0",
+      "offset": "0xa0",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.enter",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.enter",
+      "offset": "0xfc",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.enter",
+      "offset": "0x130",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_arm",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_arm",
+      "offset": "0xb8",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_arm",
+      "offset": "0xf0",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x0",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x118",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x150",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x174",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x1b8",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x1f0",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_gpio_close",
+      "offset": "0x414",
+      "kind": "restore"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_mapper_module_init",
+      "offset": "0x8",
+      "kind": "save"
+    },
+    {
+      "object": "mapper",
+      "section": ".text.hg1_mapper_module_init",
+      "offset": "0x40",
+      "kind": "restore"
+    }
+  ],
+  "redirected_calls": [
+    "rtk_i2c_read",
+    "rtk_i2c_write",
+    "rtk_gpio_databit_set",
+    "rtk_gpio_mode_set",
+    "rtk_gpio_state_set",
+    "rtk_gpio_intr_set",
+    "rtk_i2c_init",
+    "rtk_i2c_enable_set",
+    "rtk_i2c_enable_get",
+    "rtk_i2c_width_set",
+    "rtk_i2c_width_get",
+    "rtk_i2c_clock_set",
+    "rtk_i2c_clock_get",
+    "rtk_irq_gpioISR_register",
+    "rtk_irq_gpioISR_unregister",
+    "ioal_mem32_read",
+    "ioal_mem32_write"
+  ],
+  "capacity": 8192,
+  "row_bytes": 104,
+  "buffer_bytes": 851968,
+  "extra_peripheral_writes": false,
+  "output": "All wrapped operations are reserved and completed under bounded local IRQ masking; SDK calls run with original IRQ state. Output follows capture sealing.",
+  "limitations": [
+    "Requires the pinned original single-CPU kernel.",
+    "Global tracing covers only the three GPIO mapper callbacks. Direct DAL/BSP calls and raw stores bypass it.",
+    "The companion must remain loaded until reboot so stale entries and late completions keep valid code and buffers.",
+    "Snapshot reads and wrapper overhead perturb timing; jiffies resolution is 10 ms.",
+    "A timed-out completion remains explicitly incomplete; late completions cannot modify sealed rows.",
+    "Raw values can include unit calibration and identity and must remain private."
+  ]
+}

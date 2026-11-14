@@ -1,0 +1,25 @@
+{
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "added_exports": [
+    {
+      "name": "msleep",
+      "entry": "0x808e1b6c",
+      "address": "0x80021d8c",
+      "name_address": "0x808ea4dc"
+    },
+    {
+      "name": "jiffies",
+      "entry": "0x808e196c",
+      "address": "0x80906be4",
+      "name_address": "0x808ea06d"
+    }
+  ],
+  "stock_hz": 100,
+  "irq_save_reference": "0x800046b0",
+  "irq_restore_reference": "0x80004714",
+  "irq_contract": "Match the stock Status low-five-bit masking and saved IE restoration; no DI/EI or LL/SC.",
+  "timestamp": "Aligned volatile 32-bit jiffies reads; 10 ms resolution, wrap-aware deltas.",
+  "nominal_post_init_ms": 1000,
+  "nominal_completion_waits": 10,
+  "nominal_completion_wait_ms": 10
+}

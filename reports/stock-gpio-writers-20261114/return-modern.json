@@ -1,0 +1,62 @@
+{
+  "status": "PASS_RETURN_TO_MODERN_RAM",
+  "kernel": "6.18.63",
+  "diagnostic_kernel_sha256": "9b551b1158516ca039450f9cd19082c56fc18c25993f87264407527233c3c2fd",
+  "rootfs_sha256": "23660c58181caf6b12940c8fa920d0758d545e25541ac2a0a65c0a03295a2d0b",
+  "restored_regular_files_verified": 17,
+  "configuration_password_and_access_keys_preserved": true,
+  "boot_and_both_environments_sha256_unchanged": true,
+  "factory_partition_matches_post_normal_boot_readonly_baseline": true,
+  "factory_partition_changed_during_unplanned_normal_boot": true,
+  "stock_bootloader_retained": true,
+  "nor_write_support_compiled_out": true,
+  "mtd0_flags": "0x0",
+  "optical_startup_enabled": false,
+  "optics": {
+    "schema": 1,
+    "attempted": 0,
+    "running": 0,
+    "error": 0,
+    "cold_configured": 0,
+    "post_cold_configured": 0,
+    "fsu_pending": 0,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "guards": [
+    "Y",
+    "Y",
+    "Y"
+  ],
+  "packages": [
+    "gpon-provision-1-r4 mips_mips32 {feeds/base/utils/gpon-provision} (GPL-2.0-only) [installed]",
+    "luci-app-hg1-7 noarch {feeds/base/utils/luci-app-hg1} (GPL-2.0-only) [installed]"
+  ],
+  "ssh_access": true,
+  "https_certificate_matches_device": true,
+  "https_unauthenticated_form_status": 403,
+  "https_authenticated_page_status": 200,
+  "panic_or_oops": false,
+  "rootfs_readonly_loop_and_temporary_overlay": true,
+  "direct_flash_programming_by_tools": false,
+  "normal_firmware_boot_wrote_config": true,
+  "fibre_connected": false,
+  "new_optical_attempt_after_return": false
+}

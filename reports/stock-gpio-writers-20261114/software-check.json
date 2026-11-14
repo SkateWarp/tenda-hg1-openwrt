@@ -1,0 +1,23 @@
+{
+  "status": "PASS_NATIVE_AND_BIG_ENDIAN_MIPS_TESTS",
+  "native_sanitizers": [
+    "AddressSanitizer",
+    "UndefinedBehaviorSanitizer"
+  ],
+  "mips_runtime": "Bootlin mips-linux GCC 10.3.0 under qemu-mips",
+  "checks": [
+    "all 30 wrapper-word mismatch rejections",
+    "all three callback mismatch rejections before any mutation",
+    "invalid root pointer and mapper rejection",
+    "all three GPIO forwarding operations and original signed return values",
+    "nested completion ordering and caller interrupt state",
+    "bounded overflow without suppressing original operations",
+    "restoration and refusal to overwrite foreign slot ownership",
+    "bounded draining and immutable sealed records",
+    "stale callback entry remains valid after capture closes",
+    "failed arm prevents original optical initialization",
+    "successful and failed optical initializers both close the global observer",
+    "jiffies wrap"
+  ],
+  "physical_emulation_claim": false
+}
