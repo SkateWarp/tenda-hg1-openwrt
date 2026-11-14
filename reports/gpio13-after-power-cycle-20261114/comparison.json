@@ -1,0 +1,92 @@
+{
+  "image_sha256": "69b26d2430b77eb321de85ecf68ee7c20a8eefc99109ba15cfd01170786fb53d",
+  "readonly_boot_snapshot": "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003dfd select0=00002001 select1=00000200 mode_after=01024040",
+  "readonly_boot_snapshot_count": 3,
+  "gpio0_initial_direction": "input",
+  "gpio0_initial_data_readback": 0,
+  "gpio13_initial_direction": "output",
+  "gpio13_initial_data_readback": 1,
+  "high_control": {
+    "boot": "software reset",
+    "uart_sha256": "3548a9cf8c234658c9866424f0f4272baa8544c4712ea8c25c8373d49f1de040",
+    "gpio0_data_after_events_4_and_5": [
+      0,
+      1
+    ],
+    "gpio13_data_at_low_request": 1,
+    "gpio0_readback_before_request": 1,
+    "gpio0_readback_immediately_after_request": 1,
+    "gpio0_first_followup": {
+      "offset_ns": 12160,
+      "data": 1
+    },
+    "gpio0_second_followup": {
+      "offset_ns": 120320,
+      "data": 1
+    },
+    "gpio0_ten_later_samples": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "last_later_sample_ns_after_request_return": 102801280,
+    "gpio0_readback_after_gpio13_high": 1,
+    "gpio0_readback_after_shutdown_power_off": 1,
+    "gpio0_request_result": -5,
+    "diagnostic_result": -5,
+    "guarded_adc_elapsed_ns": 267539840,
+    "retained_boundaries": 426,
+    "printed_boundaries": 114
+  },
+  "low_trial": {
+    "boot": "physical power cycle",
+    "uart_sha256": "a78fed125a08acdc81581465212221cce68e85268e8186eaed6e2f9a2b19093d",
+    "gpio0_data_after_events_4_and_5": [
+      0,
+      1
+    ],
+    "gpio13_data_at_low_request": 0,
+    "gpio0_readback_before_request": 1,
+    "gpio0_readback_immediately_after_request": 0,
+    "gpio0_first_followup": {
+      "offset_ns": 12480,
+      "data": 0
+    },
+    "gpio0_second_followup": {
+      "offset_ns": 120640,
+      "data": 0
+    },
+    "gpio0_ten_later_samples": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "last_later_sample_ns_after_request_return": 102749760,
+    "gpio0_readback_after_gpio13_high": 0,
+    "gpio0_readback_after_shutdown_power_off": 1,
+    "gpio0_request_result": 0,
+    "diagnostic_result": -158,
+    "guarded_adc_elapsed_ns": 266017920,
+    "retained_boundaries": 426,
+    "printed_boundaries": 114
+  },
+  "boot_history_differs": true,
+  "same_unit_calibration_matches_previous": true,
+  "fibre_connected": false,
+  "optical_power_measured": false,
+  "ranging_started": false
+}
