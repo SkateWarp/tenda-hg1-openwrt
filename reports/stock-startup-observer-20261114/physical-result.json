@@ -1,0 +1,449 @@
+{
+  "status": "COMPLETE_CAPTURE_WITH_STARTUP_LIMITS",
+  "original_kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "scope": "Installed V26-derived rc3 in a guarded original-kernel RAM shell. MTD partitions read-only. Full stock init, later startup scripts and watchdog were outside this run. No fibre.",
+  "ticks_hz": 100,
+  "window_ticks": 15022,
+  "deadline_restored": true,
+  "counts": {
+    "autoDisTx DAL": 0,
+    "PON mode DAL": 1,
+    "GPIO DATA": 4,
+    "GPIO direction": 4,
+    "GPIO selection": 4,
+    "autoDisTx set option": 0
+  },
+  "saved": 13,
+  "dropped": 0,
+  "incomplete": 0,
+  "ownership_conflicts": 0,
+  "root_changed": false,
+  "unusual_context": false,
+  "capture_close_return": 0,
+  "rc3_return": 1,
+  "gpon_branch_ran": true,
+  "optical_and_omci_kernel_modules_live": true,
+  "omci_userspace_process_verified": false,
+  "rc3_errors": [
+    "gpon_pppoe_adv.ko missing",
+    "rldp_drv.ko missing"
+  ],
+  "ram_calibration_comparison_and_four_protected_md5_pass": true,
+  "gpio0_low_request_returned_zero_readback_high": true,
+  "gpio0_low_seen_by_ticks_after_request": 51,
+  "direct_mode_caller": "rtk_gponapp_driver_initialize at 0x80184ea0 calls rtk_ponmac_mode_set(0) at 0x80184eac",
+  "raw_capture_sha256": {
+    "read-observer-log": "14310c565942fd5b80ad750795c2786da47aa9264272d83fb239e0de65b100e9",
+    "begin-observation": "fb02a9c6de781783853e3ca8630373ced0f48c5ced966f9dc42d97a48608d838",
+    "end-window": "b69ddd43ca0ec3539607b9dab442e92262f2c8720a44d9643936323aea9d9c58",
+    "mid-window": "6de7dc48b2b9f228975e70e2c35944bde30b3f7068b213c8cdbd791badfc2f08",
+    "prepare": "d1679a2a9b7756512781bec0d353b27d59afb55d9e68c85f1aec27d57484f03d",
+    "guards": "564503b83b8eebd28d1e69741c24b9c5f6d582a6434b8844e7f35af9abd3cd48",
+    "provenance": "875886d99fb8dc74c0a6acad58757026b8198b4878167d593881d0e16e791e32"
+  },
+  "rows": [
+    {
+      "operation": "GPIO direction",
+      "arguments": [
+        13,
+        1
+      ],
+      "caller_return_address": "0xc013c650",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xffffb71f",
+        "0xffffb71f"
+      ],
+      "direction": [
+        "0x08000000",
+        "0x08002000"
+      ],
+      "select0": [
+        "0x08080000",
+        "0x08080000"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO selection",
+      "arguments": [
+        13,
+        1
+      ],
+      "caller_return_address": "0xc013c678",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xffffb71f",
+        "0xffffb71f"
+      ],
+      "direction": [
+        "0x08002000",
+        "0x08002000"
+      ],
+      "select0": [
+        "0x08080000",
+        "0x08082000"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO DATA",
+      "arguments": [
+        13,
+        0
+      ],
+      "caller_return_address": "0xc013c6b4",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xffffb71f",
+        "0xffff971f"
+      ],
+      "direction": [
+        "0x08002000",
+        "0x08002000"
+      ],
+      "select0": [
+        "0x08082000",
+        "0x08082000"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO direction",
+      "arguments": [
+        0,
+        1
+      ],
+      "caller_return_address": "0xc013c650",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xfffb971f",
+        "0xfffb971f"
+      ],
+      "direction": [
+        "0x08002000",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x08082000",
+        "0x08082000"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO selection",
+      "arguments": [
+        0,
+        1
+      ],
+      "caller_return_address": "0xc013c678",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xfffb971f",
+        "0xfffb971f"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x08082000",
+        "0x08082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO DATA",
+      "arguments": [
+        0,
+        0
+      ],
+      "caller_return_address": "0xc013c6b4",
+      "entry_tick_from_arm": 4327,
+      "return_tick_from_arm": 4327,
+      "return": 0,
+      "data": [
+        "0xffff971f",
+        "0xffff971f"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x08082001",
+        "0x08082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO direction",
+      "arguments": [
+        29,
+        0
+      ],
+      "caller_return_address": "0xc0135d98",
+      "entry_tick_from_arm": 4378,
+      "return_tick_from_arm": 4378,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x08082001",
+        "0x08082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO selection",
+      "arguments": [
+        29,
+        1
+      ],
+      "caller_return_address": "0xc0135dcc",
+      "entry_tick_from_arm": 4378,
+      "return_tick_from_arm": 4378,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x08082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "PON mode DAL",
+      "arguments": [
+        0,
+        0
+      ],
+      "caller_return_address": "0x80184eb4",
+      "entry_tick_from_arm": 4578,
+      "return_tick_from_arm": 4585,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO DATA",
+      "arguments": [
+        13,
+        0
+      ],
+      "caller_return_address": "0x8018c0a0",
+      "entry_tick_from_arm": 4585,
+      "return_tick_from_arm": 4585,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO direction",
+      "arguments": [
+        13,
+        1
+      ],
+      "caller_return_address": "0x8018c0b4",
+      "entry_tick_from_arm": 4585,
+      "return_tick_from_arm": 4585,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO selection",
+      "arguments": [
+        13,
+        1
+      ],
+      "caller_return_address": "0x8018c0c8",
+      "entry_tick_from_arm": 4585,
+      "return_tick_from_arm": 4585,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    },
+    {
+      "operation": "GPIO DATA",
+      "arguments": [
+        13,
+        0
+      ],
+      "caller_return_address": "0x8018b058",
+      "entry_tick_from_arm": 5167,
+      "return_tick_from_arm": 5167,
+      "return": 0,
+      "data": [
+        "0xffff971e",
+        "0xffff971e"
+      ],
+      "direction": [
+        "0x08002001",
+        "0x08002001"
+      ],
+      "select0": [
+        "0x28082001",
+        "0x28082001"
+      ],
+      "select1": [
+        "0x00000200",
+        "0x00000200"
+      ],
+      "io_mode": [
+        "0x01024040",
+        "0x01024040"
+      ]
+    }
+  ]
+}

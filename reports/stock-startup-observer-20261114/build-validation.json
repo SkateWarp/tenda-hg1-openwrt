@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "stock_module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "observer_source_sha256": "de2f47b6f0cfcd844e8c2968a3475894228820a86aa8780df9ab2feefb2253f2",
+  "modules": {
+    "hg1_start_watch.ko": {
+      "sha256": "b8fc816e755d8304e41ce91168845dfb1c838943bb2863a0e4b6a08fba8d6621",
+      "bytes": 13252,
+      "instruction_words": 1109,
+      "imports": [
+        "jiffies",
+        "kthread_create",
+        "msleep",
+        "printk",
+        "wake_up_process"
+      ]
+    },
+    "hg1_start_report.ko": {
+      "sha256": "ae30f658697c6fe481f7a2c9800d45b7a4212b91d70e5a111a764c512e15a783",
+      "bytes": 2420,
+      "instruction_words": 35,
+      "imports": [
+        "hg1_startup_watch_close",
+        "printk"
+      ]
+    }
+  }
+}
