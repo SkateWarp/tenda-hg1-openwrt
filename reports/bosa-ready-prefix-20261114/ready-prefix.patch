@@ -1,0 +1,223 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -72,6 +72,138 @@
+ 	       !bosa_laser_up && luna_ploam_cfg_live.hold;
+ }
+ 
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* RAM comparison. All samples come from the current owner's guarded bus. */
++struct hg1_probe_operation {
++	u64 begin_ns, end_ns;
++	unsigned int reg;
++	int before, after, result, status;
++	bool write;
++};
++
++struct hg1_probe_transition {
++	u64 ns;
++	unsigned int reg;
++	int level;
++	bool write, after;
++};
++
++static bool hg1_ready_probe;
++module_param(hg1_ready_probe, bool, 0400);
++
++static struct {
++	bool active, cutoff;
++	u64 request_ns, first_sample_ns, first_bus_ns;
++	int before, immediate, power;
++	unsigned int reads, writes, changes;
++	struct hg1_probe_operation last, status[3];
++	struct hg1_probe_transition changes_logged[16];
++} hg1_probe;
++
++static void hg1_probe_note_level(const struct hg1_probe_operation *op, bool after)
++{
++	int level = after ? op->after : op->before;
++	unsigned int index;
++
++	if (level < 0 || level == hg1_probe.power)
++		return;
++	hg1_probe.power = level;
++	index = hg1_probe.changes++;
++	if (index >= ARRAY_SIZE(hg1_probe.changes_logged))
++		return;
++	hg1_probe.changes_logged[index] = (struct hg1_probe_transition) {
++		.ns = after ? op->end_ns : op->begin_ns,
++		.reg = op->reg, .level = level, .write = op->write, .after = after,
++	};
++}
++
++static int hg1_optics_budget(void);
++
++static int hg1_probe_bus(unsigned int reg, u8 *value, bool write)
++{
++	struct hg1_probe_operation op = { .reg = reg, .status = -1, .write = write };
++	int ret = hg1_optics_budget();
++
++	if (ret)
++		return ret;
++	op.before = gpiod_get_raw_value(laser_tx_pwr);
++	if (op.before < 0)
++		return op.before;
++	op.begin_ns = ktime_get_ns();
++	if (!hg1_probe.first_bus_ns)
++		hg1_probe.first_bus_ns = op.begin_ns;
++	if (write) {
++		hg1_probe.writes++;
++		ret = bosa_write_reg(reg, *value);
++	} else {
++		hg1_probe.reads++;
++		ret = bosa_read_reg(reg);
++		if (ret >= 0) {
++			*value = ret;
++			ret = 0;
++		}
++	}
++	op.result = ret;
++	/* Record the completion sample only if the transaction left all holds intact. */
++	op.after = hg1_optics_budget();
++	if (!op.after)
++		op.after = gpiod_get_raw_value(laser_tx_pwr);
++	op.end_ns = ktime_get_ns();
++	hg1_probe_note_level(&op, false);
++	hg1_probe_note_level(&op, true);
++	if (!write && !ret) {
++		if (reg == 0x383 || reg == 0x301 || reg == 0x382)
++			op.status = *value;
++		if (reg == 0x383)
++			hg1_probe.status[0] = op;
++		if (reg == 0x301)
++			hg1_probe.status[1] = op;
++		if (reg == 0x382)
++			hg1_probe.status[2] = op;
++	}
++	hg1_probe.last = op;
++	if (ret || op.after < 0)
++		return ret ?: op.after;
++	if (!write && reg == 0x382 && (*value & BIT(2))) {
++		hg1_probe.cutoff = true;
++		return -ECANCELED;
++	}
++	return 0;
++}
++
++static void hg1_probe_report_operation(const struct hg1_probe_operation *op, const char *stage)
++{
++	if (!op->begin_ns)
++		return;
++	pr_info("luna-gpon: HG1 ready probe sample stage=%s op=%c reg=%03x begin_ns=%llu end_ns=%llu before=%d after=%d value=%d bus_result=%d\n",
++		stage, op->write ? 'w' : 'r', op->reg,
++		(unsigned long long)op->begin_ns, (unsigned long long)op->end_ns,
++		op->before, op->after, op->status, op->result);
++}
++
++static void hg1_probe_report(int result)
++{
++	unsigned int i;
++	int final = hg1_optics_read_tx_locked(true);
++	bool holds = hg1_optics_inhibited() && final >= 0;
++
++	pr_info("luna-gpon: HG1 ready probe summary request_ns=%llu first_sample_ns=%llu first_bus_ns=%llu before=%d immediate=%d final=%d read=%u write=%u changes=%u cutoff=%u holds=%u result=%d\n",
++		(unsigned long long)hg1_probe.request_ns, (unsigned long long)hg1_probe.first_sample_ns,
++		(unsigned long long)hg1_probe.first_bus_ns, hg1_probe.before, hg1_probe.immediate, final,
++		hg1_probe.reads, hg1_probe.writes, hg1_probe.changes, (unsigned int)hg1_probe.cutoff,
++		(unsigned int)holds, result);
++	for (i = 0; i < ARRAY_SIZE(hg1_probe.status); ++i)
++		hg1_probe_report_operation(&hg1_probe.status[i], "status");
++	for (i = 0; i < min_t(unsigned int, hg1_probe.changes, ARRAY_SIZE(hg1_probe.changes_logged)); ++i) {
++		const struct hg1_probe_transition *event = &hg1_probe.changes_logged[i];
++
++		pr_info("luna-gpon: HG1 ready probe GPIO0 ns=%llu op=%c reg=%03x after=%u level=%d\n",
++			(unsigned long long)event->ns, event->write ? 'w' : 'r', event->reg,
++			(unsigned int)event->after, event->level);
++	}
++	hg1_probe_report_operation(&hg1_probe.last, "last");
++}
++
+ static int hg1_optics_budget(void)
+ {
+ 	u64 now = ktime_get_ns();
+@@ -82,6 +214,14 @@
+ 		return -ESHUTDOWN;
+ 	if (now >= hg1_opt.deadline)
+ 		return -ETIMEDOUT;
++	if (hg1_probe.active) {
++		if (hg1_probe.cutoff)
++			return -ECANCELED;
++		if (!hg1_optics_inhibited())
++			return -EPERM;
++		ret = hg1_optics_read_tx_locked(true);
++		return ret < 0 ? ret : 0;
++	}
+ 	if (!hg1_opt.tx_prepare_deadline)
+ 		return 0;
+ 	if (now >= hg1_opt.tx_prepare_deadline)
+@@ -119,6 +259,17 @@
+ 		ret = gpiod_direction_output_raw(laser_tx_pwr, false);
+ 	if (ret)
+ 		return ret;
++	if (hg1_ready_probe) {
++		ret = hg1_optics_read_tx_locked(true);
++		if (before < 0 || ret < 0)
++			return before < 0 ? before : ret;
++		hg1_probe.request_ns = started;
++		hg1_probe.first_sample_ns = ktime_get_ns();
++		hg1_probe.before = before;
++		hg1_probe.immediate = hg1_probe.power = ret;
++		hg1_probe.active = true;
++		return 0;
++	}
+ 	for (;;) {
+ 		ret = hg1_optics_budget();
+ 		if (ret)
+@@ -149,7 +300,11 @@
+ 
+ static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
+ {
+-	int ret = hg1_optics_budget();
++	int ret;
++
++	if (hg1_probe.active)
++		return hg1_probe_bus(reg, value, false);
++	ret = hg1_optics_budget();
+ 	if (ret) return ret;
+ 	ret = bosa_read_reg(reg);
+ 	if (ret < 0) return ret;
+@@ -158,7 +313,11 @@
+ }
+ static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
+ {
+-	int ret = hg1_optics_budget();
++	int ret;
++
++	if (hg1_probe.active)
++		return hg1_probe_bus(reg, &value, true);
++	ret = hg1_optics_budget();
+ 	if (ret) return ret;
+ 	ret = bosa_write_reg(reg, value);
+ 	return ret ? ret : hg1_optics_budget();
+@@ -454,6 +613,9 @@
+ 	if (hg1_opt.running) return 0; /* Idempotent service reload, no cold replay. */
+ 	if (hg1_opt.attempted) return hg1_opt.error ? hg1_opt.error : -EALREADY;
+ 	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
++	if (hg1_ready_probe && (hg1_late_gpio0 != 2 || hg1_i2c_test || hg1_test_gpio13 ||
++	    hg1_event_cutoff || bosa_not_8290b || bosa_id_num != 0x8290))
++		return -EINVAL;
+ 	ret = request_firmware_direct(&fw, "hg1-rtl8290b.bin", NULL);
+ 	if (ret) return ret; /* Missing file caused no hardware access. */
+ 	ret = fw->size != sizeof(hg1_opt.parameters) ? -EINVAL :
+@@ -484,6 +646,12 @@
+ 	}
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);
++	if (hg1_ready_probe) {
++		hg1_probe.active = false;
++		ret = ret ?: -EPROTO;
++		hg1_probe_report(ret);
++		goto fail;
++	}
+ 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					      sizeof(hg1_opt.parameters));
+ 	/* Stock's B-chip status setup. Service the latched events by polling,

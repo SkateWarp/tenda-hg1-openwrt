@@ -70,6 +70,8 @@ A single RAM image compared high and low GPIO13 writes after GPIO0 selection, be
 
 A subsequent RAM comparison kept the I²C pad routing and upstream gates the same while varying access to the RTL8290B during boot. GPIO0 still read high through 1.460 seconds after the low request when the optical I²C command count was zero. The V26 trace also identifies the clock setting and the optical programming between its first GPIO0 request and GPIO29 setup. [Early optical I²C comparison](reports/bosa-before-first-power-20261114/README.md)
 
+The following optical startup diagnostic observed GPIO0 low after the RTL8290B reset write at `0x399`, 5.51 ms after the GPIO0 request. It still read low when `0x382[2]` asserted at 435.78 ms. The diagnostic then stopped before APC, APD or GPON activation. [RTL8290B reset and readiness trace](reports/bosa-ready-prefix-20261114/README.md)
+
 ## Optical initialization timing
 
 After the optical driver starts reliably on the HG1, measure cold starts and software restarts on the same unit with OpenWrt and the original V26 firmware. Use comparable power and optical conditions. Record the time of the first GPIO0 request and verified readback, the calibration stages, the final TX sample and readiness. On starts with GPIO0 initially high, put the GPIO0 readback and the RTL8290B readiness bit `0x382[2]` in the same timestamped trace, with enough detail to account for the intervening I²C read. [RTL8290B readiness polling](overlay/package/utils/gpon-provision/src/hg1_optics_sequence.c#L928) · [Original driver observation](reports/stock-startup-observer-20261114/README.md)

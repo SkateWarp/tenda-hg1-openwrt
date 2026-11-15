@@ -1,0 +1,116 @@
+{
+  "summary": {
+    "request_ns": 231028119680,
+    "first_sample_ns": 231028192640,
+    "first_bus_ns": 231028216000,
+    "before": 1,
+    "immediate": 1,
+    "final": 0,
+    "read": 13,
+    "write": 528,
+    "changes": 1,
+    "cutoff": 1,
+    "holds": 1,
+    "result": -158
+  },
+  "operations": {
+    "direction_before_selector": true,
+    "gpio13_high_at_provider_boundaries": true,
+    "data_before_direction": "ffffb71f",
+    "data_after_direction": "ffffb71f",
+    "data_after_selection": "ffffb71f",
+    "gpio0_register_operations": [
+      {
+        "kernel_time_s": "231.061722",
+        "register": "direction",
+        "before": "00002000",
+        "requested": "00002001",
+        "readback": "00002001"
+      },
+      {
+        "kernel_time_s": "231.061815",
+        "register": "select",
+        "before": "00002000",
+        "requested": "00002001",
+        "readback": "00002001"
+      },
+      {
+        "kernel_time_s": "231.062023",
+        "register": "data",
+        "before": "ffffb71f",
+        "requested": "ffffb71e",
+        "readback": "ffffb71f"
+      },
+      {
+        "kernel_time_s": "231.498617",
+        "register": "data",
+        "before": "ffffb71e",
+        "requested": "ffffb71f",
+        "readback": "ffffb71f"
+      },
+      {
+        "kernel_time_s": "231.498677",
+        "register": "direction",
+        "before": "00002001",
+        "requested": "00002001",
+        "readback": "00002001"
+      }
+    ]
+  },
+  "optical_samples": {
+    "383": {
+      "stage": "status",
+      "op": "r",
+      "reg": "383",
+      "begin_ns": 231459390400,
+      "end_ns": 231460318720,
+      "before": 0,
+      "after": 0,
+      "value": 208,
+      "bus_result": 0
+    },
+    "301": {
+      "stage": "status",
+      "op": "r",
+      "reg": "301",
+      "begin_ns": 231460331200,
+      "end_ns": 231461257920,
+      "before": 0,
+      "after": 0,
+      "value": 202,
+      "bus_result": 0
+    },
+    "382": {
+      "stage": "status",
+      "op": "r",
+      "reg": "382",
+      "begin_ns": 231462965440,
+      "end_ns": 231463895360,
+      "before": 0,
+      "after": 0,
+      "value": 4,
+      "bus_result": 0
+    }
+  },
+  "last_operation": {
+    "stage": "last",
+    "op": "r",
+    "reg": "382",
+    "begin_ns": 231462965440,
+    "end_ns": 231463895360,
+    "before": 0,
+    "after": 0,
+    "value": 4,
+    "bus_result": 0
+  },
+  "gpio0_transitions": [
+    {
+      "ns": 231033629440,
+      "op": "w",
+      "reg": "399",
+      "after": 1,
+      "level": 0
+    }
+  ],
+  "ns_request_to_last_operation": 435775680
+}
