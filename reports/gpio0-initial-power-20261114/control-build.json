@@ -1,0 +1,83 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7890244,
+    "sha256": "2ffc2f26ab2eb51319e00ba30152313c8bed4bd4d431e86ad97d95173b027f56"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1927764,
+    "sha256": "6380ff50b1ab357adeb825ef2e83a6efb03c72a990013c013123230d3644289e"
+  },
+  "driver": {
+    "bytes": 467010,
+    "sha256": "b83c0e2142aa5a78ed238c023fc926a7324a596e7c35d3ccb9cfdd8a7d423e85"
+  },
+  "owner": {
+    "bytes": 16706,
+    "sha256": "89d855f39feea303e74fff71f581be4d1fc5664ece68834631de0d52b72fc44f"
+  },
+  "decoded": {
+    "bytes": 6354161,
+    "sha256": "6f6e6eb9cba6b9475c22ca25c815f013ff68840ecdc8a193504d88cdce22d42d"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sat Nov 14 23:40:35 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807477d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d6a54"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807477d0",
+  "crc32": "a0bd1b25",
+  "production_owner": {
+    "bytes": 16773,
+    "sha256": "96643d92eef0c7e43d9151c37c69f11c56f6ef3da74c227ef219aeda0b620b10"
+  },
+  "reference": {
+    "bytes": 1927918,
+    "sha256": "f3c2754bf3932db4693dbee6c2e5def44168eb4487341e4b001a068c7686e8b1"
+  },
+  "cutoff": "after the guarded TX refresh and readback, before readiness",
+  "initial_power_timeout_ms": 750,
+  "stops_before_readiness": true,
+  "stops_before_ranging": true,
+  "observations": "original GPIO provider plus first request and handoff readbacks"
+}

@@ -24,7 +24,7 @@ static struct {
 } hg1_opt;
 static struct proc_dir_entry *hg1_optics_proc;
 
-static int hg1_optics_read_tx_locked(bool disable)
+static int hg1_optics_check_tx_inhibit_locked(bool disable)
 {
 	const u32 pins = BIT(0) | BIT(13);
 
@@ -38,7 +38,15 @@ static int hg1_optics_read_tx_locked(bool disable)
 	if (gpiod_get_raw_value(laser_tx_dis) != disable ||
 	    gpiod_get_direction(laser_tx_dis) != 0)
 		return -EIO;
+	return 0;
+}
 
+static int hg1_optics_read_tx_locked(bool disable)
+{
+	int ret = hg1_optics_check_tx_inhibit_locked(disable);
+
+	if (ret)
+		return ret;
 	if (gpiod_get_direction(laser_tx_pwr) != 0)
 		return -EIO;
 	return gpiod_get_raw_value(laser_tx_pwr);
@@ -81,6 +89,45 @@ static int hg1_optics_budget(void)
 	ret = hg1_optics_read_tx_locked(false);
 	return ret < 0 ? ret : 0;
 }
+
+/* After a watchdog reboot, the first GPIO0 low request may take several
+ * hundred milliseconds to read back. Keep TX_DISABLE and upstream blocked
+ * throughout the wait, before starting any optical programming.
+ */
+static int hg1_optics_initial_power_locked(void)
+{
+	u64 deadline;
+	int ret = hg1_optics_budget();
+
+	if (ret)
+		return ret;
+	if (!hg1_optics_inhibited())
+		return -EPERM;
+	ret = hg1_optics_check_tx_inhibit_locked(true);
+	if (ret)
+		return ret;
+
+	deadline = ktime_get_ns() + 750 * NSEC_PER_MSEC;
+	ret = gpiod_direction_output_raw(laser_tx_pwr, false);
+	if (ret)
+		return ret;
+	for (;;) {
+		ret = hg1_optics_budget();
+		if (ret)
+			return ret;
+		if (!hg1_optics_inhibited())
+			return -EPERM;
+		ret = hg1_optics_read_tx_locked(true);
+		if (ret < 0)
+			return ret;
+		if (ktime_get_ns() >= deadline)
+			return -ETIMEDOUT;
+		if (!ret)
+			return 0;
+		usleep_range(10000, 11000);
+	}
+}
+
 static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
 {
 	int ret = hg1_optics_budget();
@@ -246,7 +293,7 @@ static int hg1_optics_start_locked(void)
 	hg1_opt.sequence.mode = 0;
 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
 	ret = luna_quiesce_locked();
-	if (!ret) ret = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+	if (!ret) ret = hg1_optics_initial_power_locked();
 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
 					 sizeof(hg1_opt.parameters), &timeout);
 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,

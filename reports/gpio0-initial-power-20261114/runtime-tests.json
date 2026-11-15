@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "native": [
+    "AddressSanitizer",
+    "UndefinedBehaviorSanitizer"
+  ],
+  "emulation": "Big-endian MIPS 4Kc under qemu-mips",
+  "injected_io_failures": 4199,
+  "changed_regressions": [
+    "500 ms settling after one low request",
+    "late readback beyond the timeout",
+    "upstream gate opens during the wait",
+    "initial GPIO provider error"
+  ],
+  "revision_preparation_tests": 13,
+  "scope": "Models the GPIO and optical bus for the actual owner code. Hardware evidence is recorded separately."
+}
