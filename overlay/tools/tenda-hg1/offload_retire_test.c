@@ -65,11 +65,13 @@ static struct { struct { bool installed; } armed; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
 static int luna_health_los, laser_tx_dis = 7;
+static bool led_pon_registration_only;
+static u32 us_cfg, us_proc_mode, pi_us_ctl;
 static int laser_tx_pwr = 8, bosa_laser_up, bosa_cal_error, luna_optical_init_error;
 static bool gpon_hold, luna_hg1, luna_hg1_optics_ready, laser_off, skip_bosa;
 static bool optics_self_managed, force_laser, datapath_rearm;
 static struct { bool hold; } luna_ploam_cfg_live;
-static struct { bool running; int error; u32 sample[2]; } hg1_opt;
+static struct { bool running; int error; uint64_t initial_power_deadline; u32 sample[2]; } hg1_opt;
 static u32 luna_optic_last[2];
 static u8 gpon_sn_bytes[8];
 static int gpio_error;
@@ -193,7 +195,7 @@ static void gpon_ploam_set_data_installed(typeof(luna_ploam) *p, bool installed)
 static void gpon_wr(unsigned reg, unsigned value)
 {
     assert(bosa_held && !fsm_running && !luna_activation_ready && !luna_data_admitted);
-    if (reg == GPON_GTC_US_CFG) assert(value == GPON_US_CFG_BEN_POLAR);
+    if (reg == GPON_GTC_US_CFG) { assert(value == GPON_US_CFG_BEN_POLAR); us_cfg = value; }
     else if (reg == GPON_GTC_US_WRITE_PROTECT)
         assert(value == GPON_US_WP_UNLOCK || value == GPON_US_WP_LOCK);
     else assert((reg == GPON_GTC_US_PLOAM_CFG || reg == GPON_GTC_US_PLOAM_IND) && !value);
@@ -201,9 +203,28 @@ static void gpon_wr(unsigned reg, unsigned value)
 }
 static void gpon_wr_us_protected(unsigned reg, unsigned value) { gpon_wr(reg, value); }
 static void gpon_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
-{ assert(reg == GPON_GTC_US_PROC_MODE && !hi && !lo && !value); }
+{
+    assert(reg == GPON_GTC_US_PROC_MODE && !hi && !lo && !value);
+    us_proc_mode &= ~BIT(0);
+}
 static void pi_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
-{ assert(reg == PI_PONIP_CTL_US && !hi && !lo && !value); optical_writes++; }
+{
+    assert(reg == PI_PONIP_CTL_US && !hi && !lo && !value);
+    pi_us_ctl &= ~BIT(0);
+    optical_writes++;
+}
+static u32 gpon_rd(unsigned reg)
+{
+    assert(reg == GPON_GTC_US_CFG || reg == GPON_GTC_US_PROC_MODE);
+    return reg == GPON_GTC_US_CFG ? us_cfg : us_proc_mode;
+}
+static u32 pi_rd(unsigned reg)
+{
+    assert(reg == PI_PONIP_CTL_US);
+    return pi_us_ctl;
+}
+static void gpon_led_pon_set(u8 state) { assert(gpio_calls && state == 1); }
+static void gpon_led_los_set(bool los) { assert(gpio_calls && !los); }
 static int luna_gpio_drive(int gpio, bool inhibit, const char *why)
 {
     /* Failed activation tests must never reach either release operation. */
@@ -240,6 +261,8 @@ static void reset(void)
     bosa_laser_up = 1; bosa_cal_error = luna_optical_init_error = 0;
     gpon_hold = laser_off = skip_bosa = false;
     luna_hg1 = luna_hg1_optics_ready = true;
+    led_pon_registration_only = true;
+    us_cfg = GPON_US_CFG_VAL; us_proc_mode = pi_us_ctl = BIT(0);
     optics_self_managed = force_laser = datapath_rearm = false;
     memset(&hg1_opt, 0, sizeof(hg1_opt)); hg1_opt.running = true;
     luna_ploam_cfg_live.hold = false; range_program = true;

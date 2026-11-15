@@ -52,7 +52,8 @@ class OffloadRetirementTests(unittest.TestCase):
             definitions = [re.search(r'^#define\s+' + name + r'\s+[^\n]+',
                                      header, re.M).group(0) for name in names]
             (tmp / 'offload_registers.inc').write_text('\n'.join(definitions) + '\n')
-            gpon = (ETH / 'luna_gpon.c').read_text()
+            gpon = (ETH / 'luna_gpon.c').read_text().replace(
+                '#include "luna_activation.inc"', (ETH / 'luna_activation.inc').read_text())
             registers = (ETH / 'luna_gpon_regs.h').read_text()
             names = ('GPON_GTC_US_CFG', 'GPON_US_CFG_BEN_POLAR',
                      'GPON_GTC_US_PLOAM_CFG', 'GPON_GTC_US_PLOAM_IND',
@@ -70,6 +71,8 @@ class OffloadRetirementTests(unittest.TestCase):
                               'static void luna_data_suspend(',
                               'int luna_gpon_nic_reset_begin(',
                               'void luna_gpon_nic_reset_end(',
+                              'static bool luna_upstream_closed(',
+                              'static void luna_close_upstream(',
                               'static int luna_quiesce_begin_locked(',
                               'static int luna_quiesce_finish_locked(',
                               'static int luna_quiesce_locked(',
@@ -80,7 +83,7 @@ class OffloadRetirementTests(unittest.TestCase):
                 end = gpon.index('\n}\n', start) + 3
                 resets.append(gpon[start:end])
             optical = (ETH / 'luna_hg1_optics.inc').read_text()
-            start = optical.index('static void hg1_optics_stop_locked(')
+            start = optical.index('static int hg1_optics_stop_locked(')
             resets.append(optical[start:optical.index('\n}\n', start) + 3])
             (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
             self.run_component(tmp, 'offload_retire_test.c')
