@@ -1,0 +1,197 @@
+{
+  "status": "PASS",
+  "build_id": "2026-11-15T03:46:04.256557+00:00",
+  "ram_uimage_sha256": "4c4248c3bc5a3aab2a79512017e45a37b5b150a235202051f9f79a4dcc08e5e8",
+  "rootfs": {
+    "bytes": 3834224,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "374904f57bde7734dc72478cd14aef8ca034fe9d11936b104a6faed892d0335e"
+  },
+  "panel": {
+    "registers": {
+      "mode": "0x00000000",
+      "lan": "0x00020f78",
+      "parallel": "0x00000004",
+      "pad": "0x00000002",
+      "force": "0x55555555",
+      "blink": "0x00000249"
+    },
+    "kernel_log": "[    0.945835] luna-gpon: 1 Ethernet port LED(s) use hardware link/activity",
+    "link_up": true,
+    "visible_lan_confirmed": true,
+    "visible_lan_observation": "Operator reported the LAN indicator illuminated or blinking after the Ethernet link came up on the RAM image."
+  },
+  "migration_tftp_error": null,
+  "authenticated_luci": true,
+  "full_nor_unchanged": true,
+  "files_verified": 17,
+  "nor_writes_compiled_out": true,
+  "optics": {
+    "status": "PASS",
+    "samples": [
+      {
+        "offset_s": 0,
+        "uptime_s": 220.34,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 29,
+          "temperature_q8": 8900,
+          "vcc_100uv": 0,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 5,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 1,
+          "age_ms": [
+            520,
+            null,
+            520,
+            520,
+            520
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 5,
+        "uptime_s": 225.45,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 8900,
+          "vcc_100uv": 33872,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 45,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 2,
+          "age_ms": [
+            5620,
+            2250,
+            5620,
+            2250,
+            2250
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 15,
+        "uptime_s": 235.5,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 9697,
+          "vcc_100uv": 33856,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 120,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 5,
+          "age_ms": [
+            2240,
+            5610,
+            2240,
+            2240,
+            2240
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 35,
+        "uptime_s": 255.56,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 9895,
+          "vcc_100uv": 33854,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 270,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 11,
+          "age_ms": [
+            2290,
+            5660,
+            2290,
+            2290,
+            2290
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      }
+    ],
+    "cleanup_checked": true,
+    "final_optical_error": 0,
+    "fibre_connected": false
+  }
+}

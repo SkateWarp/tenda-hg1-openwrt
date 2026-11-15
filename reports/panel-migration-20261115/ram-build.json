@@ -1,0 +1,98 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7899456,
+    "sha256": "d06f9d67bacc669a10c0bb13359643fb9d993ff3e30b80824294d4e5cc61d37c"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1928819,
+    "sha256": "cc099fc7e41eacf54046dcb7d6c2d77da3c9054e0052f48248a9aca40569320a"
+  },
+  "driver": {
+    "bytes": 469665,
+    "sha256": "652f1fc7ae2e163fbf51f37073e8d4d714a0dd64ca5fc1ff071f1f60b93073ba"
+  },
+  "owner": {
+    "bytes": 17336,
+    "sha256": "99d0edbc722e8344c059fef20e347387e167e24e7f094971e262aa25ba061838"
+  },
+  "decoded": {
+    "bytes": 6362957,
+    "sha256": "05d59993c5df86f7b5d85aa545118f87ebdf18195346971fb077b8706fffa6c1"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 04:00:36 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807577f0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d6e73"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807577f0",
+  "crc32": "c1c0d69b",
+  "production_driver": {
+    "bytes": 455282,
+    "sha256": "fbe164323ecb4dc340b4fcec2058b4e9900160c6283ffca6be1aff2554ba20ae"
+  },
+  "previous_ram_image": {
+    "bytes": 1928789,
+    "sha256": "4c4248c3bc5a3aab2a79512017e45a37b5b150a235202051f9f79a4dcc08e5e8"
+  },
+  "may_run_production_optics": true,
+  "production_owner_has_no_test_cutoff": true,
+  "optical_enable_is_transient": true,
+  "panel_readback_is_diagnostic": true,
+  "requires_disconnected_fibre": true,
+  "gpio_provider": {
+    "bytes": 6568,
+    "sha256": "f1279433dd1b9a43bc6a578500532dc2ec60086a01c98918e1ea8bd78ca47248"
+  },
+  "gpio0_production_acquisition": true,
+  "sequence": {
+    "hg1_optics_sequence.c": {
+      "bytes": 55957,
+      "sha256": "199b0771b3ee772c6037d672d69a1dee80d448901d289b95897d6efad949959f"
+    },
+    "hg1_optics_sequence.h": {
+      "bytes": 13700,
+      "sha256": "82ef3d11981ea1585f7d21b83e7e8e45b2bc26f8a92f84dd38fa14b0247cb0ea"
+    }
+  }
+}

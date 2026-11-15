@@ -1,0 +1,282 @@
+{
+  "status": "PANEL_AND_O1_PASS",
+  "build_id": "2026-11-15T03:59:38.370973+00:00",
+  "rootfs": {
+    "bytes": 3834220,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "96a5416fc5501f79078a1deb568770b4f8bf930b044737e628a1cd07eb20f549"
+  },
+  "ram_image": {
+    "bytes": 1928819,
+    "sha256": "cc099fc7e41eacf54046dcb7d6c2d77da3c9054e0052f48248a9aca40569320a"
+  },
+  "panel": {
+    "mode": "0x00000000",
+    "lan": "0x00020f78",
+    "pon": "0x001b1000",
+    "los": "0x001b1000",
+    "parallel": "0x00010084",
+    "pad": "0x00008042",
+    "force": "0x15554555",
+    "blink": "0x00004249"
+  },
+  "initial_force": [
+    0,
+    0
+  ],
+  "nor_writes_compiled_out": true,
+  "original_u_boot": true,
+  "full_nor_unchanged": true,
+  "authenticated_luci": true,
+  "config_files_verified": 17,
+  "manual": {
+    "status": "PASS",
+    "forced_on": [
+      1,
+      1
+    ],
+    "returned_off": [
+      0,
+      0
+    ],
+    "optical_transmit_inhibited": true,
+    "optical_gpio_state_unchanged": true,
+    "visible_green_pon_and_red_los": true,
+    "observed_on_test_unit": true
+  },
+  "optics": {
+    "status": "PASS",
+    "samples": [
+      {
+        "offset_s": 0,
+        "uptime_s": 272.17,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 29,
+          "temperature_q8": 8730,
+          "vcc_100uv": 0,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 5,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 1,
+          "age_ms": [
+            550,
+            null,
+            550,
+            550,
+            550
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 5,
+        "uptime_s": 277.41,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 8730,
+          "vcc_100uv": 33858,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 45,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 2,
+          "age_ms": [
+            5770,
+            2420,
+            5770,
+            2420,
+            2420
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 15,
+        "uptime_s": 287.48,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 9462,
+          "vcc_100uv": 33862,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 103,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 5,
+          "age_ms": [
+            620,
+            3970,
+            620,
+            620,
+            620
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 35,
+        "uptime_s": 307.55,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 9646,
+          "vcc_100uv": 33870,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 254,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 11,
+          "age_ms": [
+            680,
+            4040,
+            680,
+            680,
+            680
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      },
+      {
+        "offset_s": 95,
+        "uptime_s": 367.62,
+        "optics": {
+          "schema": 1,
+          "attempted": 1,
+          "running": 1,
+          "error": 0,
+          "cold_configured": 1,
+          "post_cold_configured": 1,
+          "fsu_pending": 1,
+          "supervision": "polled",
+          "valid_channels": 31,
+          "temperature_q8": 9856,
+          "vcc_100uv": 33871,
+          "bias_2ua": 3125,
+          "tx_power_01uw": 0,
+          "rx_power_01uw": 0,
+          "tx_cdbm": 0,
+          "rx_cdbm": 0,
+          "event_cycles": 705,
+          "bandwidth_cycles": 0,
+          "ddm_cycles": 29,
+          "age_ms": [
+            820,
+            4150,
+            820,
+            820,
+            820
+          ]
+        },
+        "health": {
+          "driver_ready": "1",
+          "activation_ready": "1",
+          "init_error": "0",
+          "onu_state": "1",
+          "los": "1",
+          "optics_backend": "RTL8290B"
+        }
+      }
+    ],
+    "panel_force_samples": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "after_stop": [
+      0,
+      0
+    ],
+    "cleanup_checked": true,
+    "fibre_connected": false,
+    "final_error": 0
+  },
+  "initial_migration_transfer": "UART_ECHO_REJECTED_BEFORE_COMMAND_EXECUTION"
+}
