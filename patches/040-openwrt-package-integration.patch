@@ -30,7 +30,7 @@ index ffacd80a734f8c3d03822620ae13d623f2a29b8b..6ae892d7bce2163bd3e3ee6e82b001c7
    AUTOLOAD:=$(call AutoProbe,$(notdir $(NFT_FIB-m)))
    KCONFIG:=$(KCONFIG_NFT_FIB)
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..5c6690aa822c45cceb7719f124ed93e326e76225 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..9f413caf7bd08b50a474c09f2ced218f8099ccf2 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -39,7 +39,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5c6690aa822c45cceb7719f124ed93e3
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=6
++PKG_RELEASE:=7
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -106,7 +106,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5c6690aa822c45cceb7719f124ed93e3
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7991c10cc 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b5310d07734 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
@@ -129,7 +129,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7
  
  . /lib/functions/gpon-cal.sh
  . /lib/functions/onu-identity.sh
-@@ -33,6 +46,240 @@ log() {
+@@ -33,6 +46,241 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -347,7 +347,8 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7
 +		fi
 +		return 0
 +	fi
-+	if grep -q '"attempted":1' "$HG1_RUNTIME" 2>/dev/null; then
++	if grep -q '"attempted":1' "$HG1_RUNTIME" 2>/dev/null &&
++	   ! grep -q '"restart_allowed":1,' "$HG1_RUNTIME" 2>/dev/null; then
 +		printf 'optical-restart\n' > "$HG1_REBOOT"
 +		log "HG1 optical restart requires reboot"
 +		return 0
@@ -370,7 +371,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +617,12 @@ set_wifi_cal() {
+@@ -370,6 +618,12 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -383,7 +384,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..54ca7745c645472b89f51530084eb6d7
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +706,7 @@ start_service() {
+@@ -453,6 +707,7 @@ start_service() {
  # changes -> re-provision live, no reboot.
  reload_service() {
  	restart || return $?

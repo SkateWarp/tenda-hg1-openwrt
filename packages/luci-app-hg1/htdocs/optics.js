@@ -18,7 +18,12 @@ function statusNode(st) {
      [ 'temperature_c', _('Temperature'), '°C' ], [ 'voltage_v', _('Voltage'), 'V' ], [ 'bias_ma', _('Bias current'), 'mA' ]].forEach(function(x) {
         rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
     });
-    return E('div', {}, [st.optical_pending ? E('p', { 'class': 'alert-message warning' }, _('Saved optical changes require a reboot.')) : '',
+    var runtime = st.runtime || {};
+    var opticalRestartAvailable = runtime.restart_allowed === 1 ||
+        (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
+    return E('div', {}, [st.optical_pending ? E('p', { 'class': 'alert-message warning' },
+            opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
+            _('Saved optical changes require a reboot.')) : '',
         E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); }))]);
 }
 
@@ -30,10 +35,10 @@ return view.extend({
     load: function() { return Promise.all([uci.load('gpon'), callStatus()]); },
     render: function(data) {
         var m = new form.Map('gpon', _('Identity and optics'),
-            _('Calibration comes from this device’s factory data. Identity overrides are stored in the writable configuration and never rewrite factory data. Changes to an active optical identity take effect after reboot.'));
+            _('Calibration comes from this device’s factory data. Identity overrides are stored in the writable configuration and never rewrite factory data. The saved identity is applied when the optical service starts.'));
         var s = m.section(form.NamedSection, 'optical', 'optical', _('Optical operation')), o;
         o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = '1'; o.rmempty = false;
-        o.description = _('Disabling stops optical transmission. Re-enabling after a stop requires reboot; cold initialization is performed once per boot.');
+        o.description = _('Disabling stops optical transmission.');
         s = m.section(form.NamedSection, 'identity', 'gpon', _('Identity'));
         s.addremove = false;
         o = s.option(form.ListValue, 'source', _('Identity source')); o.value('factory', _('Saved device identity')); o.value('manual', _('Manual overrides')); o.rmempty = false;

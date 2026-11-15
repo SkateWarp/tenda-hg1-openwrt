@@ -5021,7 +5021,7 @@ index 3edcb13fef36d676842908d178bf0d2abed7ea5b..012bafe0e66c0443535c57c8e6daf9f1
  {
  }
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
-index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..f7704edc067af9af86a431ad6b9dd0880bd0ed8c 100644
+index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..e879bc7b1d5e6704a6958e3c403429d9eae916f2 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
 @@ -19,6 +19,7 @@
@@ -5245,10 +5245,11 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..f7704edc067af9af86a431ad6b9dd088
  			ret = l34_tbl_write(l, (enum l34_tbl)tbl, tidx, w,
  					    got - 2);
  		mutex_unlock(&l->lock);
-@@ -1277,6 +1345,7 @@ static int l34_proc_show(struct seq_file *sf, void *v)
+@@ -1277,6 +1345,8 @@ static int l34_proc_show(struct seq_file *sf, void *v)
  	 * nothing installed printed `hits=0` and then dumped 1278 set bits. */
  	l34_hit_sweep(l);
  	seq_printf(sf, "provisioned %u\n", l->provisioned ? 1 : 0);
++	seq_printf(sf, "engine_enabled %u\n", !!(l34_rd(l, L34_GLB_CFG) & BIT(0)));
 +	seq_printf(sf, "gpon_inhibited %u\n", READ_ONCE(l->inhibited) ? 1 : 0);
  	{
  		unsigned int nu, no, ni;

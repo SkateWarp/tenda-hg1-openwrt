@@ -295,6 +295,12 @@ static int hg1_optics_stop_locked(int error)
 	return stop_rc;
 }
 
+static bool hg1_optics_restart_allowed(void)
+{
+	return hg1_opt.attempted && !hg1_opt.running && !hg1_opt.error &&
+	       !luna_stopping && hg1_optics_inhibited();
+}
+
 static int hg1_optics_start_locked(void)
 {
 	const struct firmware *fw;
@@ -304,13 +310,24 @@ static int hg1_optics_start_locked(void)
 	lockdep_assert_held(&bosa_lock);
 	if (!luna_hg1 || !luna_driver_ready || luna_stopping) return -ENODEV;
 	if (hg1_opt.running) return 0; /* Idempotent service reload, no cold replay. */
-	if (hg1_opt.attempted) return hg1_opt.error ? hg1_opt.error : -EALREADY;
+	if (hg1_opt.error) return hg1_opt.error;
 	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
+	if (hg1_opt.attempted) {
+		if (!hg1_optics_restart_allowed())
+			return -EPERM;
+		/* A clean stop must still have TX power and TX_DISABLE inhibited. */
+		ret = hg1_optics_read_tx_locked(true);
+		if (ret != 1)
+			return ret < 0 ? ret : -EIO;
+	}
 	ret = request_firmware_direct(&fw, "hg1-rtl8290b.bin", NULL);
 	if (ret) return ret; /* Missing file caused no hardware access. */
 	ret = fw->size != sizeof(hg1_opt.parameters) ? -EINVAL :
 		hg1_seq_startup_validate(fw->data, fw->size, 0);
-	if (!ret) memcpy(hg1_opt.parameters, fw->data, sizeof(hg1_opt.parameters));
+	if (!ret) {
+		memset(&hg1_opt, 0, sizeof(hg1_opt));
+		memcpy(hg1_opt.parameters, fw->data, sizeof(hg1_opt.parameters));
+	}
 	release_firmware(fw);
 	if (ret) return ret;
 	hg1_opt.attempted = true;
@@ -446,11 +463,12 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 	mutex_lock(&bosa_lock);
 	valid = hg1_optics_valid();
 	seq_printf(s, "{\"schema\":1,\"attempted\":%u,\"running\":%u,\"error\":%d,"
-		"\"cold_configured\":%u,\"post_cold_configured\":%u,\"fsu_pending\":%u,"
+		"\"restart_allowed\":%u,\"cold_configured\":%u,\"post_cold_configured\":%u,"
+		"\"fsu_pending\":%u,"
 		"\"supervision\":\"polled\",\"valid_channels\":%u,\"temperature_q8\":%d,"
 		"\"vcc_100uv\":%d,\"bias_2ua\":%d,\"tx_power_01uw\":%u,\"rx_power_01uw\":%u,"
 		"\"tx_cdbm\":%d,\"rx_cdbm\":%d,\"event_cycles\":%u,\"bandwidth_cycles\":%u,\"ddm_cycles\":%u,\"age_ms\":[",
-		hg1_opt.attempted, hg1_opt.running, hg1_opt.error,
+		hg1_opt.attempted, hg1_opt.running, hg1_opt.error, hg1_optics_restart_allowed(),
 		hg1_opt.sequence.cold_configured, hg1_opt.sequence.post_cold_configured,
 		hg1_opt.sequence.fsu_pending, valid, hg1_opt.sample.temperature,
 		hg1_opt.sample.vcc, hg1_opt.sample.bias, hg1_opt.sample.tx_power, hg1_opt.sample.rx_power,

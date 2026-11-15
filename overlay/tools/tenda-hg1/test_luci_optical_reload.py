@@ -13,7 +13,8 @@ SOURCE = ROOT / 'package/utils/gpon-provision/files/gpon_provision.init'
 
 
 class OpticalReload(unittest.TestCase):
-    def run_reload(self, enabled='1', running=1, attempted=1, changed=False):
+    def run_reload(self, enabled='1', running=1, attempted=1, changed=False,
+                   restart_allowed=None, error=0):
         with tempfile.TemporaryDirectory(prefix='hg1-optical-reload-') as temporary:
             root = Path(temporary)
             (root/'params').mkdir()
@@ -21,7 +22,10 @@ class OpticalReload(unittest.TestCase):
             config = "config optical 'optical'\n option enabled '%s'\n" % enabled
             (root/'gpon').write_text(config)
             (root/'hash').write_text(('changed' if changed else hashlib.sha256(config.encode()).hexdigest())+'\n')
-            (root/'runtime').write_text(json.dumps({'running': running, 'attempted': attempted}, separators=(',', ':')))
+            state = {'running': running, 'attempted': attempted}
+            if restart_allowed is not None:
+                state.update(restart_allowed=restart_allowed, error=error)
+            (root/'runtime').write_text(json.dumps(state, separators=(',', ':')))
             source = SOURCE.read_text().replace('. /lib/functions/gpon-cal.sh', ':').replace('. /lib/functions/onu-identity.sh', ':')
             source = source.replace('/etc/config/gpon', str(root/'gpon'))
             (root/'init').write_text(source)
@@ -59,8 +63,20 @@ hg1_start_optics
         self.assertEqual(result['command'], 'untouched')
         self.assertFalse(result['staged'])
 
-    def test_reenable_after_a_stop_requires_a_reboot(self):
+    def test_older_driver_requires_reboot_after_stop(self):
         result = self.run_reload(running=0)
+        self.assertEqual(result['pending'], 'optical-restart\n')
+        self.assertEqual(result['command'], 'untouched')
+        self.assertFalse(result['staged'])
+
+    def test_clean_stop_can_stage_a_new_optical_start(self):
+        result = self.run_reload(running=0, restart_allowed=1)
+        self.assertTrue(result['staged'])
+        self.assertIsNone(result['pending'])
+        self.assertEqual(result['command'], 'untouched')
+
+    def test_optical_fault_stays_latched(self):
+        result = self.run_reload(running=0, restart_allowed=0, error=-5)
         self.assertEqual(result['pending'], 'optical-restart\n')
         self.assertEqual(result['command'], 'untouched')
         self.assertFalse(result['staged'])

@@ -167,9 +167,14 @@ function snapshot(data) {
             E('dt', {}, _('Sent to GPON')), E('dd', {}, rangesNode(vlans.tx))
         ])
     ]);
+    var runtime = st.runtime || {};
+    var opticalRestartAvailable = runtime.restart_allowed === 1 ||
+        (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
     return E('div', {}, [cards, E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('Connection')), topology,
         E('p', { 'class': 'hg1-muted' }, policyText), E('p', { 'class': 'hg1-muted' }, _('GPON registration and a WAN session are separate states. Internet reachability is not tested here.'))]), services, servicePanel(st.services), census,
-        st.optical_pending ? E('p', { 'class': 'alert-message warning' }, _('Saved optical changes require a reboot.')) : '']);
+        st.optical_pending ? E('p', { 'class': 'alert-message warning' },
+            opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
+            _('Saved optical changes require a reboot.')) : '']);
 }
 function readOverview() { return Promise.all([callOverview(), callWan().catch(function() { return {}; })]); }
 
