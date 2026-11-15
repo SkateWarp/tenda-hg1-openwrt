@@ -171,6 +171,17 @@ static void huawei_qos_update(const u8 *row, const u8 *ability, const u8 weights
 	}
 }
 
+bool omci_huawei_active_qos(const struct omci_huawei *state, struct omci_huawei_qos *qos)
+{
+	struct omci_huawei_update update = {};
+
+	if (!huawei_qos_enabled(state->uni_qos))
+		return false;
+	huawei_qos_update(state->uni_qos, state->ability, state->ds_weights, &update);
+	*qos = update.qos;
+	return true;
+}
+
 bool omci_huawei_release(const struct omci_huawei *state,
 			const struct omci_huawei_apply *apply)
 {

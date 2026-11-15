@@ -30,7 +30,7 @@ index ffacd80a734f8c3d03822620ae13d623f2a29b8b..6ae892d7bce2163bd3e3ee6e82b001c7
    AUTOLOAD:=$(call AutoProbe,$(notdir $(NFT_FIB-m)))
    KCONFIG:=$(KCONFIG_NFT_FIB)
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..9f413caf7bd08b50a474c09f2ced218f8099ccf2 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..33cbe2f2a6c2261ffdc1a4b783ee471ed747e5ec 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -39,7 +39,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..9f413caf7bd08b50a474c09f2ced218f
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=7
++PKG_RELEASE:=8
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -106,7 +106,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..9f413caf7bd08b50a474c09f2ced218f
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b5310d07734 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b96529f2965b 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
@@ -129,7 +129,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
  
  . /lib/functions/gpon-cal.sh
  . /lib/functions/onu-identity.sh
-@@ -33,6 +46,241 @@ log() {
+@@ -33,6 +46,270 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -193,12 +193,16 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
 +		case "$value" in gpon0.*) printf '%s' "${value#gpon0.}" ;; *) printf '0' ;; esac
 +		return 0
 +	fi
++	if [ "$1" = farend ]; then
++		config_get value identity farend
++		printf '%s' "$value"
++		return 0
++	fi
 +	[ "$source" != manual ] || config_get value identity "$1"
 +	if [ -z "$value" ]; then
 +		case "$1" in
 +		sw_ver1|sw_ver2) value=$(owrt_version 2>/dev/null) ;;
 +		omcc_version) value=0 ;;
-+		farend) value= ;;
 +		*) eval "value=\${RTK_$1:-}" ;;
 +		esac
 +	fi
@@ -222,7 +226,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
 +	model) maximum=20 ;;
 +	loid) maximum=24 ;;
 +	loid_passwd) maximum=12 ;;
-+	farend) case "$value" in ''|generic|zte) return 0 ;; *) return 1 ;; esac ;;
++	farend) case "$value" in ''|generic|zte|huawei) return 0 ;; *) return 1 ;; esac ;;
 +	wan_vlan)
 +		case "$value" in ''|*[!0-9]*) return 1 ;; esac
 +		[ "${#value}" -le 4 ] && [ "$value" -ge 0 ] && [ "$value" -le 4094 ]; return $? ;;
@@ -238,12 +242,21 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
 +}
 +
 +hg1_stage_identity() {
-+	local part=config source tmp name val pw sn password_mode
++	local part=config source tmp name val pw sn password_mode farend olt_clock
 +	umask 077
 +	hg1_status missing not-run false false || return 1
 +	rm -f "$HG1_PLAN" || return 1
 +	config_load gpon
 +	config_get source identity source factory
++	farend=$(hg1_identity_value farend)
++	olt_clock=0
++	if [ "$farend" = huawei ]; then
++		config_get olt_clock identity olt_clock 0
++		case "$olt_clock" in
++		0|1) ;;
++		*) hg1_status driver-rejected invalid-clock false false; return 1 ;;
++		esac
++	fi
 +	# Optical parameters always come from the protected on-board partition.
 +	# A user storage override must not select a different calibration image.
 +	case "$source" in factory|manual) ;; *) return 1 ;; esac
@@ -261,6 +274,12 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
 +	hg1_status plan-ready plan-valid true false || return 1
 +	if ! hg1_guards_set; then
 +		hg1_status driver-rejected driver-not-ready true false
++		return 1
++	fi
++	if [ "$farend" = huawei ] &&
++	   { [ ! -e "$LASER_PARAM_DIR/hg1_olt_clock" ] ||
++	     ! grep -qx 'hg1_huawei_available: 1' "$GPON_HEALTH" 2>/dev/null; }; then
++		hg1_status driver-rejected compatibility-unavailable true false
 +		return 1
 +	fi
 +	rtk_load "$part"
@@ -310,6 +329,16 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
 +			return 1
 +		fi
 +	done
++	if [ -e "$LASER_PARAM_DIR/hg1_olt_clock" ] &&
++	   grep -qx 'hg1_huawei_available: 1' "$GPON_HEALTH" 2>/dev/null; then
++		if ! printf '%s\n' "$olt_clock" > "$LASER_PARAM_DIR/hg1_olt_clock"; then
++			hg1_status driver-rejected driver-rejected true false
++			return 1
++		fi
++	elif [ "$farend" = huawei ]; then
++		hg1_status driver-rejected compatibility-unavailable true false
++		return 1
++	fi
 +	# HG1's kernel setter accepts this as staging only, independently of boot
 +	# arguments. Other boards retain their existing activation setter behavior.
 +	if hg1_guards_set && printf '%s' "$sn" > "$LASER_PARAM_DIR/onu_sn" &&
@@ -371,7 +400,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +618,12 @@ set_wifi_cal() {
+@@ -370,6 +647,12 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -384,7 +413,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e32621d11eeb8f8ac494066a5f625b53
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +707,7 @@ start_service() {
+@@ -453,6 +736,7 @@ start_service() {
  # changes -> re-provision live, no reboot.
  reload_service() {
  	restart || return $?

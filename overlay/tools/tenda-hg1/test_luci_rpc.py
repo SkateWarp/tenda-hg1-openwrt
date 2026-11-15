@@ -63,6 +63,18 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertFalse(status['persistent'])
         self.assertTrue(all(value is None for value in status['optical'].values()))
 
+    def test_huawei_status_accepts_only_recognized_profile_and_typed_fields(self):
+        health = self.root / 'proc/gpon_health'
+        health.write_text('omci_profile: huawei\nhg1_huawei_available: 1\n'
+                          'hg1_huawei_qos_active: 0\nhg1_huawei_qos_error: -5\n'
+                          'hg1_olt_clock: 2\nonu_sn: TEST01234567\n')
+        self.assertEqual(self.call('status')['health'], {
+            'omci_profile': 'huawei', 'hg1_huawei_available': 1, 'hg1_huawei_qos_active': 0,
+            'hg1_huawei_qos_error': -5, 'hg1_olt_clock': 2,
+        })
+        health.write_text('omci_profile: custom-device-text\nhg1_olt_clock: unexpected\n')
+        self.assertEqual(self.call('status')['health'], {})
+
     def test_expired_channels_are_not_reported_as_measurements(self):
         runtime = dict(schema=1, running=1, error=0, cold_configured=1, post_cold_configured=1,
             valid_channels=31, temperature_q8=6528, vcc_100uv=33000, bias_2ua=1500,

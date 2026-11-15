@@ -14,6 +14,14 @@ function statusNode(st) {
         [_('Optical startup'), st.runtime == null ? _('Unavailable') : st.runtime.error ? _('Fault') : st.runtime.running ? _('Running') : _('Stopped')],
         [_('Calibration'), st.calibration && st.calibration.plan_valid ? _('Validated from this unit') : _('Not available')]
     ];
+    var profiles = { generic: _('Generic'), zte: _('ZTE'), huawei: _('Huawei') };
+    rows.push([_('Active OMCI profile'), profiles[h.omci_profile] || _('Unavailable')]);
+    if (h.omci_profile === 'huawei') {
+        var clock = [ _('Disabled'), _('Waiting for the OLT'), _('Pending'), _('Updated'), _('Failed') ];
+        rows.push([_('OLT clock'), clock[h.hg1_olt_clock] || _('Unavailable')]);
+        rows.push([_('Downstream queue policy'), h.hg1_huawei_qos_error ? _('Switch error') :
+            h.hg1_huawei_qos_active === 1 ? _('Applied') : _('Default')]);
+    }
     [[ 'rx_dbm', _('Receive power'), 'dBm' ], [ 'tx_dbm', _('Transmit power'), 'dBm' ],
      [ 'temperature_c', _('Temperature'), '°C' ], [ 'voltage_v', _('Voltage'), 'V' ], [ 'bias_ma', _('Bias current'), 'mA' ]].forEach(function(x) {
         rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
@@ -71,7 +79,13 @@ return view.extend({
         o.retain = true;
         o = s.option(form.ListValue, 'farend', _('OLT compatibility mode'));
         o.value('', _('Automatic')); o.value('generic', _('Generic')); o.value('zte', _('ZTE'));
-        o.depends('source', 'manual'); o.retain = true;
+        var available = data[1].health && data[1].health.hg1_huawei_available === 1;
+        if (available || uci.get('gpon', 'identity', 'farend') === 'huawei')
+            o.value('huawei', available ? _('Huawei') : _('Huawei (driver unavailable)'));
+        o.description = _('The profile is applied when the optical service starts.');
+        o = s.option(form.Flag, 'olt_clock', _('Allow the OLT to update the clock'));
+        o.depends('farend', 'huawei'); o.retain = true;
+        o.description = _('Interprets the OLT calendar and time as UTC.');
         o = s.option(form.ListValue, 'omcc_version', _('OMCC version'));
         o.value('0', _('Automatic'));
         [128,129,130,131,132,133,134,160,161,162,163].forEach(function(v) { o.value(String(v), '0x' + v.toString(16)); });

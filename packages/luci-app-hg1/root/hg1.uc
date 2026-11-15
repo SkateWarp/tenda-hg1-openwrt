@@ -22,8 +22,10 @@ function jsonfile(path, limit) {
 function status() {
     let c = cursor(), health = {}, runtime = jsonfile('/proc/hg1_optics', 4096);
     for (let line in split(textfile('/proc/gpon_health', 16384) || '', '\n')) {
-        let m = match(line, /^(driver_ready|activation_ready|onu_state|los|init_error|hg1_rx_profile_staged|hg1_identity_staged): (-?[0-9]+)$/);
+        let m = match(line, /^(driver_ready|activation_ready|onu_state|los|init_error|hg1_rx_profile_staged|hg1_identity_staged|hg1_huawei_available|hg1_huawei_qos_active|hg1_huawei_qos_error|hg1_olt_clock|hg1_olt_clock_error): (-?[0-9]+)$/);
         if (m) health[m[1]] = int(m[2]);
+        let profile = match(line, /^omci_profile: (generic|zte|huawei|unknown)$/);
+        if (profile) health.omci_profile = profile[1];
     }
     let optical = {};
     let names = [ 'temperature_c', 'voltage_v', 'bias_ma', 'tx_dbm', 'rx_dbm' ];

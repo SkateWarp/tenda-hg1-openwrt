@@ -85,6 +85,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                        str(CURRENT_GPON / 'gpon_omci_policy.c'),
                        str(CURRENT_GPON / 'gpon_omci_runtime.c')]
             if filename == 'omci_uni_qos_test.c':
+                (tmp / 'linux/timekeeping.h').write_text('#pragma once\n')
                 eth = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
                 flags += ['-I' + str(CURRENT_GPON.parent / 'flowcore')]
                 sources += [str(eth / 'rtl9602c_uni_qos.c')]

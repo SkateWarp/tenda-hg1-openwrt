@@ -1,0 +1,174 @@
+{
+  "status": "PASS",
+  "scope": "Direct Ethernet TCP during O1 with fibre disconnected",
+  "tool_version": "3.22",
+  "rootfs": {
+    "bytes": 3834188,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "2fc98dd5b4e64ec050892bdbeab3c596e1549d92bce30581ec30da0df5b5c821"
+  },
+  "pc_to_ont": {
+    "seconds": 60.005,
+    "receive_mbps": 167.234,
+    "send_mbps": 167.313,
+    "retries": 7,
+    "optical_samples": [
+      {
+        "uptime_s": 2562.26,
+        "worker": 27240,
+        "events": 17,
+        "ddmi": 1,
+        "error": 0
+      },
+      {
+        "uptime_s": 2572.59,
+        "worker": 27385,
+        "events": 89,
+        "ddmi": 4,
+        "error": 0
+      },
+      {
+        "uptime_s": 2583.2,
+        "worker": 27537,
+        "events": 166,
+        "ddmi": 7,
+        "error": 0
+      },
+      {
+        "uptime_s": 2593.8,
+        "worker": 27687,
+        "events": 241,
+        "ddmi": 10,
+        "error": 0
+      },
+      {
+        "uptime_s": 2604.43,
+        "worker": 27838,
+        "events": 316,
+        "ddmi": 13,
+        "error": 0
+      },
+      {
+        "uptime_s": 2614.92,
+        "worker": 27987,
+        "events": 391,
+        "ddmi": 16,
+        "error": 0
+      },
+      {
+        "uptime_s": 2622.54,
+        "worker": 28095,
+        "events": 445,
+        "ddmi": 18,
+        "error": 0
+      }
+    ],
+    "cpu": {
+      "host_total": 0.504919340343122,
+      "host_user": 0.0487277981668646,
+      "host_system": 0.4561898763255799,
+      "remote_total": 30.4312762408884,
+      "remote_user": 0.40287232851519955,
+      "remote_system": 30.028398912799332
+    }
+  },
+  "ont_to_pc": {
+    "seconds": 60.001,
+    "receive_mbps": 127.033,
+    "send_mbps": 127.041,
+    "retries": 0,
+    "optical_samples": [
+      {
+        "uptime_s": 2622.78,
+        "worker": 28099,
+        "events": 447,
+        "ddmi": 18,
+        "error": 0
+      },
+      {
+        "uptime_s": 2633.02,
+        "worker": 28181,
+        "events": 489,
+        "ddmi": 21,
+        "error": 0
+      },
+      {
+        "uptime_s": 2645.23,
+        "worker": 28258,
+        "events": 528,
+        "ddmi": 23,
+        "error": 0
+      },
+      {
+        "uptime_s": 2655.61,
+        "worker": 28338,
+        "events": 568,
+        "ddmi": 25,
+        "error": 0
+      },
+      {
+        "uptime_s": 2665.99,
+        "worker": 28411,
+        "events": 606,
+        "ddmi": 27,
+        "error": 0
+      },
+      {
+        "uptime_s": 2676.37,
+        "worker": 28487,
+        "events": 644,
+        "ddmi": 29,
+        "error": 0
+      },
+      {
+        "uptime_s": 2683.05,
+        "worker": 28545,
+        "events": 673,
+        "ddmi": 30,
+        "error": 0
+      }
+    ],
+    "cpu": {
+      "host_total": 7.15115638968791,
+      "host_user": 0.307837838121486,
+      "host_system": 6.843316885696127,
+      "remote_total": 66.4998990595187,
+      "remote_user": 0.16403619805319025,
+      "remote_system": 66.33585619542744
+    }
+  },
+  "l34_o1": {
+    "provisioned": 0,
+    "engine_enabled": 0,
+    "gpon_inhibited": 1,
+    "binds": 0,
+    "offered": 0,
+    "installs": 0,
+    "removals": 0,
+    "hits_seen": 0,
+    "owners": [
+      0,
+      0,
+      0
+    ]
+  },
+  "stopped_after_test": true,
+  "all_nor_matches": true,
+  "same_boot": true,
+  "saved_configuration_verified": true,
+  "authenticated_luci": true,
+  "packages_verified": {
+    "iperf3-3.22-r1.apk": {
+      "sha256": "7fd3c9ef58b5d0e3d25ad3ca5f30195215e221466dd9c8fe0b1850f5bb21e04a",
+      "bytes": 2858
+    },
+    "libiperf3-3.22-r1.apk": {
+      "sha256": "320d07ec454db5c0f05406d2e70f52a9a268b0311e1fc41aff343a3d53ff0d82",
+      "bytes": 72490
+    },
+    "libatomic1-14.3.0-r5.apk": {
+      "sha256": "61b33cfe5c9e6eca07a45cf2e69f4499fcdd5a73adc28776c1975efd75cff0b0",
+      "bytes": 6083
+    }
+  }
+}

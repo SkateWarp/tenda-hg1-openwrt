@@ -60,7 +60,7 @@ config_get() {
  if [ -f "$HG1_TEST/options/$3" ]; then
   fixture_value=$(cat "$HG1_TEST/options/$3")
  else
-  case "$3" in source) fixture_value=factory ;; config_part) fixture_value=config ;; *) fixture_value= ;; esac
+  case "$3" in source) fixture_value=factory ;; config_part) fixture_value=config ;; *) fixture_value=${4:-} ;; esac
  fi
  export "$1=$fixture_value"
 }
@@ -224,6 +224,48 @@ hg1_stage_identity
         self.assertEqual(values['onu_farend'], 'zte\n')
         self.assertEqual(values['onu_omcc_version'], '162\n')
         self.assertEqual(values['onu_wan_vlan'], '20\n')
+
+    @staticmethod
+    def huawei_driver(directory, params):
+        health = directory / 'health'
+        health.write_text(health.read_text() + 'hg1_huawei_available: 1\n')
+        (params / 'hg1_olt_clock').write_text('untouched')
+
+    def test_huawei_selection_keeps_saved_identity_and_enables_clock_only_on_request(self):
+        for clock in (None, '1'):
+            with self.subTest(clock=clock):
+                opts = {'farend': 'huawei', 'vendor_id': 'USER', 'sn': 'USER89ABCDEF'}
+                if clock is not None:
+                    opts['olt_clock'] = clock
+                rc, status, values = self.stage(self.huawei_driver, opts)
+                self.assertEqual(rc, 0)
+                self.assertTrue(status['digital_profile_staged'])
+                self.assertEqual(values['onu_farend'], 'huawei\n')
+                self.assertEqual(values['onu_sn'], 'TEST01234567')
+                self.assertEqual(values['onu_vendor_id'], 'TEST\n')
+                self.assertEqual(values['hg1_olt_clock'], (clock or '0') + '\n')
+
+    def test_invalid_clock_request_does_not_reach_any_driver_parameter(self):
+        rc, status, values = self.stage(self.huawei_driver, {'farend': 'huawei', 'olt_clock': 'bogus'})
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'invalid-clock')
+        self.assertEqual(values['onu_sn'], 'untouched')
+        self.assertEqual(values['onu_password'], 'untouched')
+        self.assertEqual(values['hg1_olt_clock'], 'untouched')
+
+    def test_huawei_selection_requires_the_compatible_driver(self):
+        rc, status, values = self.stage(options={'farend': 'huawei'})
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'compatibility-unavailable')
+        self.assertEqual(values['onu_farend'], 'untouched')
+        self.assertEqual(values['onu_sn'], 'untouched')
+        self.assertEqual(values['onu_password'], 'untouched')
+
+    def test_selecting_generic_clears_the_running_clock_policy_on_next_start(self):
+        rc, _, values = self.stage(self.huawei_driver, {'farend': 'generic', 'olt_clock': '1'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_farend'], 'generic\n')
+        self.assertEqual(values['hg1_olt_clock'], '0\n')
 
     def test_explicit_provider_service_vlan_is_independent_of_local_translation(self):
         rc, _, values = self.stage(options={'source': 'factory', 'service_vlan': '100', 'wan_device': 'gpon0.20'})

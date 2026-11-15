@@ -101,6 +101,8 @@ static int gpon_omci_diag_line(const u8 *p, unsigned n, const u8 *r, int rn,
                               char *line, unsigned cap)
 { consume(p,n); return 0; }
 static void luna_uni_apply_kick(void) { CHECK(!locks); kicks++; }
+static bool luna_hg1;
+static void hg1_huawei_cancel_clock_locked(void) { CHECK(locks==1); }
 #include "queue_functions.inc"
 
 static void reset(void)

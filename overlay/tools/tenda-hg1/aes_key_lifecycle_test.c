@@ -106,6 +106,7 @@ static void luna_ploam_capture(int dir, const u8 *m, unsigned len)
 { CHECK(dir == GPON_OLT_US && len == 12); captures++; }
 static unsigned gpon_us_misc_cnt(int n) { return (unsigned)n; }
 #include "luna_aes.inc"
+static bool hg1_huawei_failed(void) { return false; }
 #include "key_driver.inc"
 
 static void state(void *s, enum gpon_ostate st) { }

@@ -63,6 +63,7 @@ static int luna_cam_xact(unsigned which, unsigned op, u8 flow, void *v, void *hi
 bool luna_gpon_data_ready(void);
 #include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
+static bool hg1_huawei_failed(void) { return false; }
 #include "driver_crypto.inc"
 
 static int tx(void *sh, u8 queue, const u8 *m)

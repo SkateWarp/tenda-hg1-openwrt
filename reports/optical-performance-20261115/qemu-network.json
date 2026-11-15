@@ -1,0 +1,155 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3834188,
+    "sha256": "2fc98dd5b4e64ec050892bdbeab3c596e1549d92bce30581ec30da0df5b5c821"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IP packet crosses target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the PPP address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "Passthrough policy joins both ports and disables DHCP/WAN",
+      "passed": true
+    },
+    {
+      "name": "Passthrough removes the old VLAN device while preserving saved WAN settings",
+      "passed": true
+    },
+    {
+      "name": "Management positive control is reachable before guard installation",
+      "passed": true
+    },
+    {
+      "name": "Actual nft bridge guard blocks upstream management access",
+      "passed": true
+    },
+    {
+      "name": "Ethernet management remains reachable with guard active",
+      "passed": true
+    },
+    {
+      "name": "upstream-to-Ethernet: 4094 VIDs, PCP/DEI, VID0, QinQ and untagged bytes preserved",
+      "passed": true,
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0,
+      "missing_example_hex": []
+    },
+    {
+      "name": "Ethernet-to-upstream: 4094 VIDs, PCP/DEI, VID0, QinQ and untagged bytes preserved",
+      "passed": true,
+      "expected": 4107,
+      "received": 4107,
+      "missing": 0,
+      "modified": 0,
+      "missing_example_hex": []
+    },
+    {
+      "name": "translation-downstream: retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames",
+      "passed": true,
+      "expected": 1354,
+      "received": 1354,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "translation-upstream: retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames",
+      "passed": true,
+      "expected": 1354,
+      "received": 1354,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Saved PPPoE VLAN resumes after returning to router mode",
+      "passed": true
+    },
+    {
+      "name": "Translated router uses local VLAN 30 without a retained VLAN 20 device",
+      "passed": true
+    },
+    {
+      "name": "Router PPPoE works with provider VLAN 20 translated to local VLAN 30",
+      "passed": true
+    },
+    {
+      "name": "Router NAT works through bidirectional VLAN translation",
+      "passed": true
+    },
+    {
+      "name": "No guest kernel panic or OOM during network tests",
+      "passed": true
+    }
+  ],
+  "network_isolated": true,
+  "virtual_nic": {
+    "model": "virtio-net-pci",
+    "ctrl_vlan": false,
+    "reason": "The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing."
+  },
+  "policy_scope": "Target hg1-network plan, UCI/netifd/firewall and exact nft guard rules; hardware-gated apply and ASIC mode switch are not exercised",
+  "ac_liveness": {
+    "session_limit": 1,
+    "lcp_echo_interval_seconds": 2,
+    "lcp_echo_failure": 3,
+    "client_wait_seconds": 60,
+    "scope": "Laboratory AC policy, not an ISP timeout guarantee"
+  }
+}

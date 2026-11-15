@@ -168,6 +168,27 @@ static int luna_quiesce_locked(void) {
  return luna_quiesce_finish_locked(ret ?: (luna_hg1_optics_ready ? activate_error : 0));
 }
 static void luna_resume_poll(void) {}
+struct delayed_work {
+ bool pending;
+ unsigned long delay;
+};
+static struct delayed_work gpon_optical_work;
+static bool schedule_delayed_work(struct delayed_work *work, unsigned long delay)
+{
+ if (work->pending)
+  return false;
+ work->pending = true;
+ work->delay = delay;
+ return true;
+}
+static bool cancel_delayed_work(struct delayed_work *work)
+{
+ bool pending = work->pending;
+
+ work->pending = false;
+ return pending;
+}
+
 static int request_firmware_direct(const struct firmware **out,const char *name,void *device) {
  if(firmware_error) return firmware_error;
  assert(!strcmp(name,"hg1-rtl8290b.bin")); *out=&fw; return 0;
@@ -246,6 +267,8 @@ static void reset(unsigned fail) {
  power_output=generic_bosa=optics_self_managed=false;generic_calibrations=0;
  gpon_fsm_state=1;power_level=0;disable_level=1;activation_calls=activate_error=gpio_error=firmware_error=0;
  offload_error=0;
+ gpon_optical_work = (struct delayed_work){};
+ hg1_optics_worker_runs = 0;
  jiffies=0;capture_writes=omci_publications=0;fw.size=sizeof(file_data);
 }
 int main(void) {
@@ -255,8 +278,10 @@ int main(void) {
  assert(!power_level && !disable_level && activation_calls==1);
  assert(event_reads==1 && event_disable_level==0);
  assert(!generic_calibrations);
+ assert(gpon_optical_work.pending && gpon_optical_work.delay == 0);
  assert(!hg1_optics_start_locked() && bus.calls==cold_calls && activation_calls==1);
- hg1_optics_service_locked();assert(hg1_opt.running && hg1_opt.ddm_cycles==1 && hg1_optics_valid()==29);
+ assert(hg1_optics_service_locked());
+ assert(hg1_opt.running && hg1_opt.ddm_cycles==1 && hg1_optics_valid()==29);
  bus.elapsed+=4000000;jiffies+=4000;hg1_optics_service_locked();
  assert(hg1_opt.running && hg1_opt.ddm_cycles==2 && hg1_optics_valid()==31);
  struct seq_file output={0};unsigned calls=bus.calls;hg1_optics_show(&output,NULL);
@@ -267,7 +292,12 @@ int main(void) {
  jiffies+=16000;assert(!hg1_optics_valid());
  assert(!hg1_optics_set("stop", NULL));
  assert(!hg1_opt.running && !luna_hg1_optics_ready && power_level && disable_level);
- calls=bus.calls;assert(hg1_optics_start_locked()==-EALREADY && bus.calls==calls);
+ assert(!gpon_optical_work.pending && hg1_optics_restart_allowed());
+ calls = bus.calls;
+ assert(!hg1_optics_service_locked() && bus.calls == calls);
+ assert(!hg1_optics_start_locked() && activation_calls == 2 && bus.calls > calls);
+ assert(gpon_optical_work.pending && gpon_optical_work.delay == 0);
+ assert(!hg1_optics_stop_locked(0) && !gpon_optical_work.pending);
  /* Every cold byte transaction, including writes that reached the device. */
  for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=cold_calls;i++) {
   reset(i);bus.scenario=applied?4:0;assert(hg1_optics_start_locked()==-EIO);
@@ -279,7 +309,10 @@ int main(void) {
  for(unsigned i=1;i<=service_calls;i++) {
   reset(0);assert(!hg1_optics_start_locked());bus.fail_at=bus.calls+i;
   hg1_optics_service_locked();assert(hg1_opt.error==-EIO && !hg1_opt.running && power_level && disable_level);
-  assert(!hg1_optics_valid());calls=bus.calls;hg1_optics_service_locked();assert(calls==bus.calls);faults++;
+  assert(!hg1_optics_valid() && !gpon_optical_work.pending);
+  calls = bus.calls;
+  assert(!hg1_optics_service_locked() && calls == bus.calls);
+  faults++;
  }
  reset(0);fw.size--;assert(hg1_optics_start_locked()==-EINVAL && !bus.calls && !hg1_opt.attempted);
  reset(0);file_data[512]=132;assert(hg1_optics_start_locked()==-EINVAL && !bus.calls);
