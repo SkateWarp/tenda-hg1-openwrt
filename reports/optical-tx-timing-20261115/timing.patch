@@ -1,0 +1,189 @@
+--- luna_hg1_optics.inc
++++ luna_hg1_optics.inc
+@@ -72,6 +72,50 @@
+ 	       !bosa_laser_up && luna_ploam_cfg_live.hold;
+ }
+ 
++/* RAM diagnostic only. Optical bus values are never recorded. */
++static struct {
++	u64 began;
++	const char *phase;
++	const char *timeout;
++	char operation;
++	unsigned int argument;
++	u32 last_us, bus_max_us, sleep_max_us, sleep_excess_us;
++	u32 bus_ops, sleeps, total_bus_us, total_sleep_us;
++} hg1_tx_timing;
++
++static void hg1_tx_timing_timeout(const char *cause)
++{
++	if (hg1_tx_timing.began && !hg1_tx_timing.timeout)
++		hg1_tx_timing.timeout = cause;
++}
++
++static void hg1_tx_timing_operation(char op, unsigned int arg, unsigned int high,
++				    u64 began, int error)
++{
++	u32 us;
++
++	if (!began)
++		return;
++	us = div_u64(ktime_get_ns() - began, NSEC_PER_USEC);
++	hg1_tx_timing.operation = op;
++	hg1_tx_timing.argument = arg;
++	hg1_tx_timing.last_us = us;
++	if (op == 'D') {
++		hg1_tx_timing.sleeps++;
++		hg1_tx_timing.total_sleep_us += us;
++		hg1_tx_timing.sleep_max_us = max(hg1_tx_timing.sleep_max_us, us);
++		if (us > high)
++			hg1_tx_timing.sleep_excess_us = max(hg1_tx_timing.sleep_excess_us,
++							    us - high);
++	} else {
++		hg1_tx_timing.bus_ops++;
++		hg1_tx_timing.total_bus_us += us;
++		hg1_tx_timing.bus_max_us = max(hg1_tx_timing.bus_max_us, us);
++		if (error == -ETIMEDOUT)
++			hg1_tx_timing_timeout(op == 'R' ? "i2c-read" : "i2c-write");
++	}
++}
++
+ static int hg1_optics_budget(void)
+ {
+ 	u64 now = ktime_get_ns();
+@@ -81,12 +125,16 @@
+ 	lockdep_assert_held(&bosa_lock);
+ 	if (luna_stopping)
+ 		return -ESHUTDOWN;
+-	if (now >= hg1_opt.deadline)
++	if (now >= hg1_opt.deadline) {
++		hg1_tx_timing_timeout("optical-deadline");
+ 		return -ETIMEDOUT;
++	}
+ 	if (!deadline)
+ 		return 0;
+-	if (now >= deadline)
++	if (now >= deadline) {
++		hg1_tx_timing_timeout("guard-deadline");
+ 		return -ETIMEDOUT;
++	}
+ 	if (!hg1_optics_inhibited())
+ 		return -EPERM;
+ 	ret = hg1_optics_read_tx_locked(hg1_opt.initial_power_deadline != 0);
+@@ -140,26 +188,46 @@
+ 
+ static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
+ {
++	u64 began;
+ 	int ret = hg1_optics_budget();
+-	if (ret) return ret;
++
++	if (ret)
++		return ret;
++	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
+ 	ret = bosa_read_reg(reg);
+-	if (ret < 0) return ret;
++	hg1_tx_timing_operation('R', reg, 0, began, ret);
++	if (ret < 0)
++		return ret;
+ 	*value = ret;
+ 	return hg1_optics_budget();
+ }
++
+ static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
+ {
++	u64 began;
+ 	int ret = hg1_optics_budget();
+-	if (ret) return ret;
++
++	if (ret)
++		return ret;
++	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
+ 	ret = bosa_write_reg(reg, value);
++	hg1_tx_timing_operation('W', reg, 0, began, ret);
+ 	return ret ? ret : hg1_optics_budget();
+ }
++
+ static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+ {
++	u64 began;
+ 	int ret = hg1_optics_budget();
+-	if (ret) return ret;
+-	if (!low || high < low || high > 1000000) return -EINVAL;
+-	usleep_range(low, high + (low == high ? 100 : 0));
++
++	if (ret)
++		return ret;
++	if (!low || high < low || high > 1000000)
++		return -EINVAL;
++	high += low == high ? 100 : 0;
++	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
++	usleep_range(low, high);
++	hg1_tx_timing_operation('D', low, high, began, 0);
+ 	return hg1_optics_budget();
+ }
+ static u64 hg1_optics_time(void *ctx)
+@@ -196,8 +264,10 @@
+ 	 * inhibit before observing the deadline or reporting either error.
+ 	 */
+ 	restore = gpiod_set_raw_value(laser_tx_dis, true);
+-	if (!first && ktime_get_ns() >= hg1_opt.tx_prepare_deadline)
++	if (!first && ktime_get_ns() >= hg1_opt.tx_prepare_deadline) {
++		hg1_tx_timing_timeout("restore-deadline");
+ 		first = -ETIMEDOUT;
++	}
+ 	hg1_opt.tx_prepare_deadline = 0;
+ 	if (!restore) {
+ 		int power = first ? hg1_optics_read_tx_locked(true) :
+@@ -278,19 +348,29 @@
+ 		return first;
+ 
+ 	/* Bound the interval from the first GPIO13 write to its restoration. */
+-	hg1_opt.tx_prepare_deadline = ktime_get_ns() + 500000000ULL;
++	memset(&hg1_tx_timing, 0, sizeof(hg1_tx_timing));
++	hg1_tx_timing.phase = "tx-disable-low";
++	hg1_tx_timing.began = ktime_get_ns();
++	hg1_opt.tx_prepare_deadline = hg1_tx_timing.began + 500000000ULL;
+ 	first = gpiod_set_raw_value(laser_tx_dis, false);
+-	if (!first)
++	if (!first) {
++		hg1_tx_timing.phase = "settle";
+ 		first = hg1_optics_delay(NULL, 10000, 10200);
+-	if (!first)
++	}
++	if (!first) {
++		hg1_tx_timing.phase = "optical-events";
+ 		first = hg1_optics_setup_events_locked();
+-	if (!first)
++	}
++	if (!first) {
++		hg1_tx_timing.phase = "tx-adc";
+ 		first = hg1_seq_tx_power_refresh(&hg1_opt.sequence,
+ 						hg1_opt.parameters, sizeof(hg1_opt.parameters),
+ 						&sample);
++	}
+ 	if (!first)
+ 		first = hg1_optics_budget();
+ 	if (!first) {
++		hg1_tx_timing.phase = "gpio0-low";
+ 		trace.before = hg1_optics_read_tx_locked(false);
+ 		trace.requested = ktime_get_ns();
+ 		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+@@ -302,7 +382,17 @@
+ 	if (!first)
+ 		first = hg1_optics_budget();
+ 
++	if (!first)
++		hg1_tx_timing.phase = "restore-tx-disable";
+ 	first = hg1_optics_restore_tx_disable_locked(first);
++	pr_info("luna-gpon: HG1 TX timing phase=%s cause=%s error=%d elapsed_us=%llu op=%c arg=%u last_us=%u bus_ops=%u bus_us=%u bus_max_us=%u sleeps=%u sleep_us=%u sleep_max_us=%u excess_us=%u\n",
++		hg1_tx_timing.phase, hg1_tx_timing.timeout ?: "none", first,
++		(unsigned long long)div_u64(ktime_get_ns() - hg1_tx_timing.began, NSEC_PER_USEC),
++		hg1_tx_timing.operation ?: '-', hg1_tx_timing.argument, hg1_tx_timing.last_us,
++		hg1_tx_timing.bus_ops, hg1_tx_timing.total_bus_us, hg1_tx_timing.bus_max_us,
++		hg1_tx_timing.sleeps, hg1_tx_timing.total_sleep_us, hg1_tx_timing.sleep_max_us,
++		hg1_tx_timing.sleep_excess_us);
++	hg1_tx_timing.began = 0;
+ 	if (first && trace.requested) {
+ 		unsigned int i;
+ 

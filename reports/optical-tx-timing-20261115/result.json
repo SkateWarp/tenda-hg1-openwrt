@@ -1,0 +1,188 @@
+{
+  "status": "GPIO_FAILURE_CAPTURED",
+  "diagnostic": {
+    "bytes": 1935934,
+    "sha256": "b21e46eca1fbd60045d2090578072cc9933ac3a00e23a55824d0939039a6a5ad"
+  },
+  "rootfs": {
+    "bytes": 3834776,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "bdbd0400c2f7cbd43ba81753e7f81bdca07fa06f7d636236d902afc2dcfe8f97"
+  },
+  "fibre_connected": false,
+  "same_ram_boot": true,
+  "nor_matches": true,
+  "saved_configuration_verified": true,
+  "authenticated_luci": true,
+  "optical_stopped": true,
+  "passes": [
+    {
+      "profile": "generic",
+      "inventory_rows": [
+        0,
+        0,
+        0
+      ],
+      "clock": 0,
+      "optics_state": 1,
+      "events": 61,
+      "ddmi": 2,
+      "live_profile_write_rejected": true,
+      "refusal_errno": 16,
+      "hardware_qos_active": false,
+      "ethernet_carrier": 1,
+      "observed_port_ability_links": [
+        0,
+        0
+      ],
+      "rpc_state_verified": true,
+      "index": 1,
+      "elapsed_seconds": 17.309,
+      "tx_timing": {
+        "phase": "restore-tx-disable",
+        "cause": "none",
+        "error": 0,
+        "elapsed_us": 282624,
+        "op": "W",
+        "arg": 372,
+        "last_us": 737,
+        "bus_ops": 193,
+        "bus_us": 166209,
+        "bus_max_us": 947,
+        "sleeps": 11,
+        "sleep_us": 111636,
+        "sleep_max_us": 10265,
+        "excess_us": 65
+      }
+    },
+    {
+      "profile": "huawei",
+      "inventory_rows": [
+        2,
+        1,
+        15
+      ],
+      "clock": 1,
+      "optics_state": 1,
+      "events": 92,
+      "ddmi": 3,
+      "live_profile_write_rejected": true,
+      "refusal_errno": 16,
+      "hardware_qos_active": false,
+      "ethernet_carrier": 1,
+      "observed_port_ability_links": [
+        0,
+        0
+      ],
+      "rpc_state_verified": true,
+      "index": 2,
+      "elapsed_seconds": 21.124,
+      "tx_timing": {
+        "phase": "restore-tx-disable",
+        "cause": "none",
+        "error": 0,
+        "elapsed_us": 282712,
+        "op": "W",
+        "arg": 372,
+        "last_us": 737,
+        "bus_ops": 193,
+        "bus_us": 166174,
+        "bus_max_us": 921,
+        "sleeps": 11,
+        "sleep_us": 111581,
+        "sleep_max_us": 10235,
+        "excess_us": 41
+      }
+    }
+  ],
+  "failed": {
+    "index": 3,
+    "profile": "generic",
+    "clock_requested": 1,
+    "driver_state": {
+      "schema": 1,
+      "attempted": 1,
+      "running": 0,
+      "error": -5,
+      "restart_allowed": 0,
+      "cold_configured": 1,
+      "post_cold_configured": 1,
+      "fsu_pending": 1,
+      "supervision": "polled",
+      "valid_channels": 0,
+      "temperature_q8": 0,
+      "vcc_100uv": 0,
+      "bias_2ua": 0,
+      "tx_power_01uw": 0,
+      "rx_power_01uw": 0,
+      "tx_cdbm": 0,
+      "rx_cdbm": 0,
+      "worker_runs": 389,
+      "event_cycles": 0,
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 0,
+      "age_ms": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "health": {
+      "activation_ready": 0,
+      "onu_state": 1,
+      "los": -1,
+      "omci_profile": "generic",
+      "hg1_huawei_available": 1,
+      "hg1_huawei_qos_active": 0,
+      "hg1_huawei_qos_error": 0,
+      "hg1_olt_clock": 0,
+      "hg1_olt_clock_error": 0
+    },
+    "tx_timing": {
+      "phase": "gpio0-low",
+      "cause": "none",
+      "error": -5,
+      "elapsed_us": 457666,
+      "op": "W",
+      "arg": 372,
+      "last_us": 739,
+      "bus_ops": 193,
+      "bus_us": 166191,
+      "bus_max_us": 921,
+      "sleeps": 11,
+      "sleep_us": 111519,
+      "sleep_max_us": 10237,
+      "excess_us": 41
+    }
+  },
+  "gpio_readbacks": [
+    "[  225.316092] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=12160 ns100=103680 original_result=0",
+    "[  225.316299] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282624 op=W arg=372 last_us=737 bus_ops=193 bus_us=166209 bus_max_us=947 sleeps=11 sleep_us=111636 sleep_max_us=10265 excess_us=65",
+    "[  242.323055] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=118080 ns100=210560 original_result=0",
+    "[  242.323287] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282712 op=W arg=372 last_us=737 bus_ops=193 bus_us=166174 bus_max_us=921 sleeps=11 sleep_us=111581 sleep_max_us=10235 excess_us=41",
+    "[  263.557415] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103680 original_result=-5",
+    "[  263.557541] luna-gpon: RAM settling sample=0 ns=10560 power=1 disable=0 disable_direction=0 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02344270 i2c_command=00000002",
+    "[  263.557633] luna-gpon: RAM settling complete samples=1 closed=0 original_result=-5 retained",
+    "[  263.732746] luna-gpon: HG1 TX timing phase=gpio0-low cause=none error=-5 elapsed_us=457666 op=W arg=372 last_us=739 bus_ops=193 bus_us=166191 bus_max_us=921 sleeps=11 sleep_us=111519 sleep_max_us=10237 excess_us=41",
+    "[  263.732847] luna-gpon: HG1 late window before=1 after_restore=1 count=16 error=-5",
+    "[  263.733028] luna-gpon: HG1 late window elapsed_us=576 power=1",
+    "[  263.733072] luna-gpon: HG1 late window elapsed_us=11637 power=1",
+    "[  263.733106] luna-gpon: HG1 late window elapsed_us=22689 power=1",
+    "[  263.733140] luna-gpon: HG1 late window elapsed_us=32862 power=1",
+    "[  263.733174] luna-gpon: HG1 late window elapsed_us=43566 power=1",
+    "[  263.733208] luna-gpon: HG1 late window elapsed_us=54265 power=1",
+    "[  263.733242] luna-gpon: HG1 late window elapsed_us=65300 power=1",
+    "[  263.733275] luna-gpon: HG1 late window elapsed_us=75845 power=1",
+    "[  263.733309] luna-gpon: HG1 late window elapsed_us=86900 power=1",
+    "[  263.733343] luna-gpon: HG1 late window elapsed_us=97954 power=1",
+    "[  263.733376] luna-gpon: HG1 late window elapsed_us=109008 power=1",
+    "[  263.733410] luna-gpon: HG1 late window elapsed_us=120065 power=1",
+    "[  263.733445] luna-gpon: HG1 late window elapsed_us=131178 power=1",
+    "[  263.733478] luna-gpon: HG1 late window elapsed_us=142287 power=1",
+    "[  263.733512] luna-gpon: HG1 late window elapsed_us=153345 power=1",
+    "[  263.733545] luna-gpon: HG1 late window elapsed_us=164400 power=1"
+  ],
+  "finished_utc": "2026-11-15T12:01:54.751202+00:00"
+}

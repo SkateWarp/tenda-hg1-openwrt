@@ -1,0 +1,9 @@
+# Timing the optical transmit preparation
+
+The diagnostic distinguishes expiration of the preparation deadline from an I²C read or write timeout. It measures the elapsed time of each transaction and each explicit settling delay while the guarded transmit interval is open. The production sequence, GPIO operations and 500 ms deadline are retained. It reports the timing after TX_DISABLE is asserted again and records no calibration data. The changes apply to the preceding RAM observer. [Timing patch](timing.patch) · [Diagnostic kernel](ram-kernel.json) · [Preceding observer](../optical-restart-timeout-20261115/README.md)
+
+The generic and Huawei profiles reached O1. Transmit preparation took 282.624 ms and 282.712 ms, respectively. Both starts completed 193 I²C transactions and eleven settling delays. The third start returned EIO at the GPIO0-low request. It completed the same number of transactions and delays, with 166.191 ms spent in I²C calls. The longest transaction took 0.921 ms and the longest settling delay took 10.237 ms. [Timing and state records](result.json)
+
+GPIO0 remained high in all sixteen samples after the low request, through 164.400 ms. It still read high after TX_DISABLE was asserted again. The error stayed latched and the optical worker remained stopped. The sampling path recorded the high level while retaining the original failure. The separate ETIMEDOUT recorded in the previous run did not recur in this series.
+
+The service already resets the RTL8290B before cold calibration. This failure occurred after cold and post-cold configuration completed. The existing GPON MAC reset occurs during kernel initialization and is a distinct operation. The test unit ran with fibre disconnected and verified its settings, authenticated LuCI and all NOR bytes after the diagnostic.
