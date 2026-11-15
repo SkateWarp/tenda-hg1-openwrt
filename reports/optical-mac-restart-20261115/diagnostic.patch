@@ -1,0 +1,214 @@
+--- a/luna_gpon.c
++++ b/luna_gpon.c
+@@ -4411,7 +4411,7 @@
+  * Wait (bounded) for the GPON MAC to report RST_DONE after the SerDes sequence
+  * has issued the SDS+MAC reset. Returns 0 on RST_DONE, -ETIMEDOUT otherwise.
+  */
+-static int __init gpon_wait_rst_done(void)
++static int gpon_wait_rst_done(void)
+ {
+ 	int i;
+ 
+@@ -10241,7 +10241,7 @@
+ 	pi_field(PI_PONIP_CTL_US, 0, 0, 0);
+ }
+ 
+-static int __init hg1_close_upstream_for_reset(const char *phase)
++static int hg1_close_upstream_for_reset(const char *phase)
+ {
+ 	if (!luna_hg1)
+ 		return 0;
+--- a/luna_hg1_optics.inc
++++ b/luna_hg1_optics.inc
+@@ -332,6 +332,153 @@
+ 	}
+ }
+ 
++/* RAM-only probe. Repeat the same inhibited GPIO0 request after a MAC reset. */
++static bool hg1_ram_late_gpio0;
++
++struct hg1_ram_mac_sample {
++	const char *phase;
++	u64 us;
++	u32 reset, onu, us_cfg, us_proc, us_pip, gpio_sel, io_mode;
++	int power, disable, power_dir, disable_dir;
++};
++
++struct hg1_ram_mac_trace {
++	struct hg1_ram_mac_sample samples[10];
++	unsigned int count;
++	u64 start_ns;
++};
++
++static void hg1_ram_mac_sample(struct hg1_ram_mac_trace *trace, const char *phase)
++{
++	struct hg1_ram_mac_sample *s = &trace->samples[trace->count++];
++
++	s->phase = phase;
++	s->us = div_u64(ktime_get_ns() - trace->start_ns, NSEC_PER_USEC);
++	s->reset = gpon_rd(GPON_RESET);
++	s->onu = gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & GPON_ONU_STATE_MASK;
++	s->us_cfg = gpon_rd(GPON_GTC_US_CFG);
++	s->us_proc = gpon_rd(GPON_GTC_US_PROC_MODE);
++	s->us_pip = pi_rd(PI_PONIP_CTL_US);
++	s->gpio_sel = sw_rd(SOC_IO_GPIO_EN);
++	s->io_mode = sw_rd(SOC_IO_MODE_EN);
++	s->power = gpiod_get_raw_value(laser_tx_pwr);
++	s->disable = gpiod_get_raw_value(laser_tx_dis);
++	s->power_dir = gpiod_get_direction(laser_tx_pwr);
++	s->disable_dir = gpiod_get_direction(laser_tx_dis);
++}
++
++/* bosa_lock and the stopped owner exclude optical and activation work. */
++static int hg1_ram_probe_precondition(void)
++{
++	int state;
++
++	if (!hg1_optics_inhibited() || hg1_opt.running || luna_stopping ||
++	    timer_pending(&gpon_fsm_timer))
++		return -EPERM;
++	state = hg1_optics_read_tx_locked(true);
++	return state == 1 ? 0 : (state < 0 ? state : -EIO);
++}
++
++static int hg1_ram_probe_power(struct hg1_ram_mac_trace *trace,
++			       const char *first, const char *last, const char *off,
++			       bool *stuck_high)
++{
++	int ret = hg1_ram_probe_precondition();
++	int restore;
++
++	if (ret)
++		return ret;
++
++	ret = gpiod_set_raw_value(laser_tx_pwr, false);
++	hg1_ram_mac_sample(trace, first);
++	ret = ret ?: hg1_optics_check_tx_inhibit_locked(true);
++	if (!ret) {
++		usleep_range(10000, 11000);
++		ret = hg1_optics_check_tx_inhibit_locked(true);
++	}
++	hg1_ram_mac_sample(trace, last);
++	*stuck_high = trace->samples[trace->count - 2].power == 1 &&
++		      trace->samples[trace->count - 1].power == 1;
++
++	/* The setter may have changed DATA even if it reported an error. */
++	restore = gpiod_set_raw_value(laser_tx_pwr, true);
++	hg1_ram_mac_sample(trace, off);
++	restore = restore ?: hg1_ram_probe_precondition();
++	return ret ?: restore;
++}
++
++static void hg1_ram_probe_mac_locked(void)
++{
++	struct hg1_ram_mac_trace trace = { .start_ns = ktime_get_ns() };
++	bool control_high = false, treatment_high = false, pulsed = false;
++	unsigned int i;
++	u32 asserted = 0;
++	int ret, wait_rc = 0, gate_rc = 0, cleanup_rc = 0;
++
++	lockdep_assert_held(&bosa_lock);
++	ret = hg1_ram_probe_precondition();
++	if (ret)
++		goto report;
++	if ((gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & GPON_ONU_STATE_MASK) != 1) {
++		ret = -EPERM;
++		goto report;
++	}
++	if (luna_gpon_irq) {
++		disable_irq(luna_gpon_irq);
++		cancel_work_sync(&luna_ds_ploam_work);
++	}
++
++	hg1_ram_mac_sample(&trace, "entry");
++	ret = hg1_ram_probe_power(&trace, "control-low", "control-dwell", "control-off",
++				   &control_high);
++	if (ret || !control_high)
++		goto unmask;
++
++	/* Hold optical power and TX_DISABLE high across the digital reset. */
++	ret = hg1_ram_probe_precondition();
++	if (ret)
++		goto unmask;
++	gpon_wr(GPON_RESET, GPON_SOFT_RST);
++	asserted = gpon_rd(GPON_RESET);
++	gpon_wr(GPON_RESET, 0);
++	pulsed = true;
++	wait_rc = gpon_wait_rst_done();
++	hg1_ram_mac_sample(&trace, "reset-done");
++	gate_rc = hg1_close_upstream_for_reset("after stopped-state probe");
++	hg1_ram_mac_sample(&trace, "reset-closed");
++	ret = wait_rc ?: (gate_rc ?: hg1_ram_probe_precondition());
++	if (!ret && (!(asserted & GPON_SOFT_RST) ||
++		     (trace.samples[trace.count - 1].reset & GPON_SOFT_RST)))
++		ret = -EIO;
++	if (!ret)
++		ret = hg1_ram_probe_power(&trace, "reset-low", "reset-dwell", "reset-off",
++					   &treatment_high);
++
++unmask:
++	cleanup_rc = hg1_ram_probe_precondition();
++	if (cleanup_rc) {
++		/* A failed experiment still closes the transmit path. */
++		luna_close_upstream();
++		luna_gpio_drive(laser_tx_dis, true, "HG1 probe TX_DISABLE restore");
++		luna_gpio_drive(laser_tx_pwr, true, "HG1 probe power restore");
++		cleanup_rc = hg1_ram_probe_precondition();
++	}
++	if (luna_gpon_irq)
++		enable_irq(luna_gpon_irq);
++report:
++	for (i = 0; i < trace.count; i++) {
++		const struct hg1_ram_mac_sample *s = &trace.samples[i];
++
++		pr_info("luna-gpon: HG1 restart probe phase=%s us=%llu reset=%08x onu=%u power=%d disable=%d power_dir=%d disable_dir=%d us_cfg=%08x us_proc=%08x us_pip=%08x gpio_sel=%08x io_mode=%08x\n",
++			s->phase, s->us, s->reset, s->onu, s->power, s->disable,
++			s->power_dir, s->disable_dir, s->us_cfg, s->us_proc, s->us_pip,
++			s->gpio_sel, s->io_mode);
++	}
++	pr_info("luna-gpon: HG1 restart probe complete control_high=%u pulsed=%u asserted=%08x wait=%d gates=%d treatment_high=%u error=%d cleanup=%d\n",
++		control_high, pulsed, asserted, wait_rc, gate_rc, treatment_high, ret,
++		cleanup_rc);
++}
++
+ static int hg1_optics_prepare_tx_locked(void)
+ {
+ 	struct hg1_late_window trace = {};
+@@ -348,6 +495,7 @@
+ 		return first;
+ 
+ 	/* Bound the interval from the first GPIO13 write to its restoration. */
++	hg1_ram_late_gpio0 = false;
+ 	memset(&hg1_tx_timing, 0, sizeof(hg1_tx_timing));
+ 	hg1_tx_timing.phase = "tx-disable-low";
+ 	hg1_tx_timing.began = ktime_get_ns();
+@@ -374,8 +522,10 @@
+ 		trace.before = hg1_optics_read_tx_locked(false);
+ 		trace.requested = ktime_get_ns();
+ 		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+-		if (first == -EIO)
++		if (first == -EIO) {
++			hg1_ram_late_gpio0 = hg1_optics_read_tx_locked(false) == 1;
+ 			hg1_observe_late_window(&trace);
++		}
+ 	}
+ 	if (!first)
+ 		first = hg1_optics_check_tx_locked(false);
+@@ -477,6 +627,7 @@
+ 	hg1_opt.sequence.check_power_after_reset = hg1_optics_check_power_after_reset_locked;
+ 	hg1_opt.sequence.mode = 0;
+ 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
++	hg1_ram_late_gpio0 = false;
+ 	ret = luna_quiesce_locked();
+ 	if (!ret) ret = hg1_optics_request_power_locked();
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+@@ -500,7 +651,8 @@
+ 	schedule_delayed_work(&gpon_optical_work, 0);
+ 	return 0;
+ fail:
+-	hg1_optics_stop_locked(ret);
++	if (!hg1_optics_stop_locked(ret) && ret == -EIO && hg1_ram_late_gpio0)
++		hg1_ram_probe_mac_locked();
+ 	return ret;
+ }
+ 

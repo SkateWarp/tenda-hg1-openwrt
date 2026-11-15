@@ -1,0 +1,258 @@
+{
+  "status": "EXPECTED_FAILURE_NOT_EXERCISED",
+  "same_ram_boot": true,
+  "fibre_connected": false,
+  "nor_unchanged_during_probe": true,
+  "jffs2_changed_during_normal_shutdown": null,
+  "ram_image": {
+    "bytes": 1936591,
+    "sha256": "8433191992820cfdff15285c3c14f0803be431ed268147246b99fe3d5bccb9fb"
+  },
+  "rootfs": {
+    "bytes": 3834776,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "bdbd0400c2f7cbd43ba81753e7f81bdca07fa06f7d636236d902afc2dcfe8f97"
+  },
+  "starts": [
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 67,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 14.554,
+      "index": 1
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 99,
+      "ddm_cycles": 5,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 19.207,
+      "index": 2
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 73,
+      "ddm_cycles": 4,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 23.891,
+      "index": 3
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 59,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 22.49,
+      "index": 4
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 56,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 19.641,
+      "index": 5
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 59,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 21.141,
+      "index": 6
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 55,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 19.959,
+      "index": 7
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 58,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 19.831,
+      "index": 8
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 54,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 15.709,
+      "index": 9
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 56,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 18.828,
+      "index": 10
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 57,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 20.284,
+      "index": 11
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 60,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 21.53,
+      "index": 12
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 55,
+      "ddm_cycles": 3,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 18.269,
+      "index": 13
+    }
+  ],
+  "probe": {
+    "summary": {},
+    "samples": [],
+    "log": [
+      "[  538.139035] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282258 op=W arg=372 last_us=736 bus_ops=193 bus_us=166054 bus_max_us=922 sleeps=11 sleep_us=111602 sleep_max_us=10234 excess_us=40",
+      "[  563.352322] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282186 op=W arg=372 last_us=759 bus_ops=193 bus_us=165974 bus_max_us=921 sleeps=11 sleep_us=111596 sleep_max_us=10234 excess_us=37",
+      "[  588.322890] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282275 op=W arg=372 last_us=740 bus_ops=193 bus_us=165999 bus_max_us=953 sleeps=11 sleep_us=111635 sleep_max_us=10245 excess_us=64",
+      "[  613.473510] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282459 op=W arg=372 last_us=740 bus_ops=193 bus_us=166236 bus_max_us=1255 sleeps=11 sleep_us=111599 sleep_max_us=10235 excess_us=38"
+    ]
+  },
+  "optical_stopped": true,
+  "returned_to_nor": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "finished_utc": "2026-11-15T13:15:41.092202+00:00",
+  "runtime_reset_tested_on_device": false,
+  "gpio_samples": [
+    {
+      "final_gpio0_low_request": [
+        0,
+        0,
+        0
+      ],
+      "error": 0,
+      "tx_duration_us": 282258,
+      "i2c_ops": 193
+    },
+    {
+      "final_gpio0_low_request": [
+        0,
+        0,
+        0
+      ],
+      "error": 0,
+      "tx_duration_us": 282186,
+      "i2c_ops": 193
+    },
+    {
+      "final_gpio0_low_request": [
+        0,
+        0,
+        0
+      ],
+      "error": 0,
+      "tx_duration_us": 282275,
+      "i2c_ops": 193
+    },
+    {
+      "final_gpio0_low_request": [
+        0,
+        0,
+        0
+      ],
+      "error": 0,
+      "tx_duration_us": 282459,
+      "i2c_ops": 193
+    }
+  ],
+  "modeled_cases": {
+    "native_asan_ubsan": 15,
+    "mips_big_endian_qemu_4kc": 15
+  },
+  "serial_recovery": "Root transfer completion marker differed. The root filesystem SHA-256 matched on the same boot."
+}

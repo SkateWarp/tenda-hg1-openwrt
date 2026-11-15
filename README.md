@@ -84,7 +84,7 @@ OpenXpon checks GPIO level and direction immediately. Its RX settling wait and o
 
 Use the measured timing spread to tune waits and deadlines. Retain the transmit inhibits, readback checks and failure handling, and allow for the observed variation between cold starts and software restarts. Verify the resulting timings with repeat boots on the device.
 
-Both original reboot paths reach the HG1's watchdog and PCIe bus protection writes. The installed kernel uses a different watchdog timing value. A full reboot recovered optical startup after the second service start failed. A controlled GPON MAC reset during service restart remains to be tested. [Original restart review](reports/stock-reboot-20261115/README.md)
+Both original reboot paths reach the HG1's watchdog and PCIe bus protection writes. The installed kernel uses a different watchdog timing value. A full reboot recovered optical startup after the second service start failed. Thirteen subsequent RAM starts reached O1 without the late GPIO0 error. That run exercised the normal restart path and left the conditional MAC reset probe untriggered. [Original restart review](reports/stock-reboot-20261115/README.md) · [Repeated optical starts](reports/optical-mac-restart-20261115/README.md)
 
 ## Modular updates
 

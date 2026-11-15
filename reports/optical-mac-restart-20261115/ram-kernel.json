@@ -1,0 +1,80 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7917924,
+    "sha256": "4d35e1669cd5eb2e35f75aff6474eb34ce3c55088952db53dec3fceb6542db9f"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1936591,
+    "sha256": "8433191992820cfdff15285c3c14f0803be431ed268147246b99fe3d5bccb9fb"
+  },
+  "driver": {
+    "bytes": 472706,
+    "sha256": "798b3c299ac6667f3a6203e45d59c973f1625f39e47bdecb6e267d6e3d84ef0c"
+  },
+  "owner": {
+    "bytes": 27355,
+    "sha256": "60c842b72188a2458e62af5cf34c06d8a46ccff1bbde16d48b2a433da8f1521a"
+  },
+  "decoded": {
+    "bytes": 6379309,
+    "sha256": "d22da46f04bb0fc318a87b06ba348fea34cd30bc0794bf13be7bef560cd9614a"
+  },
+  "nor_writes_enabled": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 12:58:02 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80757a30"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d8ccf"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80757a30",
+  "crc32": "65e76579",
+  "control_uimage": {
+    "bytes": 1935934,
+    "sha256": "b21e46eca1fbd60045d2090578072cc9933ac3a00e23a55824d0939039a6a5ad"
+  },
+  "probe_patch": {
+    "bytes": 7066,
+    "sha256": "fc4940bd5eb9810c64bf12f5994cab46219b7ff1b0d56715b4432b9f0dadd941"
+  },
+  "requires_disconnected_fibre": true,
+  "preserves_original_activation_error": true,
+  "runtime_probe_only_after_verified_late_gpio_eio_and_stop": true,
+  "rx_configuration_recovery": false
+}
