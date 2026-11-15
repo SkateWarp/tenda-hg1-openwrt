@@ -1,0 +1,121 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -113,7 +113,10 @@
+ 	before = gpiod_get_raw_value(laser_tx_pwr);
+ 	started = ktime_get_ns();
+ 	deadline = started + 750 * NSEC_PER_MSEC;
+-	ret = gpiod_direction_output_raw(laser_tx_pwr, false);
++	if (hg1_late_gpio0 == 2)
++		ret = gpiod_set_raw_value(laser_tx_pwr, false);
++	else
++		ret = gpiod_direction_output_raw(laser_tx_pwr, false);
+ 	if (ret)
+ 		return ret;
+ 	for (;;) {
+@@ -292,7 +295,9 @@
+ 	return stop_rc;
+ }
+ 
+-/* RAM comparison. Keep the provider's original DATA-then-direction request. */
++/* GPIO order comparison is local to this synchronous, guarded request. */
++extern struct task_struct *hg1_gpio0_order_task;
++
+ static int hg1_optics_claim_gpio0_locked(void)
+ {
+ 	struct device_node *np;
+@@ -318,7 +323,10 @@
+ 	if (!np)
+ 		return -ENODEV;
+ 	ret = 0;
++	if (hg1_late_gpio0 == 2)
++		WRITE_ONCE(hg1_gpio0_order_task, current);
+ 	desc = luna_laser_gpio_get(np, "tx-power", &ret);
++	WRITE_ONCE(hg1_gpio0_order_task, NULL);
+ 	of_node_put(np);
+ 	if (ret || !desc)
+ 		return ret ?: -ENODEV;
+@@ -331,7 +339,8 @@
+ 	after_dir = gpiod_get_direction(desc);
+ 	pr_info("luna-gpon: HG1 late GPIO0 claim before=%d dir_before=%d after=%d dir_after=%d select=%08x,%08x\n",
+ 		before, direction, after, after_dir, select, sw_rd(SOC_IO_GPIO_EN));
+-	if (after < 0 || after_dir != direction || !luna_upstream_closed() ||
++	if (after < 0 || after_dir != (hg1_late_gpio0 == 2 ? 0 : direction) ||
++	    !luna_upstream_closed() ||
+ 	    gpiod_get_raw_value(laser_tx_dis) != 1 || gpiod_get_direction(laser_tx_dis) != 0)
+ 		return -EIO;
+ 	return hg1_optics_budget();
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -9799,8 +9799,8 @@
+ static struct gpio_desc *laser_tx_pwr;
+ 
+ /* RAM comparison. Hold a device reference for raw reads without .request. */
+-static bool hg1_late_gpio0;
+-module_param(hg1_late_gpio0, bool, 0400);
++static unsigned int hg1_late_gpio0;
++module_param(hg1_late_gpio0, uint, 0400);
+ 
+ static struct gpio_device *hg1_gpio0_device;
+ static struct gpio_desc *hg1_gpio0_reader;
+--- a/drivers/gpio/gpio-luna.c
++++ b/drivers/gpio/gpio-luna.c
+@@ -16,6 +16,8 @@
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
+ #include <linux/property.h>
++#include <linux/sched.h>
++#include <linux/string.h>
+ #include <linux/spinlock.h>
+ 
+ #define LUNA_GPIO_DIR		0x08	/* 1 = output */
+@@ -49,9 +51,50 @@
+ 			mask, v, desired, sampled);
+ }
+ 
++
++/* RAM diagnostic. This task is inside the guarded optical GPIO request. */
++struct task_struct *hg1_gpio0_order_task;
++
++static int luna_gpio_direction_before_selection(struct luna_gpio *lg)
++{
++	const u32 pins = BIT(0) | BIT(13);
++	u32 before, after_dir;
++
++	if (strcmp(lg->gc.label, "18003300.gpio"))
++		return -ENODEV;
++	before = readl(lg->base + LUNA_GPIO_DATA);
++	if ((readl(lg->pad_en) & pins) != BIT(13) ||
++	    (readl(lg->base + LUNA_GPIO_DIR) & pins) != BIT(13) ||
++	    (before & pins) != pins)
++		return -EPERM;
++
++	luna_gpio_update(lg, lg->base + LUNA_GPIO_DIR, BIT(0), true);
++	after_dir = readl(lg->base + LUNA_GPIO_DATA);
++	if ((readl(lg->base + LUNA_GPIO_DIR) & pins) != pins ||
++	    (readl(lg->pad_en) & pins) != BIT(13) || (after_dir & pins) != pins) {
++		pr_info("luna-gpio: HG1 direction before selection stopped data_before=%08x data_after_direction=%08x\n",
++			before, after_dir);
++		luna_gpio_update(lg, lg->base + LUNA_GPIO_DIR, BIT(0), false);
++		return -EIO;
++	}
++
++	luna_gpio_update(lg, lg->pad_en, BIT(0), true);
++	if ((readl(lg->pad_en) & pins) != pins) {
++		luna_gpio_update(lg, lg->pad_en, BIT(0), false);
++		luna_gpio_update(lg, lg->base + LUNA_GPIO_DIR, BIT(0), false);
++		return -EIO;
++	}
++	pr_info("luna-gpio: HG1 direction before selection data_before=%08x data_after_direction=%08x data_after_selection=%08x\n",
++		before, after_dir, readl(lg->base + LUNA_GPIO_DATA));
++	return 0;
++}
++
+ static int luna_gpio_request(struct gpio_chip *gc, unsigned int offset)
+ {
+ 	struct luna_gpio *lg = gpiochip_get_data(gc);
++
++	if (!offset && READ_ONCE(hg1_gpio0_order_task) == current)
++		return luna_gpio_direction_before_selection(lg);
+ 
+ 	luna_gpio_update(lg, lg->pad_en, BIT(offset), true);
+ 	if (!(readl(lg->pad_en) & BIT(offset))) {
