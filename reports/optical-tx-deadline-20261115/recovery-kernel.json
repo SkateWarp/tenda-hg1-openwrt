@@ -1,0 +1,88 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59228,
+    "sha256": "a7e2b63a80ff10f0f9aaad03b6aec082fa4edf420996bb949b073575e765dd7c"
+  },
+  "kernel": {
+    "bytes": 7909936,
+    "sha256": "5230d0a12bc9bda2af09293c746f833adcc2d6c2ac95bdcca195fb62d4edae27"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1933190,
+    "sha256": "20043522c8a4899ccf93452b5186ea013dcc7e7f9d18b27dfbce133b06ba9984"
+  },
+  "driver": {
+    "bytes": 457314,
+    "sha256": "200174a4e4bd58a37aed2c1bb7fe183acc093c1e979c86dc58e7fdb567d3f813"
+  },
+  "owner": {
+    "bytes": 21252,
+    "sha256": "4f1a902b7aaecb52daa2b249c0270f5b304a388c6f6ee081b4abc5cd8c3c9fcf"
+  },
+  "decoded": {
+    "bytes": 6372653,
+    "sha256": "5106354d74bfd21f09f91d0b2a167ef984697c42f3573517497b3fb925762ce9"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 15:50:15 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807569f0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d7f86"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807569f0",
+  "crc32": "50f8bc7f",
+  "production_driver_and_gpio_provider": true,
+  "restore_script": {
+    "bytes": 1374,
+    "sha256": "d86355fb2d09f5835a4e5dbf1648397156580d47df3ef6cb90d9c16b7f4180ec"
+  },
+  "gpio_provider": {
+    "bytes": 4564,
+    "sha256": "7959452729d7419dc7f42d2ebcab1c46a2b17ae3288b81504a04ffd355b1d5e0"
+  },
+  "requires_disconnected_fibre": true,
+  "installed_root_partition_verified_during_handoff": true,
+  "target_rootfs": {
+    "bytes": 3838204,
+    "sha256": "ed2744d12cd92430c4b7f39f55be4c19d46d5d89fd76d4e08f6000fea845d026"
+  },
+  "one_cold_restart_for_tx_preparation_deadline": true,
+  "both_attempts_share_15_second_startup_budget": true,
+  "tx_preparation_limit_ms": 500
+}
