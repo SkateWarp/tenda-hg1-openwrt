@@ -111,6 +111,9 @@
 	 * Only the checked per-unit optical owner can release this initial hold. */
 	memory-region = <&pbo_us>, <&pbo_ds>;
 	realtek,laser-off;
-	/* V26 uses parallel LED output 1 for switch source UTP1 (type 2). */
+	/* Panel outputs from V26. The Ethernet source is UTP1 (type 2). */
 	realtek,port-leds = <1 2>;
+	realtek,pon-led = <6>;
+	realtek,los-led = <15>;
+	realtek,pon-led-registration-only;
 };

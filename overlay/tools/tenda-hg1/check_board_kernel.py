@@ -218,8 +218,10 @@ def inspect(tree, config, overlay_source):
     check('optical_hold_and_ro_bootargs', required_args.issubset(args))
     check('optical_dt_inhibit_and_shared_gpon_enabled', 'realtek,laser-off' in tree.get('/gpon', {})
           and strings(prop('/gpon', 'status')) == ['okay'])
-    check('board_lan_led_map', cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
-          and not any(name in tree.get('/gpon', {}) for name in ('realtek,pon-led', 'realtek,los-led'))
+    check('board_panel_led_map', cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
+          and cells(prop('/gpon', 'realtek,pon-led')) == [6]
+          and cells(prop('/gpon', 'realtek,los-led')) == [15]
+          and 'realtek,pon-led-registration-only' in tree.get('/gpon', {})
           and not any(arg.startswith('luna_gpon.gpon_leds=') for arg in args))
     disable = cells(prop('/pon-optics', 'tx-disable-gpios'))
     power = cells(prop('/pon-optics', 'tx-power-gpios'))
