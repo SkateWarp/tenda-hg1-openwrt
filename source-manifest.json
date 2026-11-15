@@ -36,6 +36,13 @@
       "sha256": "ef92f4abb88185d7ec2ce67126587eb9d832c0d2557f5f7d03c6ced1fcb95fbc"
     },
     {
+      "bytes": 5616,
+      "mode": 420,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/libs/mbedtls/Makefile",
+      "sha256": "446b46d3969e74bc20d07f20de0840f07fe9b75f3ff5e473064eb3c2e011280f"
+    },
+    {
       "bytes": 1871,
       "mode": 420,
       "path": "package/network/services/ont-mongoose/Makefile",
@@ -309,11 +316,39 @@
       "source": "packages/ont-mongoose/www/style.css"
     },
     {
+      "bytes": 3172,
+      "mode": 420,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/network/services/uhttpd/Makefile",
+      "sha256": "5d8b66c3f0ad09f3f43507f9025c778bace19b94c77d306d782128593f8feac6"
+    },
+    {
+      "bytes": 4912,
+      "mode": 420,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/network/services/uhttpd/files/uhttpd.config",
+      "sha256": "6cc793366729d4792b95139780baa4fbfc3402db6b63aa015d3007b34510e14a"
+    },
+    {
+      "bytes": 7452,
+      "mode": 493,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/network/services/uhttpd/files/uhttpd.init",
+      "sha256": "49af2183baad478567bb74d484396142909959b4653ece0379e8dd159b19070e"
+    },
+    {
       "bytes": 557,
       "mode": 420,
       "path": "package/network/utils/iproute2/patches/990-hg1-pedit-vlan-tci.patch",
       "sha256": "21deb3300e252ad3f5b79419f19d2fc30d11263bfc96111b8bd3e1686d2f6ce3",
       "source": "overlay/package/network/utils/iproute2/patches/990-hg1-pedit-vlan-tci.patch"
+    },
+    {
+      "bytes": 2931,
+      "mode": 420,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/system/rpcd/Makefile",
+      "sha256": "990d3a55b49eb5f6aa7483b256a4a7b955dd47f288122bea5f61b0ffaab6ae50"
     },
     {
       "bytes": 2880,
@@ -1387,10 +1422,10 @@
       "source": "overlay/tools/tenda-hg1/audit_stock_restoration.py"
     },
     {
-      "bytes": 19696,
+      "bytes": 19844,
       "mode": 420,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "b390b98bffde868b9aa8a140e6fbc84b2067cdc0fee47feb6beb4ca406b9bf4b",
+      "sha256": "a572a11533f96b14ab06b0f779215f062eed506c76f9bd9ee91008e572cba8a1",
       "source": "overlay/tools/tenda-hg1/build.py"
     },
     {
@@ -2191,11 +2226,18 @@
       ]
     },
     {
-      "bytes": 21456,
+      "bytes": 40180,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "c31f3ec3ad6b9cd63c3f176afcdcaeae03249463afc6a5ac287d64cade5ceb05",
+      "sha256": "28b5b5054fe4c797875631bd0cfc2065b91df63bfbf6347bca2c8b5bcbea7cf5",
       "targets": [
         "package/kernel/linux/modules/netfilter.mk",
+        "package/libs/mbedtls/Makefile",
+        "package/libs/mbedtls/patches/001-ssl-accept-TLS-1.2-rsa_pss_rsae-signature-schemes.patch",
+        "package/libs/mbedtls/patches/002-ssl-narrow-TLS-1.2-RSA-PSS-handling-and-add-interop-.patch",
+        "package/network/services/uhttpd/Makefile",
+        "package/network/services/uhttpd/files/uhttpd.config",
+        "package/network/services/uhttpd/files/uhttpd.init",
+        "package/system/rpcd/Makefile",
         "package/utils/gpon-provision/Makefile",
         "package/utils/gpon-provision/files/gpon_provision.init",
         "package/utils/gpon-provision/src/rtk_factory.c"
@@ -2203,6 +2245,8 @@
     }
   ],
   "removed": [
+    "package/libs/mbedtls/patches/001-ssl-accept-TLS-1.2-rsa_pss_rsae-signature-schemes.patch",
+    "package/libs/mbedtls/patches/002-ssl-narrow-TLS-1.2-RSA-PSS-handling-and-add-interop-.patch",
     "target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch",
     "target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch",
     "target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch",

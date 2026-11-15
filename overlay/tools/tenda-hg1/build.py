@@ -90,7 +90,10 @@ def source_records():
     names.append((provision / 'Makefile').relative_to(ROOT).as_posix())
     for subdir in ('src', 'files'):
         names.extend(p.relative_to(ROOT).as_posix() for p in (provision / subdir).rglob('*') if p.is_file())
-    for directory in ('package/utils/luci-app-hg1',
+    for directory in ('package/libs/mbedtls',
+                      'package/network/services/uhttpd',
+                      'package/system/rpcd',
+                      'package/utils/luci-app-hg1',
                       'package/utils/tenda-hg1-port-policy/files',
                       'target/linux/realtek-luna/files-6.18',
                       'target/linux/realtek-luna/patches-6.18',
