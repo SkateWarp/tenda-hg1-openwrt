@@ -64,6 +64,7 @@ static bool luna_activation_ready, luna_data_admitted, gpon_data_installed;
 static struct { struct { bool installed; } armed; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
+static struct work_struct gpon_optical_work;
 static int luna_health_los, laser_tx_dis = 7;
 static bool led_pon_registration_only;
 static u32 us_cfg, us_proc_mode, pi_us_ctl;
@@ -150,6 +151,11 @@ static void flush_work(struct work_struct *w)
     run_work(w);
 }
 static void cancel_work_sync(struct work_struct *w) { assert(!spin_depth); w->pending = false; }
+static void cancel_delayed_work(struct work_struct *w)
+{
+    assert(bosa_held && w == &gpon_optical_work && !hg1_opt.running);
+    w->pending = false;
+}
 static u32 l34_rd(struct rtl9602c_l34 *l, u32 off)
 {
     assert(table_depth && l == &ep.l34);
@@ -326,8 +332,10 @@ static void optical_stop(void)
         int cause = failure == 8 ? -ERANGE : 0;
         int expected = failure == 9 ? -ENOSPC : cause ? cause :
             gpio_error ? gpio_error : power_error ? power_error : fail_flush ? -ETIMEDOUT : 0;
+        gpon_optical_work.pending = true;
         mutex_lock(&bosa_lock);
         hg1_optics_stop_locked(cause);
+        assert(!gpon_optical_work.pending);
         assert(!hg1_opt.running && !luna_hg1_optics_ready && !bosa_laser_up);
         assert(gpon_hold && laser_off && skip_bosa && luna_ploam_cfg_live.hold);
         assert(power_off_calls == 1 && gpio_calls == 1 && shutdown_waits == 1);

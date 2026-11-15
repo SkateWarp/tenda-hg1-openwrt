@@ -2059,7 +2059,7 @@ index fc5386e81ebb233a3bdad06113c28ec05fa4a789..466d812d90ba2771d44ce88a19ecc9b7
  	if (ret)
  		return ret;
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07cdbae131 100644
+index b0e62d02bac67f68200d4c2e5bf8802785be8612..9f2e8e086d5f6d8198fee8cb9ff5660ae6832708 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 @@ -9,6 +9,7 @@
@@ -2795,7 +2795,9 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
   * fault to that OLT. An alloc this ONU carries no flow on goes to a T-CONT of
 - * this pool, which answers its grants with idle GEM; the WAN's stays on
 - * GPON_DATA_TCONT, and one alloc is never in two CAM entries. */
--
++ * this pool, which answers its grants with idle GEM. The primary and auxiliary
++ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
+ 
 -static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
 -{
 -	unsigned int i, k, m = 0;
@@ -2844,9 +2846,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
 -{
 -	u8 tcont = LUNA_IDLE_TCONT_FIRST + i, flow = luna_svc_flow(i), qid = luna_svc_qid(i);
 -	int rc;
-+ * this pool, which answers its grants with idle GEM. The primary and auxiliary
-+ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
- 
+-
 -	if (qid == GPON_OMCC_PHYS_QID || qid == swc->scratch_phys_qid || qid == luna_data_qid ||
 -	    qid == luna_data_qid + 1 || qid > 0x7f || flow >= swc->classify_sid_num) {
 -		pr_warn_ratelimited("luna-gpon: T-CONT %u: queue %u or flow %u is taken, GEM %u is not carried\n",
@@ -3462,15 +3462,15 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  
 -static void luna_op_aes_stage_key(void *sh, const u8 key[16])
 +static int luna_op_aes_cancel_switch(void *sh)
- {
- 	(void)sh;
--	gpon_aes_stage_key(key);
++{
++	(void)sh;
 +	return gpon_aes_cancel_switch();
 +}
 +
 +static int luna_op_aes_stage_key(void *sh, const u8 key[16])
-+{
-+	(void)sh;
+ {
+ 	(void)sh;
+-	gpon_aes_stage_key(key);
 +	return gpon_aes_stage_key(key);
  }
  
@@ -3592,7 +3592,15 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	mutex_unlock(&bosa_lock);
  	return 0;
  }
-@@ -9816,7 +9845,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9808,6 +9837,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+ 	static unsigned long optical_next;
+ 	static u32 o5_seen;
+ 	u32 o5 = READ_ONCE(gpon_o5_entry_tick);
++	bool rearm = !IS_ENABLED(CONFIG_LUNA_HG1_OPTICS) || !luna_hg1;
+ 
+ 	if (o5 != o5_seen) {
+ 		o5_seen = o5;
+@@ -9816,7 +9846,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
  	}
  	mutex_lock(&bosa_lock);
  	if (luna_driver_ready && !luna_stopping) {
@@ -3601,7 +3609,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  			if (bosa_laser_up && xchg(&luna_laser_restrobe_owed, 0) &&
  			    (laser_bias || laser_mod))
  				luna_laser_dac_apply();
-@@ -9839,15 +9868,18 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9839,22 +9869,27 @@ static void gpon_optical_work_fn(struct work_struct *w)
  				}
  			}
  		}
@@ -3612,9 +3620,10 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  				rtl9602c_eth_omci_set_optical(anig_rx_level, anig_tx_level);
  			optical_next = jiffies + msecs_to_jiffies(60000);
  		}
-+		#ifdef CONFIG_LUNA_HG1_OPTICS
-+		if (luna_hg1) hg1_optics_service_locked();
-+		#endif
++#ifdef CONFIG_LUNA_HG1_OPTICS
++		if (luna_hg1)
++			rearm = hg1_optics_service_locked();
++#endif
  		if (luna_selftest_owed()) {
 -			if (!luna_optic_last_at ||
 -			    time_after(jiffies, luna_optic_last_at + msecs_to_jiffies(60000)))
@@ -3623,7 +3632,17 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  				luna_optic_read_now();
  			luna_selftest_hand_over(&luna_optic_last);
  		}
-@@ -9887,7 +9919,7 @@ static int __init luna_laser_gpio_from_dt(void)
+ 	}
+-	mutex_unlock(&bosa_lock);
+-	if (!READ_ONCE(luna_stopping))
++	/* Serialize rearming with the optical stop and driver removal. */
++	if (rearm && !luna_stopping)
+ 		schedule_delayed_work(&gpon_optical_work, msecs_to_jiffies(50));
++	mutex_unlock(&bosa_lock);
+ }
+ 
+ /* An absent property is a board without that pin; any other error is fatal. */
+@@ -9887,7 +9922,7 @@ static int __init luna_laser_gpio_from_dt(void)
  	u32 v;
  
  	if (!np)
@@ -3632,7 +3651,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	laser_tx_dis = luna_laser_gpio_get(np, "tx-disable", &err);
  	laser_tx_pwr = luna_laser_gpio_get(np, "tx-power", &err);
  	board_gpio_pads_set = !of_property_read_u32_array(np, "realtek,gpio-pads",
-@@ -9906,6 +9938,10 @@ static int __init luna_laser_gpio_from_dt(void)
+@@ -9906,6 +9941,10 @@ static int __init luna_laser_gpio_from_dt(void)
  		optics_self_managed ? "self-managed" : "host-calibrated");
  	if (err)
  		luna_laser_gpio_put();
@@ -3643,7 +3662,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	return err;
  }
  
-@@ -9925,108 +9961,108 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
+@@ -9925,108 +9964,108 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
  	return ret;
  }
  
@@ -3829,7 +3848,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  
  	/* The op table is checked BEFORE any hardware is touched. C ...
  	 * dev/MEASURED-luna_gpon.c.md sec 256. */
-@@ -10106,8 +10142,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10106,8 +10145,9 @@ static int __init rtl9602c_gpon_init(void)
  		swc->io_gpio_en, swc->sds_fib_status, swc->sds_reg0);
  
  	/* IO_MODE_EN.OEM_EN routes the optical front-end pads -- ...
@@ -3841,7 +3860,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  		u32 before = sw_rd(SOC_IO_MODE_EN);
  
  		sw_field(SOC_IO_MODE_EN, swc->io_oem_en, swc->io_oem_en, 1);
-@@ -10328,7 +10365,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10328,7 +10368,9 @@ static int __init rtl9602c_gpon_init(void)
  			pr_info("luna-gpon: PON SerDes up (%s, analog ready)\n", via);
  		/* Stock powers the laser driver as the LAST step of its PON-MAC
  		 * mode set, i.e. right here, once the SerDes is up. */
@@ -3852,7 +3871,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  		if (ret)
  			goto fail_maps;
  
-@@ -10410,18 +10449,38 @@ skip_bosa_init:
+@@ -10410,18 +10452,38 @@ skip_bosa_init:
  		pi_rd(PI_PONIP_CTL_US), pi_rd(PI_PONIP_CTL_DS));
  
  	/* With the SerDes clock present, soft-reset the GPON MAC so its RST_DONE
@@ -3894,7 +3913,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	gpon_ds_mc_filter_clear();
  
  	/* Optical loss-of-signal monitoring, inverted polarity. The downstream framer
-@@ -10433,6 +10492,23 @@ skip_bosa_init:
+@@ -10433,6 +10495,23 @@ skip_bosa_init:
  	pr_info("luna-gpon: optical-LOS monitor enabled (los_cfg=0x%08x)\n",
  		gpon_rd(GPON_GTC_DS_LOS_CFG_STS));
  
@@ -3918,7 +3937,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	/* Now that the PON-IP/MAC (and thus the SerDes TX clock) are running, run
  	 * the laser APC offset calibration so the laser actually biases. */
  	mutex_lock(&bosa_lock);
-@@ -10444,22 +10520,28 @@ skip_bosa_init:
+@@ -10444,22 +10523,28 @@ skip_bosa_init:
  
  	if (omci_meter_init(&luna_meter, &luna_meter_ops, NULL))
  		pr_err("luna-gpon: the OMCI core refused the meter table, ME 280 is not applied\n");
@@ -3958,7 +3977,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  
  	/* Upstream burst CONFIG + laser-enable timing. The GTC MAC ...
  	 * dev/MEASURED-luna_gpon.c.md sec 264. */
-@@ -10599,6 +10681,9 @@ skip_bosa_init:
+@@ -10599,9 +10684,13 @@ skip_bosa_init:
  	mutex_unlock(&bosa_lock);
  	luna_gpon_irq_request();
  	luna_health_proc = proc_create_single("gpon_health", 0444, NULL, luna_health_show);
@@ -3967,8 +3986,13 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
 +#endif
  	if (!luna_health_proc)
  		pr_warn("luna-gpon: cannot expose cached health status\n");
- 	schedule_delayed_work(&gpon_optical_work, msecs_to_jiffies(50));
-@@ -10623,8 +10708,11 @@ static void __exit rtl9602c_gpon_exit(void)
+-	schedule_delayed_work(&gpon_optical_work, msecs_to_jiffies(50));
++	if (!IS_ENABLED(CONFIG_LUNA_HG1_OPTICS) || !luna_hg1)
++		schedule_delayed_work(&gpon_optical_work, msecs_to_jiffies(50));
+ 	return 0;
+ fail_maps:
+ 	luna_laser_gpio_put();
+@@ -10623,8 +10712,11 @@ static void __exit rtl9602c_gpon_exit(void)
  	gpon_led_sysfs_exit();
  	mutex_lock(&bosa_lock);
  	luna_stopping = true;
@@ -3981,7 +4005,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..cf34d6207d407f995a7ea1febcc28e07
  	luna_driver_ready = false;
  	/* Close the UNI enqueue gate before anything is cancelled, so a
  	 * producer that is already running cannot re-arm behind the cancel. */
-@@ -10643,24 +10731,30 @@ static void __exit rtl9602c_gpon_exit(void)
+@@ -10643,24 +10735,30 @@ static void __exit rtl9602c_gpon_exit(void)
  	 * mutex for its whole apply, so cancelling under it would deadlock. */
  	cancel_delayed_work_sync(&luna_uni_apply_work);
  	cancel_delayed_work_sync(&o5loss_work);

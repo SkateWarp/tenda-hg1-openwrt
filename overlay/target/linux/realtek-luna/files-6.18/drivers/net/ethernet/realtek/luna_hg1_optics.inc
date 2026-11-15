@@ -24,6 +24,7 @@ static struct {
 	u32 event_cycles, bandwidth_cycles, ddm_cycles;
 } hg1_opt;
 static struct proc_dir_entry *hg1_optics_proc;
+static u32 hg1_optics_worker_runs;
 
 static int hg1_optics_check_tx_inhibit_locked(bool disable)
 {
@@ -274,6 +275,8 @@ static int hg1_optics_stop_locked(int error)
 	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
 	hg1_opt.running = false;
+	/* A dispatched worker may be waiting for bosa_lock. It will see the stop. */
+	cancel_delayed_work(&gpon_optical_work);
 	hg1_opt.initial_power_deadline = 0;
 	luna_hg1_optics_ready = false;
 	gpon_hold = laser_off = skip_bosa = true;
@@ -359,6 +362,7 @@ static int hg1_optics_start_locked(void)
 	hg1_opt.next_fsu = hg1_opt.next_ddm = hg1_opt.next_event = jiffies;
 	hg1_opt.next_bandwidth = jiffies + msecs_to_jiffies(5000);
 	luna_resume_poll();
+	schedule_delayed_work(&gpon_optical_work, 0);
 	return 0;
 fail:
 	hg1_optics_stop_locked(ret);
@@ -403,7 +407,7 @@ static void hg1_optics_publish(void)
 	if ((v.have & (GPON_OPTIC_RX | GPON_OPTIC_TX)) == (GPON_OPTIC_RX | GPON_OPTIC_TX))
 		rtl9602c_eth_omci_set_optical(v.rx_cdbm, v.tx_cdbm);
 }
-static void hg1_optics_service_locked(void)
+static bool hg1_optics_service_locked(void)
 {
 	struct hg1_seq_irq_result event;
 	struct hg1_seq_ddmi_result sample;
@@ -415,7 +419,9 @@ static void hg1_optics_service_locked(void)
 	int ret;
 
 	lockdep_assert_held(&bosa_lock);
-	if (!hg1_opt.running) return;
+	hg1_optics_worker_runs++;
+	if (!hg1_opt.running)
+		return false;
 	hg1_opt.deadline = ktime_get_ns() + 8000000000ULL;
 	if (capture.ploam_state != 5) hg1_opt.o5_since = 0;
 	else if (!hg1_opt.o5_since) hg1_opt.o5_since = jiffies ?: 1;
@@ -452,10 +458,11 @@ static void hg1_optics_service_locked(void)
 		hg1_opt.next_ddm = jiffies + msecs_to_jiffies(3000);
 	}
 	hg1_optics_publish();
-	return;
+	return true;
 fail:
 	hg1_optics_stop_locked(ret);
 	pr_err("luna-gpon: HG1 optical supervision stopped: %d; reboot required\n", ret);
+	return false;
 }
 static int hg1_optics_show(struct seq_file *s, void *unused)
 {
@@ -467,14 +474,16 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 		"\"fsu_pending\":%u,"
 		"\"supervision\":\"polled\",\"valid_channels\":%u,\"temperature_q8\":%d,"
 		"\"vcc_100uv\":%d,\"bias_2ua\":%d,\"tx_power_01uw\":%u,\"rx_power_01uw\":%u,"
-		"\"tx_cdbm\":%d,\"rx_cdbm\":%d,\"event_cycles\":%u,\"bandwidth_cycles\":%u,\"ddm_cycles\":%u,\"age_ms\":[",
+		"\"tx_cdbm\":%d,\"rx_cdbm\":%d,\"worker_runs\":%u,\"event_cycles\":%u,"
+		"\"bandwidth_cycles\":%u,\"ddm_cycles\":%u,\"age_ms\":[",
 		hg1_opt.attempted, hg1_opt.running, hg1_opt.error, hg1_optics_restart_allowed(),
 		hg1_opt.sequence.cold_configured, hg1_opt.sequence.post_cold_configured,
 		hg1_opt.sequence.fsu_pending, valid, hg1_opt.sample.temperature,
 		hg1_opt.sample.vcc, hg1_opt.sample.bias, hg1_opt.sample.tx_power, hg1_opt.sample.rx_power,
 		hg1_opt.sample.tx_power ? gpon_ddm_uw10_to_cdbm(hg1_opt.sample.tx_power) : 0,
 		hg1_opt.sample.rx_power ? gpon_ddm_uw10_to_cdbm(hg1_opt.sample.rx_power) : 0,
-		hg1_opt.event_cycles, hg1_opt.bandwidth_cycles, hg1_opt.ddm_cycles);
+		hg1_optics_worker_runs, hg1_opt.event_cycles, hg1_opt.bandwidth_cycles,
+		hg1_opt.ddm_cycles);
 	for (i = 0; i < HG1_OPTICS_CHANNELS; i++) {
 		if (i) seq_putc(s, ',');
 		if (valid & BIT(i)) seq_printf(s, "%u", jiffies_to_msecs(jiffies - hg1_opt.sampled[i]));
