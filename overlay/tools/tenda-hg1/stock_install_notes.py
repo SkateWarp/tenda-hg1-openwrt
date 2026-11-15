@@ -53,8 +53,13 @@ original bootloader binary. Do not invoke the stock b0/b1 or upimgtar scripts:
    setenv verify y
    setenv bootargs 'console=ttyS0,115200 root=31:5 rootfstype=squashfs ro'
    setenv bootcmd 'sf probe 0 && sf read 80800000 76000 20a000 && bootm 80800000'
-   saveenv
    printenv bootcmd bootargs boot_slave verify
+
+Check all four values against the commands above before saving. Re-enter any
+value that differs and read it back again. Once the values match, run this
+command separately:
+
+   saveenv
 
 saveenv updates the redundant environment through the original U-Boot. Linux
 keeps both environment sectors read-only. A Verified Git signature does not
