@@ -18,6 +18,8 @@
 #define msecs_to_jiffies(x) ((unsigned long)(x))
 #define jiffies_to_msecs(x) ((unsigned)(x))
 #define pr_err(...) ((void)0)
+#define pr_info(...) ((void)0)
+#define timer_pending(timer) (*(timer))
 #define module_param_cb(...)
 #define MODULE_PARM_DESC(...)
 #define NSEC_PER_MSEC 1000000UL
@@ -68,6 +70,8 @@ static unsigned event_reads;
 static int event_disable_level;
 static bool power_output, initial_power_requires_reset;
 static unsigned initial_power_requests, initial_power_delay_us, bosa_resets;
+static unsigned final_power_requests, high_final_readbacks, firmware_requests, firmware_releases;
+static bool gpon_fsm_timer;
 static u64 initial_power_settles_at;
 static int initial_power_error;
 static u8 gpon_sn_bytes[8];
@@ -78,6 +82,10 @@ enum tx_fault {
  TX_INITIAL_POWER_GATE, TX_EVENT_GATE
 };
 static enum tx_fault tx_fault;
+static enum recovery_fault {
+ RECOVERY_OK, RECOVERY_SETTER_ERROR, RECOVERY_STOP_OFFLOAD, RECOVERY_POWER_LOW,
+ RECOVERY_TIMER_PENDING, RECOVERY_EXPIRED, RECOVERY_BUDGET_TIGHT
+} recovery_fault;
 static struct { bool hold; } luna_ploam_cfg_live;
 static unsigned capture[66],capture_writes,omci_publications;
 static u64 ktime_get_ns(void) { return bus.elapsed*1000; }
@@ -120,8 +128,16 @@ static int gpiod_get_direction(int pin) {
  return pin==laser_tx_pwr && (!power_output || tx_fault==TX_POWER_DIRECTION) ? 1 : 0;
 }
 static int gpiod_direction_output_raw(int pin,int level) {
- assert(pin==laser_tx_pwr && !level && disable_level==1);
+ assert(pin==laser_tx_pwr && !level);
  assert(tx_config==GPON_US_CFG_BEN_POLAR && !tx_process && !tx_gate);
+ if (!disable_level) {
+  final_power_requests++;
+  if (tx_fault==TX_POWER_WRITE) return -ENXIO;
+  if (recovery_fault==RECOVERY_SETTER_ERROR) return -EIO;
+  power_level=high_final_readbacks>0;
+  if (power_level) high_final_readbacks--;
+  return 0;
+ }
  initial_power_requests++;
  if (initial_power_error) return initial_power_error;
  power_output=true;
@@ -145,10 +161,21 @@ static int luna_gpio_drive(int pin,bool level,const char *what) {
  if(gpio_error) return -EIO;
  if(pin==laser_tx_pwr) {
   if(!level && power_level && disable_level) return -EIO;
-  if(!level && !disable_level && tx_fault==TX_POWER_WRITE) return -ENXIO;
   if(level) initial_power_settles_at=0;
   power_level=level;
   power_output=true;
+  if (level && final_power_requests==1) {
+   switch (recovery_fault) {
+   case RECOVERY_STOP_OFFLOAD: offload_error=-EBUSY; break;
+   case RECOVERY_POWER_LOW: power_level=0; break;
+   case RECOVERY_TIMER_PENDING: gpon_fsm_timer=true; break;
+   case RECOVERY_EXPIRED: bus.elapsed=15000000; break;
+   case RECOVERY_BUDGET_TIGHT:
+    if (bus.elapsed<14999000) bus.elapsed=14999000;
+    break;
+   default: break;
+   }
+  }
  } else {
   disable_level=level;
   if(!level && tx_fault==TX_RELEASE_HIGH) power_level=1;
@@ -190,10 +217,11 @@ static bool cancel_delayed_work(struct delayed_work *work)
 }
 
 static int request_firmware_direct(const struct firmware **out,const char *name,void *device) {
+ firmware_requests++;
  if(firmware_error) return firmware_error;
  assert(!strcmp(name,"hg1-rtl8290b.bin")); *out=&fw; return 0;
 }
-static void release_firmware(const struct firmware *f) {}
+static void release_firmware(const struct firmware *f) { assert(f==&fw); firmware_releases++; }
 static unsigned gpon_rd(unsigned reg) {
  if(reg==GPON_GTC_US_CFG) return tx_config;
  if(reg==GPON_GTC_US_PROC_MODE) return tx_process;
@@ -262,6 +290,8 @@ static void reset(unsigned fail) {
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
  event_reads=0;event_disable_level=-1;
  initial_power_requests=initial_power_delay_us=bosa_resets=0;
+ final_power_requests=high_final_readbacks=firmware_requests=firmware_releases=0;
+ recovery_fault=RECOVERY_OK;gpon_fsm_timer=false;
  initial_power_settles_at=0;initial_power_error=0;
  initial_power_requires_reset=false;
  power_output=generic_bosa=optics_self_managed=false;generic_calibrations=0;
@@ -271,6 +301,50 @@ static void reset(unsigned fail) {
  hg1_optics_worker_runs = 0;
  jiffies=0;capture_writes=omci_publications=0;fw.size=sizeof(file_data);
 }
+
+static void test_cold_restart(void)
+{
+ reset(0);
+ high_final_readbacks=1;
+ assert(!hg1_optics_set("start", NULL));
+ assert(bosa_resets==2 && final_power_requests==2 && activation_calls==1);
+ assert(firmware_requests==1 && firmware_releases==1);
+ assert(hg1_opt.running && !hg1_opt.error && !bosa_cal_error && !luna_optical_init_error);
+
+ assert(!hg1_optics_set("stop", NULL));
+ high_final_readbacks=1;
+ assert(!hg1_optics_set("start", NULL));
+ assert(bosa_resets==4 && final_power_requests==4 && activation_calls==2);
+ assert(firmware_requests==2 && firmware_releases==2);
+
+ reset(0);
+ high_final_readbacks=2;
+ assert(hg1_optics_set("start", NULL)==-EIO);
+ assert(bosa_resets==2 && final_power_requests==2 && !activation_calls);
+ assert(firmware_requests==1 && firmware_releases==1);
+ unsigned calls=bus.calls;
+ assert(hg1_optics_set("start", NULL)==-EIO && bus.calls==calls);
+ assert(!hg1_opt.running && power_level && disable_level && luna_upstream_closed());
+
+ for (enum recovery_fault fault=RECOVERY_SETTER_ERROR; fault<RECOVERY_BUDGET_TIGHT; fault++) {
+  reset(0);
+  high_final_readbacks=1;
+  recovery_fault=fault;
+  assert(hg1_optics_set("start", NULL)==-EIO);
+  assert(bosa_resets==1 && final_power_requests==1 && !activation_calls);
+  assert(!hg1_opt.running && disable_level && luna_upstream_closed());
+ }
+
+ reset(0);
+ high_final_readbacks=1;
+ recovery_fault=RECOVERY_BUDGET_TIGHT;
+ assert(hg1_optics_set("start", NULL)==-EIO);
+ assert(bosa_resets==2 && final_power_requests==1 && !activation_calls);
+ assert(hg1_opt.sequence.error==-ETIMEDOUT && hg1_opt.deadline==15000000000ULL);
+ assert(!hg1_opt.running && hg1_opt.error==-EIO && bosa_cal_error==-EIO && luna_optical_init_error==-EIO);
+ assert(power_level && disable_level && luna_upstream_closed());
+}
+
 int main(void) {
  unsigned cold_calls,service_calls,faults=0;
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;
@@ -298,6 +372,7 @@ int main(void) {
  assert(!hg1_optics_start_locked() && activation_calls == 2 && bus.calls > calls);
  assert(gpon_optical_work.pending && gpon_optical_work.delay == 0);
  assert(!hg1_optics_stop_locked(0) && !gpon_optical_work.pending);
+ test_cold_restart();
  /* Every cold byte transaction, including writes that reached the device. */
  for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=cold_calls;i++) {
   reset(i);bus.scenario=applied?4:0;assert(hg1_optics_start_locked()==-EIO);

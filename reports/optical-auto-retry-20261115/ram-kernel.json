@@ -1,0 +1,82 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59219,
+    "sha256": "d9e9529bd5e26a61358b911222911a853d67e6413c96d4251bd79c3e553b1223"
+  },
+  "kernel": {
+    "bytes": 7909968,
+    "sha256": "d4bed57529ab12e245912fd36692e0d8614552b1136f1fa4ebab0ab133160eca"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1933201,
+    "sha256": "fec4a46dcc81abfe1fe29afeb4d7e14daacdb78590f6a4c14591d1456f80b929"
+  },
+  "driver": {
+    "bytes": 457314,
+    "sha256": "200174a4e4bd58a37aed2c1bb7fe183acc093c1e979c86dc58e7fdb567d3f813"
+  },
+  "owner": {
+    "bytes": 19017,
+    "sha256": "7c55fe564c116fe434940520f8c825cc3211fe17101a683ec14efe02595f07af"
+  },
+  "decoded": {
+    "bytes": 6372717,
+    "sha256": "4c82709da7df7bf7a8ef127ebd9232ee03d348f00ec1a5188d1e2eb55f14a198"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 14:26:29 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807569d0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d7f91"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807569d0",
+  "crc32": "c39f5be9",
+  "production_driver_and_gpio_provider": true,
+  "gpio_provider": {
+    "bytes": 4564,
+    "sha256": "7959452729d7419dc7f42d2ebcab1c46a2b17ae3288b81504a04ffd355b1d5e0"
+  },
+  "compiled_optical_owner_matches_source": true,
+  "max_cold_restarts_per_start": 1,
+  "both_attempts_share_startup_budget": true,
+  "requires_disconnected_fibre": true,
+  "restore_script": {
+    "bytes": 1374,
+    "sha256": "d86355fb2d09f5835a4e5dbf1648397156580d47df3ef6cb90d9c16b7f4180ec"
+  }
+}

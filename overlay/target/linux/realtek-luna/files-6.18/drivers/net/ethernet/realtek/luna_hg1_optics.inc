@@ -2,8 +2,8 @@
 /* HG1 RTL8290B owner. Included after the Luna activation/GPIO helpers.
  * bosa_lock owns every byte, sample, capture and lifecycle transition.
  * The GPON FSM never takes this lock and remains schedulable during ADC waits.
- * No borrowed calibration, analog defaults, raw userspace register endpoint or
- * automatic retry after a partially applied optical transaction is provided.
+ * A verified high readback at the final power request allows one cold restart
+ * after shutdown. All retries use the same validated factory calibration.
  * Stock GPIO levels are reproduced; optical silence requires board validation.
  */
 #ifdef CONFIG_LUNA_HG1_OPTICS
@@ -233,10 +233,10 @@ static int hg1_optics_setup_events_locked(void)
 /* Lower GPIO13 before reading the event status, as V26 does. Keep
  * event setup and calibrated TX acquisition inside the guarded interval.
  */
-static int hg1_optics_prepare_tx_locked(void)
+static int hg1_optics_prepare_tx_locked(bool *power_stayed_high)
 {
 	u32 sample;
-	int first;
+	int first, power;
 
 	first = hg1_optics_budget();
 	if (first)
@@ -261,9 +261,12 @@ static int hg1_optics_prepare_tx_locked(void)
 	if (!first)
 		first = hg1_optics_budget();
 	if (!first)
-		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
-	if (!first)
-		first = hg1_optics_check_tx_locked(false);
+		first = gpiod_direction_output_raw(laser_tx_pwr, false);
+	if (!first) {
+		power = hg1_optics_read_tx_locked(false);
+		*power_stayed_high = power == 1;
+		first = power > 0 ? -EIO : power;
+	}
 	if (!first)
 		first = hg1_optics_budget();
 
@@ -304,35 +307,16 @@ static bool hg1_optics_restart_allowed(void)
 	       !luna_stopping && hg1_optics_inhibited();
 }
 
-static int hg1_optics_start_locked(void)
+static int hg1_optics_start_attempt_locked(const struct firmware *fw, u64 deadline,
+					   bool *can_retry)
 {
-	const struct firmware *fw;
 	const struct hg1_seq_startup_timeouts timeout = {2000000, 2000000, 2000000};
+	bool power_stayed_high = false;
 	int ret;
 
-	lockdep_assert_held(&bosa_lock);
-	if (!luna_hg1 || !luna_driver_ready || luna_stopping) return -ENODEV;
-	if (hg1_opt.running) return 0; /* Idempotent service reload, no cold replay. */
-	if (hg1_opt.error) return hg1_opt.error;
-	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
-	if (hg1_opt.attempted) {
-		if (!hg1_optics_restart_allowed())
-			return -EPERM;
-		/* A clean stop must still have TX power and TX_DISABLE inhibited. */
-		ret = hg1_optics_read_tx_locked(true);
-		if (ret != 1)
-			return ret < 0 ? ret : -EIO;
-	}
-	ret = request_firmware_direct(&fw, "hg1-rtl8290b.bin", NULL);
-	if (ret) return ret; /* Missing file caused no hardware access. */
-	ret = fw->size != sizeof(hg1_opt.parameters) ? -EINVAL :
-		hg1_seq_startup_validate(fw->data, fw->size, 0);
-	if (!ret) {
-		memset(&hg1_opt, 0, sizeof(hg1_opt));
-		memcpy(hg1_opt.parameters, fw->data, sizeof(hg1_opt.parameters));
-	}
-	release_firmware(fw);
-	if (ret) return ret;
+	*can_retry = false;
+	memset(&hg1_opt, 0, sizeof(hg1_opt));
+	memcpy(hg1_opt.parameters, fw->data, sizeof(hg1_opt.parameters));
 	hg1_opt.attempted = true;
 	hg1_opt.map.bus.read = hg1_optics_read;
 	hg1_opt.map.bus.write = hg1_optics_write;
@@ -341,14 +325,14 @@ static int hg1_optics_start_locked(void)
 	hg1_opt.sequence.map = &hg1_opt.map;
 	hg1_opt.sequence.check_power_after_reset = hg1_optics_check_power_after_reset_locked;
 	hg1_opt.sequence.mode = 0;
-	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+	hg1_opt.deadline = deadline;
 	ret = luna_quiesce_locked();
 	if (!ret) ret = hg1_optics_request_power_locked();
 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
 					 sizeof(hg1_opt.parameters), &timeout);
 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
 					      sizeof(hg1_opt.parameters));
-	if (!ret) ret = hg1_optics_prepare_tx_locked();
+	if (!ret) ret = hg1_optics_prepare_tx_locked(&power_stayed_high);
 	if (ret) goto fail;
 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
 	 * FSU is then checked at the file's cadence and bounded during O5. */
@@ -365,7 +349,54 @@ static int hg1_optics_start_locked(void)
 	schedule_delayed_work(&gpon_optical_work, 0);
 	return 0;
 fail:
-	hg1_optics_stop_locked(ret);
+	*can_retry = !hg1_optics_stop_locked(ret) && power_stayed_high;
+	return ret;
+}
+
+static int hg1_optics_start_locked(void)
+{
+	const struct firmware *fw;
+	bool can_retry;
+	u64 deadline;
+	int ret;
+
+	lockdep_assert_held(&bosa_lock);
+	if (!luna_hg1 || !luna_driver_ready || luna_stopping) return -ENODEV;
+	if (hg1_opt.running) return 0; /* Idempotent service reload. */
+	if (hg1_opt.error) return hg1_opt.error;
+	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
+	if (hg1_opt.attempted) {
+		if (!hg1_optics_restart_allowed())
+			return -EPERM;
+		/* A clean stop must still have TX power and TX_DISABLE inhibited. */
+		ret = hg1_optics_read_tx_locked(true);
+		if (ret != 1)
+			return ret < 0 ? ret : -EIO;
+	}
+	ret = request_firmware_direct(&fw, "hg1-rtl8290b.bin", NULL);
+	if (ret) return ret;
+	ret = fw->size != sizeof(hg1_opt.parameters) ? -EINVAL :
+		hg1_seq_startup_validate(fw->data, fw->size, 0);
+	if (ret)
+		goto release;
+
+	deadline = ktime_get_ns() + 15000000000ULL;
+	ret = hg1_optics_start_attempt_locked(fw, deadline, &can_retry);
+	/* Keep both attempts within the same budget and calibration snapshot. */
+	if (can_retry && hg1_optics_inhibited() && !timer_pending(&gpon_fsm_timer) &&
+	    !hg1_optics_budget() && hg1_optics_read_tx_locked(true) == 1) {
+		int retry = hg1_optics_start_attempt_locked(fw, deadline, &can_retry);
+
+		pr_info("luna-gpon: HG1 optical cold restart initial=%d result=%d\n", ret, retry);
+		if (retry) {
+			hg1_opt.error = ret;
+			luna_optical_init_error = bosa_cal_error = ret;
+		} else {
+			ret = 0;
+		}
+	}
+release:
+	release_firmware(fw);
 	return ret;
 }
 
