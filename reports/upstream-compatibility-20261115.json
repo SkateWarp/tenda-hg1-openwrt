@@ -1,0 +1,259 @@
+{
+  "openxpon": {
+    "commit": "eb765c2e1a4d4d5b6aee6734dc318472026d8bc8",
+    "targets": [
+      "realtek-luna",
+      "gpon-common",
+      "realtek"
+    ],
+    "commits_since_pin": 58,
+    "groups": [
+      {
+        "patch": "010-kernel-6.18.63-compatibility.patch",
+        "affected_files": 22,
+        "direct_apply": true,
+        "failing_files": []
+      },
+      {
+        "patch": "020-hg1-platform-and-storage.patch",
+        "affected_files": 6,
+        "direct_apply": true,
+        "failing_files": []
+      },
+      {
+        "patch": "030-gpon-and-network-drivers.patch",
+        "affected_files": 27,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c"
+        ]
+      },
+      {
+        "patch": "040-openwrt-package-integration.patch",
+        "affected_files": 4,
+        "direct_apply": false,
+        "failing_files": [
+          "package/utils/gpon-provision/Makefile"
+        ]
+      }
+    ]
+  },
+  "official-main": {
+    "commit": "69cc7d9c04a8dd045cfcef9609df37aae53bea22",
+    "targets": [
+      "realtek"
+    ],
+    "groups": [
+      {
+        "patch": "010-kernel-6.18.63-compatibility.patch",
+        "affected_files": 22,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch",
+          "target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch",
+          "target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch",
+          "target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch",
+          "target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch",
+          "target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch",
+          "target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch",
+          "target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c",
+          "target/linux/generic/files-6.18/kernel/module/main.c",
+          "target/linux/generic/hack-6.18/200-tools_portability.patch",
+          "target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch",
+          "target/linux/generic/kernel-6.18",
+          "target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch",
+          "target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch",
+          "target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch",
+          "target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch",
+          "target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch",
+          "target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch",
+          "target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch",
+          "target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch",
+          "target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch"
+        ]
+      },
+      {
+        "patch": "020-hg1-platform-and-storage.patch",
+        "affected_files": 6,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr",
+          "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh",
+          "target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c",
+          "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile",
+          "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c",
+          "target/linux/realtek-luna/image/taroko.mk"
+        ]
+      },
+      {
+        "patch": "030-gpon-and-network-drivers.patch",
+        "affected_files": 27,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c"
+        ]
+      },
+      {
+        "patch": "040-openwrt-package-integration.patch",
+        "affected_files": 4,
+        "direct_apply": false,
+        "failing_files": [
+          "package/kernel/linux/modules/netfilter.mk",
+          "package/utils/gpon-provision/Makefile",
+          "package/utils/gpon-provision/files/gpon_provision.init",
+          "package/utils/gpon-provision/src/rtk_factory.c"
+        ]
+      }
+    ]
+  },
+  "stable": {
+    "commit": "64900e756efa667774214f9c6b17c113222e01f7",
+    "targets": [
+      "realtek"
+    ],
+    "groups": [
+      {
+        "patch": "010-kernel-6.18.63-compatibility.patch",
+        "affected_files": 22,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/generic/backport-6.18/625-v7.0-ppp-enable-TX-scatter-gather.patch",
+          "target/linux/generic/backport-6.18/627-v7.1-net-pse-pd-fix-sign-on-ENOENT-check-in-of_load_pse_p.patch",
+          "target/linux/generic/backport-6.18/706-v7.2-bus-mhi-host-pci_generic-round-up-nr_irqs-to-a-power-of-two.patch",
+          "target/linux/generic/backport-6.18/742-v7.1-r8152-fix-incorrect-register-write-to-USB_UPHY_XTAL.patch",
+          "target/linux/generic/backport-6.18/827-v7.0-crypto-inside-secure-eip93-fix-register-definition.patch",
+          "target/linux/generic/backport-6.18/828-v7.0-crypto-inside-secure-eip93-register-hash-before-auth.patch",
+          "target/linux/generic/backport-6.18/940-v7.1-net-dsa-realtek-rtl8365mb-fix-mode-mask-calculation.patch",
+          "target/linux/generic/files-6.18/drivers/tty/serial/amba-pl011.c",
+          "target/linux/generic/files-6.18/kernel/module/main.c",
+          "target/linux/generic/hack-6.18/200-tools_portability.patch",
+          "target/linux/generic/hack-6.18/890-serial-8250-add-UPIO_AU-case-to-set_io_from_upio.patch",
+          "target/linux/generic/kernel-6.18",
+          "target/linux/generic/pending-6.18/610-netfilter_match_bypass_default_checks.patch",
+          "target/linux/generic/pending-6.18/700-netfilter-nft_flow_offload-handle-netdevice-events-f.patch",
+          "target/linux/generic/pending-6.18/737-02-net-phylink-introduce-internal-phylink-PCS-handling.patch",
+          "target/linux/generic/pending-6.18/737-09-net-ethernet-mtk_eth_soc-add-paths-and-SerDes-modes-.patch",
+          "target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch",
+          "target/linux/generic/pending-6.18/795-05-net-ethernet-mtk_eth_soc-add-per-conduit-DSA-user-po.patch",
+          "target/linux/generic/pending-6.18/804-nvmem-core-support-mac-base-fixed-layout-cells.patch",
+          "target/linux/generic/pending-6.18/809-01-nvmem-core-generalize-mac-base-cells-handling.patch",
+          "target/linux/generic/pending-6.18/928-crypto-eip93-fix-hmac-setkey-algo-selection.patch"
+        ]
+      },
+      {
+        "patch": "020-hg1-platform-and-storage.patch",
+        "affected_files": 6,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr",
+          "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh",
+          "target/linux/realtek-luna/files-6.18/arch/mips/realtek-luna/prom.c",
+          "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/Makefile",
+          "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c",
+          "target/linux/realtek-luna/image/taroko.mk"
+        ]
+      },
+      {
+        "patch": "030-gpon-and-network-drivers.patch",
+        "affected_files": 27,
+        "direct_apply": false,
+        "failing_files": [
+          "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/flowcore/rtl9602c_l34_logic.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
+          "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
+          "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h",
+          "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c"
+        ]
+      },
+      {
+        "patch": "040-openwrt-package-integration.patch",
+        "affected_files": 4,
+        "direct_apply": false,
+        "failing_files": [
+          "package/utils/gpon-provision/Makefile",
+          "package/utils/gpon-provision/files/gpon_provision.init",
+          "package/utils/gpon-provision/src/rtk_factory.c"
+        ]
+      }
+    ]
+  },
+  "uhttpd_source_dates": {
+    "hg1": "2026-05-20",
+    "stable": "2026-08-24",
+    "official_main": "2026-11-05"
+  },
+  "observed_on": "2026-11-15",
+  "baseline": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "official_stable": "25.12.6",
+  "official_stable_kernel": "6.12.112",
+  "official_x86_snapshot_kernel": "6.18.60",
+  "openxpon_merges": {
+    "direct": 51,
+    "already_present": 1,
+    "conflict": 5,
+    "three_way": 2
+  },
+  "openxpon_conflicts": [
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+    "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c"
+  ],
+  "openxpon_package_patch_method": "separate checkout of the same upstream commit",
+  "scope": "Source applicability checks. No build or change to the active base."
+}
