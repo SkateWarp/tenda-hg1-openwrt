@@ -175,17 +175,26 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.getByRole('button', {name: 'Dismiss', exact: true}).click();
         testingInvalidSerial = false;
         await page.getByLabel('GPON serial number', {exact: true}).fill('TEST01234567');
+        await page.getByLabel('OMCI vendor ID', {exact: true}).fill('TEST');
+        await page.getByLabel('Hardware version', {exact: true}).fill('LabRev1');
+        await page.getByLabel('Software version 0', {exact: true}).fill('LabImage0');
+        await page.getByLabel('Software version 1', {exact: true}).fill('LabImage1');
         await page.getByLabel('PLOAM password source', {exact: true}).selectOption('custom');
         await page.getByLabel('PLOAM password', {exact: true}).fill('1234567890');
         await page.getByLabel('LOID', {exact: true}).fill('synthetic-loid');
         await page.getByLabel('LOID password', {exact: true}).fill('test-pass');
         await page.getByLabel('OLT compatibility mode', {exact: true}).selectOption('zte');
+        const fakeOk = page.getByLabel('OMCI Fake OK', {exact: true});
+        check('OMCI Fake OK is off by default', !(await fakeOk.isChecked()));
+        await fakeOk.check();
         await page.getByLabel('OMCC version', {exact: true}).selectOption('162');
         await apply();
         const identity = await readConfig('gpon', 'identity');
         check('LuCI commits the requested GPON identity and OLT settings', identity.source === 'manual' &&
             identity.sn === 'TEST01234567' && identity.loid === 'synthetic-loid' && identity.farend === 'zte' && identity.omcc_version === '162' &&
             identity.ploam_mode === 'custom' && identity.ploam_passwd === '1234567890');
+        check('LuCI saves each advertised identity field and OMCI Fake OK', identity.vendor_id === 'TEST' &&
+            identity.hw_ver === 'LabRev1' && identity.sw_ver1 === 'LabImage0' && identity.sw_ver2 === 'LabImage1' && identity.fake_ok === '1');
         await navigate('admin/gpon/optics', '#cbi-gpon');
         await page.getByLabel('PLOAM password source', {exact: true}).selectOption('empty');
         await apply();

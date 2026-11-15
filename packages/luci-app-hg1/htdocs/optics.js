@@ -22,6 +22,8 @@ function statusNode(st) {
         rows.push([_('Downstream queue policy'), h.hg1_huawei_qos_error ? _('Switch error') :
             h.hg1_huawei_qos_active === 1 ? _('Applied') : _('Default')]);
     }
+    if (h.omci_fake_ok_replies > 0)
+        rows.push([_('OMCI replies changed to OK'), h.omci_fake_ok_replies]);
     [[ 'rx_dbm', _('Receive power'), 'dBm' ], [ 'tx_dbm', _('Transmit power'), 'dBm' ],
      [ 'temperature_c', _('Temperature'), '°C' ], [ 'voltage_v', _('Voltage'), 'V' ], [ 'bias_ma', _('Bias current'), 'mA' ]].forEach(function(x) {
         rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
@@ -83,6 +85,8 @@ return view.extend({
         if (available || uci.get('gpon', 'identity', 'farend') === 'huawei')
             o.value('huawei', available ? _('Huawei') : _('Huawei (driver unavailable)'));
         o.description = _('The profile is applied when the optical service starts.');
+        o = s.option(form.Flag, 'fake_ok', _('OMCI Fake OK')); o.default = '0'; o.rmempty = false;
+        o.description = _('Send success replies for failed OMCI requests in compatible reply formats. The driver still tracks which operations actually applied.');
         o = s.option(form.Flag, 'olt_clock', _('Allow the OLT to update the clock'));
         o.depends('farend', 'huawei'); o.retain = true;
         o.description = _('Interprets the OLT calendar and time as UTC.');

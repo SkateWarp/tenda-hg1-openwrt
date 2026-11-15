@@ -82,6 +82,82 @@ static void del(u16 cls, u16 inst)
 {
     message(OMCI_MT_DELETE, cls, inst); exchange(); CHECK(response[8] == OMCI_RC_OK);
 }
+
+static void identity_on_wire(void)
+{
+    static const u8 serial[8] = {'T', 'E', 'S', 'T', 1, 0x23, 0x45, 0x67};
+    const u16 identity_mask = OMCI_ATTR_BIT(1) | OMCI_ATTR_BIT(2);
+
+    reset();
+    omci_onu_set_sn(&onu, serial);
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_VENDOR, "TEST"));
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_HW_VERSION, "LabRev1"));
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_SW_VERSION0, "LabImage0"));
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_SW_VERSION1, "LabImage1"));
+    get(256, 0, identity_mask);
+    CHECK(!memcmp(response + 11, "TESTLabRev1\0\0\0\0\0\0\0", 18));
+    get(256, 0, OMCI_ATTR_BIT(3));
+    CHECK(!memcmp(response + 11, serial, sizeof(serial)));
+    get(OMCI_ME_SW_IMAGE, 0, OMCI_ATTR_BIT(1));
+    CHECK(!memcmp(response + 11, "LabImage0\0\0\0\0\0", 14));
+    get(OMCI_ME_SW_IMAGE, 1, OMCI_ATTR_BIT(1));
+    CHECK(!memcmp(response + 11, "LabImage1\0\0\0\0\0", 14));
+}
+
+static void fake_ok_compatibility(void)
+{
+    const u8 serial[8] = {'T', 'E', 'S', 'T', 1, 0x23, 0x45, 0x67};
+    u8 mds;
+
+    reset();
+    mds = onu.mds;
+    message(OMCI_MT_SET, OMCI_ME_ONU_DATA, 1);
+    exchange();
+    CHECK(response[8] == OMCI_RC_UNKNOWN_INST && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(!onu.id.fake_ok && !onu.fake_ok_replies);
+    CHECK(!omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "2"));
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "1\n"));
+    message(OMCI_MT_SET, OMCI_ME_ONU_DATA, 1);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(onu.fake_ok_replies == 1 && onu.mds == mds && !onu.provisioned);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(onu.fake_ok_replies == 1 && onu.dup_replay == 1);
+
+    message(OMCI_MT_DELETE, OMCI_ME_EXT_VLAN, 1);
+    request[2] &= ~0x40;
+    omci_finalize(request);
+    CHECK(omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted) == 0);
+    CHECK(accepted.kind == OMCI_ACCEPT_NONE && onu.fake_ok_replies == 1);
+
+    message(OMCI_MT_GET, OMCI_ME_ONU_DATA, 1);
+    omci_finalize(request);
+    request[OMCI_LEN - 1] ^= 1;
+    CHECK(omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted) == 0);
+    CHECK(onu.rx_bad_mic == 1 && onu.fake_ok_replies == 1);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && !be16(response + 9));
+    CHECK(onu.fake_ok_replies == 2);
+
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    CHECK(be16(response + 8) == onu.nrows && onu.fake_ok_replies == 2);
+    message(OMCI_MT_CREATE, OMCI_ME_EXT_VLAN, 1);
+    request[8] = 0xff;
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(!be16(response + 9) && !omci_inst_exists(&onu, OMCI_ME_EXT_VLAN, 1));
+    CHECK(onu.fake_ok_replies == 3 && onu.mds == mds && !onu.provisioned);
+
+    omci_onu_reinit(&onu, serial, 0);
+    CHECK(onu.id.fake_ok == 1 && onu.fake_ok_replies == 0);
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "0"));
+    message(OMCI_MT_SET, OMCI_ME_ONU_DATA, 1);
+    exchange();
+    CHECK(response[8] == OMCI_RC_UNKNOWN_INST && !onu.fake_ok_replies);
+}
+
 static void mapper(u16 inst, u16 root, u8 type, const u16 branches[8])
 {
     u8 b[21] = {0};
@@ -491,6 +567,8 @@ int main(void)
 #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
     setbuf(stdout, NULL);
 #endif
+    identity_on_wire();
+    fake_ok_compatibility();
     mapper_protocol();pool_and_veip();
 #ifndef HG1_SERVICE_MODELS_ONLY
     typed_bridges();mapper_routes_and_stages();directions_and_multicast();

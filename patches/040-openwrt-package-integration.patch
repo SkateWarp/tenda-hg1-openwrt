@@ -448,7 +448,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..33cbe2f2a6c2261ffdc1a4b783ee471ed747e5ec 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0af252696a 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -457,7 +457,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..33cbe2f2a6c2261ffdc1a4b783ee471e
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=8
++PKG_RELEASE:=9
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -524,7 +524,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..33cbe2f2a6c2261ffdc1a4b783ee471e
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b96529f2965b 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a8f0bccb1 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
@@ -547,7 +547,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
  
  . /lib/functions/gpon-cal.sh
  . /lib/functions/onu-identity.sh
-@@ -33,6 +46,270 @@ log() {
+@@ -33,6 +46,286 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -661,6 +661,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
 +
 +hg1_stage_identity() {
 +	local part=config source tmp name val pw sn password_mode farend olt_clock
++	local fake_ok fake_ok_param
 +	umask 077
 +	hg1_status missing not-run false false || return 1
 +	rm -f "$HG1_PLAN" || return 1
@@ -697,6 +698,17 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
 +	if [ "$farend" = huawei ] &&
 +	   { [ ! -e "$LASER_PARAM_DIR/hg1_olt_clock" ] ||
 +	     ! grep -qx 'hg1_huawei_available: 1' "$GPON_HEALTH" 2>/dev/null; }; then
++		hg1_status driver-rejected compatibility-unavailable true false
++		return 1
++	fi
++	config_get fake_ok identity fake_ok 0
++	case "$fake_ok" in
++	0|1) ;;
++	*) hg1_status driver-rejected invalid-identity true false; return 1 ;;
++	esac
++	if [ -e "$OMCI_ID_DIR/onu_fake_ok" ]; then
++		fake_ok_param="$OMCI_ID_DIR/onu_fake_ok"
++	elif [ "$fake_ok" = 1 ]; then
 +		hg1_status driver-rejected compatibility-unavailable true false
 +		return 1
 +	fi
@@ -747,6 +759,10 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
 +			return 1
 +		fi
 +	done
++	if [ -n "$fake_ok_param" ] && ! printf '%s\n' "$fake_ok" > "$fake_ok_param"; then
++		hg1_status driver-rejected driver-rejected true false
++		return 1
++	fi
 +	if [ -e "$LASER_PARAM_DIR/hg1_olt_clock" ] &&
 +	   grep -qx 'hg1_huawei_available: 1' "$GPON_HEALTH" 2>/dev/null; then
 +		if ! printf '%s\n' "$olt_clock" > "$LASER_PARAM_DIR/hg1_olt_clock"; then
@@ -818,7 +834,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +647,12 @@ set_wifi_cal() {
+@@ -370,6 +663,12 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -831,7 +847,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..63092d5fe712551115a169c85999b965
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +736,7 @@ start_service() {
+@@ -453,6 +752,7 @@ start_service() {
  # changes -> re-provision live, no reboot.
  reload_service() {
  	restart || return $?

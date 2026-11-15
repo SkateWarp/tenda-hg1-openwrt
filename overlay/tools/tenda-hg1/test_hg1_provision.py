@@ -21,7 +21,7 @@ class ProvisionTests(unittest.TestCase):
                 (params / key).write_text('Y\n')
             for key in ('sn', 'password', 'vendor_id', 'hw_ver', 'sw_ver1',
                         'sw_ver2', 'model', 'product_code', 'loid', 'loid_passwd',
-                        'omcc_version', 'farend', 'wan_vlan'):
+                        'omcc_version', 'farend', 'wan_vlan', 'fake_ok'):
                 (params / ('onu_' + key)).write_text('untouched')
             (d / 'health').write_text('driver_ready: 1\nhg1_rx_profile_staged: 1\nhg1_identity_staged: 1\n')
             (d / 'identity').write_text('sn=TEST01234567\nploam_passwd=\nvendor_id=TEST\nhw_ver=HG1-test\n'
@@ -81,6 +81,7 @@ hg1_stage_identity
         self.assertEqual(values['onu_sn'], 'TEST01234567')
         self.assertEqual(values['onu_password'], '\n')
         self.assertEqual(values['onu_sw_ver1'], 'OpenWrt-HG1\n')
+        self.assertEqual(values['onu_fake_ok'], '0\n')
         self.assertNotIn('laser_bias', values)
         self.assertNotIn('laser_mod', values)
 
@@ -135,7 +136,8 @@ hg1_stage_identity
     def test_manual_identity_and_password_reach_driver_without_laser_override(self):
         rc, status, values = self.stage(options={'source': 'manual', 'sn': 'USER89abcdef',
             'ploam_passwd': '1234567890abcdef0123', 'vendor_id': 'USER', 'loid': 'test-loid',
-            'loid_passwd': 'test-pass', 'model': 'HG1-manual'})
+            'loid_passwd': 'test-pass', 'model': 'HG1-manual',
+            'hw_ver': 'LabRev1', 'sw_ver1': 'LabImage0', 'sw_ver2': 'LabImage1'})
         self.assertEqual(rc, 0)
         self.assertTrue(status['digital_profile_staged'])
         self.assertEqual(values['onu_sn'], 'USER89abcdef')
@@ -143,8 +145,35 @@ hg1_stage_identity
         self.assertEqual(values['onu_vendor_id'], 'USER\n')
         self.assertEqual(values['onu_loid'], 'test-loid\n')
         self.assertEqual(values['onu_loid_passwd'], 'test-pass\n')
-        self.assertEqual(values['onu_hw_ver'], 'HG1-test\n')
+        self.assertEqual(values['onu_hw_ver'], 'LabRev1\n')
+        self.assertEqual(values['onu_sw_ver1'], 'LabImage0\n')
+        self.assertEqual(values['onu_sw_ver2'], 'LabImage1\n')
         self.assertNotIn('laser_bias', values)
+
+    def test_fake_ok_is_independent_of_manual_identity(self):
+        rc, status, values = self.stage(options={'fake_ok': '1'})
+        self.assertEqual(rc, 0)
+        self.assertTrue(status['digital_profile_staged'])
+        self.assertEqual(values['onu_fake_ok'], '1\n')
+        self.assertEqual(values['onu_sn'], 'TEST01234567')
+
+    def test_fake_ok_requires_a_compatible_kernel_only_when_enabled(self):
+        def old_kernel(d, p):
+            (p / 'onu_fake_ok').unlink()
+        rc, status, values = self.stage(old_kernel)
+        self.assertEqual(rc, 0)
+        self.assertTrue(status['digital_profile_staged'])
+        rc, status, values = self.stage(old_kernel, options={'fake_ok': '1'})
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'compatibility-unavailable')
+        self.assertEqual(values['onu_sn'], 'untouched')
+
+    def test_invalid_fake_ok_setting_is_rejected_before_driver_writes(self):
+        rc, status, values = self.stage(options={'fake_ok': '2'})
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'invalid-identity')
+        self.assertEqual(values['onu_fake_ok'], 'untouched')
+        self.assertEqual(values['onu_sn'], 'untouched')
 
     def test_factory_source_ignores_saved_manual_identity(self):
         rc, _, values = self.stage(options={'source': 'factory', 'sn': 'USER89abcdef',
