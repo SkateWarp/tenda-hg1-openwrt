@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+
+START=08
+
+start() {
+	local major minor
+	[ -r /sys/class/misc/omci-mib/dev ] || return 0
+	if [ ! -c /dev/omci-mib ]; then
+		IFS=: read -r major minor < /sys/class/misc/omci-mib/dev || return 1
+		mknod -m 600 /dev/omci-mib c "$major" "$minor" || [ -c /dev/omci-mib ] || return 1
+	fi
+	chmod 600 /dev/omci-mib || return 1
+	mkdir -p /var/lock || return 1
+	/usr/sbin/omci-mib reload
+}
+
+reload() {
+	start
+}

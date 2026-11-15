@@ -10,6 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent
 PACKAGES = {
     'package/utils/luci-app-hg1': 'luci-app-hg1',
+    'package/utils/omci-mib': 'omci-mib',
     'package/utils/tenda-hg1-port-policy': 'tenda-hg1-port-policy',
     'package/network/services/ont-mongoose': 'ont-mongoose',
 }

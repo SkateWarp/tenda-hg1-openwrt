@@ -94,6 +94,7 @@ def source_records():
                       'package/network/services/uhttpd',
                       'package/system/rpcd',
                       'package/utils/luci-app-hg1',
+                      'package/utils/omci-mib',
                       'package/utils/tenda-hg1-port-policy/files',
                       'target/linux/realtek-luna/files-6.18',
                       'target/linux/realtek-luna/patches-6.18',
@@ -242,11 +243,17 @@ def staged_sources():
         for p in overlay.rglob('*'):
             if p.is_file() and p.suffix in ('.c', '.h', '.inc'):
                 pairs.append((p, kernel / p.relative_to(overlay)))
-    for name, marker in (('gpon-provision', 'rtk_factory.c'), ('ont-mongoose', 'mongoose.c')):
-        package = ROOT / 'package' / ('utils' if name == 'gpon-provision' else 'network/services') / name
+    for package_path, marker in (('utils/gpon-provision', 'rtk_factory.c'),
+                                 ('utils/omci-mib', 'omci-mib.c'),
+                                 ('network/services/ont-mongoose', 'mongoose.c')):
+        package = ROOT / 'package' / package_path
+        name = package.name
         staged = unique((ROOT / 'build_dir').glob('target-*/' + name + '-*/' + marker),
                         'staged ' + name + ' source').parent
         pairs.extend((p, staged / p.name) for p in (package / 'src').iterdir() if p.is_file())
+        if name == 'omci-mib':
+            abi = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib_abi.h'
+            pairs.append((abi, staged / abi.name))
     mismatches = []
     for p, staged in pairs:
         expected = p.read_bytes()

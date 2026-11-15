@@ -610,6 +610,17 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
           elf=factory_meta, missing_dependencies=factory_missing)
     check('hg1_factory_adapter_build_identity', expected_rtk is not None and factory == expected_rtk,
           sha256=hashlib.sha256(factory).hexdigest(), bytes=len(factory))
+    mib = root_read(root, 'usr/sbin/omci-mib')
+    mib_parts = list(ROOT.glob('build_dir/target-*/omci-mib-*/ipkg-*/omci-mib/usr/sbin/omci-mib'))
+    mib_src = ROOT / 'package/utils/omci-mib/files'
+    check('omci_mib_cli_and_saved_profile',
+          len(mib_parts) == 1 and mib == mib_parts[0].read_bytes()
+          and elf_metadata(mib)['interpreter'] == interpreter
+          and target_path(root, 'etc/omci-mib.conf').stat().st_mode & 0o777 == 0o600
+          and root_read(root, 'etc/omci-mib.conf') == (mib_src / 'omci-mib.conf').read_bytes()
+          and root_read(root, 'etc/init.d/omci-mib') == (mib_src / 'omci-mib.init').read_bytes()
+          and root_read(root, 'lib/upgrade/keep.d/omci-mib') == b'/etc/omci-mib.conf\n',
+          sha256=hashlib.sha256(mib).hexdigest(), bytes=len(mib))
     return {'checks': checks, 'passed': all(c['passed'] for c in checks),
             'rootfs_entries': len(files)}
 

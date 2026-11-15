@@ -83,6 +83,13 @@ void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len)
 	state->description[0] = (text + OMCI_HUAWEI_PART_BYTES - 1) / OMCI_HUAWEI_PART_BYTES;
 }
 
+u8 omci_huawei_attribute_width(u16 cls, u8 attr)
+{
+	const struct huawei_me *me = huawei_find(cls);
+
+	return me && attr && attr <= HUAWEI_ATTRS ? me->attr[attr - 1] : 0;
+}
+
 u8 omci_huawei_get(const struct omci_huawei *state, u16 cls, u16 inst,
 		   u16 mask, u8 *out, size_t len, u16 *served, u16 *known)
 {

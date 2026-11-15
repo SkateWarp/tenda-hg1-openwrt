@@ -459,7 +459,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  	} else {
  		nor->mtd.type = MTD_ROM;
 diff --git a/target/linux/realtek-luna/image/taroko.mk b/target/linux/realtek-luna/image/taroko.mk
-index 7b3a86620d23fb030d765a02a5a445d269696399..02c49f121ef78f07e118edfa63bab168e6479460 100644
+index 7b3a86620d23fb030d765a02a5a445d269696399..4dd95b623025ae2f0895960ac3fafc6ebc12fe00 100644
 --- a/target/linux/realtek-luna/image/taroko.mk
 +++ b/target/linux/realtek-luna/image/taroko.mk
 @@ -86,3 +86,42 @@ define Device/hsgq_x100dg
@@ -502,6 +502,6 @@ index 7b3a86620d23fb030d765a02a5a445d269696399..02c49f121ef78f07e118edfa63bab168
 +  # These are local qualification components; migration is not automatic.
 +  IMAGE/rootfs.bin := append-rootfs | hg1-audit-copy rootfs | check-size
 +  DEVICE_PACKAGES := -iw -uboot-envtools -apk-mbedtls -uclient-fetch -libustream-mbedtls -onu-cwmp \
-+	gpon-provision ont-mongoose tenda-hg1-port-policy kmod-hg1-network
++	gpon-provision omci-mib ont-mongoose tenda-hg1-port-policy kmod-hg1-network
 +endef
 +TARGET_DEVICES += tenda_hg1

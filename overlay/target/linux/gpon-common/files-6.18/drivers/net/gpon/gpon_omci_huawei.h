@@ -54,6 +54,7 @@ bool omci_huawei_release(const struct omci_huawei *state,
 			const struct omci_huawei_apply *apply);
 bool omci_huawei_weight_set(struct omci_huawei *state, unsigned int queue, u8 weight,
 			  const struct omci_huawei_apply *apply);
+u8 omci_huawei_attribute_width(u16 cls, u8 attr);
 u8 omci_huawei_get(const struct omci_huawei *state, u16 cls, u16 inst,
 		   u16 mask, u8 *out, size_t len, u16 *served, u16 *known);
 u8 omci_huawei_set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,

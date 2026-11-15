@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gpon_omci_me.h"
+#include "gpon_omci_mib.h"
 #include "gpon_omci_service.h"
 #include "gpon_omci_policy.h"
 #include "gpon_omci_runtime.h"
@@ -156,6 +157,152 @@ static void fake_ok_compatibility(void)
     message(OMCI_MT_SET, OMCI_ME_ONU_DATA, 1);
     exchange();
     CHECK(response[8] == OMCI_RC_UNKNOWN_INST && !onu.fake_ok_replies);
+}
+
+static void local_mib_edits(void)
+{
+    static union {
+        struct gpon_mib_profile profile;
+        u8 storage[sizeof(struct gpon_mib_profile) + 81];
+    } local;
+    struct gpon_mib_profile *profile = &local.profile;
+    const u16 version = OMCI_ATTR_BIT(1), committed = OMCI_ATTR_BIT(2);
+    const u16 present_cls = 4048, present_inst = 1;
+    const u8 capped[20] = {0, 0, 0, 1, 0, 3, 0x0d, 0x40};
+    struct omci_service_route route = {.gem_port = 500, .ctp_inst = 4};
+    struct omci_vlan_service service;
+    struct gpon_mib_query query = {.class_id = present_cls, .instance = present_inst,
+                                   .attribute = 4, .offset = 29};
+    unsigned row, count, replaced = 0, custom = 0;
+    u8 ctp[15] = {};
+    u16 mds;
+
+    reset();
+    onu.mds_adapt = false;
+    create(OMCI_ME_GEM_TRAFFIC_DESC, 5, capped, sizeof(capped));
+    ctp[8] = 5;
+    CHECK(omci_store_put(&onu, OMCI_ME_GEM_CTP, 4, ctp, sizeof(ctp)));
+    mds = onu.mds;
+    omci_service_resource(&onu, &route, &service);
+    CHECK(service.td_us_set && service.td_us.pir == 200000);
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    count = be16(response + 8);
+
+    memset(&local, 0, sizeof(local));
+    profile->version = GPON_MIB_ABI_VERSION;
+    profile->count = 7;
+    profile->data_size = 81;
+    profile->rules[0] = (struct gpon_mib_rule){
+        .class_id = 7, .attribute = 1, .action = GPON_MIB_VALUE, .length = 14,
+    };
+    profile->rules[1] = (struct gpon_mib_rule){
+        .class_id = 7, .attribute = 2, .action = GPON_MIB_HIDE,
+    };
+    profile->rules[2] = (struct gpon_mib_rule){
+        .class_id = 7, .instance = 1, .action = GPON_MIB_HIDE,
+    };
+    profile->rules[3] = (struct gpon_mib_rule){
+        .class_id = OMCI_ME_GEM_TRAFFIC_DESC, .instance = 5, .attribute = 2,
+        .action = GPON_MIB_VALUE, .offset = 14, .length = 4,
+    };
+    profile->rules[4] = (struct gpon_mib_rule){
+        .class_id = present_cls, .instance = present_inst, .action = GPON_MIB_PRESENT,
+    };
+    profile->rules[5] = (struct gpon_mib_rule){
+        .class_id = present_cls, .instance = present_inst, .attribute = 1,
+        .action = GPON_MIB_VALUE, .offset = 18, .length = 2,
+    };
+    profile->rules[6] = (struct gpon_mib_rule){
+        .class_id = present_cls, .instance = present_inst, .attribute = 4,
+        .action = GPON_MIB_TABLE, .offset = 20, .length = 61,
+    };
+    memcpy(profile->data, "LabImage123456", 14);
+    profile->data[18] = 0xab;
+    profile->data[19] = 0xcd;
+    for (row = 0; row < 61; row++)
+        profile->data[20 + row] = row;
+    CHECK(omci_mib_profile_valid(profile, sizeof(*profile) + 81));
+    CHECK(!omci_mib_profile_valid(profile, sizeof(*profile) + 80));
+    profile->rules[0].length = 13;
+    CHECK(!omci_mib_profile_valid(profile, sizeof(*profile) + 81));
+    profile->rules[0].length = 14;
+    profile->rules[6].attribute = 1;
+    CHECK(!omci_mib_profile_valid(profile, sizeof(*profile) + 81));
+    profile->rules[6].attribute = 4;
+    onu.mib_profile = profile;
+
+    message(OMCI_MT_GET, 7, 0);
+    omci_put_be16(request + 8, version | committed | OMCI_ATTR_BIT(3));
+    exchange();
+    CHECK(response[8] == OMCI_RC_ATTR_FAILED);
+    CHECK(be16(response + 9) == (version | OMCI_ATTR_BIT(3)));
+    CHECK(be16(response + 36) == committed);
+    CHECK(!memcmp(response + 11, profile->data, 14));
+
+    message(OMCI_MT_GET, 7, 1);
+    omci_put_be16(request + 8, version);
+    exchange();
+    CHECK(response[8] == OMCI_RC_UNKNOWN_INST);
+    get(present_cls, present_inst, OMCI_ATTR_BIT(1) | OMCI_ATTR_BIT(4));
+    CHECK(be16(response + 11) == 0xabcd && be16(response + 15) == 61);
+    message(OMCI_MT_GET_NEXT, present_cls, present_inst);
+    omci_put_be16(request + 8, OMCI_ATTR_BIT(4));
+    omci_put_be16(request + 10, 2);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && be16(response + 9) == OMCI_ATTR_BIT(4));
+    CHECK(response[11] == 58 && response[13] == 60 && response[14] == 0);
+    omci_mib_query(&onu, &query);
+    CHECK(query.result == OMCI_RC_OK && query.source == GPON_MIB_OVERRIDE);
+    CHECK(query.table && query.length == 61 && query.value[0] == 29 && query.value[31] == 60);
+
+    get(OMCI_ME_GEM_TRAFFIC_DESC, 5, OMCI_ATTR_BIT(2));
+    CHECK(!memcmp(response + 11, "\0\0\0\0", 4));
+    omci_service_resource(&onu, &route, &service);
+    CHECK(service.td_us_set && !service.td_us.pir && service.td_us.cir == 1);
+    CHECK(onu.mds == mds && !memcmp(omci_store_find(&onu, 280, 5)->body, capped, 20));
+
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    CHECK(be16(response + 8) == count + 2);
+    /* A CLI writer takes effect for Get while the upload walks its pinned profile. */
+    onu.mib_profile = NULL;
+    for (row = 0; row < count + 2; row++) {
+        message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
+        omci_put_be16(request + 8, row);
+        exchange();
+        CHECK(!(be16(response + 8) == 7 && be16(response + 10) == 1));
+        if (be16(response + 8) == present_cls) {
+            CHECK(be16(response + 10) == present_inst && be16(response + 12) == OMCI_ATTR_BIT(1));
+            CHECK(be16(response + 14) == 0xabcd);
+            custom++;
+        }
+        if (be16(response + 8) == 7 && (be16(response + 12) & version)) {
+            CHECK(be16(response + 12) == version);
+            CHECK(!memcmp(response + 14, profile->data, 14));
+            replaced++;
+        }
+    }
+    CHECK(custom == 1 && replaced == 1);
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    CHECK(be16(response + 8) == count);
+    onu.mib_profile = profile;
+    profile->rules[3].attribute = 0;
+    profile->rules[3].action = GPON_MIB_HIDE;
+    profile->rules[3].length = 0;
+    omci_service_resource(&onu, &route, &service);
+    CHECK(!service.td_us_set);
+    onu.mib_profile = NULL;
+    omci_service_resource(&onu, &route, &service);
+    CHECK(service.td_us_set && service.td_us.pir == 200000);
+    onu.mib_profile = profile;
+    message(OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    CHECK(onu.mib_profile == profile && !onu.store_n);
+    omci_onu_reinit(&onu, (const u8 *)"TEST0000", 0);
+    CHECK(onu.mib_profile == profile);
+    get(present_cls, present_inst, OMCI_ATTR_BIT(1));
 }
 
 static void mapper(u16 inst, u16 root, u8 type, const u16 branches[8])
@@ -569,6 +716,7 @@ int main(void)
 #endif
     identity_on_wire();
     fake_ok_compatibility();
+    local_mib_edits();
     mapper_protocol();pool_and_veip();
 #ifndef HG1_SERVICE_MODELS_ONLY
     typed_bridges();mapper_routes_and_stages();directions_and_multicast();

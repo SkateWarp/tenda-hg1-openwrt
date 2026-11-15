@@ -1,0 +1,26 @@
+# Editing the local OMCI MIB
+
+The `omci-mib` package adds a root CLI for managing the local OMCI profile. The profile is kept in `/etc/omci-mib.conf` on the writable configuration overlay. The init service loads it before optical provisioning, and sysupgrade includes it in configuration backups. Edits save the profile and load it into the running kernel when the MIB device is available. `omci-mib reload` applies edits saved directly to the file.
+
+Identify a managed entity by its class and instance IDs in decimal or hexadecimal. Attribute numbers run from 1 through 16 in G.988 order. A scalar value uses its wire-format hexadecimal bytes, including the leading zeros. For a class the engine models, the reported field must have the expected width and type. A custom class can declare its own fields. The baseline responder can serve a scalar of up to 25 bytes, and Get Next reads tables in 29-byte fragments. The profile can hold 128 rules and a total of 16 KiB of field data.
+
+`create` adds an instance to the local MIB. `set` writes a scalar and `table` writes a complete table as hex. Use a dash for an empty table. `delete` hides the named attribute or instance in the local view. `revert` removes the rule for the same key and exposes the underlying MIB again. `list` prints the persisted rules. `get` reads the effective bytes from the kernel and shows their source. Large tables can be read in pages by giving a byte offset after the attribute number.
+
+```sh
+omci-mib create 4048 1
+omci-mib set 4048 1 1 0015
+omci-mib table 4048 1 2 000102030405
+omci-mib get 4048 1 1
+omci-mib get 4048 1 2 3
+omci-mib delete 4048 1 1
+omci-mib revert 4048 1 1
+omci-mib delete 4048 1
+```
+
+An edit to an attribute of an absent instance is kept until the instance is created locally or provisioned by the OLT. A local instance deletion can be reverted without losing its saved attribute rules. The G.988 responder uses the effective view for Get, Get Next and MIB Upload. An upload uses the profile active when it began. The local profile survives an OMCI MIB Reset, and local edits leave the OLT transaction counter and response replay state alone.
+
+Use LuCI under **GPON → Identity and optics** for the regular identity settings. This also stages values needed by PLOAM during activation. The CLI edits the OMCI view of a field. Custom managed entities and attributes use their supplied data as reported values. Configuration of GEM ownership, VLAN processing and other hardware functions follows the model used by the corresponding driver.
+
+The queue planner reads local overrides of traffic descriptors in ME 280. For example, `omci-mib set 280 5 2 00000000` sets PIR to zero for descriptor instance 5. A zero PIR or a deleted descriptor selects the existing maximum local PIR value for an eligible upstream queue. Reverting the rule restores the latest OLT-provisioned descriptor. The OLT still controls upstream grants. Read the referenced instance before choosing an override and verify the effect using upstream traffic and the active queue.
+
+See the [identity and response compatibility report](../../../reports/omci-response-compatibility-20261115/README.md) in the port repository for the observed field mappings and the archived ME 280 profile.

@@ -34,6 +34,8 @@ The default is the community MIB. The optional Huawei profile adds classes 350, 
 
 Manual identity in LuCI includes the vendor identifier, GPON serial, hardware version and both software image versions. An optional OMCI Fake OK setting changes selected error replies for OLT compatibility. The driver keeps the actual operation result for its service policy. [Identity mapping and OMCI compatibility](reports/omci-response-compatibility-20261115/README.md)
 
+The installable `omci-mib` package manages local OMCI profiles through a root CLI. It supports custom classes, scalar fields, tables and reversible deletions. The user configuration persists across restarts, and the rate planner also reads overrides of ME 280. [CLI guide](overlay/tools/tenda-hg1/OMCI-MIB.md)
+
 ## Optical state and resource ownership
 
 Optical initialization uses validated RTL8290B parameters from the same unit's protected factory partition. The runtime serializes register access and supervises FSU, diagnostics, thermal events and allocations. A high readback at the final GPIO0 request or expiry of the transmit preparation deadline can trigger one cold restart after a verified shutdown. A latched failure requires reboot. Polling supplies events on the current GPIO provider. [Optical and persistence guide](overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md) · [Transmit preparation timeout](reports/optical-tx-deadline-20261115/README.md)
