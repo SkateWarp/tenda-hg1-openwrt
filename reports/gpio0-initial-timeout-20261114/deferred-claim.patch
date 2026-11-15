@@ -1,0 +1,111 @@
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -9985,7 +9985,7 @@
+ /* The PHYSICAL level, whatever the DT polarity says; the GPIO driver sets the
+  * level before the direction, so TX_DISABLE never glitches. Read back. */
+ /* Private RAM diagnostic. Reads only; preserves the original GPIO failure. */
+-static void hg1_gpio_observe_settling(u64 window, u64 requested, u64 restored)
++static void hg1_gpio_observe_settling(u64 window, u64 requested, u64 restored, int error)
+ {
+ 	static const unsigned int waits_us[] = {
+ 		0, 1000, 9000, 90000, 100000, 100000, 100000,
+@@ -10046,8 +10046,8 @@
+ 			s->us, s->process,
+ 			s->gate, s->i2c_config, s->i2c_command);
+ 	}
+-	pr_info("luna-gpon: RAM settling complete samples=%u closed=%u original_result=-5 retained\n",
+-		count, (unsigned)closed);
++	pr_info("luna-gpon: RAM settling complete samples=%u closed=%u original_result=%d retained\n",
++		count, (unsigned)closed, error);
+ }
+ 
+ 
+@@ -10078,7 +10078,7 @@
+ 		pr_info("luna-gpon: RAM timing power routing select=%08x mode=%08x\n",
+ 			sw_rd(SOC_IO_GPIO_EN), sw_rd(SOC_IO_MODE_EN));
+ 	if (luna_hg1 && pin == laser_tx_pwr && !high && ret == -EIO && bosa_i2c_bus == 1)
+-		hg1_gpio_observe_settling(0, 0, 0);
++		hg1_gpio_observe_settling(0, 0, 0, ret);
+ 	return ret;
+ }
+ 
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -128,7 +128,7 @@
+ 		now = ktime_get_ns();
+ 		if (now >= deadline) {
+ 			if (hg1_optics_inhibited())
+-				hg1_gpio_observe_settling(0, started, now);
++				hg1_gpio_observe_settling(0, started, now, -ETIMEDOUT);
+ 			pr_info("luna-gpon: HG1 first power deadline level=%d elapsed_ns=%llu\n",
+ 				ret, now - started);
+ 			return -ETIMEDOUT;
+@@ -263,7 +263,7 @@
+ 	restored = ktime_get_ns();
+ 	if (power_eio && hg1_optics_inhibited() && !hg1_optics_budget() &&
+ 	    hg1_optics_read_tx_locked(true) >= 0)
+-		hg1_gpio_observe_settling(window, requested, restored);
++		hg1_gpio_observe_settling(window, requested, restored, ret);
+ 	return ret;
+ }
+ 
+@@ -292,6 +292,51 @@
+ 	return stop_rc;
+ }
+ 
++/* RAM comparison. Keep the provider's original DATA-then-direction request. */
++static int hg1_optics_claim_gpio0_locked(void)
++{
++	struct device_node *np;
++	struct gpio_desc *desc;
++	u32 select;
++	int before, direction, after, after_dir, ret;
++
++	if (!hg1_late_gpio0 || laser_tx_pwr)
++		return laser_tx_pwr ? 0 : -ENODEV;
++	lockdep_assert_held(&bosa_lock);
++	select = sw_rd(SOC_IO_GPIO_EN);
++	if (!hg1_gpio0_reader || !hg1_optics_inhibited() ||
++	    READ_ONCE(luna_activation_ready) || !luna_upstream_closed() ||
++	    sw_rd(SOC_IO_MODE_EN) != 0x01024040 ||
++	    (select & (BIT(0) | BIT(13))) != BIT(13) ||
++	    gpiod_get_raw_value(laser_tx_dis) != 1 || gpiod_get_direction(laser_tx_dis) != 0)
++		return -EPERM;
++	before = gpiod_get_raw_value(hg1_gpio0_reader);
++	direction = gpiod_get_direction(hg1_gpio0_reader);
++	if (before < 0 || direction != 1)
++		return before < 0 ? before : -EIO;
++	np = of_find_node_by_path("/pon-optics");
++	if (!np)
++		return -ENODEV;
++	ret = 0;
++	desc = luna_laser_gpio_get(np, "tx-power", &ret);
++	of_node_put(np);
++	if (ret || !desc)
++		return ret ?: -ENODEV;
++	if (desc != hg1_gpio0_reader) {
++		gpiod_put(desc);
++		return -ENODEV;
++	}
++	laser_tx_pwr = desc;
++	after = gpiod_get_raw_value(desc);
++	after_dir = gpiod_get_direction(desc);
++	pr_info("luna-gpon: HG1 late GPIO0 claim before=%d dir_before=%d after=%d dir_after=%d select=%08x,%08x\n",
++		before, direction, after, after_dir, select, sw_rd(SOC_IO_GPIO_EN));
++	if (after < 0 || after_dir != direction || !luna_upstream_closed() ||
++	    gpiod_get_raw_value(laser_tx_dis) != 1 || gpiod_get_direction(laser_tx_dis) != 0)
++		return -EIO;
++	return hg1_optics_budget();
++}
++
+ static int hg1_optics_start_locked(void)
+ {
+ 	const struct firmware *fw;
+@@ -320,6 +365,7 @@
+ 	hg1_opt.sequence.mode = 0;
+ 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+ 	ret = luna_quiesce_locked();
++	if (!ret && hg1_late_gpio0) ret = hg1_optics_claim_gpio0_locked();
+ 	if (!ret) ret = hg1_optics_initial_power_locked();
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);

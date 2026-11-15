@@ -1,0 +1,40 @@
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -10033,7 +10033,9 @@
+ 			break;
+ 	}
+ 	/* Log after sampling so console output does not occupy the intervals. */
+-	if (requested)
++	if (requested && !window)
++		pr_info("luna-gpon: HG1 first power settling request_to_timeout_ns=%llu timeout_to_sampling_ns=%llu\n", restored - requested, started - restored);
++	if (requested && window)
+ 		pr_info("luna-gpon: HG1 final power settling window_ns=%llu request_to_restored_ns=%llu restored_to_sampling_ns=%llu\n",
+ 			restored - window, restored - requested, started - restored);
+ 	for (i = 0; i < count; i++) {
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -98,7 +98,7 @@
+  */
+ static int hg1_optics_initial_power_locked(void)
+ {
+-	u64 started, deadline;
++	u64 started, deadline, now;
+ 	int before, first = -1;
+ 	int ret = hg1_optics_budget();
+ 
+@@ -125,8 +125,14 @@
+ 		ret = hg1_optics_read_tx_locked(true);
+ 		if (ret < 0)
+ 			return ret;
+-		if (ktime_get_ns() >= deadline)
++		now = ktime_get_ns();
++		if (now >= deadline) {
++			if (hg1_optics_inhibited())
++				hg1_gpio_observe_settling(0, started, now);
++			pr_info("luna-gpon: HG1 first power deadline level=%d elapsed_ns=%llu\n",
++				ret, now - started);
+ 			return -ETIMEDOUT;
++		}
+ 		if (first == -1)
+ 			first = ret;
+ 		if (!ret) {
