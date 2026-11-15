@@ -9,9 +9,24 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 ETH = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+GPON = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 
 
 class OffloadRetirementTests(unittest.TestCase):
+    def test_live_pppoe_route(self):
+        source = (GPON / 'gpon_edge.c').read_text()
+        header = (GPON / 'gpon_edge.h').read_text()
+        with tempfile.TemporaryDirectory(prefix='hg1-pppoe-edge-') as name:
+            tmp = Path(name)
+            struct_start = header.index('struct gpon_edge {')
+            struct_end = header.index('\n};', struct_start) + 3
+            start = source.index('static struct net_device *gpon_edge_l3_dev(')
+            end = source.index('int gpon_edge_read_v6(', start)
+            tail = source.index('int gpon_edge_read(', end)
+            (tmp / 'pppoe_edge.inc').write_text(
+                header[struct_start:struct_end] + '\n\n' + source[start:end] + source[tail:])
+            self.run_component(tmp, 'l34_pppoe_test.c')
+
     def test_multicast_ownership_after_failed_programming(self):
         source = (ETH / 'rtl9602c_ipmc.c').read_text()
         with tempfile.TemporaryDirectory(prefix='hg1-ipmc-retire-') as name:

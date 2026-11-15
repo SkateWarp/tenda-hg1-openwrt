@@ -24,8 +24,8 @@ The default is `off`. In manual router mode, `hardware` asks firewall4 for softw
 with hardware offload; unsupported flows remain on the CPU. Automatic OMCI treatment inhibits hardware offload, while explicit user VLAN translation inhibits both forms. [The packet-policy guide](OMCI-SERVICE-POLICY.md) describes endpoint selection and the automatic/manual boundary. It does not
 promise that a flow actually reached the ASIC.
 
-The RTL9602C implementation currently accelerates IPv4 TCP/UDP NAPT with
-one WAN next hop, including a PPPoE session and one service VLAN. IPv6,
+The RTL9602C backend programs IPv4 TCP/UDP NAPT for one WAN next hop,
+including PPPoE with an optional 802.1Q service VLAN. IPv6,
 ICMP, unsupported encapsulations, exhausted hash buckets and other declined
 flow shapes use software. Half bridge and identity-NAPT are not implemented
 as an HG1 product mode in this increment.
@@ -33,6 +33,8 @@ as an HG1 product mode in this increment.
 ## Hardware changes
 
 The HG1 kernel includes the RTL9602C L34/TC backend and diagnostics. The larger single-slot kernel region allows the reference networking performance optimization to remain enabled. The implementation retains upstream PPPoE session-ID handling and the WAN `/32` CPU route, and programs the live WAN MTU into NETIF rather than assuming 1500.
+
+For IPv4 PPPoE, the route must lead through a live PPP channel terminating on the WAN port, directly or through one 802.1Q device. The first flow and later flows must agree with that channel's session ID, access concentrator MAC and VLAN. The backend uses the PPPoE lower device's source MAC and the IPCP peer for its WAN tables. This keeps flows to several destinations on the same next hop even when the route uses `default dev pppoe-wan`. A change of session or concentrator requires retirement of the preceding edge before reprogramming. [Linux PPPoE forward path](https://github.com/torvalds/linux/blob/v6.18/drivers/net/ppp/pppoe.c#L929-L949)
 
 If the address notifier cannot register, offload remains disabled. Removing a LAN or WAN address retires flows. A mode change requires both NICs down, flushes shared flow ownership and disables L34 lookup with readback. Table-reset bits must clear within 2 ms before lookup can be enabled. Even a failed first table write revokes the NETIF claim because a timed-out operation may have reached hardware. Return entries use the remote IP/port discriminator and `VALID=2` endpoint restriction instead of unrestricted full-cone NAPTR entries.
 

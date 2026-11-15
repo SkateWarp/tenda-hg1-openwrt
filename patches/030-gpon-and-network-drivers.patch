@@ -276,18 +276,171 @@ index b8224eb58e9cf597a874093e32ed64fb5eca05f1..65a9952d269c15b944558369e2041b21
  # ★ AND THE VLAN / CLASSIFICATION SERVICE MODEL (ME 171, 78, 84, 79, 130, 280,
  # 281) HAS NO LINE HERE ON PURPOSE: gpon_omci_vlan.h is header-only static
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
-index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..e9152ca5cff6d08cf6ef762ea2695a0d602156c2 100644
+index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..201b2320962af0ede5bb3eab7eb704467d357062 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
-@@ -156,6 +156,7 @@ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+@@ -6,6 +6,7 @@
+  * Copyright (C) 2026 Confiared <contact@confiared.com>
+  */
+ #include <linux/etherdevice.h>
++#include <linux/if_arp.h>
+ #include <linux/if_vlan.h>
+ #include <linux/inetdevice.h>
+ #include <linux/netdevice.h>
+@@ -26,7 +27,7 @@ static struct net_device *gpon_edge_l3_dev(struct net_device *dev)
+ 	return master ? master : dev;
+ }
+ 
+-static bool gpon_edge_ipv4(struct net_device *dev, u32 *ip, u8 *prefix)
++static bool gpon_edge_ipv4(struct net_device *dev, u32 *ip, u8 *prefix, u32 *peer)
+ {
+ 	struct in_device *in = __in_dev_get_rcu(dev);
+ 	const struct in_ifaddr *ifa;
+@@ -39,6 +40,8 @@ static bool gpon_edge_ipv4(struct net_device *dev, u32 *ip, u8 *prefix)
+ 		*ip = ntohl(ifa->ifa_local);
+ 		if (prefix)
+ 			*prefix = ifa->ifa_prefixlen;
++		if (peer)
++			*peer = ntohl(ifa->ifa_address);
+ 		return true;
+ 	}
+ 	return false;
+@@ -67,25 +70,47 @@ static bool gpon_edge_gw_mac(struct net_device *dev, __be32 gw, u8 *mac)
+ 	return is_valid_ether_addr(mac);
+ }
+ 
+-/* The edge, told what the FLOWTABLE already resolved.
+- *
+- * ★★★ WHY THE EXTRA ARGUMENTS EXIST. This function follows the ROUTE to learn
+- * the WAN address, the next hop and its MAC -- which is right, and is its job.
+- * What was wrong was requiring the ROUTED device to BE the port: on a PPPoE WAN
+- * the route egresses the `ppp` netdev, so 1056 flows were refused on the X111W
+- * (MEASURED 2026-09-18) for a path the infrastructure had already resolved onto
+- * our port. The netfilter flowtable "discovers the real netdevice behind VLAN
+- * and PPPoE netdevices" and hands the encapsulation over as an ACTION, so the
+- * caller knows the true egress and we should not re-derive it and then disagree
+- * with ourselves.
+- *
+- * @odev: the egress the flowtable resolved (FLOW_ACTION_REDIRECT), or NULL.
+- * @dmac: the L2 destination that flow carries, or NULL. On a PPPoE link there
+- *        is no ARP and no neighbour entry -- the frame goes to the access
+- *        concentrator, whose MAC only the session knows. The flow's own mangle
+- *        action carries it, so a caller that has it may supply it rather than
+- *        asking a neighbour table that will never answer.
+- */
++/* Validate the flow against the active PPP channel under the route's RCU lock. */
++static bool gpon_edge_pppoe(struct net_device *ppp, struct net_device *wan,
++			   u16 sid, const u8 *dmac, struct gpon_edge *e)
++{
++	struct net_device_path_stack stack;
++	const struct net_device_path *session = &stack.path[0];
++	const struct net_device_path *lower = &stack.path[1];
++	const struct net_device_path *last;
++
++	if (ppp->type != ARPHRD_PPP || !netif_running(ppp) || !sid ||
++	    !dmac || !is_valid_ether_addr(dmac) ||
++	    dev_fill_forward_path(ppp, dmac, &stack))
++		return false;
++	if (stack.num_paths < 2 || stack.num_paths > 3 ||
++	    session->type != DEV_PATH_PPPOE || session->dev != ppp ||
++	    session->encap.proto != htons(ETH_P_PPP_SES) ||
++	    session->encap.id != sid ||
++	    !ether_addr_equal(session->encap.h_dest, dmac))
++		return false;
++	last = &stack.path[stack.num_paths - 1];
++	if (last->type != DEV_PATH_ETHERNET || last->dev != wan)
++		return false;
++	if (stack.num_paths == 3) {
++		if (lower->type != DEV_PATH_VLAN || !lower->dev ||
++		    lower->encap.proto != htons(ETH_P_8021Q) ||
++		    !lower->encap.id || lower->encap.id >= VLAN_N_VID - 1)
++			return false;
++		e->wan_vlan = lower->encap.id;
++	}
++
++	/* A scope-link route may name the destination as its next hop.
++	 * All destinations on the session share the negotiated IPCP peer.
++	 */
++	if (!gpon_edge_ipv4(ppp, &e->wan_ip, NULL, &e->gw_ip) || !e->gw_ip)
++		return false;
++	e->wan_pppoe_sid = sid;
++	ether_addr_copy(e->wan_mac, lower->dev->dev_addr);
++	ether_addr_copy(e->gw_mac, session->encap.h_dest);
++	return true;
++}
++
+ /* The LAN half of an edge: an ordinary router enslaves the LAN port to a
+  * bridge and the address lives on that master upper. */
+ static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
+@@ -93,7 +118,7 @@ static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
+ {
+ 	struct net_device *lan_l3 = gpon_edge_l3_dev(lan);
+ 
+-	if (!gpon_edge_ipv4(lan_l3, &e->lan_ip, &e->lan_prefix)) {
++	if (!gpon_edge_ipv4(lan_l3, &e->lan_ip, &e->lan_prefix, NULL)) {
+ 		*why = "the LAN interface carries no IPv4 address yet";
+ 		return -EAGAIN;
+ 	}
+@@ -106,7 +131,7 @@ static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
+ 
+ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+ 		       u32 peer, struct net_device *odev, const u8 *dmac,
+-		       struct gpon_edge *e, const char **why)
++		       u16 pppoe_sid, struct gpon_edge *e, const char **why)
+ {
+ 	struct net_device *wan_l3;
+ 	struct flowi4 fl4 = { .daddr = htonl(peer) };
+@@ -144,30 +169,31 @@ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+ 		goto out_put;
+ 	}
+ 	wan_l3 = rt->dst.dev;
+-	/* ⚠ AND IT MUST LEAVE THROUGH THE PORT THIS ENGINE OWNS. A ...
+-	 * dev/MEASURED-gpon_edge.c.md sec 3. */
+-	if (!gpon_edge_rides(wan_l3, wan) && odev != wan) {
++	e->wan_mtu = READ_ONCE(wan_l3->mtu);
++	if (pppoe_sid) {
++		if (odev != wan || !gpon_edge_pppoe(wan_l3, wan, pppoe_sid, dmac, e)) {
++			*why = "the live PPPoE path disagrees with the flow";
++			ret = -EOPNOTSUPP;
++			goto out_put;
++		}
++		ret = gpon_edge_lan(lan, e, why);
++		goto out_put;
++	}
++	if (!gpon_edge_rides(wan_l3, wan)) {
+ 		*why = "the WAN route leaves through a device this engine does not drive";
+ 		ret = -EOPNOTSUPP;
+ 		goto out_put;
+ 	}
+-	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL)) {
++	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL, NULL)) {
+ 		*why = "the WAN interface carries no IPv4 address yet";
  		goto out_put;
  	}
  	e->wan_vlan = gpon_edge_vlan(wan_l3);
-+	e->wan_mtu = READ_ONCE(wan_l3->mtu);
- 	/* ⚠ A `ppp` netdev HAS NO ETHERNET ADDRESS, so taking the egress source
- 	 * MAC from it would program the interface table with zeroes and put
- 	 * frames on the wire from 00:00:00:00:00:00. A VLAN device inherits its
-@@ -225,6 +226,7 @@ int gpon_edge_read_v6(struct net_device *lan, struct net_device *wan,
+-	/* ⚠ A `ppp` netdev HAS NO ETHERNET ADDRESS, so taking the egress source
+-	 * MAC from it would program the interface table with zeroes and put
+-	 * frames on the wire from 00:00:00:00:00:00. A VLAN device inherits its
+-	 * real device's address, so the two cases that RIDE the port keep using
+-	 * the L3 device; anything else takes the port's own. */
+-	ether_addr_copy(e->wan_mac, gpon_edge_rides(wan_l3, wan)
+-				    ? wan_l3->dev_addr : wan->dev_addr);
++	ether_addr_copy(e->wan_mac, wan_l3->dev_addr);
+ 	next_hop = rt_nexthop(rt, fl4.daddr);
+ 	e->gw_ip = ntohl(next_hop);
+ 	if (!gpon_edge_gw_mac(wan_l3, next_hop, e->gw_mac)) {
+ 		if (dmac && is_valid_ether_addr(dmac)) {
+-			/* the access concentrator, from the flow's own rewrite */
+ 			ether_addr_copy(e->gw_mac, dmac);
+ 		} else {
+ 			*why = "the next hop's MAC is not resolved yet";
+@@ -220,11 +246,12 @@ int gpon_edge_read_v6(struct net_device *lan, struct net_device *wan,
+ 		ret = -EOPNOTSUPP;
+ 		goto out;
+ 	}
+-	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL)) {
++	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL, NULL)) {
+ 		*why = "the WAN interface carries no IPv4 address yet";
  		goto out;
  	}
  	e->wan_vlan = gpon_edge_vlan(wan_l3);
@@ -295,7 +448,16 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..e9152ca5cff6d08cf6ef762ea2695a0d
  	ether_addr_copy(e->wan_mac, gpon_edge_rides(wan_l3, wan)
  				    ? wan_l3->dev_addr : wan->dev_addr);
  	ret = gpon_edge_lan(lan, e, why);
-@@ -252,6 +254,7 @@ bool gpon_edge_same_iface(const struct gpon_edge *a, const struct gpon_edge *b)
+@@ -243,7 +270,7 @@ out:
+ int gpon_edge_read(struct net_device *lan, struct net_device *wan,
+ 		   u32 peer, struct gpon_edge *e, const char **why)
+ {
+-	return gpon_edge_read_via(lan, wan, peer, NULL, NULL, e, why);
++	return gpon_edge_read_via(lan, wan, peer, NULL, NULL, 0, e, why);
+ }
+ 
+ bool gpon_edge_same_iface(const struct gpon_edge *a, const struct gpon_edge *b)
+@@ -252,6 +279,7 @@ bool gpon_edge_same_iface(const struct gpon_edge *a, const struct gpon_edge *b)
  	       a->lan_net == b->lan_net && a->wan_vlan == b->wan_vlan &&
  	       a->lan_vlan == b->lan_vlan && a->lan_prefix == b->lan_prefix &&
  	       a->wan_pppoe_sid == b->wan_pppoe_sid &&
@@ -304,17 +466,45 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..e9152ca5cff6d08cf6ef762ea2695a0d
  	       ether_addr_equal(a->lan_mac, b->lan_mac);
  }
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
-index 09d25b29bc790c8facc56d9760c02801af2f376b..f3f2edaad3a205ade8c15e144c7e763457a31295 100644
+index 09d25b29bc790c8facc56d9760c02801af2f376b..d696fc3e5ebed01824a8822ce52b9c47504bdd82 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
-@@ -47,6 +47,7 @@ struct gpon_edge {
- 	 * edge, and an engine still holding the old one encapsulates with a
- 	 * session the far end has forgotten. */
+@@ -38,27 +38,23 @@ struct gpon_edge {
+ 	u16	wan_vlan;		/* 0 = untagged				*/
+ 	u16	lan_vlan;
+ 	u8	lan_prefix;		/* LAN prefix length, 1..32		*/
+-	/* The LIVE negotiated PPPoE session, 0 when the WAN is not PPPoE. It is
+-	 * NOT read from the netdevice here: the routing layer has no portable
+-	 * way to ask a ppp device for its session, while the flowtable already
+-	 * hands it to us as FLOW_ACTION_PPPOE_PUSH. So the SHIM fills this from
+-	 * the action, and it rides in the edge because that is what decides when
+-	 * the interface tables must be rewritten -- a re-dialled session is a new
+-	 * edge, and an engine still holding the old one encapsulates with a
+-	 * session the far end has forgotten. */
++	/* A redial can replace the session while keeping the same IPv4 address.
++	 * Zero denotes IPoE.
++	 */
  	u16	wan_pppoe_sid;
 +	u16	wan_mtu;
  };
  
  /* Fill *e from the live kernel state. @lan and @wan are the ...
+  * dev/MEASURED-gpon_edge.h.md sec 1. */
+ int gpon_edge_read(struct net_device *lan, struct net_device *wan,
+ 		   u32 peer, struct gpon_edge *e, const char **why);
+-/* The same read, told what the flowtable already resolved: @odev is the egress
+- * it picked and @dmac the L2 destination the flow carries. Either may be NULL,
+- * and gpon_edge_read() is this with both NULL. */
++/* Resolve the IPv4 route and its next hop. PPPoE requires a live channel
++ * matching the redirect device, destination MAC and session from the flow.
++ */
+ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+ 		       u32 peer, struct net_device *odev, const u8 *dmac,
+-		       struct gpon_edge *e, const char **why);
++		       u16 pppoe_sid, struct gpon_edge *e, const char **why);
+ 
+ /* Byte-equality, so a caller can tell "the edge moved" from "nothing changed"
+  * without re-deriving what any individual field means. */
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
 index ae27534e5b58de42f162ca7d628adcabf71f4c57..7818ae4d87233029d6139b5d467cb6eecf651d91 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
@@ -2418,6 +2608,30 @@ index fc5386e81ebb233a3bdad06113c28ec05fa4a789..466d812d90ba2771d44ce88a19ecc9b7
  			       luna_eth_uni_admin_set);
  	if (ret)
  		return ret;
+diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c
+index 12e5cff4c4a2f794dfa77a090872c02dd5847687..da0730085e0bac7ad0763c172d86ad8217da54e8 100644
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c
+@@ -258,15 +258,15 @@ static int luna_flow_install(void *sh, const struct gpon_flow_key *key,
+ 			return -EOPNOTSUPP;
+ 	} else if (!ds) {
+ 		ret = gpon_edge_read_via(ep->ndev, ep->wan_ndev, key->ip_da,
+-					 ctx->odev, act->gw_dmac, &edge, &why);
++					 ctx->odev, act->gw_dmac, act->pppoe_sid,
++					 &edge, &why);
+ 		if (ret) {
+ 			net_info_ratelimited("luna-flow: WAN edge not read: %s (%d)\n",
+ 					     why, ret);
+ 			return ret;
+ 		}
+-		edge.wan_pppoe_sid = act->pppoe_sid;
+-		/* PPPoE over gpon0.<vid> routes through ppp, which has no VID. */
+-		if (gpon_flow_wan_vid(act, edge.wan_vlan, &edge.wan_vlan) ||
++		if ((edge.wan_pppoe_sid && act->vlan_vid != edge.wan_vlan) ||
++		    gpon_flow_wan_vid(act, edge.wan_vlan, &edge.wan_vlan) ||
+ 		    edge.lan_vlan || act->nat_addr != edge.wan_ip)
+ 			return -EOPNOTSUPP;
+ 		if (!e->provisioned || !gpon_edge_same_iface(&edge, &e->edge)) {
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 index b0e62d02bac67f68200d4c2e5bf8802785be8612..976caeb7a26b9caf4925d3300610011790cadbec 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
@@ -5851,7 +6065,7 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..0907ec743a732520faf22fe733e5b906
  int  rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f);
  int  rtl9602c_l34_flow_del(struct rtl9602c_l34 *l, struct l34_flow *f);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
-index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..f6fd6175c3c2953eb4d4486b569cbf7e8fb000b5 100644
+index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..88b27c5ae6518b60686798d147c93a5e2e063a9a 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
 @@ -95,6 +95,11 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
@@ -5866,7 +6080,48 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..f6fd6175c3c2953eb4d4486b569cbf7e
  	/* Record the key BEFORE any refusal: a flow that is declined is exactly
  	 * the one nothing else names.  See struct l34_offer. */
  	{
-@@ -356,7 +361,8 @@ static int rtl9602c_l34_inetaddr_event(struct notifier_block *nb,
+@@ -123,27 +128,13 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+ 		return ret;
+ 	}
+ 
+-	/* ★ THE VALUES FIRST, THE FLOW SECOND. The interface tables ...
+-	 * dev/MEASURED-rtl9602c_l34_tc.c.md sec 7. */
+-	/* ★ TELL IT WHAT THE FLOWTABLE ALREADY RESOLVED. `ctx->odev` is the egress
+-	 * the infrastructure picked (FLOW_ACTION_REDIRECT) after walking past any
+-	 * VLAN or PPPoE device, and `a->gw_dmac` is the L2 destination this flow
+-	 * rewrites to -- on a PPPoE link that is the access concentrator, which no
+-	 * neighbour table can ever supply. */
+ 	ret = gpon_edge_read_via(ep->ndev, ep->wan_ndev, k->ip_da, ctx->odev,
+-				 a->dmac_valid ? a->gw_dmac : NULL, &edge, &why);
++				 a->dmac_valid ? a->gw_dmac : NULL, a->pppoe_sid,
++				 &edge, &why);
+ 	if (ret)
+ 		return l34_refuse(&ep->l34, why);
+-	/* ★ THE SESSION COMES FROM THE FLOW, NOT FROM THE NETDEVICE. `gpon_edge`
+-	 * reads the live kernel, and the kernel offers no portable way to ask a
+-	 * ppp device for its session id -- but the flowtable already parsed it
+-	 * and handed it over as FLOW_ACTION_PPPOE_PUSH, which the core kept in
+-	 * `a->pppoe_sid`. Putting it in the edge here is what makes a RE-DIALLED
+-	 * session a different edge, so the interface tables are rewritten instead
+-	 * of encapsulating with a session the far end has forgotten. */
+-	edge.wan_pppoe_sid = a->pppoe_sid;
+-	/* The tag comes from the flow too: on PPPoE over gpon0.<vid> the routed
+-	 * device is the ppp one, which carries no VID of its own. */
++	if (edge.wan_pppoe_sid && a->vlan_vid != edge.wan_vlan)
++		return l34_refuse(&ep->l34, "the PPPoE VLAN disagrees with the flow");
+ 	if (gpon_flow_wan_vid(a, edge.wan_vlan, &edge.wan_vlan))
+ 		return l34_refuse(&ep->l34,
+ 				  "the rule's VLAN push disagrees with the WAN "
+@@ -175,7 +166,7 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+ 		 * ⇒ WHAT WOULD LIFT IT is a per-peer NEXTHOP/ARP allocator --
+ 		 * l34_flow already carries a `nexthop` index for it -- which is
+ 		 * a feature, not this repair. */
+-		if (ep->l34.provisioned &&
++		if (!edge.wan_pppoe_sid && ep->l34.provisioned &&
+ 		    gpon_edge_same_iface(&edge, &ep->l34.edge) &&
+ 		    rtl9602c_l34_has_owners(&ep->l34))
+ 			return l34_refuse(&ep->l34,
+@@ -356,7 +347,8 @@ static int rtl9602c_l34_inetaddr_event(struct notifier_block *nb,
  	int ret;
  
  	if (event != NETDEV_DOWN || !ep->fo || !ep->l34.provisioned ||

@@ -1,0 +1,30 @@
+{
+  "status": "BOOTED",
+  "scope": "Production L34 PPPoE sources in the read-only NOR diagnostic kernel",
+  "uimage": {
+    "bytes": 1934028,
+    "sha256": "c71ba0c9caee9036f7a7ad98fa4b6cdd309af57b267de02a134284c1d795a378"
+  },
+  "crc32": "0545b4ce",
+  "expected_uname_version": "#1 Sun Nov 15 07:53:31 UTC 2026",
+  "l34_pppoe_sources": {
+    "drivers/net/gpon/gpon_edge.c": {
+      "bytes": 9293,
+      "sha256": "7d46b2545c5f5e34adff9c6a427bf2d6c246041f24fcc1b07c54158f0e96399e"
+    },
+    "drivers/net/gpon/gpon_edge.h": {
+      "bytes": 3298,
+      "sha256": "ea20ff3a6084a90f68a32a0839c09caf03964f0ab506405933e7ffc5e4841272"
+    },
+    "drivers/net/ethernet/realtek/rtl9602c_l34_tc.c": {
+      "bytes": 14253,
+      "sha256": "0e3e41e4fcde642ec572acf0890d9a7ebd08f7ab8c53094c4ec40cb2d16d48c7"
+    },
+    "drivers/net/ethernet/realtek/luna_flow.c": {
+      "bytes": 16738,
+      "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
+    }
+  },
+  "nor_writes_enabled": false,
+  "huawei_inventory_read_only": true
+}

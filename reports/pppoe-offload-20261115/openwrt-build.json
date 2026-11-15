@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "build_id": "2026-11-15T07:47:59.604560+00:00",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "version": "OpenWrt SNAPSHOT r0-17e9e83",
+  "kernel": "6.18.63",
+  "source_manifest_sha256": "b99545403da11f4f812009ce19c3cf2710cfa2165499f67ea564e8d719bf725d",
+  "rootfs": {
+    "bytes": 3834796,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "fae9002c2a1a4bb34439bfbc1b24bb42eb17c805009636d876b3526705c33e67"
+  },
+  "artifacts": {
+    "hg1-sysupgrade.bin": {
+      "bytes": 5263615,
+      "sha256": "c9f67fbac6200205a27affa544c48c85bbdd089c80f8cbded80ffdeb1966fca8"
+    },
+    "hg1-stock-migration.bin": {
+      "bytes": 7905280,
+      "sha256": "9001177232959ec0f4b0ee52fb7b3f7e7b1c4c1fbfc92af1c3a583aa3425d014"
+    }
+  },
+  "factory_crc32": "f266ec22",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  }
+}

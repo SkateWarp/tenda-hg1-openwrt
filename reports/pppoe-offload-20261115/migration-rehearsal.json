@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "scope": "Byte-level rehearsal on a local copy of the verified same-unit NOR",
+  "build_id": "2026-11-15T07:47:59.604560+00:00",
+  "flash_bytes": 8388608,
+  "erase_size": 4096,
+  "preserved_bytes": 483328,
+  "replaced_blocks": 1930,
+  "image_hash": "9001177232959ec0f4b0ee52fb7b3f7e7b1c4c1fbfc92af1c3a583aa3425d014",
+  "image_crc32": "f266ec22",
+  "both_stock_banks_valid": [
+    {
+      "slot": 0,
+      "kernel_offset": "0x76000",
+      "rootfs_offset": "0x1b6000",
+      "kernel": {
+        "bytes": 1282932,
+        "load": "0x80000000",
+        "entry": "0x80000000"
+      },
+      "rootfs_bytes": 2610879
+    },
+    {
+      "slot": 1,
+      "kernel_offset": "0x43b000",
+      "rootfs_offset": "0x57b000",
+      "kernel": {
+        "bytes": 1283030,
+        "load": "0x80000000",
+        "entry": "0x80000000"
+      },
+      "rootfs_bytes": 2566294
+    }
+  ],
+  "migrated_kernel": {
+    "bytes": 1418567,
+    "load": "0x80000000",
+    "entry": "0x80000000"
+  },
+  "migrated_rootfs_bytes": 3834796,
+  "protected_prefix_preserved": true,
+  "exact_rollback_bytes_recovered": true,
+  "uboot_saveenv_simulated": false,
+  "physical_flash_written": false
+}
