@@ -1,0 +1,69 @@
+{
+  "status": "STOPPED_BEFORE_HANDOFF",
+  "initial_uptime": "228.07",
+  "first_power": [
+    {
+      "before": 0,
+      "first": 0,
+      "elapsed_us": 159
+    }
+  ],
+  "handoff": [],
+  "event_level": [],
+  "initial_pad": "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+  "final_pad": "mode_before=01024040 dir0=00002001 data0=ffffb71f dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+  "same_unit_calibration": true,
+  "source_image_sha256": "7b6f20080617bc0b51c334de7b7c7a55027cdac843d142c63773542ceb05c103",
+  "final_optics": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "guards": [
+    "Y",
+    "Y",
+    "Y"
+  ],
+  "no_ranging": true,
+  "fibre_connected": false,
+  "nor_write_compiled_out": true,
+  "config_files_verified": 17,
+  "protected_partitions_verified": 4,
+  "ssh": true,
+  "https_authenticated": true,
+  "observations": [
+    "[  232.077689] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+    "[  232.077776] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002000 desired=00002001 sampled=00002001",
+    "[  232.077847] luna-gpon: HG1 first power settled before=0 first=0 elapsed_us=159",
+    "[  233.899715] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffff971f desired=ffff971e sampled=ffff971f",
+    "[  233.899835] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001",
+    "[  233.900004] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=104000 original_result=-5",
+    "[  233.900133] luna-gpon: RAM settling sample=0 ns=10560 power=1 disable=0 disable_direction=0 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02344270 i2c_command=00000002",
+    "[  233.900668] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71f desired=ffffb71f sampled=ffffb71f",
+    "[  233.900728] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001",
+    "[  233.900892] luna-gpon: RAM timing HG1 TX power off GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=11840 ns100=103040 original_result=0"
+  ]
+}

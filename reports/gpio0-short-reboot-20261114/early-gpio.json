@@ -1,0 +1,11 @@
+{
+  "phase": "GPIO provider during early Linux boot",
+  "gpio0_data_before_first_gpio13_data_request": 0,
+  "notes": "The first DATA observation followed both GPIO selection writes.",
+  "observations": [
+    "[    0.828924] luna-gpio: RAM write bank=18003300.gpio reg=select mask=00002000 before=00000000 desired=00002000 sampled=00002000",
+    "[    0.841584] luna-gpio: RAM write bank=18003300.gpio reg=select mask=00000001 before=00002000 desired=00002001 sampled=00002001",
+    "[    0.867465] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00002000 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+    "[    0.879842] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00002000 before=00000000 desired=00002000 sampled=00002000"
+  ]
+}
