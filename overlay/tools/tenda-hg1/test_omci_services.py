@@ -23,6 +23,9 @@ class OmciServiceTests(unittest.TestCase):
     def test_huawei_managed_entities(self):
         self.run_service('omci_huawei_test.c')
 
+    def test_huawei_switch_registers(self):
+        self.run_service('omci_uni_qos_test.c')
+
     def run_service(self, filename):
         with tempfile.TemporaryDirectory(prefix='hg1-omci-services-') as name:
             tmp = Path(name)
@@ -81,6 +84,10 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                        str(CURRENT_GPON / 'gpon_omci_packet.c'),
                        str(CURRENT_GPON / 'gpon_omci_policy.c'),
                        str(CURRENT_GPON / 'gpon_omci_runtime.c')]
+            if filename == 'omci_uni_qos_test.c':
+                eth = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+                flags += ['-I' + str(CURRENT_GPON.parent / 'flowcore')]
+                sources += [str(eth / 'rtl9602c_uni_qos.c')]
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             *flags, *sources, '-o', str(host)], check=True)
