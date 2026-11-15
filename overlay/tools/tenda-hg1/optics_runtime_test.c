@@ -64,8 +64,8 @@ static bool generic_bosa;
 static int generic_calibrations;
 static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
-static bool power_output;
-static unsigned initial_power_requests, initial_power_delay_us;
+static bool power_output, initial_power_requires_reset;
+static unsigned initial_power_requests, initial_power_delay_us, bosa_resets;
 static u64 initial_power_settles_at;
 static int initial_power_error;
 static u8 gpon_sn_bytes[8];
@@ -93,7 +93,14 @@ static int bosa_read_reg(unsigned reg) {
   bus.elapsed+=500000;
  return r?r:v;
 }
-static int bosa_write_reg(unsigned reg,u8 value) { return memory_write(&bus,reg,value); }
+static int bosa_write_reg(unsigned reg,u8 value) {
+ int rc=memory_write(&bus,reg,value);
+ if (!rc && reg==0x399 && (value&1)) {
+  bosa_resets++;
+  if (initial_power_requires_reset) power_level=0;
+ }
+ return rc;
+}
 static int gpiod_get_raw_value(int pin) {
  if (pin==laser_tx_dis) return disable_level;
  if (initial_power_settles_at && bus.elapsed>=initial_power_settles_at) {
@@ -113,7 +120,7 @@ static int gpiod_direction_output_raw(int pin,int level) {
  power_output=true;
  if (power_level && initial_power_delay_us)
   initial_power_settles_at=bus.elapsed+initial_power_delay_us;
- else
+ else if (!initial_power_requires_reset)
   power_level=0;
  return 0;
 }
@@ -225,8 +232,9 @@ static void reset(unsigned fail) {
  luna_activation_ready=false; luna_ploam_cfg_live.hold=true;gpon_sn_bytes[0]=1;
  tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
- initial_power_requests=initial_power_delay_us=0;
+ initial_power_requests=initial_power_delay_us=bosa_resets=0;
  initial_power_settles_at=0;initial_power_error=0;
+ initial_power_requires_reset=false;
  power_output=generic_bosa=optics_self_managed=false;generic_calibrations=0;
  gpon_fsm_state=1;power_level=0;disable_level=1;activation_calls=activate_error=gpio_error=firmware_error=0;
  offload_error=0;
@@ -288,7 +296,16 @@ int main(void) {
  }
  reset(0);file_data[1500]=1;assert(!hg1_optics_start_locked());
  assert(luna_activation_ready && disable_edges==2 && !power_level && !disable_level);
- /* A single guarded request can settle after an initial high readback. */
+ /* A high readback can clear when the identified RTL8290B is reset. */
+ reset(0);power_level=1;initial_power_requires_reset=true;
+ assert(!hg1_optics_start_locked());
+ assert(initial_power_requests==1 && bosa_resets==1);
+ assert(hg1_opt.sequence.post_cold_configured && activation_calls==1);
+ reset(0);power_level=1;initial_power_requires_reset=true;bus.registers[0x394]=2;
+ assert(hg1_optics_start_locked()==-ENODEV && initial_power_requests==1);
+ assert(bus.reads==3 && !bus.writes && !bosa_resets && !activation_calls);
+ assert(power_level && disable_level && !hg1_opt.initial_power_deadline);
+ /* Delayed power must settle within the original request deadline. */
  reset(0);power_level=1;initial_power_delay_us=500000;
  assert(!hg1_optics_start_locked());
  assert(initial_power_requests==1 && hg1_opt.sequence.post_cold_configured && activation_calls==1);
@@ -296,14 +313,16 @@ int main(void) {
  /* The wait cannot proceed after the deadline or loss of the upstream gate. */
  reset(0);power_level=1;initial_power_delay_us=750000;
  assert(hg1_optics_start_locked()==-ETIMEDOUT && initial_power_requests==1);
- assert(!bus.calls && !disable_edges && !luna_activation_ready && !activation_calls);
+ assert(bus.reads==4 && bus.writes==1 && bosa_resets==1);
+ assert(!disable_edges && !luna_activation_ready && !activation_calls && !hg1_opt.initial_power_deadline);
  assert(power_level && disable_level && hg1_opt.error==-ETIMEDOUT);
  assert(!hg1_optics_set("stop", NULL) && hg1_opt.error==-ETIMEDOUT);
  offload_error=-EBUSY;
  assert(hg1_optics_set("stop", NULL)==-EBUSY && hg1_opt.error==-ETIMEDOUT);
  reset(0);power_level=1;initial_power_delay_us=500000;tx_fault=TX_INITIAL_POWER_GATE;
  assert(hg1_optics_start_locked()==-EPERM && initial_power_requests==1);
- assert(!bus.calls && !activation_calls && !tx_gate && power_level && disable_level);
+ assert(bus.reads==4 && bus.writes==1 && bosa_resets==1 && !activation_calls);
+ assert(!tx_gate && power_level && disable_level && !hg1_opt.initial_power_deadline);
  reset(0);initial_power_error=-EACCES;
  assert(hg1_optics_start_locked()==-EACCES && initial_power_requests==1);
  assert(!bus.calls && !activation_calls && power_level && disable_level);

@@ -909,6 +909,13 @@ int hg1_seq_cold_init(struct hg1_seq_startup *start, const u8 *data, size_t size
 	if (hg1_seq_startup_bits(start, 0x399, 0x01, 0x01))
 		return start->error;
 	hg1_delay(start, 20000, 21000);
+	if (start->error)
+		return start->error;
+	if (start->check_power_after_reset) {
+		ret = start->check_power_after_reset(start->map->bus.context);
+		if (ret)
+			return start->error = ret < 0 ? ret : -EIO;
+	}
 	if (hg1_seq_parameters_load(start, data, size))
 		return start->error;
 	hg1_seq_startup_bits(start, 0x27b, 0x10, 0x10);

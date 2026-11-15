@@ -33,6 +33,8 @@ struct hg1_seq_startup_fault {
  */
 struct hg1_seq_startup {
 	struct hg1_optics_map *map;
+	/* Optional board check after reset settling, before the parameter table. */
+	int (*check_power_after_reset)(void *context);
 	int error;
 	unsigned int mode; /* Stock optical mode 0, 1 or 2; fixed for this attempt. */
 	bool apc_configured;

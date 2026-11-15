@@ -19,6 +19,7 @@ static struct {
 	u64 deadline;
 	bool attempted, running;
 	int error;
+	u64 initial_power_deadline;
 	u64 tx_prepare_deadline;
 	u32 event_cycles, bandwidth_cycles, ddm_cycles;
 } hg1_opt;
@@ -73,6 +74,7 @@ static bool hg1_optics_inhibited(void)
 static int hg1_optics_budget(void)
 {
 	u64 now = ktime_get_ns();
+	u64 deadline = hg1_opt.initial_power_deadline ?: hg1_opt.tx_prepare_deadline;
 	int ret;
 
 	lockdep_assert_held(&bosa_lock);
@@ -80,23 +82,22 @@ static int hg1_optics_budget(void)
 		return -ESHUTDOWN;
 	if (now >= hg1_opt.deadline)
 		return -ETIMEDOUT;
-	if (!hg1_opt.tx_prepare_deadline)
+	if (!deadline)
 		return 0;
-	if (now >= hg1_opt.tx_prepare_deadline)
+	if (now >= deadline)
 		return -ETIMEDOUT;
 	if (!hg1_optics_inhibited())
 		return -EPERM;
-	ret = hg1_optics_read_tx_locked(false);
+	ret = hg1_optics_read_tx_locked(hg1_opt.initial_power_deadline != 0);
 	return ret < 0 ? ret : 0;
 }
 
-/* After a watchdog reboot, the first GPIO0 low request may take several
- * hundred milliseconds to read back. Keep TX_DISABLE and upstream blocked
- * throughout the wait, before starting any optical programming.
+/* The RTL8290B register interface can answer while GPIO0 still reads high
+ * after a low request. Verify power after the chip reset, before loading
+ * calibration, with TX_DISABLE asserted and upstream gates closed.
  */
-static int hg1_optics_initial_power_locked(void)
+static int hg1_optics_request_power_locked(void)
 {
-	u64 deadline;
 	int ret = hg1_optics_budget();
 
 	if (ret)
@@ -107,23 +108,31 @@ static int hg1_optics_initial_power_locked(void)
 	if (ret)
 		return ret;
 
-	deadline = ktime_get_ns() + 750 * NSEC_PER_MSEC;
+	hg1_opt.initial_power_deadline = ktime_get_ns() + 750 * NSEC_PER_MSEC;
 	ret = gpiod_direction_output_raw(laser_tx_pwr, false);
-	if (ret)
-		return ret;
+	return ret ?: hg1_optics_budget();
+}
+
+static int hg1_optics_check_power_after_reset_locked(void *ctx)
+{
+	int ret;
+
+	lockdep_assert_held(&bosa_lock);
+	if (!hg1_opt.initial_power_deadline)
+		return -EINVAL;
 	for (;;) {
 		ret = hg1_optics_budget();
 		if (ret)
 			return ret;
-		if (!hg1_optics_inhibited())
-			return -EPERM;
-		ret = hg1_optics_read_tx_locked(true);
+		ret = gpiod_get_raw_value(laser_tx_pwr);
 		if (ret < 0)
 			return ret;
-		if (ktime_get_ns() >= deadline)
+		if (ktime_get_ns() >= hg1_opt.initial_power_deadline)
 			return -ETIMEDOUT;
-		if (!ret)
+		if (!ret) {
+			hg1_opt.initial_power_deadline = 0;
 			return 0;
+		}
 		usleep_range(10000, 11000);
 	}
 }
@@ -245,6 +254,7 @@ static int hg1_optics_stop_locked(int error)
 	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
 	hg1_opt.running = false;
+	hg1_opt.initial_power_deadline = 0;
 	luna_hg1_optics_ready = false;
 	gpon_hold = laser_off = skip_bosa = true;
 	/* Stop timer/IRQ consumers before changing the FSM configuration. */
@@ -290,10 +300,11 @@ static int hg1_optics_start_locked(void)
 	hg1_opt.map.bus.delay_us = hg1_optics_delay;
 	hg1_opt.map.bus.time_us = hg1_optics_time;
 	hg1_opt.sequence.map = &hg1_opt.map;
+	hg1_opt.sequence.check_power_after_reset = hg1_optics_check_power_after_reset_locked;
 	hg1_opt.sequence.mode = 0;
 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
 	ret = luna_quiesce_locked();
-	if (!ret) ret = hg1_optics_initial_power_locked();
+	if (!ret) ret = hg1_optics_request_power_locked();
 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
 					 sizeof(hg1_opt.parameters), &timeout);
 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,

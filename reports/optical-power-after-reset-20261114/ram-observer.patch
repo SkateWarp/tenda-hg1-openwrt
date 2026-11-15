@@ -1,0 +1,53 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -110,6 +110,9 @@
+ 
+ 	hg1_opt.initial_power_deadline = ktime_get_ns() + 750 * NSEC_PER_MSEC;
+ 	ret = gpiod_direction_output_raw(laser_tx_pwr, false);
++	pr_info("luna-gpon: HG1 power request elapsed_ns=%llu level=%d result=%d\n",
++		(unsigned long long)(ktime_get_ns() + 750 * NSEC_PER_MSEC - hg1_opt.initial_power_deadline),
++		gpiod_get_raw_value(laser_tx_pwr), ret);
+ 	return ret ?: hg1_optics_budget();
+ }
+ 
+@@ -130,6 +133,8 @@
+ 		if (ktime_get_ns() >= hg1_opt.initial_power_deadline)
+ 			return -ETIMEDOUT;
+ 		if (!ret) {
++			pr_info("luna-gpon: HG1 power verified after chip reset elapsed_ns=%llu level=0 holds=1\n",
++				(unsigned long long)(ktime_get_ns() + 750 * NSEC_PER_MSEC - hg1_opt.initial_power_deadline));
+ 			hg1_opt.initial_power_deadline = 0;
+ 			return 0;
+ 		}
+@@ -150,7 +155,18 @@
+ {
+ 	int ret = hg1_optics_budget();
+ 	if (ret) return ret;
+-	ret = bosa_write_reg(reg, value);
++	if (reg == 0x399 && hg1_opt.initial_power_deadline && (value & BIT(0))) {
++		int before = gpiod_get_raw_value(laser_tx_pwr);
++		u64 begin = ktime_get_ns();
++
++		ret = bosa_write_reg(reg, value);
++		pr_info("luna-gpon: HG1 chip reset begin_ns=%llu end_ns=%llu before=%d after=%d result=%d\n",
++			(unsigned long long)(begin + 750 * NSEC_PER_MSEC - hg1_opt.initial_power_deadline),
++			(unsigned long long)(ktime_get_ns() + 750 * NSEC_PER_MSEC - hg1_opt.initial_power_deadline),
++			before, gpiod_get_raw_value(laser_tx_pwr), ret);
++	} else {
++		ret = bosa_write_reg(reg, value);
++	}
+ 	return ret ? ret : hg1_optics_budget();
+ }
+ static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+@@ -320,6 +336,11 @@
+ 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+ 	if (!ret) ret = hg1_optics_prepare_tx_locked();
+ 	if (ret) goto fail;
++	ret = hg1_optics_check_tx_locked(true);
++	pr_info("luna-gpon: HG1 guarded initial-power handoff result %d\n", ret);
++	if (!ret)
++		ret = -ECANCELED;
++	goto fail;
+ 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
+ 	 * FSU is then checked at the file's cadence and bounded during O5. */
+ 	luna_hg1_optics_ready = true;
