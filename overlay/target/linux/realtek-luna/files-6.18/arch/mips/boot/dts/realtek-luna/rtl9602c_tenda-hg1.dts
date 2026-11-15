@@ -19,7 +19,7 @@
 		stdout-path = "serial0:115200n8";
 		/* Stock U-Boot bank 0 supplies root=31:5. This single-slot
 		 * layout requires a separate migration; bank 1 is not valid. */
-		bootargs = "console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1 luna_gpon.gpon_leds=0";
+		bootargs = "console=ttyS0,115200 earlycon ignore_loglevel ro rootfstype=squashfs luna_gpon.gpon_hold=1 luna_gpon.laser_off=1 luna_gpon.skip_bosa=1";
 	};
 
 	memory@0 {
@@ -51,8 +51,6 @@
 		tx-disable-gpios = <&gpio0 13 0>;
 		tx-power-gpios = <&gpio0 0 1>;
 	};
-
-	/* No borrowed /omci-uni panel, LED map or factory calibration. */
 };
 
 &nic {
@@ -113,4 +111,6 @@
 	 * Only the checked per-unit optical owner can release this initial hold. */
 	memory-region = <&pbo_us>, <&pbo_ds>;
 	realtek,laser-off;
+	/* V26 uses parallel LED output 1 for switch source UTP1 (type 2). */
+	realtek,port-leds = <1 2>;
 };

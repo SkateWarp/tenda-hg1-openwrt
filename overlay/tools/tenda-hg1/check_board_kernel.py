@@ -211,13 +211,16 @@ def inspect(tree, config, overlay_source):
     args = strings(prop('/chosen', 'bootargs'))
     args = args[0].split() if len(args) == 1 else []
     required_args = {'ro', 'rootfstype=squashfs', 'luna_gpon.gpon_hold=1',
-                     'luna_gpon.laser_off=1', 'luna_gpon.skip_bosa=1', 'luna_gpon.gpon_leds=0'}
+                     'luna_gpon.laser_off=1', 'luna_gpon.skip_bosa=1'}
     check('bootloader_retains_root_bank_selection', not any(a.startswith((
         'root=', 'mtdparts=', 'phram=')) for a in args)
           and config.get('MIPS_CMDLINE_DTB_EXTEND') == 'y')
     check('optical_hold_and_ro_bootargs', required_args.issubset(args))
     check('optical_dt_inhibit_and_shared_gpon_enabled', 'realtek,laser-off' in tree.get('/gpon', {})
           and strings(prop('/gpon', 'status')) == ['okay'])
+    check('board_lan_led_map', cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
+          and not any(name in tree.get('/gpon', {}) for name in ('realtek,pon-led', 'realtek,los-led'))
+          and not any(arg.startswith('luna_gpon.gpon_leds=') for arg in args))
     disable = cells(prop('/pon-optics', 'tx-disable-gpios'))
     power = cells(prop('/pon-optics', 'tx-power-gpios'))
     gpio = phandles.get(disable[0], '') if len(disable) == 3 else ''
