@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "build_port_commit": "75b89d17a2a6ba47bb53c59772746589fb3b5117",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "build_id": "2026-11-15T22:50:28.856956+00:00",
+  "build_manifest_sha256": "9b5f6d6b6aec9be8c39bd72f36054329221274b9c8388196a8a9042cefda947f",
+  "source_manifest_sha256": "fcbdb926f1b2245dda9f0294141c89ad5a689ba9b031e1082dc13cdec5d81835",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  },
+  "artifacts": {
+    "kernel": {
+      "bytes": 1422535,
+      "path": "unsigned-kernel.bin",
+      "sha256": "5b579524d3739f7d4743bdb431b8eed9d062cdef255c724f54400e9f4a4b952f"
+    },
+    "rootfs": {
+      "bytes": 3840544,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "7ac847ad40b40dd58c6d6ed62deafe41af8271cfcc7b4f79a33f186545c3a937"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "79ecd9c73bbefa00db9f81634562a2940ff037078d0c4e4a5f44a8634f28f50e"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "51286a0de9f4997b639a50ba28b2a6189db73c339013a3b3be2e107ecd911743"
+    }
+  },
+  "reconstruction": {
+    "status": "PASS",
+    "source_files": 319,
+    "patches": 4,
+    "standalone_packages": 4,
+    "removed_files": 12,
+    "build_source_records": 1130,
+    "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+  },
+  "signed_apks": 116,
+  "kernel_patch": "796d11f63b47bb0b2e56b65858df9ad76f215610e671df61ec2185ed0b4f6a92"
+}
