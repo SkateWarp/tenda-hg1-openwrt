@@ -66,6 +66,8 @@ The automatic upstream start bit remained set after the ordinary GPON MAC reset 
 
 A later RAM diagnostic reproduced the V26 order of setting GPIO0 output direction before selecting the pin and requesting low. With GPIO13 high, GPIO0 still read high at the initial power deadline and 1.460 seconds after the request. The optical owner retained `ETIMEDOUT` and shut down before calibration. V26 had already driven GPIO13 low at this step. [GPIO0 operation order](reports/gpio0-direction-before-selection-20261114/README.md)
 
+A single RAM image compared high and low GPIO13 writes after GPIO0 selection, before the first GPIO0-low request. GPIO0 read high through about 450 ms in both trials. The low trial verified GPIO13 high again before shutdown, and both attempts stopped before calibration. [Initial GPIO13 comparison](reports/gpio13-first-request-20261114/README.md)
+
 ## Optical initialization timing
 
 After the optical driver starts reliably on the HG1, measure cold starts and software restarts on the same unit with OpenWrt and the original V26 firmware. Use comparable power and optical conditions. Record the time of the first GPIO0 request and verified readback, the calibration stages, the final TX sample and readiness. On starts with GPIO0 initially high, put the GPIO0 readback and the RTL8290B readiness bit `0x382[2]` in the same timestamped trace, with enough detail to account for the intervening I²C read. [RTL8290B readiness polling](overlay/package/utils/gpon-provision/src/hg1_optics_sequence.c#L928) · [Original driver observation](reports/stock-startup-observer-20261114/README.md)

@@ -1,0 +1,97 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7898716,
+    "sha256": "c218e3182c0db793b601ea7294e60ed97fafd037554e3d27085d3543e155b89d"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1929686,
+    "sha256": "0160b09924d616a62acde5b88a3dc072172bdb9d2d73ce5a0ca743badc072913"
+  },
+  "driver": {
+    "bytes": 467473,
+    "sha256": "59839b2e5b43827d2ebe2306bd06002d74a9895f608afa93df1fd862f956e338"
+  },
+  "owner": {
+    "bytes": 22328,
+    "sha256": "6e99fa4114a52684a568a1e81b1789fae9a07e264e911ed9bbfadcd7cfa690a9"
+  },
+  "decoded": {
+    "bytes": 6362353,
+    "sha256": "5999c07b8efd2ee910682d22bf734cb59c5d1e3d829c502c79dacbfde492c5af"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 01:06:40 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807577f0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d71d6"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807577f0",
+  "crc32": "5238bd65",
+  "reference": {
+    "bytes": 1928691,
+    "sha256": "02bd0b200c6a49708e9668c4761f1d8b854bfb75d6e046e895ddf851ea6ed963"
+  },
+  "production_owner": {
+    "bytes": 16773,
+    "sha256": "96643d92eef0c7e43d9151c37c69f11c56f6ef3da74c227ef219aeda0b620b10"
+  },
+  "gpio_provider": {
+    "bytes": 6576,
+    "sha256": "2ce714a59c42d519012f2399c6101afe9b0be4960d6e010154bee5a0f6a60f02"
+  },
+  "gpio0_order": "direction, selection, DATA",
+  "helper": {
+    "bytes": 2718,
+    "sha256": "f9f7e01dfe6662a76a9341cdfb9297271b6b72d35fb2f089167a494a94ac2941"
+  },
+  "gpio13_test_budget_ms": 450,
+  "gpio13_test_parameter": "luna_gpon.hg1_test_gpio13",
+  "gpio13_test_arms": {
+    "1": "high",
+    "2": "low"
+  },
+  "gpio0_deferred_until_first_request": true,
+  "stops_before_calibration_in_test": true,
+  "stops_before_readiness": true,
+  "stops_before_ranging": true
+}

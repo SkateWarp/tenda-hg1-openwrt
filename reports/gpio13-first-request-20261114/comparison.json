@@ -1,0 +1,158 @@
+{
+  "same_uimage": true,
+  "equal_bootloader_gpio_reads": true,
+  "equal_reset_pad_and_i2c_samples": true,
+  "same_immediate_preparation_state": true,
+  "arms": {
+    "high": {
+      "restart_after_optical_stop_s": 426.590024,
+      "result": {
+        "arm": 1,
+        "before": 1,
+        "prepared": 1,
+        "immediate": 1,
+        "last": 1,
+        "restored": 1,
+        "samples": 240,
+        "elapsed_ns": 452001280,
+        "request_ns": 72960,
+        "last_sample_ns": 449406720,
+        "result": -145,
+        "restore": 0
+      },
+      "register_trace": {
+        "order": {
+          "direction_before_selector": true,
+          "gpio13_high_at_provider_boundaries": true,
+          "data_before_direction": "ffffb71f",
+          "data_after_direction": "ffffb71f",
+          "data_after_selection": "ffffb71f",
+          "gpio0_register_operations": [
+            {
+              "kernel_time_s": "243.409287",
+              "register": "direction",
+              "before": "00002000",
+              "requested": "00002001",
+              "readback": "00002001"
+            },
+            {
+              "kernel_time_s": "243.409379",
+              "register": "select",
+              "before": "00002000",
+              "requested": "00002001",
+              "readback": "00002001"
+            },
+            {
+              "kernel_time_s": "243.409660",
+              "register": "data",
+              "before": "ffffb71f",
+              "requested": "ffffb71e",
+              "readback": "ffffb71f"
+            },
+            {
+              "kernel_time_s": "243.862032",
+              "register": "data",
+              "before": "ffffb71f",
+              "requested": "ffffb71f",
+              "readback": "ffffb71f"
+            },
+            {
+              "kernel_time_s": "243.862091",
+              "register": "direction",
+              "before": "00002001",
+              "requested": "00002001",
+              "readback": "00002001"
+            }
+          ]
+        },
+        "gpio13_preparation": [
+          "243.409588",
+          "ffffb71f",
+          "ffffb71f",
+          "ffffb71f"
+        ],
+        "gpio13_restoration": [
+          "243.861458",
+          "ffffb71f",
+          "ffffb71f",
+          "ffffb71f"
+        ]
+      }
+    },
+    "low": {
+      "restart_after_optical_stop_s": 28.138708,
+      "result": {
+        "arm": 2,
+        "before": 1,
+        "prepared": 1,
+        "immediate": 1,
+        "last": 1,
+        "restored": 1,
+        "samples": 238,
+        "elapsed_ns": 451945280,
+        "request_ns": 72640,
+        "last_sample_ns": 449766400,
+        "result": -145,
+        "restore": 0
+      },
+      "register_trace": {
+        "order": {
+          "direction_before_selector": true,
+          "gpio13_high_at_provider_boundaries": true,
+          "data_before_direction": "ffffb71f",
+          "data_after_direction": "ffffb71f",
+          "data_after_selection": "ffffb71f",
+          "gpio0_register_operations": [
+            {
+              "kernel_time_s": "241.658840",
+              "register": "direction",
+              "before": "00002000",
+              "requested": "00002001",
+              "readback": "00002001"
+            },
+            {
+              "kernel_time_s": "241.658926",
+              "register": "select",
+              "before": "00002000",
+              "requested": "00002001",
+              "readback": "00002001"
+            },
+            {
+              "kernel_time_s": "241.659206",
+              "register": "data",
+              "before": "ffff971f",
+              "requested": "ffff971e",
+              "readback": "ffff971f"
+            },
+            {
+              "kernel_time_s": "242.111513",
+              "register": "data",
+              "before": "ffffb71f",
+              "requested": "ffffb71f",
+              "readback": "ffffb71f"
+            },
+            {
+              "kernel_time_s": "242.111573",
+              "register": "direction",
+              "before": "00002001",
+              "requested": "00002001",
+              "readback": "00002001"
+            }
+          ]
+        },
+        "gpio13_preparation": [
+          "241.659135",
+          "ffffb71f",
+          "ffff971f",
+          "ffff971f"
+        ],
+        "gpio13_restoration": [
+          "242.110951",
+          "ffff971f",
+          "ffffb71f",
+          "ffffb71f"
+        ]
+      }
+    }
+  }
+}

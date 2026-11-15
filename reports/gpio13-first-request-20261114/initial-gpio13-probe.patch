@@ -1,0 +1,116 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -346,6 +346,102 @@
+ 	return hg1_optics_budget();
+ }
+ 
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Volatile GPIO13 comparison before optical programming. Both arms make the
++ * same two GPIO requests, with a checked restore before common shutdown.
++ */
++static unsigned int hg1_test_gpio13;
++module_param(hg1_test_gpio13, uint, 0400);
++
++static int hg1_optics_probe_initial_gpio13_locked(void)
++{
++	const bool disable = hg1_test_gpio13 == 1;
++	const u64 budget_ns = 450 * NSEC_PER_MSEC;
++	u64 opened, deadline, request_ns = 0, elapsed, now, last_ns = 0;
++	int before, prepared = -1, immediate = -1, last = -1, restored;
++	int first, restore;
++	unsigned int samples = 0;
++
++	lockdep_assert_held(&bosa_lock);
++	if ((hg1_test_gpio13 != 1 && hg1_test_gpio13 != 2) || hg1_late_gpio0 != 2 ||
++	    !hg1_optics_inhibited())
++		return -EPERM;
++	first = hg1_optics_budget();
++	if (first)
++		return first;
++	before = hg1_optics_read_tx_locked(true);
++	if (before != 1) {
++		pr_info("luna-gpon: HG1 initial GPIO13 test refused power=%d\n", before);
++		return before < 0 ? before : -EALREADY;
++	}
++
++	opened = ktime_get_ns();
++	deadline = opened + budget_ns;
++	first = gpiod_set_raw_value(laser_tx_dis, disable);
++	if (first)
++		goto restore;
++	prepared = hg1_optics_read_tx_locked(disable);
++	if (prepared < 0) {
++		first = prepared;
++		goto restore;
++	}
++	first = hg1_optics_budget();
++	if (first)
++		goto restore;
++	if (!hg1_optics_inhibited()) {
++		first = -EPERM;
++		goto restore;
++	}
++	request_ns = ktime_get_ns();
++	if (request_ns >= deadline) {
++		first = -ETIMEDOUT;
++		goto restore;
++	}
++	first = gpiod_set_raw_value(laser_tx_pwr, false);
++	if (first)
++		goto restore;
++	for (;;) {
++		first = hg1_optics_budget();
++		if (first)
++			break;
++		if (!hg1_optics_inhibited()) {
++			first = -EPERM;
++			break;
++		}
++		now = ktime_get_ns();
++		if (now >= deadline) {
++			first = -ETIMEDOUT;
++			break;
++		}
++		last = hg1_optics_read_tx_locked(disable);
++		if (last < 0) {
++			first = last;
++			break;
++		}
++		last_ns = now;
++		if (!samples++)
++			immediate = last;
++		if (!last)
++			break;
++		usleep_range(1000, 2000);
++	}
++
++restore:
++	restore = gpiod_set_raw_value(laser_tx_dis, true);
++	elapsed = ktime_get_ns() - opened;
++	restored = hg1_optics_read_tx_locked(true);
++	if (!restore && restored < 0)
++		restore = restored;
++	if (!first && elapsed >= budget_ns)
++		first = -ETIMEDOUT;
++	pr_info("luna-gpon: HG1 initial GPIO13 test arm=%u before=%d prepared=%d immediate=%d last=%d restored=%d samples=%u elapsed_ns=%llu request_ns=%llu last_sample_ns=%llu result=%d restore=%d\n",
++		hg1_test_gpio13, before, prepared, immediate, last, restored, samples,
++		(unsigned long long)elapsed,
++		(unsigned long long)(request_ns ? request_ns - opened : 0),
++		(unsigned long long)(last_ns ? last_ns - opened : 0), first, restore);
++	return restore ?: (first ?: -ECANCELED);
++}
++
+ static int hg1_optics_start_locked(void)
+ {
+ 	const struct firmware *fw;
+@@ -375,6 +471,10 @@
+ 	hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+ 	ret = luna_quiesce_locked();
+ 	if (!ret && hg1_late_gpio0) ret = hg1_optics_claim_gpio0_locked();
++	if (!ret && hg1_test_gpio13) {
++		ret = hg1_optics_probe_initial_gpio13_locked();
++		goto fail;
++	}
+ 	if (!ret) ret = hg1_optics_initial_power_locked();
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);
