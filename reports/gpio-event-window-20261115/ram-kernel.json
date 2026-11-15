@@ -1,0 +1,81 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7926244,
+    "sha256": "4ecbf1fb2100d6832172e51278b8b49bc07c3b5681fdce5e50a323176828c10a"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1937133,
+    "sha256": "9a1bc6e9c186df11adaf15efcc224bd02cdef06a5da71c3818612664128cdcae"
+  },
+  "driver": {
+    "bytes": 472894,
+    "sha256": "132bda898e78c757bfaccfd24491dde83b41208ddf73245ff4b6930dbae9f690"
+  },
+  "owner": {
+    "bytes": 29971,
+    "sha256": "720f78c77040779ea1088cce7bde0f616af5b8164de05298d3ec5893580a8c3f"
+  },
+  "decoded": {
+    "bytes": 6387533,
+    "sha256": "5bca56f209c8077db994ca2d3808517951aea1e7c7501f17f829b1defb67d379"
+  },
+  "nor_writes_enabled": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 13:20:49 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80759a30"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d8eed"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80759a30",
+  "crc32": "785d5d92",
+  "control_uimage": {
+    "bytes": 1936591,
+    "sha256": "8433191992820cfdff15285c3c14f0803be431ed268147246b99fe3d5bccb9fb"
+  },
+  "gpio_observer": {
+    "bytes": 6592,
+    "sha256": "2ef3549979b9ff6f55a87d1d16b619172761b7144c2c2c306b5225c0717e8505"
+  },
+  "requires_disconnected_fibre": true,
+  "only_guard_readbacks_during_bus_operations": true,
+  "transmit_preparation_deadline_ms": 500,
+  "trace_buffer_rows": 512,
+  "runtime_mac_probe_retained": true
+}

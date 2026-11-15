@@ -1,0 +1,1027 @@
+{
+  "physical_image": {
+    "bytes": 1937133,
+    "sha256": "9a1bc6e9c186df11adaf15efcc224bd02cdef06a5da71c3818612664128cdcae"
+  },
+  "fibre_connected": false,
+  "nor_unchanged": true,
+  "mac_probe": {
+    "summary": {
+      "control_high": "1",
+      "pulsed": "1",
+      "asserted": "00000001",
+      "wait": "0",
+      "gates": "0",
+      "treatment_high": "1",
+      "error": "0",
+      "cleanup": "0"
+    },
+    "samples": [
+      {
+        "phase": "entry",
+        "us": "28",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "control-low",
+        "us": "126",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "control-dwell",
+        "us": "11094",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "control-off",
+        "us": "11222",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "reset-done",
+        "us": "11249",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000818",
+        "us_proc": "00000001",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "reset-closed",
+        "us": "11265",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "reset-low",
+        "us": "11349",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "reset-dwell",
+        "us": "22100",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      },
+      {
+        "phase": "reset-off",
+        "us": "22219",
+        "reset": "00000100",
+        "onu": "1",
+        "power": "1",
+        "disable": "1",
+        "power_dir": "0",
+        "disable_dir": "0",
+        "us_cfg": "00000008",
+        "us_proc": "00000000",
+        "us_pip": "00000002",
+        "gpio_sel": "00002001",
+        "io_mode": "01024040"
+      }
+    ],
+    "log": [
+      "[  298.184928] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=282562 op=W arg=372 last_us=737 bus_ops=193 bus_us=166001 bus_max_us=952 sleeps=11 sleep_us=111492 sleep_max_us=10169 excess_us=69",
+      "[  313.230384] luna-gpon: HG1 TX timing phase=restore-tx-disable cause=none error=0 elapsed_us=382778 op=W arg=372 last_us=739 bus_ops=193 bus_us=166228 bus_max_us=945 sleeps=11 sleep_us=211508 sleep_max_us=110033 excess_us=99933",
+      "[  330.134832] luna-gpon: HG1 TX timing phase=gpio0-low cause=none error=-5 elapsed_us=457944 op=W arg=372 last_us=739 bus_ops=193 bus_us=166176 bus_max_us=942 sleeps=11 sleep_us=111624 sleep_max_us=10247 excess_us=47",
+      "[  330.134933] luna-gpon: HG1 late window before=1 after_restore=1 count=16 error=-5",
+      "[  330.134976] luna-gpon: HG1 late window elapsed_us=577 power=1",
+      "[  330.135011] luna-gpon: HG1 late window elapsed_us=11114 power=1",
+      "[  330.135045] luna-gpon: HG1 late window elapsed_us=22057 power=1",
+      "[  330.135079] luna-gpon: HG1 late window elapsed_us=33111 power=1",
+      "[  330.135113] luna-gpon: HG1 late window elapsed_us=44093 power=1",
+      "[  330.135148] luna-gpon: HG1 late window elapsed_us=55116 power=1",
+      "[  330.135181] luna-gpon: HG1 late window elapsed_us=65913 power=1",
+      "[  330.135216] luna-gpon: HG1 late window elapsed_us=76424 power=1",
+      "[  330.135249] luna-gpon: HG1 late window elapsed_us=87480 power=1",
+      "[  330.135284] luna-gpon: HG1 late window elapsed_us=98533 power=1",
+      "[  330.135317] luna-gpon: HG1 late window elapsed_us=109587 power=1",
+      "[  330.135351] luna-gpon: HG1 late window elapsed_us=120641 power=1",
+      "[  330.135386] luna-gpon: HG1 late window elapsed_us=131695 power=1",
+      "[  330.135419] luna-gpon: HG1 late window elapsed_us=142748 power=1",
+      "[  330.135454] luna-gpon: HG1 late window elapsed_us=153324 power=1",
+      "[  330.135488] luna-gpon: HG1 late window elapsed_us=164381 power=1",
+      "[  330.158578] luna-gpon: HG1 restart probe phase=entry us=28 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.158671] luna-gpon: HG1 restart probe phase=control-low us=126 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.158761] luna-gpon: HG1 restart probe phase=control-dwell us=11094 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.158849] luna-gpon: HG1 restart probe phase=control-off us=11222 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.158938] luna-gpon: HG1 restart probe phase=reset-done us=11249 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000818 us_proc=00000001 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.159027] luna-gpon: HG1 restart probe phase=reset-closed us=11265 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.159116] luna-gpon: HG1 restart probe phase=reset-low us=11349 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.159203] luna-gpon: HG1 restart probe phase=reset-dwell us=22100 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.159291] luna-gpon: HG1 restart probe phase=reset-off us=22219 reset=00000100 onu=1 power=1 disable=1 power_dir=0 disable_dir=0 us_cfg=00000008 us_proc=00000000 us_pip=00000002 gpio_sel=00002001 io_mode=01024040",
+      "[  330.159380] luna-gpon: HG1 restart probe complete control_high=1 pulsed=1 asserted=00000001 wait=0 gates=0 treatment_high=1 error=0 cleanup=0"
+    ]
+  },
+  "attempts": [
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 44,
+      "ddm_cycles": 2,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 11.236,
+      "index": 1,
+      "profile_clock": 0,
+      "active_dwell_s": 5,
+      "host_gap_after_previous_stop_s": null,
+      "window": {
+        "header": {
+          "generation": 1,
+          "count": 412,
+          "dropped": 0,
+          "result": 0
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12698,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13630,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13639,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14566,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              282369,
+              "F",
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              282793,
+              "F",
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13639,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14566,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                133152,
+                "W",
+                530,
+                0,
+                1,
+                0
+              ],
+              [
+                133901,
+                "W",
+                530,
+                1,
+                0,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 282883,
+          "bus_calls": 193
+        }
+      }
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 44,
+      "ddm_cycles": 2,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 10.716,
+      "index": 2,
+      "profile_clock": 0,
+      "active_dwell_s": 5,
+      "host_gap_after_previous_stop_s": 0.099,
+      "window": {
+        "header": {
+          "generation": 2,
+          "count": 412,
+          "dropped": 0,
+          "result": 0
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12700,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13632,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13642,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14590,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              289125,
+              "F",
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              289555,
+              "F",
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13642,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14590,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                248301,
+                "D",
+                10000,
+                0,
+                1,
+                0
+              ],
+              [
+                258453,
+                "D",
+                10000,
+                1,
+                0,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 289643,
+          "bus_calls": 193
+        }
+      }
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 26,
+      "ddm_cycles": 2,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 8.969,
+      "observed_active_s": 2.591,
+      "index": 3,
+      "profile_clock": 0,
+      "active_dwell_s": 2,
+      "host_gap_after_previous_stop_s": null,
+      "window": {
+        "header": {
+          "generation": 4,
+          "count": 412,
+          "dropped": 0,
+          "result": 0
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12618,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13548,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13557,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14479,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              282373,
+              "F",
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              282795,
+              "F",
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13557,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14479,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                46348,
+                "D",
+                10000,
+                0,
+                1,
+                0
+              ],
+              [
+                56500,
+                "D",
+                10000,
+                1,
+                0,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 282885,
+          "bus_calls": 193
+        }
+      }
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 46,
+      "ddm_cycles": 2,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 11.42,
+      "observed_active_s": 5.435,
+      "index": 4,
+      "profile_clock": 1,
+      "active_dwell_s": 5,
+      "host_gap_after_previous_stop_s": 0.144,
+      "window": {
+        "header": {
+          "generation": 5,
+          "count": 412,
+          "dropped": 0,
+          "result": 0
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12595,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13516,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13525,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14447,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              282045,
+              "F",
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              282472,
+              "F",
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13525,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14447,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                96540,
+                "D",
+                10000,
+                0,
+                1,
+                0
+              ],
+              [
+                106696,
+                "D",
+                10000,
+                1,
+                0,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 282561,
+          "bus_calls": 193
+        }
+      }
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 32,
+      "ddm_cycles": 2,
+      "onu_state": 1,
+      "los": 1,
+      "elapsed": 11.91,
+      "observed_active_s": 2.582,
+      "index": 5,
+      "profile_clock": 1,
+      "active_dwell_s": 2,
+      "host_gap_after_previous_stop_s": 0.138,
+      "window": {
+        "header": {
+          "generation": 6,
+          "count": 412,
+          "dropped": 0,
+          "result": 0
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12757,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13680,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13689,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14618,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              382261,
+              "F",
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              382688,
+              "F",
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13689,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14618,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                21222,
+                "D",
+                10000,
+                0,
+                1,
+                0
+              ],
+              [
+                31373,
+                "D",
+                10000,
+                1,
+                0,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 382777,
+          "bus_calls": 193
+        }
+      }
+    },
+    {
+      "profile": "huawei",
+      "error": -5,
+      "running": false,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 0,
+      "ddm_cycles": 0,
+      "onu_state": 1,
+      "los": -1,
+      "elapsed": 10.797,
+      "observed_active_s": 0.0,
+      "index": 6,
+      "profile_clock": 1,
+      "active_dwell_s": 2,
+      "host_gap_after_previous_stop_s": 0.096,
+      "window": {
+        "header": {
+          "generation": 7,
+          "count": 412,
+          "dropped": 0,
+          "result": -5
+        },
+        "summary": {
+          "event_reads": [
+            [
+              12761,
+              "R",
+              900,
+              0,
+              0,
+              0
+            ],
+            [
+              13692,
+              "R",
+              900,
+              1,
+              0,
+              0
+            ],
+            [
+              13701,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14623,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          "final_request": [
+            [
+              282385,
+              "F",
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              282947,
+              "F",
+              0,
+              1,
+              1,
+              -5
+            ]
+          ],
+          "transitions": [
+            [
+              [
+                13701,
+                "R",
+                901,
+                0,
+                0,
+                0
+              ],
+              [
+                14623,
+                "R",
+                901,
+                1,
+                1,
+                0
+              ]
+            ]
+          ],
+          "duration_us": 457942,
+          "bus_calls": 193
+        }
+      }
+    }
+  ],
+  "optical_stopped": true,
+  "interrupted": {
+    "generation": 3,
+    "window": {
+      "header": {
+        "generation": 3,
+        "count": 412,
+        "dropped": 0,
+        "result": 0
+      },
+      "summary": {
+        "event_reads": [
+          [
+            12727,
+            "R",
+            900,
+            0,
+            0,
+            0
+          ],
+          [
+            13656,
+            "R",
+            900,
+            1,
+            0,
+            0
+          ],
+          [
+            13666,
+            "R",
+            901,
+            0,
+            0,
+            0
+          ],
+          [
+            14588,
+            "R",
+            901,
+            1,
+            1,
+            0
+          ]
+        ],
+        "final_request": [
+          [
+            282608,
+            "F",
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            283025,
+            "F",
+            0,
+            1,
+            0,
+            0
+          ]
+        ],
+        "transitions": [
+          [
+            [
+              13666,
+              "R",
+              901,
+              0,
+              0,
+              0
+            ],
+            [
+              14588,
+              "R",
+              901,
+              1,
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              21221,
+              "D",
+              10000,
+              0,
+              1,
+              0
+            ],
+            [
+              31373,
+              "D",
+              10000,
+              1,
+              0,
+              0
+            ]
+          ]
+        ],
+        "duration_us": 283113,
+        "bus_calls": 193
+      }
+    }
+  },
+  "returned_to_nor": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "finished_utc": "2026-11-15T13:31:36.170349+00:00",
+  "first_start_after_nor_reboot": {
+    "error": 0,
+    "running": true,
+    "cold_configured": true,
+    "post_cold_configured": true,
+    "profile": "generic",
+    "onu_state": 1,
+    "activation_ready": true,
+    "events": 38,
+    "ddmi": 1
+  },
+  "first_start_after_nor_reboot_stopped_and_verified": true,
+  "trace_layout": {
+    "data": "windows.tsv",
+    "operation": {
+      "R": "I2C read",
+      "W": "I2C write",
+      "D": "delay",
+      "F": "final GPIO0-low request",
+      "I": "TX_DISABLE high guard"
+    },
+    "gpio0_paired_observations": true,
+    "same_bus_and_delay_order_verified": true
+  }
+}

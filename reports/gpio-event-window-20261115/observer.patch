@@ -1,0 +1,208 @@
+--- a/luna_hg1_optics.inc
++++ b/luna_hg1_optics.inc
+@@ -82,6 +82,55 @@
+ 	u32 last_us, bus_max_us, sleep_max_us, sleep_excess_us;
+ 	u32 bus_ops, sleeps, total_bus_us, total_sleep_us;
+ } hg1_tx_timing;
++
++/* RAM-only trace from the guard's existing GPIO readbacks. */
++static struct {
++	u32 generation, count, dropped;
++	int last_power, result;
++	struct hg1_gpio_boundary {
++		u32 elapsed_us, argument;
++		s16 power, error;
++		u8 operation, after;
++	} rows[512];
++} hg1_gpio_window;
++
++static void hg1_gpio_record(char operation, unsigned int argument, bool after,
++			   int power, int error)
++{
++	struct hg1_gpio_boundary *row;
++
++	if (!hg1_tx_timing.began)
++		return;
++	if (hg1_gpio_window.count == ARRAY_SIZE(hg1_gpio_window.rows)) {
++		hg1_gpio_window.dropped++;
++		return;
++	}
++	row = &hg1_gpio_window.rows[hg1_gpio_window.count++];
++	row->elapsed_us = div_u64(ktime_get_ns() - hg1_tx_timing.began, NSEC_PER_USEC);
++	row->argument = argument;
++	row->power = power;
++	row->error = error;
++	row->operation = operation;
++	row->after = after;
++}
++
++static int hg1_gpio_window_show(struct seq_file *s, void *unused)
++{
++	unsigned int i;
++
++	mutex_lock(&bosa_lock);
++	seq_printf(s, "generation=%u count=%u dropped=%u result=%d\n",
++		   hg1_gpio_window.generation, hg1_gpio_window.count,
++		   hg1_gpio_window.dropped, hg1_gpio_window.result);
++	for (i = 0; i < hg1_gpio_window.count; i++) {
++		const struct hg1_gpio_boundary *row = &hg1_gpio_window.rows[i];
++
++		seq_printf(s, "%u %c %u %u %d %d\n", row->elapsed_us, row->operation,
++			   row->argument, row->after, row->power, row->error);
++	}
++	mutex_unlock(&bosa_lock);
++	return 0;
++}
+ 
+ static void hg1_tx_timing_timeout(const char *cause)
+ {
+@@ -123,6 +172,8 @@
+ 	int ret;
+ 
+ 	lockdep_assert_held(&bosa_lock);
++	if (hg1_tx_timing.began)
++		hg1_gpio_window.last_power = -ENODATA;
+ 	if (luna_stopping)
+ 		return -ESHUTDOWN;
+ 	if (now >= hg1_opt.deadline) {
+@@ -138,6 +189,8 @@
+ 	if (!hg1_optics_inhibited())
+ 		return -EPERM;
+ 	ret = hg1_optics_read_tx_locked(hg1_opt.initial_power_deadline != 0);
++	if (hg1_tx_timing.began)
++		hg1_gpio_window.last_power = ret;
+ 	return ret < 0 ? ret : 0;
+ }
+ 
+@@ -191,15 +244,20 @@
+ 	u64 began;
+ 	int ret = hg1_optics_budget();
+ 
++	hg1_gpio_record('R', reg, false, hg1_gpio_window.last_power, ret);
+ 	if (ret)
+ 		return ret;
+ 	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
+ 	ret = bosa_read_reg(reg);
+ 	hg1_tx_timing_operation('R', reg, 0, began, ret);
+-	if (ret < 0)
+-		return ret;
++	if (ret < 0) {
++		hg1_gpio_record('R', reg, true, -ENODATA, ret);
++		return ret;
++	}
+ 	*value = ret;
+-	return hg1_optics_budget();
++	ret = hg1_optics_budget();
++	hg1_gpio_record('R', reg, true, hg1_gpio_window.last_power, ret);
++	return ret;
+ }
+ 
+ static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
+@@ -207,12 +265,19 @@
+ 	u64 began;
+ 	int ret = hg1_optics_budget();
+ 
++	hg1_gpio_record('W', reg, false, hg1_gpio_window.last_power, ret);
+ 	if (ret)
+ 		return ret;
+ 	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
+ 	ret = bosa_write_reg(reg, value);
+ 	hg1_tx_timing_operation('W', reg, 0, began, ret);
+-	return ret ? ret : hg1_optics_budget();
++	if (ret) {
++		hg1_gpio_record('W', reg, true, -ENODATA, ret);
++		return ret;
++	}
++	ret = hg1_optics_budget();
++	hg1_gpio_record('W', reg, true, hg1_gpio_window.last_power, ret);
++	return ret;
+ }
+ 
+ static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+@@ -220,6 +285,7 @@
+ 	u64 began;
+ 	int ret = hg1_optics_budget();
+ 
++	hg1_gpio_record('D', low, false, hg1_gpio_window.last_power, ret);
+ 	if (ret)
+ 		return ret;
+ 	if (!low || high < low || high > 1000000)
+@@ -228,7 +294,9 @@
+ 	began = hg1_tx_timing.began ? ktime_get_ns() : 0;
+ 	usleep_range(low, high);
+ 	hg1_tx_timing_operation('D', low, high, began, 0);
+-	return hg1_optics_budget();
++	ret = hg1_optics_budget();
++	hg1_gpio_record('D', low, true, hg1_gpio_window.last_power, ret);
++	return ret;
+ }
+ static u64 hg1_optics_time(void *ctx)
+ {
+@@ -500,6 +568,10 @@
+ 	hg1_tx_timing.phase = "tx-disable-low";
+ 	hg1_tx_timing.began = ktime_get_ns();
+ 	hg1_opt.tx_prepare_deadline = hg1_tx_timing.began + 500000000ULL;
++	hg1_gpio_window.generation++;
++	hg1_gpio_window.count = hg1_gpio_window.dropped = 0;
++	hg1_gpio_window.result = -EINPROGRESS;
++	hg1_gpio_record('I', 1, false, first, 0);
+ 	first = gpiod_set_raw_value(laser_tx_dis, false);
+ 	if (!first) {
+ 		hg1_tx_timing.phase = "settle";
+@@ -520,21 +592,31 @@
+ 	if (!first) {
+ 		hg1_tx_timing.phase = "gpio0-low";
+ 		trace.before = hg1_optics_read_tx_locked(false);
++		hg1_gpio_record('F', 0, false, trace.before, trace.before < 0 ? trace.before : 0);
+ 		trace.requested = ktime_get_ns();
+ 		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
+ 		if (first == -EIO) {
+-			hg1_ram_late_gpio0 = hg1_optics_read_tx_locked(false) == 1;
++			int power = hg1_optics_read_tx_locked(false);
++
++			hg1_gpio_record('F', 0, true, power, first);
++			hg1_ram_late_gpio0 = power == 1;
+ 			hg1_observe_late_window(&trace);
+ 		}
+ 	}
+-	if (!first)
+-		first = hg1_optics_check_tx_locked(false);
++	if (!first) {
++		int power = hg1_optics_read_tx_locked(false);
++
++		first = power < 0 ? power : (power ? -EIO : 0);
++		hg1_gpio_record('F', 0, true, power, first);
++	}
+ 	if (!first)
+ 		first = hg1_optics_budget();
+ 
+ 	if (!first)
+ 		hg1_tx_timing.phase = "restore-tx-disable";
+ 	first = hg1_optics_restore_tx_disable_locked(first);
++	hg1_gpio_record('I', 1, true, hg1_optics_read_tx_locked(true), first);
++	hg1_gpio_window.result = first;
+ 	pr_info("luna-gpon: HG1 TX timing phase=%s cause=%s error=%d elapsed_us=%llu op=%c arg=%u last_us=%u bus_ops=%u bus_us=%u bus_max_us=%u sleeps=%u sleep_us=%u sleep_max_us=%u excess_us=%u\n",
+ 		hg1_tx_timing.phase, hg1_tx_timing.timeout ?: "none", first,
+ 		(unsigned long long)div_u64(ktime_get_ns() - hg1_tx_timing.began, NSEC_PER_USEC),
+--- a/luna_gpon.c
++++ b/luna_gpon.c
+@@ -11008,6 +11008,10 @@
+ 	hg1_post_rx_record("post-optical-hold");
+ 	if (luna_hg1)
+ 		proc_create_single("hg1_panel_regs", 0400, NULL, hg1_panel_readback);
++#ifdef CONFIG_LUNA_HG1_OPTICS
++	if (luna_hg1)
++		proc_create_single("hg1_gpio_window", 0400, NULL, hg1_gpio_window_show);
++#endif
+ 	if (luna_hg1)
+ 		proc_create_single("hg1_huawei_inventory", 0400, NULL, hg1_huawei_inventory_show);
+ 	proc_create_single("gpon_vlan", 0444, NULL, gpon_vlan_proc_show);
+@@ -11238,6 +11242,8 @@
+ 	cancel_delayed_work_sync(&o5loss_work);
+ 	#ifdef CONFIG_LUNA_HG1_OPTICS
+ 	proc_remove(hg1_optics_proc);
++	if (luna_hg1)
++		remove_proc_entry("hg1_gpio_window", NULL);
+ 	#endif
+ 	proc_remove(hg1_post_rx_proc);
+ 	proc_remove(luna_health_proc);

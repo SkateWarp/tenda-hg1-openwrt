@@ -9,3 +9,5 @@ The physical HG1 completed thirteen consecutive starts in one RAM boot with fibr
 U-Boot checked the RAM payload CRC and image checksum. A serial echo changed the root-transfer completion marker although the file's SHA-256 matched. The host verified the same file again and completed startup from that RAM boot. The diagnostic used read-only NOR and a temporary copy of the checked userspace and saved settings. All seven NOR partition hashes matched between the beginning and end of the optical test.
 
 The board then booted the previously installed OpenWrt from NOR. The return checks passed for authenticated LuCI, the writable JFFS2 overlay, all seventeen saved files, the original bootloader and factory calibration, and the installed kernel and SquashFS. Optical startup remained disabled. [Return checks](observations.json)
+
+The next diagnostic reproduced the late GPIO0 failure. Its matched control and treatment retained the same high readback around a completed runtime MAC reset. [Physical comparison](../gpio-event-window-20261115/README.md)

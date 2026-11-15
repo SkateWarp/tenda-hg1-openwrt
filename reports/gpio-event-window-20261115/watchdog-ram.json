@@ -1,0 +1,101 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7926484,
+    "sha256": "af2b8e3427bea688a80ed64ca2a0e1d827abb71ea9822fac4cd6820088af26a0"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1937390,
+    "sha256": "e66570b573d040e49664aec4b443bef61aba945f68c3927efd7c3ec5505a9c2c"
+  },
+  "driver": {
+    "bytes": 472894,
+    "sha256": "132bda898e78c757bfaccfd24491dde83b41208ddf73245ff4b6930dbae9f690"
+  },
+  "owner": {
+    "bytes": 29971,
+    "sha256": "720f78c77040779ea1088cce7bde0f616af5b8164de05298d3ec5893580a8c3f"
+  },
+  "decoded": {
+    "bytes": 6387597,
+    "sha256": "8e171fe689e2d62156aee9370c2a4e473915ff0416454f30eeb02eb8994f8bbd"
+  },
+  "nor_writes_enabled": false,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 13:32:48 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80759a30"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d8fee"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80759a30",
+  "crc32": "92e67dbf",
+  "control_uimage": {
+    "bytes": 1937133,
+    "sha256": "9a1bc6e9c186df11adaf15efcc224bd02cdef06a5da71c3818612664128cdcae"
+  },
+  "watchdog_comparison": {
+    "bytes": 1806,
+    "sha256": "b8d8950a3336f7ac0d746cd96eda417bc29c6e98fc9f8d3e9036a593c6c24596"
+  },
+  "watchdog_option": "hg1.v26_restart=1",
+  "default_restart": "installed",
+  "requires_disconnected_fibre": true,
+  "runtime_mac_probe_retained": true,
+  "restart_object_verified": {
+    "installed": [
+      {
+        "address": "0xb8003268",
+        "value": "0x80400000"
+      }
+    ],
+    "v26": [
+      {
+        "address": "0xb8003268",
+        "value": "0x80000000"
+      },
+      {
+        "address": "0xb8005220",
+        "value": "0xf0000000"
+      }
+    ],
+    "v26_delay_us": 1000,
+    "board_device_tree_compatible": "tenda,hg1"
+  }
+}
