@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "hardware_tested": true,
+  "image": {
+    "bytes": 5273855,
+    "sha256": "79ecd9c73bbefa00db9f81634562a2940ff037078d0c4e4a5f44a8634f28f50e"
+  },
+  "method": "Actual procd/upgraded and standard stage2, RAM diagnostic payload, then unchanged NOR boot",
+  "flash_writer_invoked": false,
+  "image_validator_replaced": false,
+  "checks": {
+    "tmpfs_root": true,
+    "original_mounts_released": true,
+    "pid1_is_upgraded": true,
+    "ram_payload_completed": true,
+    "clean_jffs2_unmount": true,
+    "read_only_remount": true,
+    "original_uboot_seen_on_serial": true,
+    "kernel_healthy": true,
+    "distinct_nor_boot": true,
+    "first_six_nor_partitions_unchanged": true,
+    "committed_uci_marker_persisted": true,
+    "probe_removed": true,
+    "saved_omci_profile_unchanged": true,
+    "saved_omci_profile_mode_600": true,
+    "native_omci_mib_read": true,
+    "authenticated_luci": true
+  },
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "serial": {
+    "bytes": 20610,
+    "sha256": "fcad4cac88373263af163dbe83afb024faaf14ff1e25da0b10872aafddbee7bf",
+    "busy_inode_warnings": 0
+  },
+  "verified_utc": "2026-11-15T23:53:38.701684+00:00"
+}

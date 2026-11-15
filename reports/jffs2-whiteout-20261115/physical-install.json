@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "method": "sysupgrade with saved configuration",
+  "image": {
+    "bytes": 5273855,
+    "sha256": "79ecd9c73bbefa00db9f81634562a2940ff037078d0c4e4a5f44a8634f28f50e"
+  },
+  "source": {
+    "reason": "valid",
+    "sha": "ce86eff62e42322034f8406265d1642805317be8",
+    "verified": true
+  },
+  "bootloader_and_factory_prefix_sha256_match": true,
+  "exact_firmware_partitions": true,
+  "saved_user_files_verified": 17,
+  "authenticated_luci": true,
+  "first_upgrade_capture_incomplete": true,
+  "jffs2_busy_warning_from_previous_kernel": true,
+  "host_mirrored_neighbor_repaired": true,
+  "packages": [
+    "libmbedtls21-3.6.7-r1",
+    "omci-mib-1-r1",
+    "rpcd-2026.10.04~d99f703e-r1",
+    "uhttpd-2026.11.05~93b05e0b-r1"
+  ],
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true,
+    "omci_mib_cli_reads_native_attribute": true
+  },
+  "verified_utc": "2026-11-15T23:41:30.638988+00:00"
+}
