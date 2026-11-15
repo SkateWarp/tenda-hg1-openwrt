@@ -1,0 +1,85 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59219,
+    "sha256": "d9e9529bd5e26a61358b911222911a853d67e6413c96d4251bd79c3e553b1223"
+  },
+  "kernel": {
+    "bytes": 7921312,
+    "sha256": "150bed99b9a60a195ce9ed78604b3e4ef8e5562d4757c9c7a29e6a3c0c3f8bbb"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1938355,
+    "sha256": "e163c2af8640797da0ba42407dcb86a96a18565acbc2fc90e02a2db202de5781"
+  },
+  "driver": {
+    "bytes": 472894,
+    "sha256": "132bda898e78c757bfaccfd24491dde83b41208ddf73245ff4b6930dbae9f690"
+  },
+  "owner": {
+    "bytes": 26560,
+    "sha256": "d30d824d1db2cbdae278f4d966b433e963f86fc8a48bc5e05e595808af683266"
+  },
+  "decoded": {
+    "bytes": 6382509,
+    "sha256": "27c001ddbcbb001877d41911b6f7b6b9c18049a0586849f921465997fe6dd3e5"
+  },
+  "nor_writes_enabled": false,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 14:01:57 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80759a30"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d93b3"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80759a30",
+  "crc32": "353c3ea2",
+  "control_uimage": {
+    "bytes": 1939109,
+    "sha256": "8e36a5c5c5bf63a5c0e9df1374e10cd9836c832316110c5fe41ea00764ad088f"
+  },
+  "cold_retry_patch": {
+    "bytes": 7814,
+    "sha256": "9299e05ff76cc9f54716b70ca39dccf53e21accfaf18af0708b56ab2a1a0dca8"
+  },
+  "requires_disconnected_fibre": true,
+  "original_late_failure_latched_until_retry": true,
+  "runtime_mac_probe_removed": true,
+  "retry_limit_per_boot": 1,
+  "restore_script": {
+    "bytes": 1374,
+    "sha256": "d86355fb2d09f5835a4e5dbf1648397156580d47df3ef6cb90d9c16b7f4180ec"
+  }
+}
