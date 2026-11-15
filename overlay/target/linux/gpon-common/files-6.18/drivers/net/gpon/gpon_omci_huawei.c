@@ -64,6 +64,7 @@ void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len)
 			    [30] = 0x05, [31] = 0x39, [32] = 0x77,
 			    [33] = 0x05, [34] = 0x39, [35] = 0x77 },
 		.uni_qos = { 0x02, 0x01 },
+		.ds_weights = { 1, 1, 1, 1, 1, 1, 1, 1 },
 	};
 	static const char prefix[] = "GPON terminal";
 	u8 *description = state->description + 1;
@@ -151,7 +152,7 @@ static bool huawei_qos_enabled(const u8 *row)
 	       !row[HUAWEI_MODE_OFFSET + 3];
 }
 
-static void huawei_qos_update(const u8 *row, const u8 *ability,
+static void huawei_qos_update(const u8 *row, const u8 *ability, const u8 weights[8],
 			      struct omci_huawei_update *update)
 {
 	const u8 *packed = ability + HUAWEI_MAPPING_OFFSET + 3;
@@ -162,8 +163,12 @@ static void huawei_qos_update(const u8 *row, const u8 *ability,
 	update->set_qos = true;
 	qos->enabled = huawei_qos_enabled(row);
 	qos->uni = 0x0101;
-	for (i = 0; i < sizeof(qos->queue); i++)
-		qos->queue[i] = (map >> (21 - 3 * i)) & 7;
+	qos->map_override = qos->enabled && map != 0x053977;
+	for (i = 0; i < sizeof(qos->queue); i++) {
+		if (qos->map_override)
+			qos->queue[i] = (map >> (21 - 3 * i)) & 7;
+		qos->weight[i] = weights[i] > 20 ? weights[i] / 5 : weights[i];
+	}
 }
 
 bool omci_huawei_release(const struct omci_huawei *state,
@@ -177,6 +182,27 @@ bool omci_huawei_release(const struct omci_huawei *state,
 	if (!huawei_qos_enabled(state->uni_qos))
 		return true;
 	return apply && apply->update && apply->update(apply->context, &update);
+}
+
+bool omci_huawei_weight_set(struct omci_huawei *state, unsigned int queue, u8 weight,
+			  const struct omci_huawei_apply *apply)
+{
+	struct omci_huawei_update update = {};
+	u8 weights[sizeof(state->ds_weights)];
+
+	if (queue >= sizeof(weights))
+		return false;
+	if (state->ds_weights[queue] == weight)
+		return true;
+	if (huawei_qos_enabled(state->uni_qos)) {
+		memcpy(weights, state->ds_weights, sizeof(weights));
+		weights[queue] = weight;
+		huawei_qos_update(state->uni_qos, state->ability, weights, &update);
+		if (!apply || !apply->update || !apply->update(apply->context, &update))
+			return false;
+	}
+	state->ds_weights[queue] = weight;
+	return true;
 }
 
 u8 omci_huawei_set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,
@@ -232,12 +258,12 @@ u8 omci_huawei_set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,
 		if (date_changed && !huawei_clock_update(next, &update))
 			goto reject;
 		if (qos_changed)
-			huawei_qos_update(state->uni_qos, next, &update);
+			huawei_qos_update(state->uni_qos, next, state->ds_weights, &update);
 		break;
 	}
 	case OMCI_ME_HUAWEI_UNI_QOS:
 		if (huawei_qos_enabled(next) != huawei_qos_enabled(row))
-			huawei_qos_update(next, state->ability, &update);
+			huawei_qos_update(next, state->ability, state->ds_weights, &update);
 		break;
 	}
 	if ((update.set_date || update.set_qos) &&

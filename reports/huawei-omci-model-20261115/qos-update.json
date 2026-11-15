@@ -1,0 +1,149 @@
+{
+  "status": "PASS",
+  "firmware_library_sha256": {
+    "V21": "4e5428430250a01fed722d78430e5b624f393f4130061a33a6bf0ac25645528f",
+    "V26": "4658e8c98428b8b8fe06b99cde1b695953f2577d3c17176e3f6e1752dad9c824"
+  },
+  "hardware_access": false,
+  "matching_results": [
+    {
+      "case": "reset-mode",
+      "simulated_wrapper_result": 0,
+      "wrapper_request": null,
+      "read_queue_instances": [],
+      "pptp_uni": null,
+      "update_result": 0
+    },
+    {
+      "case": "enabled-no-ability",
+      "simulated_wrapper_result": 0,
+      "wrapper_request": null,
+      "read_queue_instances": [],
+      "pptp_uni": null,
+      "update_result": 0
+    },
+    {
+      "case": "enabled-identity",
+      "simulated_wrapper_result": 0,
+      "wrapper_request": {
+        "synthetic_switch_port": 1,
+        "mapping_enabled": 0,
+        "scheduling": 2,
+        "priority_to_queue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "weights": [
+          51,
+          25,
+          5,
+          4,
+          4,
+          20,
+          1,
+          0
+        ]
+      },
+      "read_queue_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pptp_uni": 257,
+      "update_result": 0
+    },
+    {
+      "case": "enabled-reverse",
+      "simulated_wrapper_result": 0,
+      "wrapper_request": {
+        "synthetic_switch_port": 1,
+        "mapping_enabled": 1,
+        "scheduling": 2,
+        "priority_to_queue": [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "weights": [
+          51,
+          25,
+          5,
+          4,
+          4,
+          20,
+          1,
+          0
+        ]
+      },
+      "read_queue_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pptp_uni": 257,
+      "update_result": 0
+    },
+    {
+      "case": "enabled-wrapper-error",
+      "simulated_wrapper_result": -5,
+      "wrapper_request": {
+        "synthetic_switch_port": 1,
+        "mapping_enabled": 1,
+        "scheduling": 2,
+        "priority_to_queue": [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "weights": [
+          51,
+          25,
+          5,
+          4,
+          4,
+          20,
+          1,
+          0
+        ]
+      },
+      "read_queue_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pptp_uni": 257,
+      "update_result": 0
+    }
+  ]
+}

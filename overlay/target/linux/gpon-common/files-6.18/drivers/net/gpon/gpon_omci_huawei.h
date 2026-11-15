@@ -18,6 +18,7 @@ struct omci_huawei {
 	u8 ability[38];
 	u8 uni_qos[10];
 	u8 description[1 + OMCI_HUAWEI_PARTS * OMCI_HUAWEI_PART_BYTES];
+	u8 ds_weights[8];
 };
 
 struct omci_huawei_date {
@@ -26,9 +27,9 @@ struct omci_huawei_date {
 };
 
 struct omci_huawei_qos {
-	bool enabled;
+	bool enabled, map_override;
 	u16 uni;
-	u8 queue[8];
+	u8 queue[8], weight[8];
 };
 
 /* The product owns time and switch programming. Requests are serialized by
@@ -50,6 +51,8 @@ bool omci_huawei_class(u16 cls);
 bool omci_huawei_instance(u16 cls, u16 inst);
 bool omci_huawei_release(const struct omci_huawei *state,
 			const struct omci_huawei_apply *apply);
+bool omci_huawei_weight_set(struct omci_huawei *state, unsigned int queue, u8 weight,
+			  const struct omci_huawei_apply *apply);
 u8 omci_huawei_get(const struct omci_huawei *state, u16 cls, u16 inst,
 		   u16 mask, u8 *out, size_t len, u16 *served, u16 *known);
 u8 omci_huawei_set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,

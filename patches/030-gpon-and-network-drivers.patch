@@ -316,7 +316,7 @@ index 09d25b29bc790c8facc56d9760c02801af2f376b..f3f2edaad3a205ade8c15e144c7e7634
  
  /* Fill *e from the live kernel state. @lan and @wan are the ...
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
-index ae27534e5b58de42f162ca7d628adcabf71f4c57..a2a1bb3c216fa7bc72b26256ad0234b6a0e31932 100644
+index ae27534e5b58de42f162ca7d628adcabf71f4c57..7818ae4d87233029d6139b5d467cb6eecf651d91 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
 @@ -119,6 +119,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
@@ -386,7 +386,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..a2a1bb3c216fa7bc72b26256ad0234b6
  					OMCI_RC_UNKNOWN_ME;
  		mask = ((u16)msg[8] << 8) | msg[9];
 -		if (omci_me_mutable(class_id)) {
-+		if (omci_me_mutable(class_id) || omci_huawei_managed(o, class_id)) {
++		if (omci_me_handle_set(o, class_id, inst)) {
  			u16 unsupported, failed;
  			u8 rc = omci_me_set(o, class_id, inst, mask, msg + 10,
  					   30, &unsupported, &failed);
@@ -462,7 +462,7 @@ index 6b22621688fd3a420434b67f908768e29454430a..167f0e32745a089c5a9263eae6c3e6c4
  #define OMCI_RC_PARAM_ERROR	0x03
  #define OMCI_RC_UNKNOWN_ME	0x04
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
-index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08c26ae7a9 100644
+index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..cfcba0246d7b9f2d36bf4ea6eff430db4ed17072 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 @@ -7,6 +7,7 @@
@@ -582,7 +582,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  #ifdef CONFIG_OLT_ZTE
  	/* AXS's ZTE OLT (DC3, 2026-10-17) Sets ME 138 #0 and ME 340 on the VEIP of a
  	 * ZTE F670L, whose own binaries announce OMCC 0xa2 (V1.1.20P3N4D/P3N6B). */
-@@ -1328,23 +1374,60 @@ static const struct omci_farend_profile {
+@@ -1328,23 +1374,81 @@ static const struct omci_farend_profile {
  		{ { OMCI_ME_VOIP_CONFIG, 0 }, { OMCI_ME_TR069_SERVER, OMCI_VEIP_INST } }, true,
  		{ 65319, OMCI_ATTR_BIT(6) } },
  #endif
@@ -633,6 +633,27 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
 +#endif
 +}
 +
++#ifdef CONFIG_OLT_HUAWEI
++static int omci_huawei_dsq(const struct omci_onu *o, u16 inst)
++{
++	unsigned int block = inst / 8;
++
++	if (!omci_huawei_managed(o, OMCI_ME_HUAWEI_UNI_QOS) || block >= o->cap.dsq_n ||
++	    o->cap.dsq_port[block] != 0x0101)
++		return -1;
++	return 7 - inst % 8;
++}
++#endif
++
++bool omci_me_handle_set(const struct omci_onu *o, u16 class_id, u16 inst)
++{
++#ifdef CONFIG_OLT_HUAWEI
++	if (class_id == OMCI_ME_PRIORITY_QUEUE && omci_huawei_dsq(o, inst) >= 0)
++		return true;
++#endif
++	return omci_me_mutable(class_id) || omci_huawei_managed(o, class_id);
++}
++
 +bool omci_onu_huawei_release(const struct omci_onu *o)
 +{
 +#ifdef CONFIG_OLT_HUAWEI
@@ -645,7 +666,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  bool omci_farend_alloc_by_omci(const struct omci_onu *o)
  {
  	return o && o->farend < OMCI_FAREND_N && omci_farends[o->farend].alloc_by_omci;
-@@ -1363,8 +1446,13 @@ int omci_farend_fmt(const struct omci_onu *o, char *out, size_t sz)
+@@ -1363,8 +1467,13 @@ int omci_farend_fmt(const struct omci_onu *o, char *out, size_t sz)
  	int pos = scnprintf(out, sz, "omci_farend: %s\nomci_farends:",
  			    o ? omci_farend_name(o) : "-");
  
@@ -660,7 +681,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	if (o && o->olt_vendor_seen[0])
  		return pos + scnprintf(out + pos, sz - pos, "\nomci_olt_vendor: %.4s\n",
  				       (const char *)o->olt_vendor_seen);
-@@ -1570,6 +1658,10 @@ void omci_me_reset_values(struct omci_onu *o)
+@@ -1570,6 +1679,10 @@ void omci_me_reset_values(struct omci_onu *o)
  	o->anig_threshold[0] = o->anig_threshold[1] = 0xff;
  	o->anig_threshold[2] = o->anig_threshold[3] = 0x81;
  	omci_anig_alarms_refresh(o);
@@ -671,7 +692,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	omci_farend_refresh(o);
  	o->omcc_farend = o->farend;
  }
-@@ -1609,6 +1701,15 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -1609,6 +1722,15 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
  	u8 dlen = omci_me_dense_len(class_id);
  	unsigned int pos = 0;
  
@@ -687,7 +708,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	if (!dlen)
  		return omci_store_put(o, class_id, inst, body,
  				      blen > sizeof(dense) ? (int)sizeof(dense)
-@@ -1630,7 +1731,14 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -1630,7 +1752,14 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
  		memcpy(dense + a->v, body + pos, a->size);
  		pos += a->size;
  	}
@@ -703,7 +724,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  }
  
  /* Can this ONU actually realise the value the OLT asks for in ...
-@@ -1641,6 +1749,22 @@ static bool omci_set_value_realisable(const struct omci_onu *o, int pptp_slot,
+@@ -1641,6 +1770,22 @@ static bool omci_set_value_realisable(const struct omci_onu *o, int pptp_slot,
  	u32 want = 0;
  	unsigned int i;
  
@@ -726,14 +747,17 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	/* ME 11, G.988 writable: #1 autosense (0) or the type this port is, #8
  	 * any size the datapath carries whole, #10 any pause time. */
  	if (a->class_id == OMCI_ME_PPTP_ETH_UNI && a->attr == 1)
-@@ -1744,8 +1868,13 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -1744,8 +1889,16 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  			omci_uni_slot(&o->uni_g, inst) : -1;
  	u8 dlen = omci_me_dense_len(class_id);
  	u16 known = 0, writable = 0;
 -	unsigned int need = 0, pos = 0;
 +	unsigned int need = 0, pos = 0, pool_free = 0, pool_need = 0;
++	int dsq = -1;
  
 +#ifdef CONFIG_OLT_HUAWEI
++	if (class_id == OMCI_ME_PRIORITY_QUEUE)
++		dsq = omci_huawei_dsq(o, inst);
 +	if (omci_huawei_managed(o, class_id))
 +		return omci_huawei_set(o->huawei, class_id, inst, mask, values, len,
 +				       o->huawei_apply, unsupported, failed);
@@ -741,8 +765,28 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	for (a = first; a && a->class_id == class_id; a++) {
  		u16 bit;
  
-@@ -1780,16 +1909,25 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -1759,7 +1912,7 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+ 		     * dev/MEASURED-gpon_omci_me.c.md sec 26. */
+ 		    (pptp_slot >= 0 && (a->attr == 1 || a->attr == 5 ||
+ 					a->attr == 8 || a->attr == 10)) ||
+-		    (unig_slot >= 0 && a->attr == 2) ||
++		    (unig_slot >= 0 && a->attr == 2) || (dsq >= 0 && a->attr == 8) ||
+ 		    (class_id == OMCI_ME_TCONT && inst >= 0x8000 &&
+ 		     inst < 0x8000 + o->cap.tcont_n && a->attr == 1))
+ 			writable |= bit;
+@@ -1778,18 +1931,36 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+ 		*failed = (u16)(mask & known);
+ 		return OMCI_RC_ATTR_FAILED;
  	}
++#ifdef CONFIG_OLT_HUAWEI
++	if (dsq >= 0) {
++		/* The preflight above accepts only the downstream weight. */
++		if (!mask || omci_huawei_weight_set(o->huawei, dsq, values[0], o->huawei_apply))
++			return OMCI_RC_OK;
++		*failed = mask;
++		return OMCI_RC_ATTR_FAILED;
++	}
++#endif
  	/* EVERY requested value is checked before ANY is applied — the whole
  	 * point of an atomic Set, and the reason this is a separate pass. */
 +	for (pos = 0; pos < OMCI_POOL_MAX; pos++)
@@ -768,7 +812,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	for (a = first, pos = 0; a && a->class_id == class_id; a++) {
  		if (!a->attr || !(mask & OMCI_ATTR_BIT(a->attr)))
  			continue;
-@@ -1846,7 +1984,8 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -1846,7 +2017,8 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst)
  {
  	/* Served by Get and never uploaded, as stock's: CTC LoID authentication,
  	 * ZTE's 65319 #0 and 247 #0, and a described vendor ME the OLT created. */
@@ -778,7 +822,22 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	       !(IS_ENABLED(CONFIG_OLT_ZTE) && !inst &&
  		 (class_id == 65319 || class_id == 247)) &&
  	       !omci_row_listed(o, class_id, inst) &&
-@@ -2093,13 +2232,13 @@ static u32 omci_tbl_len(const struct omci_onu *o, const struct omci_attr *a,
+@@ -1934,6 +2106,14 @@ static const u8 *omci_attr_bytes(struct omci_onu *o,
+ {
+ 	u32 val;
+ 
++#ifdef CONFIG_OLT_HUAWEI
++	if (a->class_id == OMCI_ME_PRIORITY_QUEUE && a->attr == 8) {
++		int dsq = omci_huawei_dsq(o, inst);
++
++		if (dsq >= 0)
++			return &o->huawei->ds_weights[dsq];
++	}
++#endif
+ 	switch (a->src) {
+ 	case OMCI_SRC_ANIG_THRESHOLD:
+ 		return o->anig_threshold + a->v;
+@@ -2093,13 +2273,13 @@ static u32 omci_tbl_len(const struct omci_onu *o, const struct omci_attr *a,
  	return 0;		/* accepted, not held: gpon_vlan_model.attr_owed */
  }
  
@@ -796,7 +855,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	const u8 *raw = a->v == OMCI_TBL_EXT_VLAN_ROW ?
  			gpon_ext_vlan_raw(&o->vlan, inst, row) :
  			gpon_mac_filter_raw(&o->vlan, inst, row);
-@@ -2117,6 +2256,11 @@ u8 omci_me_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -2117,6 +2297,11 @@ u8 omci_me_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  	u16 rmask = 0, known = 0;
  	bool over = false;
  
@@ -808,7 +867,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	*rmask_out = 0;
  	*known_out = 0;
  	if (!a)
-@@ -2258,8 +2402,14 @@ static u16 omci_mi_count(const struct omci_onu *o, u8 from)
+@@ -2258,8 +2443,14 @@ static u16 omci_mi_count(const struct omci_onu *o, u8 from)
  		return (u16)(8 * o->cap.dsq_n + (o->cap.usq ? omci_usq_total(o) : 0));
  	case OMCI_MI_EXTRA:
  		return o->extra_me_n;
@@ -825,7 +884,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	default:
  		return 1;
  	}
-@@ -2328,6 +2478,16 @@ static void omci_pack_rows(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -2328,6 +2519,16 @@ static void omci_pack_rows(struct omci_onu *o, u16 class_id, u16 inst)
  	unsigned int used = 0;
  	u16 mask = 0;
  
@@ -842,7 +901,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	for (a = omci_me_find(class_id); a && a->class_id == class_id; a++) {
  		if (!a->attr || (a->access & OMCI_ACCESS_HIDDEN))
  			continue;
-@@ -3055,6 +3215,10 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+@@ -3055,6 +3256,10 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
  	u8 cap[OMCI_UNI_MAX], type[OMCI_UNI_MAX];
  	const u8 *profile = o->profile;		/* the shell's, not the session's */
  	u32 profile_n = o->profile_n;
@@ -853,7 +912,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  
  	memcpy(cap, o->uni_g_mgmt_cap, sizeof(cap));
  	/* ★ THE TYPE IS CARRIED TOO.  It is the panel's, not the session's: an
-@@ -3089,7 +3253,22 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+@@ -3089,7 +3294,22 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
  	omci_onu_declare_unis(o, pptp.inst, type, pptp.n, unig.inst, cap, unig.n);
  	omci_uni_carry_obligations(&o->pptp_eth_uni, &pptp);
  	omci_uni_carry_obligations(&o->uni_g, &unig);
@@ -876,7 +935,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  
  /* Does this ONU's MIB hold any instance of the class: an upload row or one the
   * OLT created?  Then a Get on another instance is answered "unknown instance". */
-@@ -3097,7 +3276,7 @@ bool omci_mib_has_class(struct omci_onu *o, u16 class_id)
+@@ -3097,7 +3317,7 @@ bool omci_mib_has_class(struct omci_onu *o, u16 class_id)
  {
  	u16 i;
  
@@ -885,7 +944,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  		return true;
  	for (i = 0; i < o->nrows; i++)
  		if (o->rows[i].class_id == class_id)
-@@ -3113,6 +3292,10 @@ bool omci_inst_exists(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -3113,6 +3333,10 @@ bool omci_inst_exists(struct omci_onu *o, u16 class_id, u16 inst)
  {
  	u16 i;
  
@@ -896,7 +955,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
  	if (omci_vendor_class(class_id) && !omci_absent_until_created(class_id) &&
  	    !omci_inventory_class(class_id))
  		return true;
-@@ -3489,95 +3672,71 @@ static bool omci_store_attr(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -3489,95 +3713,71 @@ static bool omci_store_attr(struct omci_onu *o, u16 class_id, u16 inst,
  	return false;
  }
  
@@ -1054,7 +1113,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..9fa2da891bd27c80eb21328e86d3bb08
 +
 +#include "gpon_omci_service.inc"
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
-index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..7edc6bbd8cbde101f1b57585f6e1f2a58d659f56 100644
+index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..fcef2f945e7f59f41b3d0b8946f54f74f457e908 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
 @@ -43,6 +43,7 @@
@@ -1086,7 +1145,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..7edc6bbd8cbde101f1b57585f6e1f2a5
  #endif
  	OMCI_FAREND_N
  };
-@@ -721,12 +729,22 @@ bool omci_uni_apply_run(const struct omci_uni_apply_ops *ops, void *sh,
+@@ -721,12 +729,23 @@ bool omci_uni_apply_run(const struct omci_uni_apply_ops *ops, void *sh,
  struct omci_me_inst *omci_store_find(struct omci_onu *o, u16 class_id, u16 inst);
  bool omci_store_has_class(struct omci_onu *o, u16 class_id);
  struct omci_me_inst *omci_store_nth(struct omci_onu *o, u16 idx);
@@ -1099,6 +1158,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..7edc6bbd8cbde101f1b57585f6e1f2a5
  bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
  		       const u8 *body, unsigned int blen);
  bool omci_me_mutable(u16 class_id);
++bool omci_me_handle_set(const struct omci_onu *o, u16 class_id, u16 inst);
 +bool omci_huawei_managed(const struct omci_onu *o, u16 class_id);
 +bool omci_onu_huawei_release(const struct omci_onu *o);
 +#ifdef CONFIG_OLT_HUAWEI
@@ -1109,7 +1169,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..7edc6bbd8cbde101f1b57585f6e1f2a5
  bool omci_get_checks_inst(u16 class_id);
  /* octets of DENSE attribute body this class's descriptor rows describe, 0 when
   * its Create body is kept opaque */
-@@ -766,6 +784,7 @@ bool omci_mib_has_class(struct omci_onu *o, u16 class_id);
+@@ -766,6 +785,7 @@ bool omci_mib_has_class(struct omci_onu *o, u16 class_id);
  
  /* ★★★ THE WAN SERVICE SPINE — where the OLT said a GEM port ...
   * dev/MEASURED-gpon_omci_me.h.md sec 20. */
@@ -1117,7 +1177,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..7edc6bbd8cbde101f1b57585f6e1f2a5
  #define OMCI_SVC_GEM_CTP	0x01	/* an ME 268 carries this Port-ID */
  #define OMCI_SVC_IW_TP		0x02	/* an ME 266 interworks that CTP */
  #define OMCI_SVC_BRIDGE_PORT	0x04	/* an ME 47 points at that ME 266 */
-@@ -783,8 +802,7 @@ struct omci_service_path {
+@@ -783,8 +803,7 @@ struct omci_service_path {
  	u16	gal_prof;	/* ME 266 #7 */
  	u16	gal_payload;	/* ME 272 #1 */
  	u16	bridge_port;	/* ME 47 instance */

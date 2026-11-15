@@ -114,8 +114,9 @@ static void write_attributes_atomically(void)
 	assert(set(&state, 370, 0x0101, mode, (u8[]){3, 0, 0, 0}, 4, 0, 0) == OMCI_RC_OK);
 	assert(!hardware.last.set_date && hardware.last.set_qos && hardware.last.qos.enabled);
 	assert(hardware.last.qos.uni == 0x0101);
+	assert(!hardware.last.qos.map_override);
 	for (i = 0; i < 8; i++)
-		assert(hardware.last.qos.queue[i] == i);
+		assert(hardware.last.qos.queue[i] == 0 && hardware.last.qos.weight[i] == 1);
 	assert(set(&state, 350, 0, date, (u8[]){0x07, 0xea, 2, 29, 17, 44, 0}, 7, 0, date) == OMCI_RC_ATTR_FAILED);
 	assert(hardware.calls == 2);
 
@@ -128,6 +129,7 @@ static void write_attributes_atomically(void)
 	assert(set(&state, 350, 0, clock_and_queue, date_and_map, sizeof(date_and_map),
 		   0, 0) == OMCI_RC_OK);
 	assert(hardware.last.set_date && hardware.last.set_qos && hardware.calls == 4);
+	assert(hardware.last.qos.map_override);
 	assert(hardware.last.date.year == 2028 && hardware.last.date.month == 2);
 	assert(hardware.last.date.day == 29 && hardware.last.date.hour == 17);
 	assert(hardware.last.date.minute == 44);
@@ -208,16 +210,30 @@ static void omci_profile_exchange(void)
 	assert(omci_onu_input_ex(&onu, msg, OMCI_LEN, reply, NULL) == OMCI_LEN);
 	assert(reply[8] == OMCI_RC_OK && onu.mds == 1 && hardware.calls == 1);
 	hardware.accept = false;
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(8));
+	msg[10] = 25;
+	send(&onu, msg, reply, OMCI_MT_SET, OMCI_ME_PRIORITY_QUEUE, 0);
+	assert(reply[8] == OMCI_RC_ATTR_FAILED && onu.mds == 1 && hardware.calls == 2);
+	send(&onu, msg, reply, OMCI_MT_GET, OMCI_ME_PRIORITY_QUEUE, 0);
+	assert(reply[8] == OMCI_RC_OK && reply[11] == 1);
+	hardware.accept = true;
+	send(&onu, msg, reply, OMCI_MT_SET, OMCI_ME_PRIORITY_QUEUE, 0);
+	assert(reply[8] == OMCI_RC_OK && onu.mds == 2 && hardware.calls == 3);
+	assert(hardware.last.qos.enabled && hardware.last.qos.weight[7] == 5);
+	send(&onu, msg, reply, OMCI_MT_GET, OMCI_ME_PRIORITY_QUEUE, 0);
+	assert(reply[8] == OMCI_RC_OK && reply[11] == 25);
+	hardware.accept = false;
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(2));
 	msg[10] = 0;
 	send(&onu, msg, reply, OMCI_MT_SET, 370, 0x0101);
-	assert(reply[8] == OMCI_RC_ATTR_FAILED && reply[11] == 0x40 && onu.mds == 1);
+	assert(reply[8] == OMCI_RC_ATTR_FAILED && reply[11] == 0x40 && onu.mds == 2);
 	send(&onu, msg, reply, OMCI_MT_GET, 370, 0x0101);
 	assert(reply[8] == OMCI_RC_OK && reply[11] == 3);
 	send(&onu, msg, reply, OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
-	assert(reply[8] == OMCI_RC_PROCESSING_ERROR && onu.mds == 1 && hardware.calls == 3);
+	assert(reply[8] == OMCI_RC_PROCESSING_ERROR && onu.mds == 2 && hardware.calls == 5);
 	hardware.accept = true;
 	send(&onu, msg, reply, OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
-	assert(reply[8] == OMCI_RC_OK && onu.mds == 0 && hardware.calls == 4);
+	assert(reply[8] == OMCI_RC_OK && onu.mds == 0 && hardware.calls == 6);
 	assert(hardware.last.set_qos && !hardware.last.qos.enabled);
 	send(&onu, msg, reply, OMCI_MT_GET, 370, 0x0101);
 	assert(reply[8] == OMCI_RC_OK && reply[11] == 0);
