@@ -1,0 +1,108 @@
+{
+  "before_gpio0_request": {
+    "clock_set": {
+      "call": 7,
+      "operation": "i2c_clock_set",
+      "entry_ticks_from_clock_set": 0,
+      "gpio0_readback": [
+        0,
+        0
+      ],
+      "requested_khz": 1000,
+      "divider_from_sdk_formula": 30
+    },
+    "clock_get": {
+      "call": 10,
+      "operation": "i2c_clock_get",
+      "entry_ticks_from_clock_set": 0,
+      "gpio0_readback": [
+        0,
+        0
+      ],
+      "controller_reported_khz": 1008
+    },
+    "identity_reads": [
+      {
+        "call": 11,
+        "operation": "i2c_read",
+        "entry_ticks_from_clock_set": 0,
+        "gpio0_readback": [
+          0,
+          0
+        ],
+        "bus": 1,
+        "slave": "0x55",
+        "register": "0x390"
+      },
+      {
+        "call": 12,
+        "operation": "i2c_read",
+        "entry_ticks_from_clock_set": 0,
+        "gpio0_readback": [
+          0,
+          0
+        ],
+        "bus": 1,
+        "slave": "0x55",
+        "register": "0x391"
+      },
+      {
+        "call": 13,
+        "operation": "i2c_read",
+        "entry_ticks_from_clock_set": 0,
+        "gpio0_readback": [
+          0,
+          0
+        ],
+        "bus": 1,
+        "slave": "0x55",
+        "register": "0x394"
+      }
+    ],
+    "gpio13_low": {
+      "call": 16,
+      "operation": "gpio_databit_set",
+      "entry_ticks_from_clock_set": 4,
+      "gpio0_readback": [
+        0,
+        0
+      ]
+    },
+    "gpio0_low": {
+      "call": 19,
+      "operation": "gpio_databit_set",
+      "entry_ticks_from_clock_set": 4,
+      "gpio0_readback": [
+        0,
+        0
+      ]
+    },
+    "stock_ticks_per_second": 100,
+    "openwrt_nominal_khz": 50,
+    "openwrt_divider": 624
+  },
+  "after_gpio0_request": {
+    "gpio0_request_call": 19,
+    "gpio29_direction_call": 1491,
+    "gap_ticks": 51,
+    "tick_hz": 100,
+    "calls_by_operation": {
+      "i2c_read": 431,
+      "i2c_write": 1040
+    },
+    "gpio0_before_first_request": 0,
+    "gpio0_before_gpio29_setup": 0,
+    "readiness": {
+      "flat_register": "0x382",
+      "detected_bit": 2,
+      "call": 559,
+      "relative_ticks": 7,
+      "preceding_i2c_reads": 11,
+      "preceding_i2c_writes": 528,
+      "gpio0_readback": [
+        0,
+        0
+      ]
+    }
+  }
+}

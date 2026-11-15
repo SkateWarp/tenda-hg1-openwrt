@@ -1,0 +1,95 @@
+{
+  "status": "BOOTED_RAM_WITH_NOR_WRITE_DISABLED",
+  "config": {
+    "bytes": 59182,
+    "sha256": "d2458e8a2d910e459e864e28f1ec06fa21bc179e24df5d700849156edf809605"
+  },
+  "kernel": {
+    "bytes": 7899272,
+    "sha256": "a6722f08d17fc6d69605eb15db4b64515cbcfd753a8cd3628a4a028bc7817ecb"
+  },
+  "dtb": {
+    "bytes": 3729,
+    "sha256": "c81fa43023c672deaadc485d8ac7fa0b6ea5450d36f465eccb54786fb37f3351"
+  },
+  "uimage": {
+    "bytes": 1929967,
+    "sha256": "aba3bb86bbf5f3763db1e129a3d9d4e7c8744d5538e2590ee222e9e25abe97bd"
+  },
+  "driver": {
+    "bytes": 469190,
+    "sha256": "5dfa575e162a2a91b07bff0dc0ba6cb5497b11d5b6a0b0d4255c50bc2c8ad2f4"
+  },
+  "owner": {
+    "bytes": 22448,
+    "sha256": "7a9d8fb21b7e0bd93117ad7480b3138ab58bcefe8cbde18053f47782e925d89c"
+  },
+  "decoded": {
+    "bytes": 6362673,
+    "sha256": "2dc226ce0851437334a956f34f18e2ee5cfd6d8345d7ca1a638bd1f527438703"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 01:23:53 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807577f0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d72ef"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807577f0",
+  "crc32": "af66e164",
+  "reference": {
+    "bytes": 1929686,
+    "sha256": "0160b09924d616a62acde5b88a3dc072172bdb9d2d73ce5a0ca743badc072913"
+  },
+  "production_owner": {
+    "bytes": 16773,
+    "sha256": "96643d92eef0c7e43d9151c37c69f11c56f6ef3da74c227ef219aeda0b620b10"
+  },
+  "gpio_provider": {
+    "bytes": 6568,
+    "sha256": "f1279433dd1b9a43bc6a578500532dc2ec60086a01c98918e1ea8bd78ca47248"
+  },
+  "gpio0_order": "direction, selection, DATA",
+  "i2c_test_parameter": "luna_gpon.hg1_i2c_test",
+  "i2c_test_arms": {
+    "1": "discovery and status reads",
+    "2": "defer optical I2C reads"
+  },
+  "i2c_writes_inhibited": true,
+  "generic_i2c_compiled_out": true,
+  "initial_power_timeout_ms": 750,
+  "read_only_observation_after_initial_timeout_ms": 700,
+  "stops_before_calibration_in_test": true,
+  "stops_before_readiness": true,
+  "stops_before_ranging": true
+}

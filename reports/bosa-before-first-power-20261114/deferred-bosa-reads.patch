@@ -1,0 +1,141 @@
+--- a/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -2146,6 +2146,22 @@
+ 	return -ETIMEDOUT;
+ }
+ 
++/* RAM comparison: one image for both optical I2C boot paths. */
++static unsigned int hg1_i2c_test;
++module_param(hg1_i2c_test, uint, 0400);
++static unsigned int hg1_i2c_reads, hg1_i2c_reads_blocked, hg1_i2c_writes_blocked;
++
++static bool hg1_i2c_allow_read(void)
++{
++	if (hg1_i2c_test == 2) {
++		hg1_i2c_reads_blocked++;
++		return false;
++	}
++	if (hg1_i2c_test)
++		hg1_i2c_reads++;
++	return true;
++}
++
+ static int bosa_i2c_read8(u8 slave, u8 reg)
+ {
+ 	u32 cfg, pad_off = SOC_IO_MODE_EN;	/* per-chip: gpon_swc_map */
+@@ -2158,6 +2174,9 @@
+ 	int ret;
+ 
+ 	lockdep_assert_held(&bosa_lock);
++
++	if (!hg1_i2c_allow_read())
++		return -EAGAIN;
+ 
+ 	/* Route I2C bus 0 to its pads. I2C_EN is a 2-bit field (one bit per bus)
+ 	 * whose position MOVES: [14:13] on the 9602C/9607C, [12:11] on the
+@@ -2243,6 +2262,9 @@
+ 	u32 ind_rd  = I2C_IND_RD  + bus * I2C_BUS_STRIDE;
+ 	int ret;
+ 	u32 cfg, cmd = 0;
++
++	if (!hg1_i2c_allow_read())
++		return -EAGAIN;
+ 
+ 	sw_field(SOC_IO_MODE_EN, IO_I2C_EN_BUS0 + bus, IO_I2C_EN_BUS0 + bus, 1);
+ 	cfg = sw_rd(cfg_off);
+@@ -2397,6 +2419,11 @@
+ 
+ 
+ 	lockdep_assert_held(&bosa_lock);
++
++	if (hg1_i2c_test) {
++		hg1_i2c_writes_blocked++;
++		return -EPERM;
++	}
+ 
+ 	sw_field(SOC_IO_MODE_EN, IO_I2C_EN_BUS0 + bosa_i2c_bus, IO_I2C_EN_BUS0 + bosa_i2c_bus, 1);
+ 
+@@ -10203,6 +10230,19 @@
+ 
+ #include "luna_activation.inc"
+ 
++static void hg1_i2c_test_trace(const char *stage, int result)
++{
++	lockdep_assert_held(&bosa_lock);
++	pr_info("luna-gpon: HG1 I2C test arm=%u stage=%s ns=%llu power=%d power_dir=%d disable=%d disable_dir=%d mode=%08x select=%08x config=%08x command=%08x reads=%u blocked_reads=%u blocked_writes=%u result=%d\n",
++		hg1_i2c_test, stage, (unsigned long long)ktime_get_ns(),
++		gpiod_get_raw_value(hg1_gpio0_sample_desc()),
++		gpiod_get_direction(hg1_gpio0_sample_desc()),
++		gpiod_get_raw_value(laser_tx_dis), gpiod_get_direction(laser_tx_dis),
++		sw_rd(SOC_IO_MODE_EN), sw_rd(SOC_IO_GPIO_EN),
++		sw_rd(I2C_CONFIG0 + I2C_BUS_STRIDE), sw_rd(I2C_IND_CMD + I2C_BUS_STRIDE),
++		hg1_i2c_reads, hg1_i2c_reads_blocked, hg1_i2c_writes_blocked, result);
++}
++
+ #include "luna_hg1_optics.inc"
+ 
+ /* RAM diagnostic. Reads only, using the existing optical work cadence. */
+@@ -10355,6 +10395,10 @@
+ 		optical_poll = false;
+ 		force_laser = false;
+ 	}
++
++	if (hg1_i2c_test && (!luna_hg1 || hg1_i2c_test > 2 || hg1_late_gpio0 != 2 ||
++	    bosa_before_serdes || bosa_i2c_restore_pad))
++		return -EINVAL;
+ 
+ 	/* The op table is checked BEFORE any hardware is touched. C ...
+ 	 * dev/MEASURED-luna_gpon.c.md sec 256. */
+@@ -10691,8 +10735,18 @@
+ 	/* Probe the external RTL8290B BOSA over I2C (read-only ...
+ 	 * dev/MEASURED-luna_gpon.c.md sec 334. */
+ 	mutex_lock(&bosa_lock);
+-	if (!bosa_before_serdes)		/* else already probed before the SerDes */
++	if (hg1_i2c_test) {
++		u32 pad = IO_I2C_EN_BUS0 + bosa_i2c_bus;
++
++		hg1_i2c_test_trace("before-pad-route", 0);
++		if (!(sw_rd(SOC_IO_MODE_EN) & BIT(pad)))
++			sw_field(SOC_IO_MODE_EN, pad, pad, 1);
++		hg1_i2c_test_trace("before-discovery", 0);
++	}
++	if (!bosa_before_serdes && hg1_i2c_test != 2)
+ 		bosa_probe();
++	if (hg1_i2c_test)
++		hg1_i2c_test_trace("after-discovery", 0);
+ 
+ 	/* skip_bosa (warm boot): leave the externally-powered BOSA in ...
+ 	 * dev/MEASURED-luna_gpon.c.md sec 335. */
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -476,6 +476,12 @@
+ 		goto fail;
+ 	}
+ 	if (!ret) ret = hg1_optics_initial_power_locked();
++	if (hg1_i2c_test) {
++		hg1_i2c_test_trace("after-first-request", ret);
++		if (!ret)
++			ret = -ECANCELED;
++		goto fail;
++	}
+ 	if (!ret) ret = hg1_seq_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					 sizeof(hg1_opt.parameters), &timeout);
+ 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+--- a/drivers/gpio/gpio-luna.c
++++ b/drivers/gpio/gpio-luna.c
+@@ -65,13 +65,13 @@
+ 	before = readl(lg->base + LUNA_GPIO_DATA);
+ 	if ((readl(lg->pad_en) & pins) != BIT(13) ||
+ 	    (readl(lg->base + LUNA_GPIO_DIR) & pins) != BIT(13) ||
+-	    (before & pins) != pins)
++	    !(before & BIT(13)))
+ 		return -EPERM;
+ 
+ 	luna_gpio_update(lg, lg->base + LUNA_GPIO_DIR, BIT(0), true);
+ 	after_dir = readl(lg->base + LUNA_GPIO_DATA);
+ 	if ((readl(lg->base + LUNA_GPIO_DIR) & pins) != pins ||
+-	    (readl(lg->pad_en) & pins) != BIT(13) || (after_dir & pins) != pins) {
++	    (readl(lg->pad_en) & pins) != BIT(13) || !(after_dir & BIT(13))) {
+ 		pr_info("luna-gpio: HG1 direction before selection stopped data_before=%08x data_after_direction=%08x\n",
+ 			before, after_dir);
+ 		luna_gpio_update(lg, lg->base + LUNA_GPIO_DIR, BIT(0), false);

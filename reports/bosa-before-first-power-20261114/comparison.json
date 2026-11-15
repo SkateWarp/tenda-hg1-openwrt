@@ -1,0 +1,435 @@
+{
+  "equal_uboot_pad_samples": true,
+  "equal_mac_reset_gate_and_routing_snapshots": true,
+  "equal_initial_pad_snapshot": true,
+  "arms": {
+    "control": {
+      "phases": {
+        "before-pad-route": {
+          "arm": 1,
+          "stage": "before-pad-route",
+          "ns": 1067977920,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01020040",
+          "select": "00002000",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "before-discovery": {
+          "arm": 1,
+          "stage": "before-discovery",
+          "ns": 1090945600,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002000",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "after-discovery": {
+          "arm": 1,
+          "stage": "after-discovery",
+          "ns": 1149604480,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002000",
+          "config": "02354270",
+          "command": "00000000",
+          "reads": 6,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "after-first-request": {
+          "arm": 1,
+          "stage": "after-first-request",
+          "ns": 243440943360,
+          "power": 1,
+          "power_dir": 0,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002001",
+          "config": "02354270",
+          "command": "00000000",
+          "reads": 15,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": -145
+        }
+      },
+      "order": {
+        "direction_before_selector": true,
+        "gpio13_high_at_provider_boundaries": true,
+        "data_before_direction": "ffffb71f",
+        "data_after_direction": "ffffb71f",
+        "data_after_selection": "ffffb71f",
+        "gpio0_register_operations": [
+          {
+            "kernel_time_s": "242.011478",
+            "register": "direction",
+            "before": "00002000",
+            "requested": "00002001",
+            "readback": "00002001"
+          },
+          {
+            "kernel_time_s": "242.011562",
+            "register": "select",
+            "before": "00002000",
+            "requested": "00002001",
+            "readback": "00002001"
+          },
+          {
+            "kernel_time_s": "242.011768",
+            "register": "data",
+            "before": "ffffb71f",
+            "requested": "ffffb71e",
+            "readback": "ffffb71f"
+          },
+          {
+            "kernel_time_s": "243.474328",
+            "register": "data",
+            "before": "ffffb71f",
+            "requested": "ffffb71f",
+            "readback": "ffffb71f"
+          },
+          {
+            "kernel_time_s": "243.474388",
+            "register": "direction",
+            "before": "00002001",
+            "requested": "00002001",
+            "readback": "00002001"
+          }
+        ]
+      },
+      "timeout": {
+        "level_at_timeout": 1,
+        "request_to_timeout_ns": 758554880,
+        "samples": [
+          {
+            "index": 0,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 758567360,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 1,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 759812800,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 2,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 769060160,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 3,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 859326400,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 4,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 959575680,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 5,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1059825280,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 6,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1160088640,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 7,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1260337920,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 8,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1360621120,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 9,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1460884480,
+            "i2c_config": "02354270",
+            "i2c_command": "00000000"
+          }
+        ],
+        "retained_driver_error": -145,
+        "legacy_observer_message_errno": -145
+      }
+    },
+    "deferred": {
+      "phases": {
+        "before-pad-route": {
+          "arm": 2,
+          "stage": "before-pad-route",
+          "ns": 1067959040,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01020040",
+          "select": "00002000",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "before-discovery": {
+          "arm": 2,
+          "stage": "before-discovery",
+          "ns": 1090927680,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002000",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "after-discovery": {
+          "arm": 2,
+          "stage": "after-discovery",
+          "ns": 1113892480,
+          "power": 1,
+          "power_dir": 1,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002000",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": 0
+        },
+        "after-first-request": {
+          "arm": 2,
+          "stage": "after-first-request",
+          "ns": 232454517120,
+          "power": 1,
+          "power_dir": 0,
+          "disable": 1,
+          "disable_dir": 0,
+          "mode": "01024040",
+          "select": "00002001",
+          "config": "02200031",
+          "command": "00000000",
+          "reads": 0,
+          "blocked_reads": 0,
+          "blocked_writes": 0,
+          "result": -145
+        }
+      },
+      "order": {
+        "direction_before_selector": true,
+        "gpio13_high_at_provider_boundaries": true,
+        "data_before_direction": "ffffb71f",
+        "data_after_direction": "ffffb71f",
+        "data_after_selection": "ffffb71f",
+        "gpio0_register_operations": [
+          {
+            "kernel_time_s": "231.025701",
+            "register": "direction",
+            "before": "00002000",
+            "requested": "00002001",
+            "readback": "00002001"
+          },
+          {
+            "kernel_time_s": "231.025789",
+            "register": "select",
+            "before": "00002000",
+            "requested": "00002001",
+            "readback": "00002001"
+          },
+          {
+            "kernel_time_s": "231.025990",
+            "register": "data",
+            "before": "ffffb71f",
+            "requested": "ffffb71e",
+            "readback": "ffffb71f"
+          },
+          {
+            "kernel_time_s": "232.487896",
+            "register": "data",
+            "before": "ffffb71f",
+            "requested": "ffffb71f",
+            "readback": "ffffb71f"
+          },
+          {
+            "kernel_time_s": "232.487958",
+            "register": "direction",
+            "before": "00002001",
+            "requested": "00002001",
+            "readback": "00002001"
+          }
+        ]
+      },
+      "timeout": {
+        "level_at_timeout": 1,
+        "request_to_timeout_ns": 758051520,
+        "samples": [
+          {
+            "index": 0,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 758064320,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 1,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 759309440,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 2,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 768556160,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 3,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 858804800,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 4,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 959054080,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 5,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1059304640,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 6,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1159569600,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 7,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1259849280,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 8,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1360107200,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          },
+          {
+            "index": 9,
+            "gpio0": 1,
+            "gpio13": 1,
+            "holds": true,
+            "ns_after_first_request": 1460354880,
+            "i2c_config": "02200031",
+            "i2c_command": "00000000"
+          }
+        ],
+        "retained_driver_error": -145,
+        "legacy_observer_message_errno": -145
+      }
+    }
+  }
+}
