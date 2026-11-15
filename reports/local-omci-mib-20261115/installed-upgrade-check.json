@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "command": "sysupgrade -T",
+  "image": {
+    "bytes": 5273855,
+    "sha256": "ebd76da3ac614215153cf80669a07bfeec356c66956c4842ecfd621f82e9300b"
+  },
+  "upload_hash_verified": true,
+  "same_installed_boot": true,
+  "all_seven_nor_hashes_match": true,
+  "temp_file_removed": true,
+  "checks": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  }
+}

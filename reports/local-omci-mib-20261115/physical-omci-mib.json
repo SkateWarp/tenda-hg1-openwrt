@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "fibre_connected": false,
+  "image": {
+    "bytes": 1936122,
+    "sha256": "78be94d31c82466beab5abd8f265a82379218fc3da3e0a308f4da4663877269f"
+  },
+  "test_binary": {
+    "bytes": 11488,
+    "sha256": "6ff388627d13e6f7a794cda5e6b86b787dcbc801d8c6279f2bf1b28f0ed4d19b"
+  },
+  "exact_installed_squashfs": {
+    "bytes": 3838204,
+    "sha256": "ed2744d12cd92430c4b7f39f55be4c19d46d5d89fd76d4e08f6000fea845d026"
+  },
+  "checks": [
+    {
+      "name": "device-mode-and-optics-inhibited",
+      "passed": true
+    },
+    {
+      "name": "native-scalar",
+      "passed": true
+    },
+    {
+      "name": "create-and-set",
+      "passed": true
+    },
+    {
+      "name": "table-read",
+      "passed": true
+    },
+    {
+      "name": "rejected-mutation-preserves-profile",
+      "passed": true
+    },
+    {
+      "name": "delete-revert-and-restore",
+      "passed": true
+    },
+    {
+      "name": "reload-and-private-profile",
+      "passed": true
+    }
+  ],
+  "all_seven_nor_hashes_match_in_ram": true,
+  "returned_to_nor": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "environment": {
+    "crc_valid": [
+      true,
+      true
+    ],
+    "exact_new_boot_environment_on_flash": true,
+    "four_boot_policy_changes_only": true
+  },
+  "verified_utc": "2026-11-15T17:00:25.956722+00:00"
+}
