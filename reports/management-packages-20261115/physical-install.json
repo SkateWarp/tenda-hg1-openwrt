@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "method": "sysupgrade with saved configuration",
+  "bootloader_and_factory_prefix_sha256_match": true,
+  "exact_firmware_partitions": true,
+  "rootfs_data_full_hash_matches_previous": false,
+  "original_uboot_seen_on_serial": true,
+  "linux_version_verified_over_pinned_ssh": true,
+  "packages": [
+    "libmbedtls21-3.6.7-r1",
+    "rpcd-2026.10.04~d99f703e-r1",
+    "uhttpd-2026.11.05~93b05e0b-r1"
+  ],
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "environment": {
+    "crc_valid": [
+      true,
+      true
+    ],
+    "exact_new_boot_environment_on_flash": true,
+    "four_boot_policy_changes_only": true
+  },
+  "image": {
+    "bytes": 5263615,
+    "sha256": "a6f7b115ebe01b239df11b0b1900a0a706d1ab7bd0bb7136cc0acda5102aee76"
+  },
+  "source": {
+    "reason": "valid",
+    "sha": "0d4bdbdf95f9189573158cf805a319a1055afc6d",
+    "verified": true
+  },
+  "backup_size": 8388608,
+  "ssh_exit_status_on_handoff": 246,
+  "initial_ssh_observation_timed_out": true,
+  "observed_lan_forwarding_after_boot_seconds": 50.432377,
+  "overlay_mount_busy_in_ram_handoff": true,
+  "vfs_busy_inodes_on_jffs2_unmount": true,
+  "root_and_kernel_writes_seen": true,
+  "verified_utc": "2026-11-15T15:13:14.242638+00:00"
+}
