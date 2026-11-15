@@ -84,6 +84,8 @@ OpenXpon checks GPIO level and direction immediately. Its RX settling wait and o
 
 Use the measured timing spread to tune waits and deadlines. Retain the transmit inhibits, readback checks and failure handling, and allow for the observed variation between cold starts and software restarts. Verify the resulting timings with repeat boots on the device.
 
+Both original reboot paths reach the HG1's watchdog and PCIe bus protection writes. The installed kernel uses a different watchdog timing value. A full reboot recovered optical startup after the second service start failed. A controlled GPON MAC reset during service restart remains to be tested. [Original restart review](reports/stock-reboot-20261115/README.md)
+
 ## Modular updates
 
 The [package sources](packages/) provide `luci-app-hg1`, `tenda-hg1-port-policy` and the optional `ont-mongoose` telemetry service. They extend LuCI and UCI without changing LuCI's source. Application version 6 introduced the GPON menu, neutral labels and an ordered configuration workflow. Hidden aliases preserve earlier bookmarks. Version 7 distinguishes saved, custom and explicitly empty PLOAM passwords. Version 9 exposes the Huawei profile and requires `gpon-provision >= 1-r8` and the matching driver for the new features. Earlier signed package upgrades preserved saved configuration and the root password on the physical RAM system. The provisioner reads optical calibration from the protected on-board partition. Automatic OMCI settings and direction-specific installation state, introduced with application version 4 and network policy version 3, require the matching packet-policy kernel. Kernel and platform changes require a firmware update.

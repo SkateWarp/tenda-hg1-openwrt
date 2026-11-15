@@ -1,0 +1,302 @@
+{
+  "method": "Offline analysis using Ghidra 12.2 BinaryLoader and pinned MIPS big-endian instruction windows, with all bytes checked against the inputs.",
+  "ghidra_words_verified": 1604,
+  "inputs": {
+    "bank0": {
+      "version": "V1.9.0-220520 --  Fri 20 May 2022 05:31:35 PM CST",
+      "rootfs_sha256": "a688de0e1134792253e8a24c0c4baca1b321739f53b3360323f5ab76ae678952"
+    },
+    "bank1": {
+      "version": "1.9.0-ZRV1 — DO",
+      "rootfs_sha256": "33ae54dd48af504a65bf1bb814375da24e7f5c626a3f8ff80b690cfb90508381"
+    },
+    "standalone_v26": {
+      "archive_basename": "US_HG1V3.1re_300003069_en_TDE01_xpon.tar",
+      "version": "v1.0.4",
+      "rootfs_sha256": "5372e423c6d649f29b147d2ed5dec86b8fb693249ea7ba1b8912d0797b3f1629",
+      "kernel_and_busybox_match": "bank1",
+      "optical_module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b"
+    },
+    "installed_openwrt_migration_sha256": "f0cb02d6cfdb1aa2ae624e141e5561014873aea8377a70effee60a7528919a82"
+  },
+  "decoded_images": {
+    "bank0_kernel": {
+      "sha256": "1711e643274995a2633649cb6c83c422b6b75f9d24e4b1286fbb64d0d52ba75d",
+      "base_address": "0x80000000",
+      "verified_instruction_words": 194,
+      "windows": [
+        {
+          "purpose": "platform_callbacks",
+          "start": "0x80939588",
+          "bytes": 56
+        },
+        {
+          "purpose": "machine_restart",
+          "start": "0x8000bd9c",
+          "bytes": 32
+        },
+        {
+          "purpose": "shutdown_notifiers",
+          "start": "0x80027eb8",
+          "bytes": 64
+        },
+        {
+          "purpose": "kernel_restart",
+          "start": "0x80027f20",
+          "bytes": 80
+        },
+        {
+          "purpose": "sys_reboot",
+          "start": "0x80027f7c",
+          "bytes": 376
+        },
+        {
+          "purpose": "platform_restart",
+          "start": "0x80006834",
+          "bytes": 96
+        },
+        {
+          "purpose": "platform_halt",
+          "start": "0x80006808",
+          "bytes": 44
+        },
+        {
+          "purpose": "btm_and_delay",
+          "start": "0x800067ec",
+          "bytes": 28
+        }
+      ]
+    },
+    "bank0_busybox": {
+      "sha256": "4315175bc8e99f1f2425534382f9444d2100af049622e5f95e2573b7495f3dfd",
+      "base_address": "0x00400000",
+      "verified_instruction_words": 228,
+      "windows": [
+        {
+          "purpose": "restart_applet",
+          "start": "0x43c774",
+          "bytes": 368
+        },
+        {
+          "purpose": "pid1_reboot",
+          "start": "0x43c974",
+          "bytes": 96
+        },
+        {
+          "purpose": "pid1_signal",
+          "start": "0x43d1f4",
+          "bytes": 384
+        },
+        {
+          "purpose": "socket_shutdown",
+          "start": "0x40bdd0",
+          "bytes": 64
+        }
+      ]
+    },
+    "bank1_kernel": {
+      "sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+      "base_address": "0x80000000",
+      "verified_instruction_words": 194,
+      "windows": [
+        {
+          "purpose": "platform_callbacks",
+          "start": "0x80939588",
+          "bytes": 56
+        },
+        {
+          "purpose": "machine_restart",
+          "start": "0x8000be00",
+          "bytes": 32
+        },
+        {
+          "purpose": "shutdown_notifiers",
+          "start": "0x80027f1c",
+          "bytes": 64
+        },
+        {
+          "purpose": "kernel_restart",
+          "start": "0x80027f84",
+          "bytes": 80
+        },
+        {
+          "purpose": "sys_reboot",
+          "start": "0x80027fe0",
+          "bytes": 376
+        },
+        {
+          "purpose": "platform_restart",
+          "start": "0x80006834",
+          "bytes": 96
+        },
+        {
+          "purpose": "platform_halt",
+          "start": "0x80006808",
+          "bytes": 44
+        },
+        {
+          "purpose": "btm_and_delay",
+          "start": "0x800067ec",
+          "bytes": 28
+        }
+      ]
+    },
+    "bank1_busybox": {
+      "sha256": "668bff1a4d34cd87b1bf424ead795c47866e2d20451a885570fff83b971bf209",
+      "base_address": "0x00400000",
+      "verified_instruction_words": 228,
+      "windows": [
+        {
+          "purpose": "restart_applet",
+          "start": "0x43c754",
+          "bytes": 368
+        },
+        {
+          "purpose": "pid1_reboot",
+          "start": "0x43c954",
+          "bytes": 96
+        },
+        {
+          "purpose": "pid1_signal",
+          "start": "0x43d1d4",
+          "bytes": 384
+        },
+        {
+          "purpose": "socket_shutdown",
+          "start": "0x40bdb0",
+          "bytes": 64
+        }
+      ]
+    },
+    "v26_boa": {
+      "sha256": "7e87809ae31eb6fc70ad6a61a35869bdae18fee0afca737a07ad13646cd33f28",
+      "base_address": "0x00400000",
+      "verified_instruction_words": 132,
+      "windows": [
+        {
+          "purpose": "formReboot",
+          "start": "0x463120",
+          "bytes": 528
+        }
+      ]
+    },
+    "v26_libmib": {
+      "sha256": "c5ab8bf26cbb064528c549cd2a71bce4c5d2672fed9e2045e86fee344f1e0bad",
+      "base_address": "0x00000000",
+      "verified_instruction_words": 213,
+      "windows": [
+        {
+          "purpose": "cmd_reboot",
+          "start": "0x3e4e0",
+          "bytes": 168
+        },
+        {
+          "purpose": "stopPPP",
+          "start": "0x15fc0",
+          "bytes": 328
+        },
+        {
+          "purpose": "itfcfg",
+          "start": "0x25408",
+          "bytes": 356
+        }
+      ]
+    },
+    "v26_configd": {
+      "sha256": "d0ac3a7a5dc0abd1ba7a68c5d6bed47153c4a98fb43349f84bd76cd9e719be1f",
+      "base_address": "0x00400000",
+      "verified_instruction_words": 350,
+      "windows": [
+        {
+          "purpose": "dispatch",
+          "start": "0x404920",
+          "bytes": 252
+        },
+        {
+          "purpose": "release_wan",
+          "start": "0x406cf8",
+          "bytes": 768
+        },
+        {
+          "purpose": "reboot_request",
+          "start": "0x406ff8",
+          "bytes": 240
+        },
+        {
+          "purpose": "create_reboot_worker",
+          "start": "0x004070e8",
+          "bytes": 140
+        }
+      ]
+    },
+    "v26_uclibc": {
+      "sha256": "4eab3d32513e5f7d62947bcb2131d760f36cdfbaa6786cb715b6e027066d1bdb",
+      "base_address": "0x00000000",
+      "verified_instruction_words": 48,
+      "windows": [
+        {
+          "purpose": "reboot",
+          "start": "0x7190",
+          "bytes": 104
+        },
+        {
+          "purpose": "shutdown",
+          "start": "0x27240",
+          "bytes": 88
+        }
+      ]
+    },
+    "installed_openwrt": {
+      "sha256": "fa670a9a30ff3b21b8c05c4de3ed179882cb5aff18d6a3204739d0a4a71ef923",
+      "base_address": "0x80000000",
+      "verified_instruction_words": 17,
+      "windows": [
+        {
+          "purpose": "installed_restart",
+          "start": "0x80006610",
+          "bytes": 68
+        }
+      ]
+    }
+  },
+  "v26_web_path": {
+    "boa_form_reboot": "0x00463120",
+    "libmib_cmd_reboot": "0x0003e4e0",
+    "request": 45,
+    "configd_dispatch_table": "0x004272b0",
+    "configd_dispatch_entry": "0x00427430",
+    "configd_handler": "0x004070e8",
+    "configd_worker": "0x00406ff8",
+    "ordered_operations": [
+      "release WAN connections",
+      "delay",
+      "stop PPP",
+      "sync",
+      "clear eth0 IFF_UP",
+      "clear wlan0 IFF_UP",
+      "reboot(RB_AUTOBOOT)"
+    ]
+  },
+  "restart_comparison": {
+    "stock_callback": "0x80006834",
+    "stock_rtl9602c_watchdog_control": {
+      "address": "0xb8003268",
+      "value": "0x80000000"
+    },
+    "stock_pcie_btm": {
+      "address": "0xb8005220",
+      "value": "0xf0000000"
+    },
+    "installed_openwrt_callback": "0x80006610",
+    "installed_openwrt_watchdog_control": {
+      "address": "0xb8003268",
+      "value": "0x80400000"
+    },
+    "independent_watchdog_audit": {
+      "source_revision": "152a05aad135109bd9d536d93d27a52756acb5f6",
+      "verified_stock_spans": 11,
+      "verified_related_bsp_files": 9,
+      "unit_tests_passed": 3
+    }
+  }
+}
