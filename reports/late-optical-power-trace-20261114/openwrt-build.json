@@ -1,0 +1,58 @@
+{
+  "source_commit": "03ebc89d7816e20e68f83c65a1d5a46bb70858aa",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "build_id": "2026-11-15T02:17:02.546966+00:00",
+  "status": "PASS",
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  },
+  "package_checks": {
+    "exact_archive_members": true,
+    "only_plain_files": true,
+    "kernel_exact": true,
+    "rootfs_exact": true,
+    "layout": true,
+    "member_hashes": true,
+    "openwrt_metadata_board": true,
+    "factory_size_and_kernel": true,
+    "factory_rootfs": true,
+    "factory_erased_gaps": true,
+    "overlay_first_boot_marker": true,
+    "kernel_bss_below_loader_buffer": true,
+    "transfer_buffer_below_reserved_memory": true,
+    "kernel_stored_buffer_below_reserved_memory": true
+  },
+  "artifacts": {
+    "kernel": {
+      "bytes": 1413840,
+      "path": "unsigned-kernel.bin",
+      "sha256": "0a263191148b11953f6e4712d26f3b85e03c9803921c209a295fb7f9c3bbae66"
+    },
+    "rootfs": {
+      "bytes": 3834248,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "0e6a9b02b78898bd94279675c88a91242bc1f875aa323b7fdc4448058307e0b1"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "a7f1be53ca4fbcf76731eb002855b4bb85931cff98b0723b609f2562701f5af9"
+    },
+    "sysupgrade": {
+      "bytes": 5263615,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "7f5505201e5b36aee174a26d98282f5da5d5faaba57fc0096f8fee0ade7a12e2"
+    }
+  },
+  "on_device_install_tested": false,
+  "exact_qemu_board_boot": false,
+  "exact_qemu_limits": {
+    "malta": "Malta PROM at physical 0x2000 overlaps the HG1 kernel ELF load segment",
+    "mipssim": "Missing RTL9602C MMIO at 0x18001300; data bus exception in prom_init"
+  }
+}

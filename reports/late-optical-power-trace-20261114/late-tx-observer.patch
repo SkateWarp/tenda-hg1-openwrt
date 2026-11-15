@@ -1,0 +1,150 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -142,11 +142,72 @@
+ 	}
+ }
+ 
++/* RAM observer. Record GPIO transitions from event setup through TX preparation. */
++static struct {
++	u64 start;
++	unsigned int count, boundaries, dropped;
++	int power, disable;
++	struct {
++		u64 ns;
++		unsigned int boundary, reg;
++		char operation;
++		int power, disable;
++	} samples[96];
++} hg1_late_tx_trace;
++
++static void hg1_late_tx_sample(char operation, unsigned int reg, bool keep)
++{
++	unsigned int index;
++	int power, disable;
++	u64 ns;
++
++	if (!hg1_late_tx_trace.start)
++		return;
++	ns = ktime_get_ns() - hg1_late_tx_trace.start;
++	power = gpiod_get_raw_value(laser_tx_pwr);
++	disable = gpiod_get_raw_value(laser_tx_dis);
++	hg1_late_tx_trace.boundaries++;
++	if (!keep && hg1_late_tx_trace.power == power &&
++	    hg1_late_tx_trace.disable == disable)
++		return;
++	hg1_late_tx_trace.power = power;
++	hg1_late_tx_trace.disable = disable;
++	index = hg1_late_tx_trace.count;
++	if (index >= ARRAY_SIZE(hg1_late_tx_trace.samples)) {
++		hg1_late_tx_trace.dropped++;
++		return;
++	}
++	hg1_late_tx_trace.samples[index] = (typeof(hg1_late_tx_trace.samples[0])) {
++		.ns = ns, .boundary = hg1_late_tx_trace.boundaries,
++		.reg = reg, .operation = operation, .power = power, .disable = disable,
++	};
++	hg1_late_tx_trace.count++;
++}
++
++static void hg1_late_tx_report(void)
++{
++	unsigned int i;
++
++	if (!hg1_late_tx_trace.start)
++		return;
++	hg1_late_tx_trace.start = 0;
++	for (i = 0; i < hg1_late_tx_trace.count; i++) {
++		const typeof(hg1_late_tx_trace.samples[0]) *s = &hg1_late_tx_trace.samples[i];
++		pr_info("luna-gpon: HG1 late TX trace n=%u ns=%llu op=%c reg=%03x gpio0=%d gpio13=%d\n",
++			s->boundary, (unsigned long long)s->ns, s->operation, s->reg,
++			s->power, s->disable);
++	}
++	pr_info("luna-gpon: HG1 late TX trace kept=%u boundaries=%u dropped=%u\n",
++		hg1_late_tx_trace.count, hg1_late_tx_trace.boundaries, hg1_late_tx_trace.dropped);
++}
++
+ static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
+ {
+ 	int ret = hg1_optics_budget();
+ 	if (ret) return ret;
++	hg1_late_tx_sample('r', reg, reg == 0x385 || reg == 0x212);
+ 	ret = bosa_read_reg(reg);
++	hg1_late_tx_sample('R', reg, reg == 0x385 || reg == 0x212);
+ 	if (ret < 0) return ret;
+ 	*value = ret;
+ 	return hg1_optics_budget();
+@@ -155,6 +216,7 @@
+ {
+ 	int ret = hg1_optics_budget();
+ 	if (ret) return ret;
++	hg1_late_tx_sample('w', reg, reg == 0x381 || reg == 0x212);
+ 	if (reg == 0x399 && hg1_opt.initial_power_deadline && (value & BIT(0))) {
+ 		int before = gpiod_get_raw_value(laser_tx_pwr);
+ 		u64 begin = ktime_get_ns();
+@@ -167,6 +229,7 @@
+ 	} else {
+ 		ret = bosa_write_reg(reg, value);
+ 	}
++	hg1_late_tx_sample('W', reg, reg == 0x381 || reg == 0x212);
+ 	return ret ? ret : hg1_optics_budget();
+ }
+ static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
+@@ -174,7 +237,9 @@
+ 	int ret = hg1_optics_budget();
+ 	if (ret) return ret;
+ 	if (!low || high < low || high > 1000000) return -EINVAL;
++	hg1_late_tx_sample('d', 0, false);
+ 	usleep_range(low, high + (low == high ? 100 : 0));
++	hg1_late_tx_sample('D', 0, false);
+ 	return hg1_optics_budget();
+ }
+ static u64 hg1_optics_time(void *ctx)
+@@ -247,6 +312,7 @@
+ 	/* Bound the interval from the first GPIO13 write to its restoration. */
+ 	hg1_opt.tx_prepare_deadline = ktime_get_ns() + 500000000ULL;
+ 	first = gpiod_set_raw_value(laser_tx_dis, false);
++	hg1_late_tx_sample('T', 13, true);
+ 	if (!first)
+ 		first = hg1_optics_delay(NULL, 10000, 10200);
+ 	if (!first)
+@@ -255,8 +321,11 @@
+ 						&sample);
+ 	if (!first)
+ 		first = hg1_optics_budget();
+-	if (!first)
++	if (!first) {
++		hg1_late_tx_sample('p', 0, true);
+ 		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
++		hg1_late_tx_sample('P', 0, true);
++	}
+ 	if (!first)
+ 		first = hg1_optics_check_tx_locked(false);
+ 	if (!first)
+@@ -325,6 +394,10 @@
+ 					 sizeof(hg1_opt.parameters), &timeout);
+ 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
+ 					      sizeof(hg1_opt.parameters));
++	if (!ret) {
++		hg1_late_tx_trace.start = ktime_get_ns();
++		hg1_late_tx_sample('E', 0, true);
++	}
+ 	/* Stock's B-chip status setup. Service the latched events by polling,
+ 	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
+ 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+@@ -335,6 +408,8 @@
+ 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
+ 	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+ 	if (!ret) ret = hg1_optics_prepare_tx_locked();
++	if (hg1_late_tx_trace.start)
++		hg1_late_tx_sample('H', 13, true);
+ 	if (ret) goto fail;
+ 	ret = hg1_optics_check_tx_locked(true);
+ 	pr_info("luna-gpon: HG1 guarded initial-power handoff result %d\n", ret);
+@@ -356,6 +431,7 @@
+ 	return 0;
+ fail:
+ 	hg1_optics_stop_locked(ret);
++	hg1_late_tx_report();
+ 	return ret;
+ }
+ 

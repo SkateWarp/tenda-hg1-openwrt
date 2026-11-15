@@ -1,0 +1,340 @@
+{
+  "stock": {
+    "tick_hz": 100,
+    "samples": [
+      {
+        "call": 1497,
+        "register": "0x385",
+        "operation": "read",
+        "tick": [
+          58,
+          58
+        ],
+        "gpio0": [
+          0,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1506,
+        "register": "0x212",
+        "operation": "write",
+        "tick": [
+          58,
+          58
+        ],
+        "gpio0": [
+          1,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1507,
+        "register": "0x212",
+        "operation": "read",
+        "tick": [
+          59,
+          59
+        ],
+        "gpio0": [
+          1,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1654,
+        "register": "0x212",
+        "operation": "write",
+        "tick": [
+          66,
+          66
+        ],
+        "gpio0": [
+          1,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1655,
+        "register": "0x24d",
+        "operation": "write",
+        "tick": [
+          66,
+          66
+        ],
+        "gpio0": [
+          1,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1656,
+        "register": "0x31d",
+        "operation": "read",
+        "tick": [
+          66,
+          66
+        ],
+        "gpio0": [
+          1,
+          1
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      },
+      {
+        "call": 1657,
+        "register": "0x212",
+        "operation": "read",
+        "tick": [
+          67,
+          67
+        ],
+        "gpio0": [
+          0,
+          0
+        ],
+        "gpio13": [
+          0,
+          0
+        ]
+      }
+    ],
+    "reads": 107,
+    "writes": 52,
+    "wrapped_gpio_setters": 0,
+    "adc_status_contexts_differ": true
+  },
+  "openwrt": {
+    "bosa-late-tx-trace": {
+      "source_image_sha256": "b4a11bc9c0240b4a5831def7285b0f83cd4c2fe4e6a605a676ace54aec66ff27",
+      "error": -158,
+      "calibrated_handoff": [
+        0
+      ],
+      "trace": {
+        "kept": 69,
+        "boundaries": 413,
+        "dropped": 0
+      },
+      "event": [
+        {
+          "n": 10,
+          "ns": 3179840,
+          "op": "r",
+          "reg": 901,
+          "gpio0": 0,
+          "gpio13": 1
+        },
+        {
+          "n": 11,
+          "ns": 4088640,
+          "op": "R",
+          "reg": 901,
+          "gpio0": 1,
+          "gpio13": 1
+        }
+      ],
+      "tx_disable": [
+        {
+          "n": 16,
+          "ns": 5735040,
+          "op": "T",
+          "reg": 13,
+          "gpio0": 1,
+          "gpio13": 0
+        },
+        {
+          "n": 413,
+          "ns": 283044800,
+          "op": "H",
+          "reg": 13,
+          "gpio0": 0,
+          "gpio13": 1
+        }
+      ],
+      "tx_disable_observed_low_ns": 277309760,
+      "adc_register_writes": 20,
+      "first_adc_write": {
+        "n": 30,
+        "ns": 21110400,
+        "op": "W",
+        "reg": 530,
+        "gpio0": 1,
+        "gpio13": 0
+      },
+      "second_power_request": [
+        {
+          "n": 411,
+          "ns": 282534400,
+          "op": "p",
+          "reg": 0,
+          "gpio0": 1,
+          "gpio13": 0
+        },
+        {
+          "n": 412,
+          "ns": 282954560,
+          "op": "P",
+          "reg": 0,
+          "gpio0": 0,
+          "gpio13": 0
+        }
+      ],
+      "gpio0_changes": [
+        {
+          "previous": {
+            "n": 10,
+            "ns": 3179840,
+            "op": "r",
+            "reg": 901,
+            "gpio0": 0,
+            "gpio13": 1
+          },
+          "observed": {
+            "n": 11,
+            "ns": 4088640,
+            "op": "R",
+            "reg": 901,
+            "gpio0": 1,
+            "gpio13": 1
+          }
+        },
+        {
+          "previous": {
+            "n": 411,
+            "ns": 282534400,
+            "op": "p",
+            "reg": 0,
+            "gpio0": 1,
+            "gpio13": 0
+          },
+          "observed": {
+            "n": 412,
+            "ns": 282954560,
+            "op": "P",
+            "reg": 0,
+            "gpio0": 0,
+            "gpio13": 0
+          }
+        }
+      ]
+    },
+    "bosa-late-tx-trace-repeat": {
+      "source_image_sha256": "b4a11bc9c0240b4a5831def7285b0f83cd4c2fe4e6a605a676ace54aec66ff27",
+      "error": -5,
+      "calibrated_handoff": [],
+      "trace": {
+        "kept": 69,
+        "boundaries": 413,
+        "dropped": 0
+      },
+      "event": [
+        {
+          "n": 10,
+          "ns": 3137280,
+          "op": "r",
+          "reg": 901,
+          "gpio0": 0,
+          "gpio13": 1
+        },
+        {
+          "n": 11,
+          "ns": 4055040,
+          "op": "R",
+          "reg": 901,
+          "gpio0": 1,
+          "gpio13": 1
+        }
+      ],
+      "tx_disable": [
+        {
+          "n": 16,
+          "ns": 5707840,
+          "op": "T",
+          "reg": 13,
+          "gpio0": 1,
+          "gpio13": 0
+        },
+        {
+          "n": 413,
+          "ns": 282981760,
+          "op": "H",
+          "reg": 13,
+          "gpio0": 1,
+          "gpio13": 1
+        }
+      ],
+      "tx_disable_observed_low_ns": 277273920,
+      "adc_register_writes": 20,
+      "first_adc_write": {
+        "n": 30,
+        "ns": 21077120,
+        "op": "W",
+        "reg": 530,
+        "gpio0": 1,
+        "gpio13": 0
+      },
+      "second_power_request": [
+        {
+          "n": 411,
+          "ns": 282346560,
+          "op": "p",
+          "reg": 0,
+          "gpio0": 1,
+          "gpio13": 0
+        },
+        {
+          "n": 412,
+          "ns": 282908160,
+          "op": "P",
+          "reg": 0,
+          "gpio0": 1,
+          "gpio13": 0
+        }
+      ],
+      "gpio0_changes": [
+        {
+          "previous": {
+            "n": 10,
+            "ns": 3137280,
+            "op": "r",
+            "reg": 901,
+            "gpio0": 0,
+            "gpio13": 1
+          },
+          "observed": {
+            "n": 11,
+            "ns": 4055040,
+            "op": "R",
+            "reg": 901,
+            "gpio0": 1,
+            "gpio13": 1
+          }
+        }
+      ]
+    }
+  }
+}

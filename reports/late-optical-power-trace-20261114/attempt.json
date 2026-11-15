@@ -1,0 +1,649 @@
+{
+  "status": "POST_RESET_HANDOFF_VERIFIED",
+  "initial_uptime": "317.07",
+  "first_power": [],
+  "handoff": [
+    0
+  ],
+  "event_level": [],
+  "initial_pad": "mode_before=01024040 dir0=00002000 data0=ffffb71e dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+  "final_pad": "mode_before=01024040 dir0=00002001 data0=ffffb71f dir1=00000200 data1=00003ded select0=00002001 select1=00000200 mode_after=01024040",
+  "same_unit_calibration": true,
+  "source_image_sha256": "b4a11bc9c0240b4a5831def7285b0f83cd4c2fe4e6a605a676ace54aec66ff27",
+  "final_optics": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -158,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "guards": [
+    "Y",
+    "Y",
+    "Y"
+  ],
+  "no_ranging": true,
+  "fibre_connected": false,
+  "nor_write_compiled_out": true,
+  "config_files_verified": 17,
+  "protected_partitions_verified": 4,
+  "ssh": true,
+  "https_authenticated": true,
+  "observations": [
+    "[  321.251801] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71e desired=ffffb71e sampled=ffffb71e",
+    "[  321.251882] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002000 desired=00002001 sampled=00002001",
+    "[  321.251943] luna-gpon: HG1 power request elapsed_ns=143360 level=0 result=0",
+    "[  321.257044] luna-gpon: HG1 chip reset begin_ns=4501760 end_ns=5239680 before=0 after=0 result=0",
+    "[  321.278232] luna-gpon: HG1 power verified after chip reset elapsed_ns=26430080 level=0 holds=1",
+    "[  323.077828] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffff971f desired=ffff971e sampled=ffff971e",
+    "[  323.077950] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001",
+    "[  323.078121] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=12160 ns100=103680 original_result=0",
+    "[  323.078334] luna-gpon: HG1 guarded initial-power handoff result 0",
+    "[  323.078689] luna-gpio: RAM write bank=18003300.gpio reg=data mask=00000001 before=ffffb71e desired=ffffb71f sampled=ffffb71f",
+    "[  323.078750] luna-gpio: RAM write bank=18003300.gpio reg=direction mask=00000001 before=00002001 desired=00002001 sampled=00002001",
+    "[  323.078912] luna-gpon: RAM timing HG1 TX power off GPIO requested=1 immediate=1 direction=0 late10=1 late100=1 ns10=11520 ns100=103040 original_result=0"
+  ],
+  "power_request": [
+    {
+      "elapsed_ns": 143360,
+      "level": 0,
+      "result": 0
+    }
+  ],
+  "reset_write": [
+    {
+      "begin_ns": 4501760,
+      "end_ns": 5239680,
+      "before": 0,
+      "after": 0,
+      "result": 0
+    }
+  ],
+  "after_reset": [
+    {
+      "elapsed_ns": 26430080,
+      "level": 0,
+      "holds": 1
+    }
+  ],
+  "late_tx_trace": [
+    {
+      "n": 1,
+      "ns": 1280,
+      "op": "E",
+      "reg": 0,
+      "gpio0": 0,
+      "gpio13": 1
+    },
+    {
+      "n": 6,
+      "ns": 1506560,
+      "op": "w",
+      "reg": 897,
+      "gpio0": 0,
+      "gpio13": 1
+    },
+    {
+      "n": 7,
+      "ns": 2245440,
+      "op": "W",
+      "reg": 897,
+      "gpio0": 0,
+      "gpio13": 1
+    },
+    {
+      "n": 10,
+      "ns": 3179840,
+      "op": "r",
+      "reg": 901,
+      "gpio0": 0,
+      "gpio13": 1
+    },
+    {
+      "n": 11,
+      "ns": 4088640,
+      "op": "R",
+      "reg": 901,
+      "gpio0": 1,
+      "gpio13": 1
+    },
+    {
+      "n": 16,
+      "ns": 5735040,
+      "op": "T",
+      "reg": 13,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 29,
+      "ns": 20366720,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 30,
+      "ns": 21110400,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 33,
+      "ns": 31297920,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 34,
+      "ns": 32208000,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 35,
+      "ns": 32228800,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 36,
+      "ns": 32967680,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 65,
+      "ns": 45576960,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 66,
+      "ns": 46315200,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 69,
+      "ns": 56533120,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 70,
+      "ns": 57457920,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 71,
+      "ns": 57480000,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 72,
+      "ns": 58222080,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 101,
+      "ns": 70845760,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 102,
+      "ns": 71584000,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 105,
+      "ns": 81770240,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 106,
+      "ns": 82680640,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 107,
+      "ns": 82701440,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 108,
+      "ns": 83442240,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 137,
+      "ns": 96050880,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 138,
+      "ns": 96789440,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 141,
+      "ns": 106970560,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 142,
+      "ns": 107880640,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 143,
+      "ns": 107901440,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 144,
+      "ns": 108645120,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 173,
+      "ns": 121234240,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 174,
+      "ns": 121972480,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 177,
+      "ns": 132154880,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 178,
+      "ns": 133074880,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 179,
+      "ns": 133096000,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 180,
+      "ns": 133836800,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 209,
+      "ns": 146476800,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 210,
+      "ns": 147215040,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 213,
+      "ns": 157395840,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 214,
+      "ns": 158315840,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 215,
+      "ns": 158336320,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 216,
+      "ns": 159080000,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 245,
+      "ns": 171710400,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 246,
+      "ns": 172450880,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 249,
+      "ns": 182632000,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 250,
+      "ns": 183552000,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 251,
+      "ns": 183572480,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 252,
+      "ns": 184313280,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 281,
+      "ns": 196965440,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 282,
+      "ns": 197706240,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 285,
+      "ns": 207888000,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 286,
+      "ns": 208800640,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 287,
+      "ns": 208822400,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 288,
+      "ns": 209563520,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 317,
+      "ns": 222183360,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 318,
+      "ns": 222923520,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 321,
+      "ns": 233105280,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 322,
+      "ns": 234025600,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 323,
+      "ns": 234046080,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 324,
+      "ns": 234787200,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 353,
+      "ns": 247388160,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 354,
+      "ns": 248128320,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 357,
+      "ns": 258312960,
+      "op": "r",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 358,
+      "ns": 259235520,
+      "op": "R",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 359,
+      "ns": 259257280,
+      "op": "w",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 360,
+      "ns": 259998080,
+      "op": "W",
+      "reg": 530,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 411,
+      "ns": 282534400,
+      "op": "p",
+      "reg": 0,
+      "gpio0": 1,
+      "gpio13": 0
+    },
+    {
+      "n": 412,
+      "ns": 282954560,
+      "op": "P",
+      "reg": 0,
+      "gpio0": 0,
+      "gpio13": 0
+    },
+    {
+      "n": 413,
+      "ns": 283044800,
+      "op": "H",
+      "reg": 13,
+      "gpio0": 0,
+      "gpio13": 1
+    }
+  ],
+  "late_tx_trace_summary": {
+    "kept": 69,
+    "boundaries": 413,
+    "dropped": 0
+  }
+}
