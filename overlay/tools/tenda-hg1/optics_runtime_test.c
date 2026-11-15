@@ -79,7 +79,7 @@ enum tx_fault {
  TX_OK, TX_DISABLE_SET, TX_DISABLE_READ, TX_ADC_GUARD, TX_ADC_TIMEOUT,
  TX_POWER_WRITE, TX_RESTORE_SET, TX_RESTORE_HIGH, TX_REQUIESCE_HIGH,
  TX_IDENTITY_GATE, TX_RELEASE_HIGH, TX_RELEASE_GATE, TX_POWER_DIRECTION,
- TX_INITIAL_POWER_GATE, TX_EVENT_GATE
+ TX_INITIAL_POWER_GATE, TX_EVENT_GATE, TX_ADC_BUS_TIMEOUT, TX_EVENT_BUS_TIMEOUT
 };
 static enum tx_fault tx_fault;
 static enum recovery_fault {
@@ -106,9 +106,13 @@ static int bosa_read_reg(unsigned reg) {
   tx_process=1;
  if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_TIMEOUT)
   bus.elapsed+=500000;
+ if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_BUS_TIMEOUT)
+  return -ETIMEDOUT;
  return r?r:v;
 }
 static int bosa_write_reg(unsigned reg,u8 value) {
+ if(reg==0x259 && disable_level==0 && tx_fault==TX_EVENT_BUS_TIMEOUT)
+  return -ETIMEDOUT;
  int rc=memory_write(&bus,reg,value);
  if (!rc && reg==0x399 && (value&1)) {
   bosa_resets++;
@@ -341,6 +345,7 @@ static void test_cold_restart(void)
  assert(hg1_optics_set("start", NULL)==-EIO);
  assert(bosa_resets==2 && final_power_requests==1 && !activation_calls);
  assert(hg1_opt.sequence.error==-ETIMEDOUT && hg1_opt.deadline==15000000000ULL);
+ assert(!strcmp(hg1_opt.timeout_source,"operation deadline") && !hg1_opt.timeout_register);
  assert(!hg1_opt.running && hg1_opt.error==-EIO && bosa_cal_error==-EIO && luna_optical_init_error==-EIO);
  assert(power_level && disable_level && luna_upstream_closed());
 }
@@ -413,6 +418,23 @@ int main(void) {
   if (fault==TX_DISABLE_SET || fault==TX_DISABLE_READ || fault==TX_POWER_DIRECTION)
    assert(!event_reads);
  }
+ static const struct {
+  enum tx_fault fault;
+  const char *source;
+  unsigned int reg;
+ } tx_timeouts[] = {
+  {TX_ADC_TIMEOUT, "transmit preparation deadline", 0},
+  {TX_ADC_BUS_TIMEOUT, "I2C read", 0x253},
+  {TX_EVENT_BUS_TIMEOUT, "I2C write", 0x259},
+ };
+ for (unsigned i=0;i<ARRAY_SIZE(tx_timeouts);i++) {
+  reset(0);tx_fault=tx_timeouts[i].fault;
+  assert(hg1_optics_start_locked()==-ETIMEDOUT);
+  assert(!strcmp(hg1_opt.timeout_source,tx_timeouts[i].source));
+  assert(hg1_opt.timeout_register==tx_timeouts[i].reg);
+  assert(!hg1_opt.running && !luna_activation_ready && !activation_calls);
+  assert(!final_power_requests && power_level && disable_level && luna_upstream_closed());
+ }
  reset(0);tx_fault=TX_EVENT_GATE;
  assert(hg1_optics_start_locked()==-EPERM && event_reads==1 && event_disable_level==0);
  assert(bus.registers[0x259]==0xff && !activation_calls && disable_edges==2);
@@ -436,6 +458,7 @@ int main(void) {
  /* The wait cannot proceed after the deadline or loss of the upstream gate. */
  reset(0);power_level=1;initial_power_delay_us=750000;
  assert(hg1_optics_start_locked()==-ETIMEDOUT && initial_power_requests==1);
+ assert(!strcmp(hg1_opt.timeout_source,"initial power deadline") && !hg1_opt.timeout_register);
  assert(bus.reads==4 && bus.writes==1 && bosa_resets==1);
  assert(!disable_edges && !luna_activation_ready && !activation_calls && !hg1_opt.initial_power_deadline);
  assert(power_level && disable_level && hg1_opt.error==-ETIMEDOUT);
