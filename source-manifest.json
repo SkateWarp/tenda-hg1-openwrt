@@ -652,11 +652,11 @@
       "sha256": "2d62ec929890d56f49538c0520cbd67ea792a0f3568ef95bf5a2e7bc43ca138f"
     },
     {
-      "bytes": 20386,
+      "bytes": 20433,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile",
-      "sha256": "f0e77452bfab362c460ba04628bb142673a206b1f78c145fd9a91288b3dab1d3"
+      "sha256": "fcff2cabd23db8abe6be7baa895c54602fe63f4ad360ab168445839ad7723ddc"
     },
     {
       "bytes": 9126,
@@ -673,11 +673,11 @@
       "sha256": "c6f0d142b8c77a649b926371059bfdaf209ccd85ad591fca35269365226699fb"
     },
     {
-      "bytes": 24349,
+      "bytes": 24622,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
-      "sha256": "27f4d90d05cfb96499820cc78ba506b85504bef74733af3393318032f3456706"
+      "sha256": "2c119511e0b2db2460532606bc1625bf8ee3740bb2b1719b06cc0e4893c301fe"
     },
     {
       "bytes": 9059,
@@ -687,18 +687,32 @@
       "sha256": "de4a903cc251dc7996a5ebf1e396edc1318040fbf62951e4e56e34bf0a0d229f"
     },
     {
-      "bytes": 128612,
+      "bytes": 7678,
+      "mode": 420,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_huawei.c",
+      "sha256": "f3302666b5fcca66dbd7285e92927f46cd0eb4c7b8dc716745c2016ecd719170",
+      "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_huawei.c"
+    },
+    {
+      "bytes": 1759,
+      "mode": 420,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_huawei.h",
+      "sha256": "2dde1b0b6daa3bc0716ac4296fe72a545fa94d5b3fde3f1f8d5558ef335c51d7",
+      "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_huawei.h"
+    },
+    {
+      "bytes": 131228,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
-      "sha256": "e4da88262a2196c17959f4a88bc50b27746ccfde08c101ed79a423a6b00ba931"
+      "sha256": "5899e1db9ce813396e28c38fa515c7f3ef2797daa2497f19c9c16019fa41afdc"
     },
     {
-      "bytes": 43542,
+      "bytes": 44059,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
-      "sha256": "696a90cb9aaaebd07881900a0ba2171071a2fda7ef4683633aadb0adbb4cdf04"
+      "sha256": "4fdc80ff949763b1ef27b1ee6445d080f8f426fb52693770fb61c2a628d4fe5e"
     },
     {
       "bytes": 16534,
@@ -1464,6 +1478,13 @@
       "source": "overlay/tools/tenda-hg1/offload_retire_test.c"
     },
     {
+      "bytes": 9274,
+      "mode": 420,
+      "path": "tools/tenda-hg1/omci_huawei_test.c",
+      "sha256": "75e35e826eda70b871665f5f958a2a57b76312bb11ee79f5fb94b88d5e2fa9e9",
+      "source": "overlay/tools/tenda-hg1/omci_huawei_test.c"
+    },
+    {
       "bytes": 18922,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_packet_test.c",
@@ -1912,17 +1933,17 @@
       "source": "overlay/tools/tenda-hg1/test_omci_queue.py"
     },
     {
-      "bytes": 6751,
+      "bytes": 6908,
       "mode": 420,
       "path": "tools/tenda-hg1/test_omci_services.py",
-      "sha256": "dc0f13f86687abd777a8f68094e7afdc9de0531352cac0eb3634a37c8486fd49",
+      "sha256": "94ff47de3bd1777c7771cea343fdc43aada1b75b560c48402820c440dbf07219",
       "source": "overlay/tools/tenda-hg1/test_omci_services.py"
     },
     {
-      "bytes": 4218,
+      "bytes": 4275,
       "mode": 420,
       "path": "tools/tenda-hg1/test_omci_vlan.py",
-      "sha256": "05c5d991ba12a6be7c079da4643433ef5c1ac6c0ebb7ff3d1ccffe84b5959394",
+      "sha256": "c5569eb6dc5e72884cf79b68afef98f73b18cd904998183c9d033f0d8e381681",
       "source": "overlay/tools/tenda-hg1/test_omci_vlan.py"
     },
     {
@@ -1975,10 +1996,10 @@
       "source": "overlay/tools/tenda-hg1/test_prom_cmdline.py"
     },
     {
-      "bytes": 4727,
+      "bytes": 4805,
       "mode": 420,
       "path": "tools/tenda-hg1/test_rx_ingress.py",
-      "sha256": "7e16edf08194673c074e917e45a25a84a88d36872dbe273132eed118c0484158",
+      "sha256": "bb2ec20af2a027c7b9a016d2eb3ed61ae995ce9f9e7f1d6f91a7ea92b3bbdbc1",
       "source": "overlay/tools/tenda-hg1/test_rx_ingress.py"
     },
     {
@@ -2094,9 +2115,9 @@
       ]
     },
     {
-      "bytes": 217044,
+      "bytes": 228138,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "6c32e923b2d8c66560ebac1816934f54407cafd1eee2965b9229797d7cac1b97",
+      "sha256": "253bc817f90683eaacae86517291c3cfef8694240b27c9638d304cd645bf71a6",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",

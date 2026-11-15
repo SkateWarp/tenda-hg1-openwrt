@@ -20,6 +20,9 @@ class OmciServiceTests(unittest.TestCase):
     def test_packet_adapter_publication_and_owned_resources(self):
         self.run_service('packet_adapter_test.c')
 
+    def test_huawei_managed_entities(self):
+        self.run_service('omci_huawei_test.c')
+
     def run_service(self, filename):
         with tempfile.TemporaryDirectory(prefix='hg1-omci-services-') as name:
             tmp = Path(name)
@@ -74,6 +77,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 flags.append('-DHG1_SERVICE_MODELS_ONLY')
             sources = [str(ROOT / 'tools/tenda-hg1' / filename),
                        str(GPON / 'gpon_omci_me.c'), str(GPON / 'gpon_omci_core.c'),
+                       str(CURRENT_GPON / 'gpon_omci_huawei.c'),
                        str(CURRENT_GPON / 'gpon_omci_packet.c'),
                        str(CURRENT_GPON / 'gpon_omci_policy.c'),
                        str(CURRENT_GPON / 'gpon_omci_runtime.c')]

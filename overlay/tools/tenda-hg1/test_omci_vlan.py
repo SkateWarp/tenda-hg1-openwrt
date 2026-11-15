@@ -62,7 +62,8 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                      '-I' + str(tmp), '-I' + str(GPON), '-I' + str(kernel / 'include'),
                      '-include', 'linux/kernel.h']
             sources = [str(ROOT / 'tools/tenda-hg1/omci_vlan_test.c'),
-                       str(GPON / 'gpon_omci_me.c'), str(GPON / 'gpon_omci_core.c')]
+                       str(GPON / 'gpon_omci_me.c'), str(GPON / 'gpon_omci_core.c'),
+                       str(GPON / 'gpon_omci_huawei.c')]
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             *flags, *sources, '-o', str(host)], check=True)
