@@ -233,10 +233,10 @@ class VM:
             self.stderr.close()
 
 
-def inputs(kernel, directory):
+def inputs(kernel, directory, rootfs_source=None):
     directory.mkdir(parents=True, exist_ok=False)
     rootfs = directory/'rootfs.bin'
-    shutil.copyfile(ROOT/'artifacts/hg1/unsigned-rootfs.bin', rootfs)
+    shutil.copyfile(rootfs_source or ROOT/'artifacts/hg1/unsigned-rootfs.bin', rootfs)
     if rootfs.stat().st_size > 0x480000:
         raise ValueError('Rootfs exceeds the HG1 v2 partition')
     overlay = directory/'overlay.bin'

@@ -97,7 +97,12 @@ class ManifestTests(unittest.TestCase):
         kernel = self.root / 'build_dir/target-fixture/linux-realtek-luna_taroko/linux-6.18.31'
         relative = 'drivers/net/ethernet/realtek/luna_gpon.c'
         pairs = [(self.root / 'target/linux/realtek-luna/files-6.18' / relative, kernel / relative)]
+        abi_relative = 'drivers/net/gpon/gpon_omci_mib_abi.h'
+        abi = self.root / 'target/linux/gpon-common/files-6.18' / abi_relative
+        pairs.extend([(abi, kernel / abi_relative),
+                      (abi, self.root / 'build_dir/target-fixture/omci-mib-1' / abi.name)])
         for name, marker, category in [('gpon-provision', 'rtk_factory.c', 'utils'),
+                                       ('omci-mib', 'omci-mib.c', 'utils'),
                                        ('ont-mongoose', 'mongoose.c', 'network/services')]:
             pairs.append((self.root / 'package' / category / name / 'src' / marker,
                           self.root / 'build_dir/target-fixture' / (name + '-1') / marker))
@@ -109,7 +114,7 @@ class ManifestTests(unittest.TestCase):
         pairs[-1][1].write_text('old source in build directory')
         report = build.staged_sources()
         self.assertFalse(report['pass'])
-        self.assertEqual(report['checked_files'], 3)
+        self.assertEqual(report['checked_files'], len(pairs))
         self.assertEqual(report['mismatched_or_missing'], [pairs[-1][0].relative_to(self.root).as_posix()])
 
 

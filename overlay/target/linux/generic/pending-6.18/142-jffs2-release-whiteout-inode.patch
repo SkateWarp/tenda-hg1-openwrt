@@ -1,0 +1,29 @@
+Subject: [PATCH] jffs2: release the creator reference for whiteout inodes
+
+The RENAME_WHITEOUT extension leaves the new whiteout inode unattached to a
+dentry. Unlike the ordinary mknod path, d_instantiate_new() does not consume
+the reference returned by jffs2_new_inode(). Release that reference after
+unlocking the inode.
+
+Otherwise unlinking the whiteout leaves an inode pinned with zero links.
+The overlayfs mount-time whiteout probe alone leaves s_remove_count set,
+preventing a read-only remount and triggering the VFS busy-inode warning
+during sysupgrade. Repeated whiteout renames accumulate the leaked inodes.
+
+--- a/fs/jffs2/dir.c
++++ b/fs/jffs2/dir.c
+@@ -761,10 +761,12 @@ static int __jffs2_mknod (struct mnt_idmap
+ 	mutex_unlock(&dir_f->sem);
+ 	jffs2_complete_reservation(c);
+ 
+-	if (!whiteout)
++	if (!whiteout) {
+ 		d_instantiate_new(dentry, inode);
+-	else
++	} else {
+ 		unlock_new_inode(inode);
++		iput(inode);
++	}
+ 
+ 	return 0;
+ 
