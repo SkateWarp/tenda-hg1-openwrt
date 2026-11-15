@@ -1,0 +1,90 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59219,
+    "sha256": "d9e9529bd5e26a61358b911222911a853d67e6413c96d4251bd79c3e553b1223"
+  },
+  "kernel": {
+    "bytes": 7929556,
+    "sha256": "fc486a396764472d9fb6f89780e5bf0ccb77d30689b427745c732392c65a0f44"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1939109,
+    "sha256": "8e36a5c5c5bf63a5c0e9df1374e10cd9836c832316110c5fe41ea00764ad088f"
+  },
+  "driver": {
+    "bytes": 472894,
+    "sha256": "132bda898e78c757bfaccfd24491dde83b41208ddf73245ff4b6930dbae9f690"
+  },
+  "owner": {
+    "bytes": 29971,
+    "sha256": "720f78c77040779ea1088cce7bde0f616af5b8164de05298d3ec5893580a8c3f"
+  },
+  "decoded": {
+    "bytes": 6390669,
+    "sha256": "952bb6b1e3e2c060a79556d9c934adad8b6a5f2ac3af8cea173e3268348ae591"
+  },
+  "nor_writes_enabled": false,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 13:37:48 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x80759a30"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d96a5"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x80759a30",
+  "crc32": "22322cb3",
+  "control_uimage": {
+    "bytes": 1937390,
+    "sha256": "e66570b573d040e49664aec4b443bef61aba945f68c3927efd7c3ec5505a9c2c"
+  },
+  "watchdog_option": "hg1.v26_restart=1",
+  "restore_script": {
+    "bytes": 1374,
+    "sha256": "d86355fb2d09f5835a4e5dbf1648397156580d47df3ef6cb90d9c16b7f4180ec"
+  },
+  "requires_disconnected_fibre": true,
+  "nor_rootfs_read_only": true,
+  "jffs2_config_source_read_only": true,
+  "config_file_count": 17,
+  "original_restart_object": {
+    "bytes": 4916,
+    "sha256": "22ce6e5255640c07472c9e1f333ceef8792765136f0ec05f1295d7c46f3ebd87"
+  },
+  "watchdog_source": {
+    "bytes": 10465,
+    "sha256": "362a3f5b2d8957fa1ae44a18ed3d3e1b9f692b0904feb3c05869fadc72becb95"
+  }
+}
