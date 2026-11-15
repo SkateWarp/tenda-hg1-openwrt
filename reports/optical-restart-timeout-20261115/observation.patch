@@ -1,0 +1,73 @@
+--- production-owner
++++ ram-observer
+@@ -233,8 +233,38 @@
+ /* Lower GPIO13 before reading the event status, as V26 does. Keep
+  * event setup and calibrated TX acquisition inside the guarded interval.
+  */
++/* Observe an existing failure within the same guarded TX interval.
++ * The results cannot change the error or authorize activation.
++ */
++struct hg1_late_window {
++	u64 requested;
++	u32 elapsed_us[16];
++	int value[16];
++	unsigned int count;
++	int before;
++};
++
++static void hg1_observe_late_window(struct hg1_late_window *trace)
++{
++	const u64 latest = hg1_opt.tx_prepare_deadline - 40 * NSEC_PER_MSEC;
++
++	while (trace->count < ARRAY_SIZE(trace->value) && ktime_get_ns() < latest) {
++		int result = hg1_optics_budget();
++		unsigned int i = trace->count++;
++		u64 now;
++
++		trace->value[i] = result ?: hg1_optics_read_tx_locked(false);
++		now = ktime_get_ns();
++		trace->elapsed_us[i] = div_u64(now - trace->requested, 1000);
++		if (trace->value[i] <= 0 || now + 12 * NSEC_PER_MSEC >= latest)
++			break;
++		usleep_range(10000, 11000);
++	}
++}
++
+ static int hg1_optics_prepare_tx_locked(void)
+ {
++	struct hg1_late_window trace = {};
+ 	u32 sample;
+ 	int first;
+ 
+@@ -260,14 +290,29 @@
+ 						&sample);
+ 	if (!first)
+ 		first = hg1_optics_budget();
+-	if (!first)
++	if (!first) {
++		trace.before = hg1_optics_read_tx_locked(false);
++		trace.requested = ktime_get_ns();
+ 		first = luna_gpio_drive(laser_tx_pwr, false, "HG1 optical power");
++		if (first == -EIO)
++			hg1_observe_late_window(&trace);
++	}
+ 	if (!first)
+ 		first = hg1_optics_check_tx_locked(false);
+ 	if (!first)
+ 		first = hg1_optics_budget();
+ 
+-	return hg1_optics_restore_tx_disable_locked(first);
++	first = hg1_optics_restore_tx_disable_locked(first);
++	if (first && trace.requested) {
++		unsigned int i;
++
++		pr_info("luna-gpon: HG1 late window before=%d after_restore=%d count=%u error=%d\n",
++			trace.before, hg1_optics_read_tx_locked(true), trace.count, first);
++		for (i = 0; i < trace.count; i++)
++			pr_info("luna-gpon: HG1 late window elapsed_us=%u power=%d\n",
++				trace.elapsed_us[i], trace.value[i]);
++	}
++	return first;
+ }
+ 
+ static int hg1_optics_stop_locked(int error)
