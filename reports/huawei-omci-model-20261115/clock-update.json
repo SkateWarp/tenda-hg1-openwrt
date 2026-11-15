@@ -1,0 +1,88 @@
+{
+  "status": "PASS",
+  "firmware_library_sha256": {
+    "V21": "009d1563a9b67a0117bfa008845d9c3f15d9e331899313f621670b3fc29d7bca",
+    "V26": "6f82cf4327b133ea9f1890721f92561500e3917ac0b9d7f028b9a79d2304f891"
+  },
+  "hardware_access": false,
+  "matching_results": [
+    {
+      "case": "date-and-time",
+      "fake_failed_setting": null,
+      "config_checked": true,
+      "setting_requests": [
+        "ENABLE_NTP_SERVER=0",
+        "DATE=111512342026"
+      ],
+      "event_words": [
+        [
+          3,
+          0,
+          1
+        ]
+      ],
+      "update_result": 0
+    },
+    {
+      "case": "time-only-mask",
+      "fake_failed_setting": null,
+      "config_checked": true,
+      "setting_requests": [
+        "ENABLE_NTP_SERVER=0",
+        "DATE=111512342026"
+      ],
+      "event_words": [
+        [
+          3,
+          0,
+          1
+        ]
+      ],
+      "update_result": 0
+    },
+    {
+      "case": "unrelated-mask",
+      "fake_failed_setting": null,
+      "config_checked": false,
+      "setting_requests": [],
+      "event_words": [],
+      "update_result": 0
+    },
+    {
+      "case": "other-operation",
+      "fake_failed_setting": null,
+      "config_checked": false,
+      "setting_requests": [],
+      "event_words": [],
+      "update_result": 0
+    },
+    {
+      "case": "create-config",
+      "fake_failed_setting": null,
+      "config_checked": true,
+      "setting_requests": [
+        "ENABLE_NTP_SERVER=0",
+        "DATE=111512342026"
+      ],
+      "event_words": [
+        [
+          3,
+          0,
+          1
+        ]
+      ],
+      "update_result": 0
+    },
+    {
+      "case": "config-rejected",
+      "fake_failed_setting": "DATE",
+      "config_checked": true,
+      "setting_requests": [
+        "ENABLE_NTP_SERVER=0",
+        "DATE=111512342026"
+      ],
+      "event_words": [],
+      "update_result": 1
+    }
+  ]
+}
