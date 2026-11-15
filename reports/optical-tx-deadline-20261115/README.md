@@ -1,0 +1,9 @@
+# Transmit preparation timeout on the HG1
+
+The HG1 booted a read-only NOR diagnostic kernel with the installed OpenWrt SquashFS and its saved configuration. The diagnostic reports the operation that returned `ETIMEDOUT` after attempting optical shutdown. Its observations do not change GPIO or I²C operations. U-Boot verified the transfer and the image before execution. [Diagnostic build](diagnostic-kernel.json)
+
+Thirteen consecutive service starts reached O1 with fibre disconnected. The fourteenth used the Huawei profile. It completed both calibration phases and returned `ETIMEDOUT` during transmit preparation. The diagnostic identified the 500 ms preparation deadline. The earlier timeout from the installed image has no source record. [Diagnostic observations](diagnostic-observations.json) · [Earlier NOR runs](../management-packages-20261115/nor-optical-restart.json)
+
+The service ended with the optical holds asserted and upstream closed. All seven NOR partitions matched their diagnostic-session baselines. The HG1 returned to its installed NOR image and authenticated LuCI. The bootloader, calibration, redundant environment and all seventeen saved configuration and access files verified.
+
+The driver reuses its existing one-time cold restart for expiry of the transmit preparation deadline. Each preparation interval keeps its original 500 ms limit. Both attempts share the fifteen-second startup deadline and the validated calibration from this unit. Before trying again, the driver completes optical shutdown, withdraws the accelerator and verifies the upstream gates, GPIO0, TX_DISABLE and the FSM timer. The native and big-endian MIPS models passed a recovered timeout, two expired preparations, a shutdown failure and independent I²C read and write timeouts. The diagnostic data above came from the driver before this recovery was added.

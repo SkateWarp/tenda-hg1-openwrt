@@ -1,0 +1,86 @@
+{
+  "status": "COMPILED_UNBOOTED",
+  "config": {
+    "bytes": 59228,
+    "sha256": "a7e2b63a80ff10f0f9aaad03b6aec082fa4edf420996bb949b073575e765dd7c"
+  },
+  "kernel": {
+    "bytes": 7909984,
+    "sha256": "52f54e55ffd324c34a647f95c7d018d8eaa7df50bcdf94b65156232bb83b620c"
+  },
+  "dtb": {
+    "bytes": 3853,
+    "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+  },
+  "uimage": {
+    "bytes": 1933051,
+    "sha256": "591f4ddef0aef2a165e8aae4e36b9092e392d584e595ad064ea9523a51220d4f"
+  },
+  "driver": {
+    "bytes": 457314,
+    "sha256": "200174a4e4bd58a37aed2c1bb7fe183acc093c1e979c86dc58e7fdb567d3f813"
+  },
+  "owner": {
+    "bytes": 20482,
+    "sha256": "cb5d975d132c63e95ccb5c990c091a82ebff1fbc2fa68f41f798f1a3e8b58a6a"
+  },
+  "decoded": {
+    "bytes": 6372653,
+    "sha256": "7a99ef0d19a19b89a6c8aebfee0786722cc028303f028706b8f1527cc5168348"
+  },
+  "nor_writes_enabled": false,
+  "existing_mac_reset_count": 1,
+  "optical_register_writes_added": false,
+  "source_address": "0x81000000",
+  "expected_uname_version": "#1 Sun Nov 15 15:34:24 UTC 2026",
+  "regions": [
+    {
+      "name": "full kernel memory",
+      "start": "0x80000000",
+      "end_exclusive": "0x807569f0"
+    },
+    {
+      "name": "compressed image",
+      "start": "0x81000000",
+      "end_exclusive": "0x811d7efb"
+    },
+    {
+      "name": "loader stack and heap conservative reservation",
+      "start": "0x81a00000",
+      "end_exclusive": "0x81c00000"
+    },
+    {
+      "name": "loader text/data/BSS conservative reservation",
+      "start": "0x81c00000",
+      "end_exclusive": "0x81c40000"
+    },
+    {
+      "name": "PBO DS reserved",
+      "start": "0x816ff000",
+      "end_exclusive": "0x81800000"
+    },
+    {
+      "name": "PBO US and loader argument tables",
+      "start": "0x81eff000",
+      "end_exclusive": "0x82000000"
+    }
+  ],
+  "full_kernel_end": "0x807569f0",
+  "crc32": "ca1eaac2",
+  "production_driver_and_gpio_provider": true,
+  "optical_operations_unchanged": true,
+  "restore_script": {
+    "bytes": 1374,
+    "sha256": "d86355fb2d09f5835a4e5dbf1648397156580d47df3ef6cb90d9c16b7f4180ec"
+  },
+  "gpio_provider": {
+    "bytes": 4564,
+    "sha256": "7959452729d7419dc7f42d2ebcab1c46a2b17ae3288b81504a04ffd355b1d5e0"
+  },
+  "requires_disconnected_fibre": true,
+  "installed_root_partition_verified_during_handoff": true,
+  "target_rootfs": {
+    "bytes": 3838204,
+    "sha256": "ed2744d12cd92430c4b7f39f55be4c19d46d5d89fd76d4e08f6000fea845d026"
+  }
+}

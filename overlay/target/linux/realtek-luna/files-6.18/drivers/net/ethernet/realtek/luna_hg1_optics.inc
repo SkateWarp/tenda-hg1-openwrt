@@ -2,12 +2,23 @@
 /* HG1 RTL8290B owner. Included after the Luna activation/GPIO helpers.
  * bosa_lock owns every byte, sample, capture and lifecycle transition.
  * The GPON FSM never takes this lock and remains schedulable during ADC waits.
- * A verified high readback at the final power request allows one cold restart
- * after shutdown. All retries use the same validated factory calibration.
+ * A verified high readback at the final power request or expiry of the
+ * transmit preparation interval allows one cold restart after shutdown.
+ * All retries use the same validated factory calibration.
  * Stock GPIO levels are reproduced; optical silence requires board validation.
  */
 #ifdef CONFIG_LUNA_HG1_OPTICS
 #include "hg1/hg1_optics_sequence.h"
+
+enum hg1_optics_timeout_source {
+	HG1_TIMEOUT_UNCLASSIFIED,
+	HG1_TIMEOUT_OPERATION,
+	HG1_TIMEOUT_INITIAL_POWER,
+	HG1_TIMEOUT_TX_PREPARE,
+	HG1_TIMEOUT_I2C_READ,
+	HG1_TIMEOUT_I2C_WRITE,
+	HG1_TIMEOUT_FSU,
+};
 
 static struct {
 	struct hg1_optics_map map;
@@ -21,7 +32,7 @@ static struct {
 	int error;
 	u64 initial_power_deadline;
 	u64 tx_prepare_deadline;
-	const char *timeout_source;
+	enum hg1_optics_timeout_source timeout_source;
 	unsigned int timeout_register;
 	u32 event_cycles, bandwidth_cycles, ddm_cycles;
 } hg1_opt;
@@ -74,7 +85,7 @@ static bool hg1_optics_inhibited(void)
 	       !bosa_laser_up && luna_ploam_cfg_live.hold;
 }
 
-static int hg1_optics_timeout(const char *source, unsigned int reg)
+static int hg1_optics_timeout(enum hg1_optics_timeout_source source, unsigned int reg)
 {
 	hg1_opt.timeout_source = source;
 	hg1_opt.timeout_register = reg;
@@ -84,14 +95,25 @@ static int hg1_optics_timeout(const char *source, unsigned int reg)
 /* Report only after the shutdown path has reasserted the transmit holds. */
 static void hg1_optics_report_timeout(const char *stage, int error)
 {
+	static const char *const sources[] = {
+		[HG1_TIMEOUT_UNCLASSIFIED] = "operation returned ETIMEDOUT",
+		[HG1_TIMEOUT_OPERATION] = "operation deadline",
+		[HG1_TIMEOUT_INITIAL_POWER] = "initial power deadline",
+		[HG1_TIMEOUT_TX_PREPARE] = "transmit preparation deadline",
+		[HG1_TIMEOUT_I2C_READ] = "I2C read",
+		[HG1_TIMEOUT_I2C_WRITE] = "I2C write",
+		[HG1_TIMEOUT_FSU] = "FSU completion deadline",
+	};
+	const char *source = sources[hg1_opt.timeout_source];
+
 	if (error != -ETIMEDOUT)
 		return;
 	if (hg1_opt.timeout_register)
 		pr_err("luna-gpon: HG1 optical timeout during %s: %s at register %#x\n",
-		       stage, hg1_opt.timeout_source, hg1_opt.timeout_register);
+		       stage, source, hg1_opt.timeout_register);
 	else
 		pr_err("luna-gpon: HG1 optical timeout during %s: %s\n",
-		       stage, hg1_opt.timeout_source ?: "operation returned ETIMEDOUT");
+		       stage, source);
 }
 
 static int hg1_optics_budget(void)
@@ -104,13 +126,12 @@ static int hg1_optics_budget(void)
 	if (luna_stopping)
 		return -ESHUTDOWN;
 	if (now >= hg1_opt.deadline)
-		return hg1_optics_timeout("operation deadline", 0);
+		return hg1_optics_timeout(HG1_TIMEOUT_OPERATION, 0);
 	if (!deadline)
 		return 0;
 	if (now >= deadline)
 		return hg1_optics_timeout(hg1_opt.initial_power_deadline ?
-					  "initial power deadline" :
-					  "transmit preparation deadline", 0);
+					  HG1_TIMEOUT_INITIAL_POWER : HG1_TIMEOUT_TX_PREPARE, 0);
 	if (!hg1_optics_inhibited())
 		return -EPERM;
 	ret = hg1_optics_read_tx_locked(hg1_opt.initial_power_deadline != 0);
@@ -153,7 +174,7 @@ static int hg1_optics_check_power_after_reset_locked(void *ctx)
 		if (ret < 0)
 			return ret;
 		if (ktime_get_ns() >= hg1_opt.initial_power_deadline)
-			return hg1_optics_timeout("initial power deadline", 0);
+			return hg1_optics_timeout(HG1_TIMEOUT_INITIAL_POWER, 0);
 		if (!ret) {
 			hg1_opt.initial_power_deadline = 0;
 			return 0;
@@ -168,7 +189,7 @@ static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
 	if (ret) return ret;
 	ret = bosa_read_reg(reg);
 	if (ret < 0)
-		return ret == -ETIMEDOUT ? hg1_optics_timeout("I2C read", reg) : ret;
+		return ret == -ETIMEDOUT ? hg1_optics_timeout(HG1_TIMEOUT_I2C_READ, reg) : ret;
 	*value = ret;
 	return hg1_optics_budget();
 }
@@ -178,7 +199,7 @@ static int hg1_optics_write(void *ctx, unsigned reg, u8 value)
 	if (ret) return ret;
 	ret = bosa_write_reg(reg, value);
 	if (ret)
-		return ret == -ETIMEDOUT ? hg1_optics_timeout("I2C write", reg) : ret;
+		return ret == -ETIMEDOUT ? hg1_optics_timeout(HG1_TIMEOUT_I2C_WRITE, reg) : ret;
 	return hg1_optics_budget();
 }
 static int hg1_optics_delay(void *ctx, unsigned low, unsigned high)
@@ -224,7 +245,7 @@ static int hg1_optics_restore_tx_disable_locked(int first)
 	 */
 	restore = gpiod_set_raw_value(laser_tx_dis, true);
 	if (!first && ktime_get_ns() >= hg1_opt.tx_prepare_deadline)
-		first = hg1_optics_timeout("transmit preparation deadline", 0);
+		first = hg1_optics_timeout(HG1_TIMEOUT_TX_PREPARE, 0);
 	hg1_opt.tx_prepare_deadline = 0;
 	if (!restore) {
 		int power = first ? hg1_optics_read_tx_locked(true) :
@@ -391,7 +412,9 @@ static int hg1_optics_start_attempt_locked(const struct firmware *fw, u64 deadli
 	schedule_delayed_work(&gpon_optical_work, 0);
 	return 0;
 fail:
-	*can_retry = !hg1_optics_stop_locked(ret) && power_stayed_high;
+	*can_retry = !hg1_optics_stop_locked(ret) &&
+		     (power_stayed_high || (ret == -ETIMEDOUT &&
+		      hg1_opt.timeout_source == HG1_TIMEOUT_TX_PREPARE));
 	hg1_optics_report_timeout(stage, ret);
 	return ret;
 }
@@ -510,7 +533,7 @@ static bool hg1_optics_service_locked(void)
 		ret = hg1_seq_fsu_check(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters));
 		if (ret && ret != -EAGAIN) goto fail;
 		if (ret && hg1_opt.o5_since && time_after(jiffies, hg1_opt.o5_since + msecs_to_jiffies(30000))) {
-			ret = hg1_optics_timeout("FSU completion deadline", 0);
+			ret = hg1_optics_timeout(HG1_TIMEOUT_FSU, 0);
 			goto fail;
 		}
 		hg1_opt.next_fsu = jiffies + msecs_to_jiffies(10 * hg1_opt.sequence.fsu_interval_stock_ticks);
