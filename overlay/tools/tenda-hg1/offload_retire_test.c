@@ -12,17 +12,19 @@
 #include <pthread.h>
 struct lock { pthread_mutex_t value; };
 #define LOCK_INIT { PTHREAD_MUTEX_INITIALIZER }
-static _Thread_local unsigned spin_depth, table_depth;
+static _Thread_local unsigned spin_depth, table_depth, tc_depth;
 static pthread_barrier_t install_barrier;
 static bool pause_at_install;
 #else
 struct lock { bool held; };
 #define LOCK_INIT { false }
-static unsigned spin_depth, table_depth;
+static unsigned spin_depth, table_depth, tc_depth;
 #endif
 typedef uint32_t u32;
 typedef uint8_t u8;
+typedef uint16_t u16;
 #define BIT(n) (1u << (n))
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof(*(a)))
 #define READ_ONCE(x) (x)
 #define WRITE_ONCE(x, v) ((x) = (v))
 #define IS_ENABLED(x) (x)
@@ -30,26 +32,56 @@ typedef uint8_t u8;
 #define CONFIG_GPON_FLOW_DIAG 0
 #define container_of(ptr, type, member) ((type *)((char *)(ptr) - offsetof(type, member)))
 #define dev_warn(...) ((void)0)
+#define dev_warn_ratelimited(...) ((void)0)
 #define pr_warn(...) ((void)0)
 #define pr_warn_ratelimited(...) ((void)0)
 #define pr_err(...) ((void)0)
-#define lockdep_assert_held(lock) assert(bosa_held)
+#define WARN(x, ...) ((void)(x))
+#define lockdep_assert_held(lock) assert(((lock) == &bosa_lock && bosa_held) || \
+                                        ((lock) == &rtl9602c_l34_tc_mutex && tc_depth))
 #include "offload_registers.inc"
 #include "optical_registers.inc"
 struct work_struct { void (*fn)(struct work_struct *); bool pending; };
+struct net_device { int ifindex, net; };
+struct notifier_block { int unused; };
+struct in_device { struct net_device *dev; };
+struct in_ifaddr { struct in_device *ifa_dev; u32 ifa_local; };
+struct netdev_notifier_info { struct net_device *dev; };
+enum { NETDEV_UP, NETDEV_DOWN, NETDEV_GOING_DOWN, NETDEV_UNREGISTER,
+       NETDEV_CHANGEADDR, NETDEV_CHANGEMTU };
+#define NOTIFY_DONE 0
+#define dev_net(dev) ((dev)->net)
+#define net_eq(a, b) ((a) == (b))
+#define netdev_notifier_info_to_dev(p) (((struct netdev_notifier_info *)(p))->dev)
+static u32 ntohl(u32 value)
+{
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    return __builtin_bswap32(value);
+#else
+    return value;
+#endif
+}
+struct gpon_edge {
+    u32 wan_ip, lan_ip;
+    int wan_ifindex, wan_lower_ifindex, lan_ifindex;
+};
 struct rtl9602c_l34 {
-    bool ready, inhibited, engine_on, provisioned;
+    bool ready, inhibited, retiring, engine_on, provisioned;
     struct lock lock;
     void *sw;
     unsigned owners, groups;
+    struct gpon_edge edge;
 };
 struct rtl9602c_eth {
     struct rtl9602c_l34 l34;
     struct work_struct offload_retire_work;
+    struct work_struct l34_retire_work;
+    struct notifier_block l34_addr_nb, l34_dev_nb;
     struct lock offload_retire_lock;
     bool offload_managed, offload_closed, offload_stopping;
     int offload_error;
     void *fo, *dev;
+    struct net_device *ndev, *wan_ndev;
 };
 struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); };
 static struct rtl9602c_eth ep = {
@@ -88,6 +120,8 @@ struct gpon_range_action { bool program, quiesce; int result; };
 static unsigned cfg, swctrl, register_writes, flushes, group_flushes, schedules, cases;
 static unsigned fail_flush, fail_groups;
 static bool fail_after, drop_disable, drop_enable, fail_reset;
+static unsigned wan_row_writes, fail_wan_row;
+static bool check_wan_order;
 
 static void lock_take(struct lock *l)
 {
@@ -114,11 +148,13 @@ static void mutex_lock(struct lock *l)
 #endif
     lock_take(l);
     if (l == &ep.l34.lock) table_depth++;
+    if (l == &rtl9602c_l34_tc_mutex) tc_depth++;
     if (l == &bosa_lock) { assert(!bosa_held); bosa_held = true; }
 }
 static void mutex_unlock(struct lock *l)
 {
     if (l == &ep.l34.lock) { assert(table_depth); table_depth--; }
+    if (l == &rtl9602c_l34_tc_mutex) { assert(tc_depth); tc_depth--; }
     if (l == &bosa_lock) { assert(bosa_held); bosa_held = false; }
     lock_drop(l);
 }
@@ -127,7 +163,12 @@ static void mutex_unlock(struct lock *l)
 
 static void schedule_work(struct work_struct *w)
 {
-    assert(spin_depth); w->pending = true; schedules++;
+    if (w == &ep.l34_retire_work)
+        assert(tc_depth && !table_depth);
+    else
+        assert(spin_depth);
+    w->pending = true;
+    schedules++;
 }
 static void run_work(struct work_struct *w)
 {
@@ -171,12 +212,39 @@ static void l34_wr(struct rtl9602c_l34 *l, u32 off, u32 value)
     else assert(off == L34_CLR);
 }
 static bool l34_has_owners(struct rtl9602c_l34 *l) { assert(table_depth); return l->owners; }
+static int l34_sweep_orphans(struct rtl9602c_l34 *l, unsigned int *swept)
+{
+    assert(table_depth && !(cfg & BIT(0)));
+    assert(!l->owners);
+    *swept = 0;
+    return 0;
+}
+static void l34_owner_counts(struct rtl9602c_l34 *l, unsigned int *nu,
+                             unsigned int *no, unsigned int *ni)
+{
+    *nu = l->owners;
+    *no = *ni = 0;
+}
+static int l34_tbl_write(struct rtl9602c_l34 *l, enum l34_tbl tbl, u16 idx,
+                         u32 *words, unsigned int count)
+{
+    assert(l == &ep.l34 && table_depth && !(cfg & BIT(0)));
+    assert(tbl <= L34_TBL_ARP && idx < 128 && count && count <= L34_WORDS_NETIF);
+    assert(!l->owners && !l->groups);
+    for (unsigned int i = 0; i < count; i++)
+        assert(!words[i]);
+    return ++wan_row_writes == fail_wan_row ? -ETIMEDOUT : 0;
+}
 #define readl_poll_timeout(addr, value, condition, delay, limit) \
     ((value) = 0, fail_reset ? -ETIMEDOUT : ((condition) ? 0 : -ETIMEDOUT))
 #include "offload_engine.inc"
 
 static int rtl9602c_ipmc_quiesce(struct rtl9602c_eth *e)
 {
+    if (check_wan_order) {
+        assert(tc_depth && e->l34.retiring && !e->l34.provisioned);
+        assert(drop_disable || !(cfg & BIT(0)));
+    }
     group_flushes++;
     if (!fail_groups || fail_after) e->l34.groups = 0;
     return fail_groups ? -EIO : 0;
@@ -184,9 +252,14 @@ static int rtl9602c_ipmc_quiesce(struct rtl9602c_eth *e)
 static int gpon_flow_offload_flush(void *fo)
 {
     assert(fo == &ep); flushes++;
+    if (check_wan_order) {
+        assert(tc_depth && ep.l34.retiring && !ep.l34.provisioned);
+        assert(drop_disable || !(cfg & BIT(0)));
+    }
     if (!fail_flush || fail_after) ep.l34.owners = 0;
     return fail_flush ? -ETIMEDOUT : 0;
 }
+#include "offload_session.inc"
 #include "hg1_offload_retire.inc"
 
 static struct {
@@ -259,7 +332,7 @@ static int hg1_huawei_quiesce(void) { return 0; }
 
 static void reset(void)
 {
-    assert(!spin_depth && !table_depth && !bosa_held);
+    assert(!spin_depth && !table_depth && !tc_depth && !bosa_held);
     fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
     luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
     gpon_data_installed = luna_data.armed.installed = luna_ploam.data_installed = true;
@@ -277,7 +350,7 @@ static void reset(void)
     memset(&hg1_opt, 0, sizeof(hg1_opt)); hg1_opt.running = true;
     luna_ploam_cfg_live.hold = false; range_program = true;
     ep.l34.ready = ep.l34.engine_on = ep.l34.provisioned = true;
-    ep.l34.inhibited = false;
+    ep.l34.inhibited = ep.l34.retiring = false;
     ep.l34.owners = 2; ep.l34.groups = 3;
     ep.offload_managed = true;
     ep.offload_closed = ep.offload_stopping = false;
@@ -285,9 +358,13 @@ static void reset(void)
     ep.fo = &ep;
     ep.offload_retire_work.fn = rtl9602c_offload_retire_work;
     ep.offload_retire_work.pending = false;
+    ep.l34_retire_work.fn = rtl9602c_l34_retire_work;
+    ep.l34_retire_work.pending = false;
     cfg = 0xf00d0101; swctrl = 0xe0000000;
     register_writes = flushes = group_flushes = schedules = 0;
     fail_flush = fail_groups = 0;
+    wan_row_writes = fail_wan_row = 0;
+    check_wan_order = false;
     fail_after = drop_disable = drop_enable = fail_reset = false;
 }
 
@@ -478,6 +555,125 @@ static void faults(void)
     mutex_unlock(&ep.l34.lock); cases++;
 }
 
+static struct net_device lan_port = { .ifindex = 2, .net = 1 };
+static struct net_device wan_port = { .ifindex = 3, .net = 1 };
+static struct net_device wan_vlan = { .ifindex = 4, .net = 1 };
+static struct net_device ppp_port = { .ifindex = 5, .net = 1 };
+static struct net_device lan_bridge = { .ifindex = 6, .net = 1 };
+static struct net_device other_port = { .ifindex = 7, .net = 1 };
+static struct net_device other_net_ppp = { .ifindex = 5, .net = 2 };
+
+static void wan_fixture(void)
+{
+    reset();
+    ep.ndev = &lan_port;
+    ep.wan_ndev = &wan_port;
+    ep.l34.edge = (struct gpon_edge) {
+        .wan_ip = 0xc633642a, .lan_ip = 0xc0000201,
+        .wan_ifindex = ppp_port.ifindex, .wan_lower_ifindex = wan_vlan.ifindex,
+        .lan_ifindex = lan_bridge.ifindex,
+    };
+    check_wan_order = true;
+}
+
+static void netdev_event(struct net_device *device, unsigned long event)
+{
+    struct netdev_notifier_info info = { .dev = device };
+
+    assert(rtl9602c_l34_netdev_event(&ep.l34_dev_nb, event, &info) == NOTIFY_DONE);
+}
+
+static void addr_removed(struct net_device *device, u32 ip)
+{
+    struct in_device in = { .dev = device };
+    struct in_ifaddr addr = { .ifa_dev = &in, .ifa_local = ntohl(ip) };
+
+    assert(rtl9602c_l34_inetaddr_event(&ep.l34_addr_nb, NETDEV_DOWN, &addr) == NOTIFY_DONE);
+}
+
+static void assert_closed_before_work(void)
+{
+    assert(ep.l34_retire_work.pending && ep.l34.retiring && !ep.l34.provisioned);
+    assert(!ep.l34.engine_on && !(cfg & BIT(0)));
+    assert(ep.l34.owners == 2 && ep.l34.groups == 3);
+    assert(!flushes && !group_flushes && !wan_row_writes);
+}
+
+static void wan_events(void)
+{
+    wan_fixture();
+    addr_removed(&other_port, ep.l34.edge.wan_ip);
+    addr_removed(&other_net_ppp, ep.l34.edge.wan_ip);
+    addr_removed(&ppp_port, ep.l34.edge.lan_ip);
+    netdev_event(&other_net_ppp, NETDEV_DOWN);
+    netdev_event(&ppp_port, NETDEV_GOING_DOWN);
+    assert(ep.l34.provisioned && (cfg & BIT(0)) && !schedules);
+    netdev_event(&ppp_port, NETDEV_DOWN);
+    assert_closed_before_work();
+    run_work(&ep.l34_retire_work);
+    assert(!ep.l34.retiring && !ep.l34.owners && !ep.l34.groups);
+    assert(wan_row_writes == 8 && !(cfg & BIT(0)));
+    cases++;
+
+    wan_fixture();
+    addr_removed(&lan_bridge, ep.l34.edge.lan_ip);
+    assert_closed_before_work();
+    cases++;
+
+    const struct { struct net_device *dev; unsigned event; } changes[] = {
+        { &wan_vlan, NETDEV_UNREGISTER }, { &wan_vlan, NETDEV_CHANGEADDR },
+        { &ppp_port, NETDEV_CHANGEMTU }, { &lan_port, NETDEV_DOWN },
+        { &wan_port, NETDEV_DOWN }, { &lan_bridge, NETDEV_DOWN },
+    };
+    for (unsigned int i = 0; i < ARRAY_SIZE(changes); i++) {
+        wan_fixture();
+        netdev_event(changes[i].dev, changes[i].event);
+        assert_closed_before_work();
+        cases++;
+    }
+}
+
+static void wan_cleanup_faults(void)
+{
+    for (unsigned int failure = 0; failure < 11; failure++) {
+        wan_fixture();
+        if (failure == 0)
+            drop_disable = true;
+        else if (failure == 1)
+            fail_flush = 1;
+        else if (failure == 2)
+            fail_groups = 1;
+        else
+            fail_wan_row = failure - 2;
+
+        addr_removed(&ppp_port, ep.l34.edge.wan_ip);
+        assert(ep.l34_retire_work.pending && !ep.l34.provisioned && ep.l34.retiring);
+        assert(ep.l34.engine_on == drop_disable && !!(cfg & BIT(0)) == drop_disable);
+        run_work(&ep.l34_retire_work);
+        assert(ep.l34.retiring && !ep.l34.provisioned);
+        if (failure < 3)
+            assert(!wan_row_writes);
+        else
+            assert(wan_row_writes == fail_wan_row);
+
+        mutex_lock(&ep.l34.lock);
+        unsigned int before = register_writes;
+        assert(l34_engine_on(&ep.l34) == -EAGAIN && register_writes == before);
+        mutex_unlock(&ep.l34.lock);
+
+        /* A later install can finish the previous cleanup under the TC lock. */
+        drop_disable = false;
+        fail_flush = fail_groups = fail_wan_row = 0;
+        wan_row_writes = 0;
+        mutex_lock(&rtl9602c_l34_tc_mutex);
+        assert(!rtl9602c_l34_retire_edge(&ep));
+        mutex_unlock(&rtl9602c_l34_tc_mutex);
+        assert(!ep.l34.retiring && !ep.l34.owners && !ep.l34.groups);
+        assert(!ep.l34.provisioned && !(cfg & BIT(0)) && wan_row_writes == 8);
+        cases++;
+    }
+}
+
 #ifndef HG1_OFFLOAD_MIPS
 static void *worker_thread(void *unused)
 {
@@ -507,6 +703,7 @@ static void install_interleaving(void)
 int main(void)
 {
     lifecycle(); faults(); nic_reset(); optical_stop();
+    wan_events(); wan_cleanup_faults();
 #ifndef HG1_OFFLOAD_MIPS
     install_interleaving();
     printf("Offload retirement: %u lifecycle, fault and concurrency scenarios passed\n", cases);

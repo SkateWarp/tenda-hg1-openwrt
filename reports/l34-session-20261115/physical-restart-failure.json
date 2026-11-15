@@ -1,0 +1,86 @@
+{
+  "status": "FAIL",
+  "qualification": "Physical optical restart with fibre disconnected",
+  "failed_fixture": "third start, generic after Huawei",
+  "fixture_error": "Optical supervisor did not run after restarting the service",
+  "build_id": "2026-11-15T08:24:39.440419+00:00",
+  "rootfs": {
+    "bytes": 3834776,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "bdbd0400c2f7cbd43ba81753e7f81bdca07fa06f7d636236d902afc2dcfe8f97"
+  },
+  "diagnostic_kernel": {
+    "bytes": 1934637,
+    "sha256": "057f3f721919c90e8b2afc3ea56fa2611c05cd8f7191fca7a562002b3a8c530b"
+  },
+  "fibre_connected": false,
+  "real_olt_used": false,
+  "verified_profiles": [
+    "generic",
+    "huawei"
+  ],
+  "optical_stopped": true,
+  "startup_failure_retained": true,
+  "state": {
+    "schema": 1,
+    "attempted": 1,
+    "running": 0,
+    "error": -5,
+    "restart_allowed": 0,
+    "cold_configured": 1,
+    "post_cold_configured": 1,
+    "fsu_pending": 1,
+    "supervision": "polled",
+    "valid_channels": 0,
+    "temperature_q8": 0,
+    "vcc_100uv": 0,
+    "bias_2ua": 0,
+    "tx_power_01uw": 0,
+    "rx_power_01uw": 0,
+    "tx_cdbm": 0,
+    "rx_cdbm": 0,
+    "worker_runs": 397,
+    "event_cycles": 0,
+    "bandwidth_cycles": 0,
+    "ddm_cycles": 0,
+    "age_ms": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "health": {
+    "activation_ready": 0,
+    "onu_state": 1,
+    "los": -1,
+    "omci_profile": "generic",
+    "hg1_huawei_available": 1,
+    "hg1_huawei_qos_active": 0,
+    "hg1_huawei_qos_error": 0,
+    "hg1_olt_clock": 0,
+    "hg1_olt_clock_error": 0
+  },
+  "nor_matches": true,
+  "saved_configuration_verified": true,
+  "authenticated_luci": true,
+  "ethernet_carrier": 1,
+  "flow_status": [
+    "gpon_inhibited 1",
+    "wan_retiring 0"
+  ],
+  "selected_kernel_records": [
+    "[  137.820759] gpon_provision: HG1 optical startup disabled by configuration",
+    "[  228.698481] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=11840 ns100=103360 original_result=0",
+    "[  241.178599] gpon_provision: HG1 optical startup disabled by configuration",
+    "[  247.357878] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=0 direction=0 late10=0 late100=0 ns10=11840 ns100=103360 original_result=0",
+    "[  263.638567] gpon_provision: HG1 optical startup disabled by configuration",
+    "[  272.678478] luna-gpon: RAM timing HG1 optical power GPIO requested=0 immediate=1 direction=0 late10=1 late100=1 ns10=12160 ns100=103680 original_result=-5",
+    "[  272.678606] luna-gpon: RAM settling sample=0 ns=11200 power=1 disable=0 disable_direction=0 direction=0 select=00002001 mode=01024040 us=00000008 process=00000000 gate=00000002 i2c_config=02344270 i2c_command=00000002",
+    "[  272.678701] luna-gpon: RAM settling complete samples=1 closed=0 original_result=-5 retained",
+    "[  272.883373] gpon_provision: HG1 optical startup failed; inspect /proc/hg1_optics before rebooting",
+    "[  285.206690] gpon_provision: HG1 optical startup disabled by configuration"
+  ],
+  "verified_utc": "2026-11-15T08:42:56.162170+00:00"
+}

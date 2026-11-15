@@ -49,6 +49,7 @@ struct in_ifaddr { __be32 ifa_local, ifa_address; u8 ifa_prefixlen, ifa_scope; }
 struct in_device { struct in_ifaddr *addr; };
 struct net_device {
     unsigned int type, mtu;
+    int ifindex;
     bool running;
     u16 vlan;
     u8 dev_addr[ETH_ALEN];
@@ -90,7 +91,7 @@ static struct in_device *__in_dev_get_rcu(struct net_device *dev)
 static bool is_vlan_dev(struct net_device *dev) { return dev->real != NULL; }
 static u16 vlan_dev_vlan_id(struct net_device *dev) { return dev->vlan; }
 static struct net_device *vlan_dev_real_dev(struct net_device *dev) { return dev->real; }
-static bool netif_running(struct net_device *dev) { return dev->running; }
+static bool netif_running(const struct net_device *dev) { return dev->running; }
 static struct net_device *dev_net(struct net_device *dev) { return dev; }
 static struct neighbour *__ipv4_neigh_lookup_noref(struct net_device *dev, u32 address)
 {
@@ -140,13 +141,20 @@ static int dev_fill_forward_path(const struct net_device *dev, const u8 *mac,
 static const char *why;
 static struct in_ifaddr wan_addr, lan_addr;
 static struct in_device wan_in = { &wan_addr }, lan_in = { &lan_addr };
-static struct net_device wan = { .mtu = 1500, .dev_addr = { 2, 0, 0, 0, 0, 1 } };
-static struct net_device vlan = {
-    .mtu = 1500, .vlan = 20, .real = &wan, .dev_addr = { 2, 0, 0, 0, 0, 2 },
+static struct net_device wan = {
+    .mtu = 1500, .ifindex = 3, .running = true, .dev_addr = { 2, 0, 0, 0, 0, 1 },
 };
-static struct net_device ppp = { .type = ARPHRD_PPP, .running = true, .mtu = 1492, .in = &wan_in };
-static struct net_device bridge = { .in = &lan_in, .dev_addr = { 2, 0, 0, 0, 0, 3 } };
-static struct net_device lan = { .master = &bridge };
+static struct net_device vlan = {
+    .mtu = 1500, .ifindex = 4, .running = true, .vlan = 20,
+    .real = &wan, .dev_addr = { 2, 0, 0, 0, 0, 2 },
+};
+static struct net_device ppp = {
+    .type = ARPHRD_PPP, .running = true, .ifindex = 5, .mtu = 1492, .in = &wan_in,
+};
+static struct net_device bridge = {
+    .in = &lan_in, .ifindex = 6, .running = true, .dev_addr = { 2, 0, 0, 0, 0, 3 },
+};
+static struct net_device lan = { .master = &bridge, .ifindex = 2, .running = true };
 static const u8 ac[ETH_ALEN] = { 2, 0x12, 0x34, 0x56, 0x78, 0x90 };
 static const u8 other_ac[ETH_ALEN] = { 2, 0x12, 0x34, 0x56, 0x78, 0x91 };
 
@@ -155,6 +163,8 @@ static void fixture(bool tagged)
     wan_addr = (struct in_ifaddr) { htonl(0xc633642a), htonl(0xc6336401), 32, 0 };
     lan_addr = (struct in_ifaddr) { htonl(0xc0000201), htonl(0xc0000201), 24, 0 };
     ppp.running = true;
+    wan.running = vlan.running = lan.running = bridge.running = true;
+    ppp.ifindex = 5;
     ppp.in = &wan_in;
     route = (struct rtable) { .dst.dev = &ppp, .rt_gw_family = AF_UNSPEC };
     path = (struct net_device_path_stack) { .num_paths = tagged ? 3 : 2 };
@@ -183,8 +193,14 @@ static void accepted_paths(void)
         assert(first.gw_ip == 0xc6336401 && first.wan_ip == 0xc633642a);
         assert(first.wan_mtu == 1492 && first.wan_pppoe_sid == 0xa1b2);
         assert(first.wan_vlan == (tagged ? 20 : 0) && first.lan_net == 0xc0000200);
+        assert(first.wan_ifindex == 5 && first.lan_ifindex == 6);
+        assert(first.wan_lower_ifindex == (tagged ? 4 : 3));
         assert(ether_addr_equal(first.wan_mac, tagged ? vlan.dev_addr : wan.dev_addr));
         assert(ether_addr_equal(first.gw_mac, ac) && neighbour_reads == reads);
+        ppp.ifindex = 7;
+        assert(!gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2, &second, &why));
+        assert(!gpon_edge_same_iface(&first, &second));
+        ppp.ifindex = 5;
         path.path[0].encap.id = 0xa1b3;
         assert(gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2, &second, &why) == -EOPNOTSUPP);
         assert(!gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b3, &second, &why));
@@ -200,7 +216,9 @@ static void refused_paths(void)
 {
     struct gpon_edge edge;
 
-    for (unsigned int which = 0; which < 13; which++) {
+    for (unsigned int which = 0; which < 16; which++) {
+        int error = -EOPNOTSUPP;
+
         fixture(true);
         switch (which) {
         case 0: path_error = true; break;
@@ -212,12 +230,15 @@ static void refused_paths(void)
         case 6: path.path[1].encap.proto = htons(0x88a8); break;
         case 7: path.path[1].encap.id = 0; break;
         case 8: path.path[1].encap.id = 4095; break;
-        case 9: ppp.running = false; break;
+        case 9: ppp.running = false; error = -EAGAIN; break;
         case 10: ppp.in = NULL; break;
         case 11: wan_addr.ifa_address = 0; break;
         case 12: path.path[1].dev = NULL; break;
+        case 13: vlan.running = false; break;
+        case 14: wan.running = false; error = -EAGAIN; break;
+        case 15: bridge.running = false; error = -EAGAIN; break;
         }
-        assert(gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2, &edge, &why) == -EOPNOTSUPP);
+        assert(gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2, &edge, &why) == error);
         assert(!refs && !rcu_depth && *why);
     }
     fixture(true);

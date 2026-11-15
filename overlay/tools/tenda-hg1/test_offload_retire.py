@@ -49,10 +49,13 @@ class OffloadRetirementTests(unittest.TestCase):
 
     def test_ownership_gate_and_pending_install(self):
         source = (ETH / 'rtl9602c_l34.c').read_text()
+        header = (ETH / 'rtl9602c_l34.h').read_text()
         with tempfile.TemporaryDirectory(prefix='hg1-offload-retire-') as name:
             tmp = Path(name)
-            functions = []
-            for signature in ('static int l34_engine_on(', 'int rtl9602c_l34_quiesce('):
+            start = header.index('static inline bool rtl9602c_l34_programming_blocked(')
+            functions = [header[start:header.index('\n}\n', start) + 3]]
+            for signature in ('static int l34_engine_on(', 'int rtl9602c_l34_quiesce(',
+                              'int rtl9602c_l34_wan_release('):
                 start = source.index(signature)
                 end = source.index('\n}\n', start) + 3
                 functions.append(source[start:end])
@@ -62,11 +65,24 @@ class OffloadRetirementTests(unittest.TestCase):
             names = ('L34_CLR', 'L34_GLB_CFG', 'L34_SWTCR0',
                      'L34_SWTCR0_NATMODE_SH', 'L34_SWTCR0_LIMDBC_SH',
                      'L34_SWTCR0_V4FLRT_EN', 'L34_SWTCR0_V6FLRT_EN',
-                     'L34_SWTCR0_TTL_MINUS', 'L34_SWTCR0_FRAG2CPU')
-            header = (ETH / 'rtl9602c_l34.h').read_text()
+                     'L34_SWTCR0_TTL_MINUS', 'L34_SWTCR0_FRAG2CPU',
+                     'L34_NETIF_WAN', 'L34_RT_CPU_SLOT_OFF', 'L34_RT_POOL_BASE', 'L34_ARP_WAN_BASE',
+                     'L34_WORDS_NETIF', 'L34_WORDS_L3ROUTE', 'L34_WORDS_NEXTHOP',
+                     'L34_WORDS_EXTIP', 'L34_WORDS_PPPOE', 'L34_WORDS_ARP')
             definitions = [re.search(r'^#define\s+' + name + r'\s+[^\n]+',
                                      header, re.M).group(0) for name in names]
+            start = header.index('enum l34_tbl {')
+            definitions.append(header[start:header.index('\n};', start) + 3])
             (tmp / 'offload_registers.inc').write_text('\n'.join(definitions) + '\n')
+            tc = (ETH / 'rtl9602c_l34_tc.c').read_text()
+            functions = []
+            for signature in ('static int rtl9602c_l34_close_edge(', 'static int rtl9602c_l34_retire_edge(',
+                              'static void rtl9602c_l34_retire_work(', 'static bool rtl9602c_l34_watches(',
+                              'static void rtl9602c_l34_schedule_retirement(',
+                              'static int rtl9602c_l34_inetaddr_event(', 'static int rtl9602c_l34_netdev_event('):
+                start = tc.index(signature)
+                functions.append(tc[start:tc.index('\n}\n', start) + 3])
+            (tmp / 'offload_session.inc').write_text('\n'.join(functions))
             gpon = (ETH / 'luna_gpon.c').read_text().replace(
                 '#include "luna_activation.inc"', (ETH / 'luna_activation.inc').read_text())
             registers = (ETH / 'luna_gpon_regs.h').read_text()
