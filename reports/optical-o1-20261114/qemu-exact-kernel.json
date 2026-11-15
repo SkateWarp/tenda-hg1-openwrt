@@ -1,0 +1,21 @@
+{
+  "status": "ATTEMPTED",
+  "rootfs": {
+    "bytes": 3834200,
+    "sha256": "21a0543f71eb5cbfafd5635cf6ba9980b09f0dd272452cebda708f7deb94dcab"
+  },
+  "kernel": {
+    "bytes": 6227360,
+    "sha256": "0eaf5fe5668c957f355fbb68a926035bf5a037c3f7f542dd0fccd3c4d29d58e7"
+  },
+  "devices": [
+    {
+      "machine": "malta",
+      "result": "Malta PROM at physical 0x2000 overlaps the HG1 kernel ELF load segment"
+    },
+    {
+      "machine": "mipssim",
+      "result": "Missing RTL9602C MMIO at 0x18001300; data bus exception in prom_init"
+    }
+  ]
+}

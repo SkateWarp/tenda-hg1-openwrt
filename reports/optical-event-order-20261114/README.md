@@ -8,4 +8,6 @@ The same image restarted 11.55 seconds after the optical stop. GPIO0 again read 
 
 The production driver now uses this event order. The native and big-endian MIPS runtime tests verify GPIO13 low before event status is read. They also verify the shutdown when an upstream gate is lost during the event read and when the driver cannot lower GPIO13. The runtime suite passed 4,199 I/O fault injections.
 
+The follow-up RAM kernel used the production driver and completed its activation path. It remained active at O1 for 35.23 seconds with the fibre disconnected. The rebuilt production SquashFS also passed the MIPS userspace and network checks. [O1 and production image tests](../optical-o1-20261114/README.md)
+
 Before that run, a corrupted serial memory-read argument left U-Boot unresponsive during a volatile image check. A physical power cycle recovered the original U-Boot. The restarted transport checked each command's echo before submitting it and discarded two altered lines. CRC32 and image verification were then sent as separate commands. U-Boot confirmed the volatile arguments before booting the image from RAM. After the run, the original bootloader, both environments, the reviewed factory partition and all 17 saved files matched the verified baseline. Authenticated LuCI was accessible. [Serial recovery checks](serial-recovery.json)
