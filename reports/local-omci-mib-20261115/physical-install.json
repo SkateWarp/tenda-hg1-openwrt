@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "method": "sysupgrade with saved configuration",
+  "bootloader_and_factory_prefix_sha256_match": true,
+  "exact_firmware_partitions": true,
+  "rootfs_data_full_hash_matches_previous": false,
+  "original_uboot_seen_on_serial": true,
+  "linux_version_verified_over_pinned_ssh": true,
+  "packages": [
+    "libmbedtls21-3.6.7-r1",
+    "omci-mib-1-r1",
+    "rpcd-2026.10.04~d99f703e-r1",
+    "uhttpd-2026.11.05~93b05e0b-r1"
+  ],
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true,
+    "omci_mib_cli_reads_native_attribute": true
+  },
+  "image": {
+    "bytes": 5273855,
+    "sha256": "ebd76da3ac614215153cf80669a07bfeec356c66956c4842ecfd621f82e9300b"
+  },
+  "source": {
+    "reason": "valid",
+    "sha": "e1fff7b6ea64280cefdcb441c94f5f946afef7e8",
+    "verified": true
+  },
+  "backup_size": 8388608,
+  "ssh_exit_observed_during_handoff": 246,
+  "resumed_passive_serial_capture": true,
+  "jffs2_busy_inodes_seen": true,
+  "verified_utc": "2026-11-15T17:15:36.140049+00:00"
+}

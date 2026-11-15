@@ -1,0 +1,129 @@
+{
+  "status": "READY_FOR_CONTROLLED_FIBRE_TRIAL",
+  "image": {
+    "bytes": 5273855,
+    "sha256": "ebd76da3ac614215153cf80669a07bfeec356c66956c4842ecfd621f82e9300b"
+  },
+  "fibre_connected": false,
+  "attempts": [
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 26,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 20,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 2.678,
+      "attempt": 1
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 26,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 21,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 2.744,
+      "attempt": 2
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 19,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 6,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 1.068,
+      "attempt": 3
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 21,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 9,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 1.435,
+      "attempt": 4
+    },
+    {
+      "profile": "generic",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 19,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 7,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 1.307,
+      "attempt": 5
+    },
+    {
+      "profile": "huawei",
+      "error": 0,
+      "running": true,
+      "cold_configured": true,
+      "post_cold_configured": true,
+      "event_cycles": 20,
+      "ddm_cycles": 2,
+      "event_cycles_observed": 5,
+      "ddmi_cycles_observed": 1,
+      "onu_state": 1,
+      "los": 1,
+      "observation_seconds": 1.028,
+      "attempt": 6
+    }
+  ],
+  "first_observation": {
+    "state_after_first_observation_timeout": {
+      "running": 1,
+      "error": 0,
+      "event_cycles": 282,
+      "ddm_cycles": 12,
+      "cold_configured": 1,
+      "post_cold_configured": 1,
+      "onu_state": 1,
+      "los": 1
+    },
+    "optics_inhibited": true,
+    "no_pending_uci": true
+  },
+  "driver_ddmi_interval_ms": 3000,
+  "ddmi_observation_deadline_seconds": 12,
+  "automatic_retries": [
+    {
+      "initial": -5,
+      "result": 0
+    }
+  ],
+  "optical_startup_disabled": true,
+  "optical_outputs_inhibited": true,
+  "all_seven_nor_partitions_match": true,
+  "omci_profile_file_matches": true,
+  "authenticated_luci": true,
+  "same_installed_boot": true,
+  "verified_utc": "2026-11-15T17:22:04.944564+00:00"
+}

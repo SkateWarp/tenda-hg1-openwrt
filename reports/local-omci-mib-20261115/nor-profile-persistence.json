@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "source_image": {
+    "bytes": 5273855,
+    "sha256": "ebd76da3ac614215153cf80669a07bfeec356c66956c4842ecfd621f82e9300b"
+  },
+  "fibre_connected": false,
+  "checks": [
+    "The installed CLI applied the test profile included by sysupgrade",
+    "The saved profile returned in the kernel after a NOR reboot"
+  ],
+  "protected_and_firmware_partitions_match": true,
+  "original_profile_restored": true,
+  "restarted_boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true
+  },
+  "verified_utc": "2026-11-15T17:18:18.778254+00:00"
+}
