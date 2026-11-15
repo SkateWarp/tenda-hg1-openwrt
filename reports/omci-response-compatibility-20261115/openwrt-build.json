@@ -1,0 +1,107 @@
+{
+  "status": "PASS",
+  "build_id": "2026-11-15T15:56:51.267575+00:00",
+  "finished_at_utc": "2026-11-15T16:06:17.027100+00:00",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  },
+  "artifacts": {
+    "bank_report": {
+      "bytes": 2024,
+      "path": "bank-fit.json",
+      "sha256": "7db768d964539459f05250392e6ab0838166102209615012cb10050c57653f54"
+    },
+    "board_report": {
+      "bytes": 7374,
+      "path": "board-kernel-check.json",
+      "sha256": "011dabee347fa2858a81daacf0a39fe0226d9b1af4bbe1ba4f14791f90791dc9"
+    },
+    "dtb": {
+      "bytes": 3853,
+      "path": "board.dtb",
+      "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "735a8ad422dc51db66ffb390e80d585a0e8bc4a3abcf7ec6891be344fa3ffb46"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "kernel": {
+      "bytes": 1419741,
+      "path": "unsigned-kernel.bin",
+      "sha256": "de45edcd72a5b1f49f2f3118b8a1bfdcd4150b505f25ea4fb5245f34868e4b4e"
+    },
+    "kernel_config": {
+      "bytes": 58001,
+      "path": "kernel.config",
+      "sha256": "88279b87d23bf63d3b11161418a2f3cba046341e55071d66e9fb0a29147df349"
+    },
+    "openwrt_config": {
+      "bytes": 176625,
+      "path": "openwrt.config",
+      "sha256": "b1df2a0390015d6bd683c1a9959df5a6874ecd0492ebc3b14ffb8141aa679f0d"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3836924,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "6fcb4b5c77960fa9bb10b3d920832a18895bfaac79109c1c1b2d76455adb0848"
+    },
+    "rootfs_report": {
+      "bytes": 35323,
+      "path": "rootfs-inspection.json",
+      "sha256": "4947d176177d54fa6c1365aa777d5d0d8985381d542c683ce6045c399a5ca586"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "439273424d7a7c576a980a85a17b1a82ceaad9d867efb29d13f8e4c28471462c"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "bfbc5441a1709bfeb8b5fcd9b0d5d3808e4f8ba5631c3d3988ff51da2fed769c"
+    },
+    "sysupgrade": {
+      "bytes": 5263615,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "ca49fad4412cdecc5a744eec2222384aa5400ac872b7fb3001b1ab08b13febdd"
+    }
+  },
+  "build_port_commit": "23054375821d3f3a415a43c294d8b3df98563264",
+  "build_manifest_sha256": "4514f3d2f4e4022b0fe8b3cc3ab3f6fa72a48bf01fefbf203f4b3f0c417c3bbe",
+  "build_source_manifest_sha256": "eebc7523bf283e2b26cd5d5bc676c97b49b045f22500fbf558edd3767c112ba5",
+  "source_manifest_sha256": "f8b96d3e8cb0ef2610b66e4d7bfe223636d030d08cac5c3810599f97276e931c",
+  "signed_apks_verified": 115,
+  "source_check": {
+    "status": "PASS",
+    "source_files": 306,
+    "patches": 4,
+    "standalone_packages": 3,
+    "removed_files": 12,
+    "build_source_records": 1121,
+    "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+  },
+  "same_optical_recovery_source_as_read_only_hardware_test": true,
+  "optical_recovery_source_sha256": "4f1a902b7aaecb52daa2b249c0270f5b304a388c6f6ee081b4abc5cd8c3c9fcf",
+  "qemu_mips_control_checks": {
+    "boot_and_persistence": 6,
+    "luci_browser": 39,
+    "pppoe_and_vlan": 24
+  }
+}

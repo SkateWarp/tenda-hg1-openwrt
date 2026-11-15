@@ -6,6 +6,14 @@ The stock firmware applies `OMCI_FAKE_OK` in its reply builder after the operati
 
 The test model reads all five saved identity fields from the actual OMCI responder and checks both Software image instances. It also verifies success replies after failed requests, the lack of a provisioning event, the original MIB Data Sync value, duplicate replies, integrity rejection, MIB uploads and the disabled mode. All four OMCI service suites passed under native sanitizers and on big-endian MIPS in QEMU. The provisioner passed twenty-six tests, including failure before identity staging when an enabled setting requires a different kernel.
 
+## Firmware build
+
+The OpenWrt snapshot `r0-17e9e83` with Linux `6.18.63` includes both the optical recovery and the optional response policy. Both firmware images passed the payload, layout and loader memory checks. The public key from the built SquashFS verified all 115 runtime APKs. The source reconstruction checked the four patches, standalone package sources, pinned feeds and all 1,121 recorded build inputs. [Build record](openwrt-build.json) · [Image checks](package-check.json)
+
+The exact SquashFS passed six boot and persistence checks on the big-endian MIPS Malta control kernel. The 39 LuCI browser checks verified all five identity fields and the disabled default for OMCI Fake OK. After saving the fields and enabling the setting, a fresh boot read them back from the writable configuration. The isolated Ethernet lab passed 24 checks covering routed PPPoE, reconnection with a new address, NAT, passthrough for all 4,094 usable VLAN IDs and bidirectional VLAN translation. The Malta runs exercise the real userspace and virtual Ethernet. [Startup and persistence](qemu-rootfs.json) · [LuCI browser checks](qemu-luci.json) · [Network checks](qemu-network.json)
+
+The installed HG1 accepted the exact upgrade image in `sysupgrade -T`. Its running boot, all seven NOR partition hashes and all seventeen saved files verified after the check. The combined image carries the optical recovery source from the read-only RAM test on the HG1. Installation of this build and GPON registration with an OLT remain pending. [Upgrade preflight](installed-upgrade-check.json) · [Physical optical recovery](../optical-tx-deadline-20261115/README.md)
+
 ## Traffic descriptors in ME 280
 
 The earlier vendor-stack profile for Claro Dominicana was later named AS6400. It seeded instances 1 through 5 of ME 280 with zero traffic descriptors at startup and removed those instances from the running vendor MIB when applying the profile. The earliest archived source that contains the implementation is commit `4c1a6fbc4333258d6f89c576259c6aa812957108` of the previous Mongoose console. A later O5 inspection recorded zero CIR, PIR, CBS and PBS in those rows, with the relevant local queue PIR registers at their 18-bit maximum. The archived tests did not isolate the throughput effect or identify a specific original offending descriptor.

@@ -184,7 +184,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.getByLabel('LOID', {exact: true}).fill('synthetic-loid');
         await page.getByLabel('LOID password', {exact: true}).fill('test-pass');
         await page.getByLabel('OLT compatibility mode', {exact: true}).selectOption('zte');
-        const fakeOk = page.getByLabel('OMCI Fake OK', {exact: true});
+        const fakeOk = page.locator('#cbi-gpon input[data-widget-id="widget.cbid.gpon.identity.fake_ok"]');
         check('OMCI Fake OK is off by default', !(await fakeOk.isChecked()));
         await fakeOk.check();
         await page.getByLabel('OMCC version', {exact: true}).selectOption('162');
