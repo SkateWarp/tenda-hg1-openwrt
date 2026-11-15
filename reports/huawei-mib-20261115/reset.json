@@ -1,0 +1,108 @@
+{
+  "status": "PASS",
+  "scope": "Isolated MIPS reset entry points with recording adapters",
+  "probe_sha256": "4570e07d7528fb25d9048733b6dc66a73260d4b66bd279cde4a1e9ac0e13bafc",
+  "classes": [
+    {
+      "library": "mib_Me350.so",
+      "feature_0x14_enabled": true,
+      "initializer_result": 0,
+      "reset_executed": true,
+      "hardware_access": false,
+      "class_id": 350,
+      "instance": 0,
+      "row_bytes": 48,
+      "recorded_reset_calls": [
+        "remove",
+        "remove",
+        "MIB_Default",
+        "MIB_Set",
+        "omci_GetOltAccAttrSet",
+        "OMCI_MeOperCfg"
+      ],
+      "operation_bitmap": 768,
+      "registered_callbacks": {
+        "0": "HwMe350DrvCfg",
+        "12": "omci_mib_oper_dump_default_handler",
+        "36": "omci_mib_me_350_oper_reset"
+      },
+      "sha256_by_firmware_year": {
+        "2021": "009d1563a9b67a0117bfa008845d9c3f15d9e331899313f621670b3fc29d7bca",
+        "2026": "6f82cf4327b133ea9f1890721f92561500e3917ac0b9d7f028b9a79d2304f891"
+      },
+      "feature_disabled_skipped_reset_on_both": true
+    },
+    {
+      "library": "mib_Me370.so",
+      "feature_0x14_enabled": true,
+      "initializer_result": 0,
+      "reset_executed": true,
+      "hardware_access": false,
+      "class_id": 370,
+      "instance": 257,
+      "row_bytes": 16,
+      "recorded_reset_calls": [
+        "MIB_Default",
+        "MIB_Set",
+        "omci_GetOltAccAttrSet",
+        "OMCI_MeOperCfg"
+      ],
+      "operation_bitmap": 768,
+      "registered_callbacks": {
+        "12": "omci_mib_oper_dump_default_handler",
+        "36": "omci_mib_me_370_oper_reset",
+        "40": "omci_mib_me_370_oper_update"
+      },
+      "sha256_by_firmware_year": {
+        "2021": "4e5428430250a01fed722d78430e5b624f393f4130061a33a6bf0ac25645528f",
+        "2026": "4658e8c98428b8b8fe06b99cde1b695953f2577d3c17176e3f6e1752dad9c824"
+      },
+      "feature_disabled_skipped_reset_on_both": true
+    },
+    {
+      "library": "mib_Me373.so",
+      "feature_0x14_enabled": true,
+      "initializer_result": 0,
+      "reset_executed": true,
+      "hardware_access": false,
+      "class_id": 373,
+      "instance": 0,
+      "row_bytes": 400,
+      "recorded_reset_calls": [
+        "MIB_Default",
+        "MIB_Set",
+        "omci_GetOltAccAttrSet",
+        "OMCI_MeOperCfg"
+      ],
+      "operation_bitmap": 768,
+      "registered_callbacks": {
+        "12": "omci_mib_oper_dump_default_handler",
+        "36": "omci_mib_me_373_oper_reset"
+      },
+      "parts": 3,
+      "part_lengths": [
+        25,
+        25,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reference_huawei_model_present": true,
+      "sha256_by_firmware_year": {
+        "2021": "75eee01ce47ad8f9f1e16a12004b9ed351b0130a3d3bd9ae637405f4af33f5a0",
+        "2026": "21ccc22c2d86d5cf06a0bc879ad0b7bfd70055e7bb6260ee2b83f131397b0b64"
+      },
+      "feature_disabled_skipped_reset_on_both": true
+    }
+  ]
+}

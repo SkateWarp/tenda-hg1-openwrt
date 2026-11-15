@@ -28,6 +28,8 @@ Manual operation, passthrough and enabled user translation bypass automatic NIC 
 
 [Downstream resources](overlay/tools/tenda-hg1/DOWNSTREAM-SERVICES.md) are now installed without requiring an upstream allocation. This includes a supported bidirectional route waiting for its grant and non-default multicast GEMs. The implementation remains incomplete for multicast replication, learned-address-dependent bridge operations and legacy ME 78 treatment. Manual/passthrough resource selection still uses the older installer. Physical packet retirement before downstream SID reuse and AES active-bank completion also remain open. The CPU interpreter does not establish hardware VLAN acceleration or standards conformance.
 
+The current HG1 inventory uses the community MIB. Huawei classes 350, 370 and 373 require a compatible implementation and live OLT testing. The reset and callback inspection covers both Tenda firmware versions. [Huawei managed-entity report](reports/huawei-mib-20261115/README.md)
+
 ## Optical state and resource ownership
 
 Optical initialization uses validated RTL8290B parameters from the same unit's protected factory partition. The runtime serializes register access and supervises FSU, diagnostics, thermal events and allocations. Faults stop the attempt and require reboot. Polling currently supplies events because a native GPIO interrupt domain is not implemented. Electrical inhibition, timing and optical output still require measurement. [The optical and persistence guide](overlay/tools/tenda-hg1/OPTICS-PERSISTENCE.md) describes the sequence and limits.
