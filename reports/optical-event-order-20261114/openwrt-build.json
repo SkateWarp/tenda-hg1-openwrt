@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "build_id": "2026-11-15T02:52:00.198127+00:00",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_manifest_sha256": "9af93be6db13cf95cd8d69ab608bd1eda2c4d979344bdb1bdf737a37b3d39406",
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  },
+  "archive_checks": {
+    "exact_archive_members": true,
+    "only_plain_files": true,
+    "kernel_exact": true,
+    "rootfs_exact": true,
+    "layout": true,
+    "member_hashes": true,
+    "openwrt_metadata_board": true,
+    "factory_size_and_kernel": true,
+    "factory_rootfs": true,
+    "factory_erased_gaps": true,
+    "overlay_first_boot_marker": true,
+    "kernel_bss_below_loader_buffer": true,
+    "transfer_buffer_below_reserved_memory": true,
+    "kernel_stored_buffer_below_reserved_memory": true
+  },
+  "artifacts": {
+    "kernel": {
+      "bytes": 1413826,
+      "path": "unsigned-kernel.bin",
+      "sha256": "9e7a150914001efbe916b4cbce720814c4070631d33669bacc90f4d805eda58a"
+    },
+    "rootfs": {
+      "bytes": 3834200,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "21a0543f71eb5cbfafd5635cf6ba9980b09f0dd272452cebda708f7deb94dcab"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "fe2d1db4595c11d1de2cbe553c2dbe0ddcced2a6b540f9502289a7b0088c9754"
+    },
+    "sysupgrade": {
+      "bytes": 5263615,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "978371a05cbcde37f44d0fd2e7bd08c3954a2fa42047eea27aad037b91584a89"
+    }
+  },
+  "source_verification": {
+    "status": "PASS",
+    "source_files": 292,
+    "patches": 4,
+    "standalone_packages": 3,
+    "removed_files": 10,
+    "build_source_records": 1104,
+    "scope": "Pinned upstream plus explicit patches, additive files, standalone packages and pinned feeds; file modes, links and all recorded source hashes checked. This is not a second binary build."
+  },
+  "on_device_flash_install_tested": false
+}

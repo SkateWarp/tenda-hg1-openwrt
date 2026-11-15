@@ -1,0 +1,59 @@
+--- a/drivers/net/ethernet/realtek/luna_hg1_optics.inc
++++ b/drivers/net/ethernet/realtek/luna_hg1_optics.inc
+@@ -295,6 +295,23 @@
+ /* The event setup can leave GPIO0 reading high. Reacquire the calibrated
+  * TX sample before the low request, with the upstream gates closed.
+  */
++static int hg1_optics_setup_events_locked(void)
++{
++	unsigned ignored;
++	int ret = 0;
++
++	/* Stock's B-chip status setup. Service the latched events by polling,
++	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
++	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
++	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
++	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
++	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
++	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
++	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
++	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
++	return ret;
++}
++
+ static int hg1_optics_prepare_tx_locked(void)
+ {
+ 	u32 sample;
+@@ -315,6 +332,8 @@
+ 	hg1_late_tx_sample('T', 13, true);
+ 	if (!first)
+ 		first = hg1_optics_delay(NULL, 10000, 10200);
++	if (!first)
++		first = hg1_optics_setup_events_locked();
+ 	if (!first)
+ 		first = hg1_seq_tx_power_refresh(&hg1_opt.sequence,
+ 						hg1_opt.parameters, sizeof(hg1_opt.parameters),
+@@ -364,7 +383,6 @@
+ {
+ 	const struct firmware *fw;
+ 	const struct hg1_seq_startup_timeouts timeout = {2000000, 2000000, 2000000};
+-	unsigned ignored;
+ 	int ret;
+ 
+ 	lockdep_assert_held(&bosa_lock);
+@@ -398,15 +416,6 @@
+ 		hg1_late_tx_trace.start = ktime_get_ns();
+ 		hg1_late_tx_sample('E', 0, true);
+ 	}
+-	/* Stock's B-chip status setup. Service the latched events by polling,
+-	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
+-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
+-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
+-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+ 	if (!ret) ret = hg1_optics_prepare_tx_locked();
+ 	if (hg1_late_tx_trace.start)
+ 		hg1_late_tx_sample('H', 13, true);

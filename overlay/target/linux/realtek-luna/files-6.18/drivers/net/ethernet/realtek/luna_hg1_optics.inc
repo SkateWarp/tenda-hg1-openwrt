@@ -211,8 +211,26 @@ static int hg1_optics_restore_tx_disable_locked(int first)
 	return first ?: (restore ?: hg1_optics_budget());
 }
 
-/* The event setup can leave GPIO0 reading high. Reacquire the calibrated
- * TX sample before the low request, with the upstream gates closed.
+/* The B chip latches its status events here. The GPIO provider cannot
+ * deliver their interrupt, so the optical worker polls them at runtime.
+ */
+static int hg1_optics_setup_events_locked(void)
+{
+	unsigned int ignored;
+	int ret;
+
+	ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
+	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
+	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
+	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
+	return ret;
+}
+
+/* Lower GPIO13 before reading the event status, as V26 does. Keep
+ * event setup and calibrated TX acquisition inside the guarded interval.
  */
 static int hg1_optics_prepare_tx_locked(void)
 {
@@ -233,6 +251,8 @@ static int hg1_optics_prepare_tx_locked(void)
 	first = gpiod_set_raw_value(laser_tx_dis, false);
 	if (!first)
 		first = hg1_optics_delay(NULL, 10000, 10200);
+	if (!first)
+		first = hg1_optics_setup_events_locked();
 	if (!first)
 		first = hg1_seq_tx_power_refresh(&hg1_opt.sequence,
 						hg1_opt.parameters, sizeof(hg1_opt.parameters),
@@ -279,7 +299,6 @@ static int hg1_optics_start_locked(void)
 {
 	const struct firmware *fw;
 	const struct hg1_seq_startup_timeouts timeout = {2000000, 2000000, 2000000};
-	unsigned ignored;
 	int ret;
 
 	lockdep_assert_held(&bosa_lock);
@@ -309,15 +328,6 @@ static int hg1_optics_start_locked(void)
 					 sizeof(hg1_opt.parameters), &timeout);
 	if (!ret) ret = hg1_seq_post_cold_init(&hg1_opt.sequence, hg1_opt.parameters,
 					      sizeof(hg1_opt.parameters));
-	/* Stock's B-chip status setup. Service the latched events by polling,
-	 * because the Luna GPIO provider does not implement an IRQ domain yet. */
-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xff);
-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x381, 1);
-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x384, &ignored);
-	if (!ret) ret = hg1_map_read(&hg1_opt.map, 0x385, &ignored);
-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x259, 0xfe);
-	if (!ret) ret = hg1_map_write(&hg1_opt.map, 0x25a, 0xff);
 	if (!ret) ret = hg1_optics_prepare_tx_locked();
 	if (ret) goto fail;
 	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;

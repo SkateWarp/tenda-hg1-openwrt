@@ -64,6 +64,8 @@ static bool generic_bosa;
 static int generic_calibrations;
 static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
+static unsigned event_reads;
+static int event_disable_level;
 static bool power_output, initial_power_requires_reset;
 static unsigned initial_power_requests, initial_power_delay_us, bosa_resets;
 static u64 initial_power_settles_at;
@@ -73,7 +75,7 @@ enum tx_fault {
  TX_OK, TX_DISABLE_SET, TX_DISABLE_READ, TX_ADC_GUARD, TX_ADC_TIMEOUT,
  TX_POWER_WRITE, TX_RESTORE_SET, TX_RESTORE_HIGH, TX_REQUIESCE_HIGH,
  TX_IDENTITY_GATE, TX_RELEASE_HIGH, TX_RELEASE_GATE, TX_POWER_DIRECTION,
- TX_INITIAL_POWER_GATE
+ TX_INITIAL_POWER_GATE, TX_EVENT_GATE
 };
 static enum tx_fault tx_fault;
 static struct { bool hold; } luna_ploam_cfg_live;
@@ -86,7 +88,12 @@ static void usleep_range(unsigned low,unsigned high) {
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
- if(reg==0x385 && !r) power_level=1;
+ if (reg==0x385 && !r) {
+  power_level=1;
+  event_reads++;
+  event_disable_level=disable_level;
+  if (tx_fault==TX_EVENT_GATE) tx_gate=1;
+ }
  if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_GUARD)
   tx_process=1;
  if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_TIMEOUT)
@@ -232,6 +239,7 @@ static void reset(unsigned fail) {
  luna_activation_ready=false; luna_ploam_cfg_live.hold=true;gpon_sn_bytes[0]=1;
  tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
+ event_reads=0;event_disable_level=-1;
  initial_power_requests=initial_power_delay_us=bosa_resets=0;
  initial_power_settles_at=0;initial_power_error=0;
  initial_power_requires_reset=false;
@@ -245,6 +253,7 @@ int main(void) {
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;
  assert(hg1_opt.running && hg1_opt.sequence.cold_configured && hg1_opt.sequence.post_cold_configured);
  assert(!power_level && !disable_level && activation_calls==1);
+ assert(event_reads==1 && event_disable_level==0);
  assert(!generic_calibrations);
  assert(!hg1_optics_start_locked() && bus.calls==cold_calls && activation_calls==1);
  hg1_optics_service_locked();assert(hg1_opt.running && hg1_opt.ddm_cycles==1 && hg1_optics_valid()==29);
@@ -293,7 +302,13 @@ int main(void) {
   assert(power_level && disable_level && gpon_hold && !tx_process && !tx_gate);
   assert(tx_config==GPON_US_CFG_BEN_POLAR && !hg1_opt.tx_prepare_deadline);
   assert(disable_edges==(fault==TX_POWER_DIRECTION?0:2));
+  if (fault==TX_DISABLE_SET || fault==TX_DISABLE_READ || fault==TX_POWER_DIRECTION)
+   assert(!event_reads);
  }
+ reset(0);tx_fault=TX_EVENT_GATE;
+ assert(hg1_optics_start_locked()==-EPERM && event_reads==1 && event_disable_level==0);
+ assert(bus.registers[0x259]==0xff && !activation_calls && disable_edges==2);
+ assert(power_level && disable_level && gpon_hold && !tx_gate && !hg1_opt.tx_prepare_deadline);
  reset(0);file_data[1500]=1;assert(!hg1_optics_start_locked());
  assert(luna_activation_ready && disable_edges==2 && !power_level && !disable_level);
  /* A high readback can clear when the identified RTL8290B is reset. */

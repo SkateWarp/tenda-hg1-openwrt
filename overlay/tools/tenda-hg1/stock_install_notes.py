@@ -23,7 +23,8 @@ Keep a complete 8 MiB dump, separate boot/env/env2/config backups and printenv
 output outside the ONT. They must belong to this unit. Maintain a working serial
 console and uninterrupted power. Serve hg1-stock-migration.bin by TFTP on an
 isolated local Ethernet network, interrupt U-Boot and set ipaddr/serverip for
-that network. No operator addresses or credentials are supplied here.
+that network. Enter one command at a time. Check that the serial console echoes
+the full command exactly before pressing Enter.
 
 Load the image and check length and CRC before erasing anything:
 
