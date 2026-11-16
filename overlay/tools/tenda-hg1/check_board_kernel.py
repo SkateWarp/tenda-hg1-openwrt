@@ -125,23 +125,34 @@ def parse_config(data):
 
 
 def overlay_dispatch(source):
-    # Run only the host shell wrapper with both external functions replaced.
+    # Run the wrapper with the board, migration and mount boundaries replaced.
     # No /sbin/mount_root, target executable, mount or block device is invoked.
     script = source.replace('/sbin/mount_root', 'fake_mount_root')
-    script += '\nboard_name() { printf "%s" "$TEST_BOARD"; }\n'
-    script += 'hg1_overlay_board() { [ "$TEST_BOARD" = "tenda,hg1" ]; }\n'
-    script += 'hg1_overlay_root_ready() { return 0; }\n'
-    script += 'fake_mount_root() { printf "%s\\n" "$*"; }\n'
+    script += r'''
+hg1_overlay_board() { [ "$TEST_BOARD" = tenda,hg1 ]; }
+hg1_restore_saved_config() { printf 'restore\n'; [ "$TEST_STATE" != invalid ]; }
+hg1_overlay_root_ready() { [ "$TEST_STATE" = ready ] || [ "$TEST_RAM" = 1 ]; }
+fake_mount_root() {
+    printf '%s\n' "$*"
+    if [ "$1" = ram ]; then TEST_RAM=1; fi
+}
+TEST_BOARD="$1"; TEST_STATE="$2"; TEST_RAM=0
+shift 2
+mount_root "$@"
+'''
     outcomes = []
-    for board, args, expected in (
-        ('tenda,hg1', [], ''), ('tenda,hg1', ['start'], 'start'),
-        ('tenda,hg1', ['done'], 'done'), ('test,other', [], ''),
-        ('test,other', ['start'], 'start'),
+    for board, args, state, expected in (
+        ('tenda,hg1', [], 'ready', 'restore\n'),
+        ('tenda,hg1', ['start'], 'ready', 'restore\nstart'),
+        ('tenda,hg1', ['start'], 'invalid', 'restore\nram'),
+        ('tenda,hg1', ['start'], 'unmounted', 'restore\nstart\nram'),
+        ('tenda,hg1', ['done'], 'ready', 'done'),
+        ('test,other', [], 'ready', ''),
+        ('test,other', ['start'], 'ready', 'start'),
     ):
-        command = script + '\nTEST_BOARD="$1"; shift; mount_root "$@"\n'
-        result = subprocess.run(['/bin/sh', '-c', command, 'hg1-overlay-test',
-                                 board, *args], capture_output=True, text=True)
-        outcomes.append({'board': board, 'arguments': args,
+        result = subprocess.run(['/bin/sh', '-c', script, 'hg1-overlay-test',
+                                 board, state, *args], capture_output=True, text=True)
+        outcomes.append({'board': board, 'arguments': args, 'restore_state': state,
                          'pass': result.returncode == 0
                          and result.stdout == expected + '\n'})
     return outcomes

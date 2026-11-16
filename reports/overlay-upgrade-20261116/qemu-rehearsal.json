@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "scope": "Exact signed HG1 SquashFS images, MIPS 4Kc Malta kernel, 1 MiB block2mtd. Fixture explicitly runs the tested migration helper before procd on the successor.",
+  "old_rootfs": {
+    "bytes": 3844000,
+    "sha256": "7e174f4e33224a102bf761a33599f7d70ee96a9e68de6052f5641928fcd0c1c8"
+  },
+  "new_rootfs": {
+    "bytes": 3847464,
+    "sha256": "790839a9c54260f52d2a4fef1b9b1029e6cb0bce65dd760ea02c049fd0173955"
+  },
+  "new_kernel": {
+    "bytes": 1432502,
+    "sha256": "92b5372d90d0760fcbb8059bb0641d18a8d5240a4c157e41ac5bca4f153be958"
+  },
+  "helper": {
+    "bytes": 6069,
+    "sha256": "c262f0eaa2aa959a3ac77c5375bbed6dc7018aba3eea3aae211256da08bfa60a"
+  },
+  "checks": [
+    {
+      "name": "OpenWrt backup accepted and staged without changing active configuration or apk",
+      "pass": true
+    },
+    {
+      "name": "target hashes match and offline restore retires the old upper with the explicit package inventory saved",
+      "pass": true
+    },
+    {
+      "name": "normal launcher serves only the new apk catalogue and LuCI menu, while saved settings and keys match",
+      "pass": true,
+      "saved_files": {
+        "/etc/config/upgradetest": "92b7bd3eb744c42e76d1d252f571b6bd2c7dbfb4873d88877a05ea8f7e63e4a7",
+        "/etc/sysupgrade.conf": "61a27028f5a61d8d809d65d23b7bf1a48c641da9b1267d4f653a52e360ea0ca3",
+        "/etc/upgrade-note": "a043bbb818d49b9f9b4818ed4f6cdb37ece091c52e8f64f218c845178f677ed7",
+        "/etc/shadow": "8878639d935d501aeafe7c033dfc7e66bb24383d3f6939f746e64840a4a33fa4",
+        "/etc/dropbear/dropbear_ed25519_host_key": "f2e22f335db878e2876d8b52bb7724f152056c64ce42af355cab74ea3ce9004b",
+        "/etc/uhttpd.key": "23685dc2b3b7cc572247ff7d738051f28b819eca066aa5737d56aba09decf7fe"
+      }
+    },
+    {
+      "name": "Warm reboot keeps the restored settings, apk catalogue and signed package inventory",
+      "pass": true
+    }
+  ],
+  "at_utc": "2026-11-16T21:43:18.478090+00:00"
+}
