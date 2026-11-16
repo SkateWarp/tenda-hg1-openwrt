@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "started_at": "2026-11-16T22:34:55.047874+00:00",
+  "warm_reboots": [
+    {
+      "status": "PASS",
+      "cycle": 1,
+      "reachable_seconds": 99.88,
+      "serial_shutdown_result_zero": true,
+      "original_bootloader_seen": true,
+      "optical": {
+        "driver_ready": "1",
+        "activation_ready": "1",
+        "init_error": "0",
+        "onu_state": "1",
+        "los": "1",
+        "nic_reset_pending": "0"
+      },
+      "configuration_and_apk_verified": true,
+      "lan_and_power_triggers_restored": true,
+      "completed_at": "2026-11-16T22:37:30.584461+00:00"
+    },
+    {
+      "status": "PASS",
+      "cycle": 2,
+      "reachable_seconds": 98.48,
+      "serial_shutdown_result_zero": true,
+      "original_bootloader_seen": true,
+      "optical": {
+        "driver_ready": "1",
+        "activation_ready": "1",
+        "init_error": "0",
+        "onu_state": "1",
+        "los": "1",
+        "nic_reset_pending": "0"
+      },
+      "configuration_and_apk_verified": true,
+      "lan_and_power_triggers_restored": true,
+      "completed_at": "2026-11-16T22:40:03.707747+00:00"
+    }
+  ],
+  "lan_led": {
+    "max_brightness": 1,
+    "off_readback": 0,
+    "on_readback": 1,
+    "original_trigger": "switch-link",
+    "switch_trigger_restored": true,
+    "available_in_luci": true,
+    "ethernet_carrier": 1
+  },
+  "completed_at": "2026-11-16T22:40:03.904437+00:00",
+  "source": "0c6e663f6d2028a8d163a21e0daaed010f6cfe0a"
+}
