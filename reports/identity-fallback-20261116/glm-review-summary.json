@@ -1,0 +1,28 @@
+{
+  "status": "MODEL_COMPLETED_FINAL_RECOVERED_FROM_SESSION_STORE",
+  "model": "glm-5.3",
+  "provider": "opencode",
+  "variant": "max",
+  "max_output_tokens": 131072,
+  "finish_reason": "stop",
+  "model_time": {
+    "created": 1794798926132,
+    "completed": 1794799020234
+  },
+  "usage": {
+    "total": 85683,
+    "input": 25922,
+    "output": 1046,
+    "reasoning": 9617,
+    "cache": {
+      "write": 0,
+      "read": 49098
+    }
+  },
+  "final_text_bytes": 4548,
+  "final_text_sha256": "891aad5d50ad94420c2b747e2642da8b018495b572d85fba4cada3b002bc1759",
+  "cli_output_bytes": 0,
+  "scope": "A first transport attempt closed and retried. The model then finished normally. The CLI emitted no JSON and retained its watcher after the model loop exited; recover only final text and usage from the authoritative local session store, excluding reasoning parts. No model request repeated.",
+  "conclusion": "No concrete defect found in the shown helper, validation, package integration and host tests.",
+  "qualification_addendum": "The review treated BusyBox behavior as an inference. Subsequent actual MIPS BusyBox tests in this report verify it, including strict failure detection and partial overrides. Raw reasoning is not included."
+}

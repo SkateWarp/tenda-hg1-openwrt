@@ -70,7 +70,7 @@ The driver includes corrections for [receive isolation](overlay/tools/tenda-hg1/
 
 The [AES transaction report](reports/aes-transaction-20261116/README.md) records two independently reproduced regressions, the small linked metadata reader, native and MIPS checks and the new offline candidate. Its exact rootfs passes the QEMU control with a substitute Malta kernel. Broad userspace evidence retains its earlier image identity, supported by a fresh content comparison. The physical unit has not received this candidate.
 
-[Identity defaults](overlay/tools/tenda-hg1/IDENTITY-DEFAULTS.md) distinguish retained manual values, the protected identity copy and automatic firmware versions. Package `gpon-provision` release `1-r10` repairs the automatic software fallback when `/etc/build-id` is absent, using the standard OpenWrt revision instead. Missing valid automatic metadata now refuses identity staging before driver writes; explicit manual versions remain available. This correction is an installable package change and leaves the kernel unchanged.
+[Identity defaults](overlay/tools/tenda-hg1/IDENTITY-DEFAULTS.md) distinguish retained manual values, the protected identity copy and automatic firmware versions. Package `gpon-provision` release `1-r10` repairs the automatic software fallback when `/etc/build-id` is absent, using the standard OpenWrt revision instead. Missing valid automatic metadata now refuses identity staging before driver writes; explicit manual versions remain available. This correction is an installable package change and leaves the kernel unchanged. The [qualification report](reports/identity-fallback-20261116/README.md) records the actual LuCI package update, strict MIPS runtime checks, optical recovery audit and host-space controls.
 
 The [matched GPIO13 comparison](reports/gpio13-matched-cold-20261114/README.md) shows different GPIO0 DATA outcomes after the same cold optical sequence and matched power cycles. The late low request returned `EIO` with GPIO13 high and read back low with GPIO13 low. The low arm kept that readback after GPIO13 returned high. Both diagnostics stopped before ranging. A software reset can still produce an [earlier failure at the first power request](reports/gpio13-state-20261114/README.md).
 
@@ -140,6 +140,8 @@ python3 tools/tenda-hg1/stock_install_notes.py
 ```
 
 `prepare.py` fetches the pinned upstream commit, verifies and applies the explicit patch series, then copies the additive sources and standalone packages. It verifies the resulting files against the source manifest. It never overwrites an existing destination. The build prepares official LuCI and packages feeds at the revisions in `luci-feed.lock.json`; it refuses to overwrite an altered existing checkout. First-time preparation requires network access. Private firmware dumps are not required to build. Outputs are written to `artifacts/hg1/`. Local package keys and metadata can change artifact hashes between hosts, so the project does not promise identical binaries from independently configured environments.
+
+Check available build storage with `python3 tools/check_host_space.py ~/hg1-build` from this repository before starting a compilation. The default minimum is 8 GiB. For a WSL distribution stored on Windows drive C, add `--wsl-host-drive C` to check that backing drive as well as the Linux filesystem. A low-space result returns a nonzero exit status. The utility belongs to the host workflow and is not installed on the ONT.
 
 ## Validation and outstanding work
 

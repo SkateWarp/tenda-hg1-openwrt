@@ -1,0 +1,16 @@
+F
+======================================================================
+FAIL: test_valid_unit_stages_identity_and_never_laser_values (__main__.ProvisionTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_hg1_provision.py", line 88, in test_valid_unit_stages_identity_and_never_laser_values
+    self.assertEqual(values['onu_sw_ver1'], 'OWRT-abcdef0\n')
+AssertionError: '\n' != 'OWRT-abcdef0\n'
+- 
++ OWRT-abcdef0
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.063s
+
+FAILED (failures=1)

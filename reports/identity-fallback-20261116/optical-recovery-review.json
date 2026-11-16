@@ -1,0 +1,37 @@
+{
+  "status": "EXISTING_SOFTWARE_RECOVERY_REVIEWED",
+  "kernel_changed_for_this_fix": false,
+  "cases": [
+    {
+      "condition": "Known TX-preparation timeout or retained-high power state during startup",
+      "response": "At most one cold retry, only after verified inhibition and cleanup; both attempts share the same calibration snapshot and 15-second deadline."
+    },
+    {
+      "condition": "Failure to verify TX_DISABLE, power inhibition or cleanup",
+      "response": "Keep the startup refusal/error latched; no cold retry can bypass those checks."
+    },
+    {
+      "condition": "DDMI busy returns EAGAIN",
+      "response": "Retry at the normal sampling cadence; per-channel data expires after its bounded cache age."
+    },
+    {
+      "condition": "Empty, overflowed or incomplete bandwidth capture",
+      "response": "Treat it as missing measurement rather than a bus fault, unless the sequence records an actual error."
+    },
+    {
+      "condition": "FSU does not complete during continuous O5",
+      "response": "Stop and inhibit optics after the 30-second O5 bound; error remains latched and a reboot is required."
+    },
+    {
+      "condition": "Runtime bus/sequence error",
+      "response": "Stop optics and retain the fault. General automatic replay after a partially applied analog operation is not implemented or qualified."
+    }
+  ],
+  "validation": {
+    "native_injected_io_failures": 4199,
+    "native_sanitizers": "PASS",
+    "freestanding_big_endian_mips": "PASS",
+    "physical_recovery_tested_this_milestone": false
+  },
+  "scope": "Current production lifecycle and service code inspected and tested at modeled boundaries. The review does not establish electrical recovery, live-fibre reconnection or OLT interoperability."
+}

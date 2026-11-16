@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3840992,
+    "sha256": "d939bb8f8489a0a31d0938f9cf7e9e079b185ce1e2e07cee17c81824e1cda3ff"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "packages": {
+    "gpon-provision-1-r9.apk": {
+      "bytes": 44890,
+      "sha256": "96b18d098874d37688869612d9299de2b80a5a27e632eb88fcfde744e6c4f4f4"
+    },
+    "unsigned.apk": {
+      "bytes": 1723,
+      "sha256": "8db4ed3f439478382347d049a687100aabf578b7a0f826995dd0d50d3d9ed77d"
+    },
+    "gpon-provision-1-r10.apk": {
+      "bytes": 45311,
+      "sha256": "b3f78e5be932d700e13c51609690d9dfa88e6f6b33a8040cbce45ba1de9afbeb"
+    }
+  },
+  "unsigned_package_rejected": true,
+  "browser": {
+    "status": "PASS",
+    "uploads": [
+      {
+        "file": "gpon-provision-1-r10.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading gpon-provision (1-r9 -> 1-r10)\n  Installing file to etc/config/gpon.apk-new\n  Executing gpon-provision-1-r10.post-upgrade\nOK: 12.5 MiB in 116 packages\nDismiss"
+      }
+    ],
+    "javascript_errors": []
+  },
+  "legacy_services_not_reintroduced": true,
+  "upgraded_packages_preserve_configuration": true,
+  "packages_and_settings_survive_reboot": true
+}

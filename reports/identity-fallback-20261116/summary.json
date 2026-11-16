@@ -1,0 +1,52 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "43b5faf2fbafb38e6388fa635c89ba50d284b920",
+  "source_manifest_sha256": "679bb40d8ab71578f7c38905a325586f7bf52304e1b14c75c92ff3115a56b8bb",
+  "build_id": "2026-11-16T03:14:49.532705+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424254,
+      "path": "unsigned-kernel.bin",
+      "sha256": "1732c23cc5cd89de8d0ad7d9a8e07b391c0700c654fbbefb8d879125f7a8ceb2"
+    },
+    "rootfs": {
+      "bytes": 3841320,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "bca8afa082c5a0760f2853da678ac63c72598bb3c318537fab3f108a06d1d5bf"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "676f799c6e5e3662f4b89cf7b8d20d6a7e974538d1eea41d1c6bee2cc468177d"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "edb7d8b05428760a1d84102e33e94747a4b92676b1f0a1be81ccae0e69c37c11"
+    }
+  },
+  "kernel_matches_preceding_aes_candidate": true,
+  "gpon_provision_package": "1-r10",
+  "checks": {
+    "host_provisioner_tests": 33,
+    "previous_script_regression": "REPRODUCED",
+    "reconstructed_build_inputs": 1136,
+    "staged_kernel_files": 255,
+    "signed_packages": 116,
+    "qemu_control_checks": 6,
+    "actual_new_rootfs_version_checks": 2,
+    "luci_signed_package_upgrade": "1-r9 to 1-r10",
+    "unsigned_package_rejected": true,
+    "package_and_user_configuration_survive_reboot": true,
+    "strict_mips_runtime_checkpoint": true,
+    "native_optical_io_failure_injection_positions": 4199,
+    "mips_optical_lifecycle": "PASS"
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "complete_asic_acceleration_qualified": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_sid_retirement_qualified": false,
+  "scope": "Package-only identity fallback correction, actual MIPS userspace/package tests, unchanged-kernel optical failure-injection audit and host-storage maintenance. Real HG1 deployment and fibre qualification remain pending."
+}

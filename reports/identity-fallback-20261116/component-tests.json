@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "source_commit": "43b5faf2fbafb38e6388fa635c89ba50d284b920",
+  "host_provisioner_tests": 33,
+  "version_functions": "Real production helpers, replacing the old constant-version stub. Metadata and driver-parameter files are synthetic.",
+  "negative_control": {
+    "status": "EXPECTED_REGRESSION_REPRODUCED",
+    "prior_source_commit": "471ca8e81becb6230c27882bec8fbc6fe8f9af8b",
+    "unchanged_init_sha256": "efa55c344bad97929d6c93d50803c4566086af5fbe111b49083bf2e39532df03",
+    "harness_sha256": "79e69c1cfc0fa46b39e29f5328daef96886ebfb1dbda07915c89f098f43f71e4",
+    "test_exit_code": 1,
+    "log_sha256": "8fd927d4d2109f2b953cb1623663bc22e3f47c5dfa9b7c5128d0ba7b7d6f5a33",
+    "scope": "Current host regression loads the real common identity helper with a missing legacy build-id and valid standard OpenWrt revision. The preceding unchanged provisioner writes an empty software field instead of the firmware identifier."
+  },
+  "optical_runtime": {
+    "status": "PASS",
+    "native_injected_io_failures": 4199,
+    "native_sanitizers": true,
+    "freestanding_big_endian_mips": "PASS",
+    "scope": "Unchanged production optical lifecycle with modeled I/O, locks and hardware timing. This is failure-injection validation, not electrical recovery or OLT qualification."
+  },
+  "logs": {
+    "provision-tests.log": {
+      "bytes": 132,
+      "sha256": "14111090f2c305f3ce2679b45a9d4153f8ceec4db1fc080dbc33358c698870f7"
+    },
+    "negative-control.log": {
+      "bytes": 617,
+      "sha256": "8fd927d4d2109f2b953cb1623663bc22e3f47c5dfa9b7c5128d0ba7b7d6f5a33"
+    },
+    "optics-runtime-tests.log": {
+      "bytes": 864,
+      "sha256": "53908ae71e04cb888c1d43b25ff7c516480380584095b26c8643f1d5e41bf491"
+    }
+  }
+}
