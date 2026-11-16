@@ -1,0 +1,10 @@
+{
+  "status": "PRIOR_CALLBACK_FAILS_PAUSE_REGRESSION",
+  "source_image_commit": "aaa7057aa5cab8ce6725afb7f282d2eba118c2e1",
+  "prior_luna_nor_sha256": "06e9aeebde019fcaa5c43715cc2529d0db83498b5273371ebc176e41725492d2",
+  "prior_callback_sha256": "127b43183d5f38d62a11ae76724b731704aaf975102ce40f9043e57be4cc9d07",
+  "exit_code": 1,
+  "failed_assertion_source_line": 213,
+  "failure_context": "    REQUIRE(luna_nor_write(&adapter.mtd,BASE+0xb0,28,&count,input)==-EIO);\n    REQUIRE(count==28 && chip.wrens==1 && !chip.programs && !chip.bytes);\n    REQUIRE(adapter.program_fault.core.possible_mutation && !adapter.program_fault.aperture_checked);\n    for (unsigned mode=SLEEP_PAUSE;mode<=IRQ_PAUSE;mode++) {\n        reset((enum fault_mode)mode); count=99;\n        REQUIRE(luna_nor_write(&adapter.mtd,BASE+0xb0,28,&count,input)==0);\n        REQUIRE(count==28 && now>100000000ULL && !memcmp(flash+BASE+0xb0,input,28));",
+  "scope": "Actual old callback extracted from independently reconstructed, hash-matched source; current real core/MTD writer and independent JEDEC model. Alias macros only retain its old failure-code names."
+}

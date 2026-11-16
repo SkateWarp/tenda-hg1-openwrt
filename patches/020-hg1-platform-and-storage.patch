@@ -114,7 +114,7 @@ index a6ae7161cfd0dca402aa7b53a6b6619a07a8e58e..ad47bd5f0db572ffbbfba3a92602db9a
  
  
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
-index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de35a524e9 100644
+index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..272867a82df8d09f70527f3c50c3598ed8dbc995 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
 @@ -16,6 +16,10 @@
@@ -128,15 +128,14 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  
  #define SFCSR			0x08
  #define SFCSR_CSB0		BIT(31)		/* chip select 0, active low */
-@@ -39,14 +43,71 @@
+@@ -39,14 +43,79 @@
  #define NOR_PAGE		256
  #define NOR_BLOCK		SZ_64K
  
 +enum luna_nor_transfer_failure {
 +	LUNA_NOR_TRANSFER_OK,
-+	LUNA_NOR_TRANSFER_DEADLINE_BEFORE,
-+	LUNA_NOR_TRANSFER_COMMAND,
-+	LUNA_NOR_TRANSFER_DEADLINE_AFTER
++	LUNA_NOR_TRANSFER_COMMAND = 2,
++	LUNA_NOR_TRANSFER_BUSY_DEADLINE = 4
 +};
 +
 +struct luna_nor_program_fault {
@@ -151,6 +150,10 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	int transfer_error;
 +	u8 transfer_opcode;
 +	u8 transfer_phase;
++	bool status1_valid;
++	u8 status1;
++	u64 status1_observed_ns;
++	u64 busy_deadline_ns;
 +};
 +
  struct luna_nor {
@@ -163,6 +166,11 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	bool transport_fault;
 +	u64 transaction_deadline;
 +	u64 operation_deadline;
++	u64 transaction_end_ns;
++	u64 transaction_sample_ns;
++	u64 status1_observed_ns;
++	bool status1_valid;
++	u8 status1;
 +	struct hg1_nor checked;
 +	int transfer_error;
 +	u8 transfer_opcode;
@@ -200,7 +208,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  /* readl/writel are native-endian on Luna (luna_wdt relies on it too); ioread32be swaps. */
  static u32 sfcsr_read(struct luna_nor *nor)
  {
-@@ -61,8 +122,12 @@ static void sfcsr_write(struct luna_nor *nor, u32 v)
+@@ -61,8 +130,12 @@ static void sfcsr_write(struct luna_nor *nor, u32 v)
  static int wait_bits(struct luna_nor *nor, u32 bits)
  {
  	u32 v;
@@ -214,7 +222,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  }
  
  /* End any cycle, including a memory-mapped read still holding CS low. */
-@@ -72,7 +137,7 @@ static int cs_release(struct luna_nor *nor)
+@@ -72,7 +145,7 @@ static int cs_release(struct luna_nor *nor)
  
  	sfcsr_write(nor, v & ~(SFCSR_CSB0 | SFCSR_CSB1));
  	ndelay(200);
@@ -223,7 +231,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  	ndelay(200);
  	return wait_bits(nor, SFCSR_CSB0_STS | SFCSR_CSB1_STS | SFCSR_RDY | SFCSR_IDLE);
  }
-@@ -84,17 +149,20 @@ static int put(struct luna_nor *nor, u32 word)
+@@ -84,17 +157,20 @@ static int put(struct luna_nor *nor, u32 word)
  }
  
  /* One command: opcode, optional 3-byte address, then len bytes out or in. */
@@ -247,7 +255,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  
  	sel = sfcsr_read(nor) & ~(SFCSR_CSB0 | SFCSR_LEN | SFCSR_IO_WIDTH);
  	sfcsr_write(nor, sel);
-@@ -108,7 +176,13 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+@@ -108,21 +184,114 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
  		ret = put(nor, (u32)addr << 8);
  		sfcsr_write(nor, sel);
  	}
@@ -261,7 +269,9 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  		if (out) {
  			ret = put(nor, (u32)out[i] << 24);
  		} else {
-@@ -116,13 +190,86 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+ 			in[i] = readl(nor->regs + SFDR) >> 24;
++			if (op == OP_RDSR && len == 1)
++				nor->transaction_sample_ns = ktime_get_ns();
  			ret = wait_bits(nor, SFCSR_RDY | SFCSR_IDLE);
  		}
  	}
@@ -289,8 +299,12 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +		return -EIO;
 +	local_irq_save(flags);
 +	prediction = luna_prediction_enter();
++	nor->transaction_sample_ns = 0;
 +	nor->transaction_deadline = ktime_get_ns() + 20000ULL * NSEC_PER_USEC;
 +	ret = nor_cmd_inner(nor, op, addr, dummy, out, in, len);
++	/* Timestamp the observed status/CS release before task preemption can
++	 * delay the callback. The NOR mutex serializes this transaction state. */
++	nor->transaction_end_ns = ktime_get_ns();
 +	luna_prediction_leave(prediction);
 +	local_irq_restore(flags);
 +	return ret;
@@ -309,23 +323,31 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	int ret;
 +	u8 failure = LUNA_NOR_TRANSFER_OK;
 +
-+	if (ktime_get_ns() >= nor->operation_deadline) {
-+		ret = -ETIMEDOUT;
-+		failure = LUNA_NOR_TRANSFER_DEADLINE_BEFORE;
-+		goto out;
-+	}
 +	if ((address_bytes != 0 && address_bytes != 3) || dummy > 1 || len > NOR_PAGE)
 +		return -EINVAL;
 +	ret = nor_cmd_xfer(nor, op, address_bytes ? address : -1LL, dummy, out, in, len);
 +	if (ret)
 +		failure = LUNA_NOR_TRANSFER_COMMAND;
-+	if (!ret && op == OP_RDSR && in && len == 1 && (in[0] & SR_WIP))
-+		usleep_range(50, 100);
-+	if (!ret && ktime_get_ns() >= nor->operation_deadline) {
-+		ret = -ETIMEDOUT;
-+		failure = LUNA_NOR_TRANSFER_DEADLINE_AFTER;
++	if (!ret && (op == OP_PP || op == OP_SE_4K))
++		nor->operation_deadline = nor->transaction_end_ns +
++			(op == OP_PP ? 100ULL : 3000ULL) * NSEC_PER_MSEC;
++	if (!ret && op == OP_RDSR && in && len == 1) {
++		nor->status1_valid = true;
++		nor->status1 = in[0];
++		nor->status1_observed_ns = nor->transaction_sample_ns;
++		/* Always allow a fresh ready observation, even if this task was
++		 * descheduled past the busy deadline. Expire only on a current
++		 * busy sample. Never turn a later sleep/IRQ-restore delay into
++		 * a failure of an earlier successful status transaction. */
++		if (in[0] & SR_WIP) {
++			if (nor->status1_observed_ns >= nor->operation_deadline) {
++				ret = -ETIMEDOUT;
++				failure = LUNA_NOR_TRANSFER_BUSY_DEADLINE;
++			} else {
++				usleep_range(50, 100);
++			}
++		}
 +	}
-+out:
 +	if (ret && !nor->transfer_error) {
 +		nor->transfer_error = ret;
 +		nor->transfer_opcode = op;
@@ -351,7 +373,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  static int read_sr(struct luna_nor *nor, u8 *sr)
  {
  	return nor_cmd(nor, OP_RDSR, -1, NULL, sr, 1);
-@@ -161,15 +308,65 @@ static int wait_idle_atomic(struct luna_nor *nor, unsigned int timeout_us)
+@@ -161,15 +330,72 @@ static int wait_idle_atomic(struct luna_nor *nor, unsigned int timeout_us)
  }
  
  static int luna_nor_read(struct mtd_info *mtd, loff_t from, size_t len,
@@ -404,11 +426,17 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	fault->transfer_error = nor->transfer_error;
 +	fault->transfer_opcode = nor->transfer_opcode;
 +	fault->transfer_phase = nor->transfer_phase;
++	fault->status1_valid = nor->status1_valid;
++	fault->status1 = nor->status1;
++	fault->status1_observed_ns = nor->status1_observed_ns;
++	fault->busy_deadline_ns = nor->operation_deadline;
 +	/* A successful pre-read or completion wait established array idle.
 +	 * Other phases may have left a program active: do not classify data
 +	 * from an array whose WIP state is uncertain, even with a healthy bus. */
 +	fault->wip_possible = core->phase != HG1_NOR_PROGRAM_CHECK_BITS &&
 +		core->phase < HG1_NOR_PROGRAM_READ_AFTER;
++	if (fault->status1_valid && (fault->status1 & SR_WIP))
++		fault->wip_possible = true;
 +	if (!nor->transport_fault && !fault->wip_possible) {
 +		memcpy_fromio(observed, nor->window + offset, length);
 +		fault->aperture_checked = true;
@@ -416,15 +444,16 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +			fault->mismatches += observed[i] != expected[i];
 +	}
 +	dev_err(nor->mtd.dev.parent,
-+		"first program fault: offset=0x%x length=%u core=%u phase=%u possible_mutation=%u elapsed_us=%llu transfer=%d opcode=0x%02x transfer_phase=%u wip_possible=%u aperture=%u mismatches=%u\n",
++		"first program fault: offset=0x%x length=%u core=%u phase=%u possible_mutation=%u elapsed_us=%llu transfer=%d opcode=0x%02x transfer_phase=%u status1_valid=%u status1=0x%02x wip_possible=%u aperture=%u mismatches=%u\n",
 +		fault->offset, fault->length, core->error, core->phase,
 +		core->possible_mutation, (unsigned long long)div_u64(fault->elapsed_ns, 1000),
 +		fault->transfer_error, fault->transfer_opcode, fault->transfer_phase,
-+		fault->wip_possible, fault->aperture_checked, fault->mismatches);
++		fault->status1_valid, fault->status1, fault->wip_possible,
++		fault->aperture_checked, fault->mismatches);
  }
  
  static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
-@@ -180,17 +377,45 @@ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
+@@ -180,17 +406,47 @@ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
  	while (len && !ret) {
  		size_t chunk = min_t(size_t, len, NOR_PAGE - (to & (NOR_PAGE - 1)));
  
@@ -440,6 +469,8 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +			if (in_panic)
 +				return -EOPNOTSUPP;
 +			started = ktime_get_ns();
++			/* Entry bounds inherited busy; PP completion re-arms from
++			 * the command's captured release, not callback scheduling. */
 +			nor->operation_deadline = started + 100 * NSEC_PER_MSEC;
 +			nor->transfer_error = 0;
 +			nor->transfer_opcode = 0;
@@ -475,7 +506,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  	}
  	return ret;
  }
-@@ -201,14 +426,46 @@ static int luna_nor_write(struct mtd_info *mtd, loff_t to, size_t len,
+@@ -201,14 +457,49 @@ static int luna_nor_write(struct mtd_info *mtd, loff_t to, size_t len,
  	struct luna_nor *nor = mtd->priv;
  	int ret;
  
@@ -505,11 +536,14 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	transport_fault = nor->transport_fault;
 +	mutex_unlock(&nor->lock);
 +	return sysfs_emit(buf,
-+		"fault: %u\ncore_ready: %u\ntransport_fault: %u\noffset: 0x%x\nlength: %u\ncore_error: %u\ncore_phase: %u\npossible_mutation: %u\nelapsed_us: %llu\ntransfer_error: %d\ntransfer_opcode: 0x%02x\ntransfer_phase: %u\nwip_possible: %u\naperture_checked: %u\nmismatches: %u\n",
++		"fault: %u\ncore_ready: %u\ntransport_fault: %u\noffset: 0x%x\nlength: %u\ncore_error: %u\ncore_phase: %u\npossible_mutation: %u\nelapsed_us: %llu\ntransfer_error: %d\ntransfer_opcode: 0x%02x\ntransfer_phase: %u\nstatus1_valid: %u\nstatus1: 0x%02x\nstatus1_observed_ns: %llu\nbusy_deadline_ns: %llu\nwip_possible: %u\naperture_checked: %u\nmismatches: %u\n",
 +		fault.valid, ready, transport_fault, fault.offset, fault.length,
 +		fault.core.error, fault.core.phase, fault.core.possible_mutation,
 +		(unsigned long long)div_u64(fault.elapsed_ns, 1000), fault.transfer_error,
 +		fault.transfer_opcode, fault.transfer_phase,
++		fault.status1_valid, fault.status1,
++		(unsigned long long)fault.status1_observed_ns,
++		(unsigned long long)fault.busy_deadline_ns,
 +		fault.wip_possible, fault.aperture_checked, fault.mismatches);
 +}
 +static DEVICE_ATTR(program_fault, 0400, program_fault_show, NULL);
@@ -523,7 +557,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  /*
   * A panic owns the machine: no lock, only already-erased pages are programmed. An erase or a
   * program it interrupted must end first, or the chip ignores the write and the record is lost.
-@@ -228,13 +485,24 @@ static int luna_nor_erase(struct mtd_info *mtd, struct erase_info *instr)
+@@ -228,13 +519,24 @@ static int luna_nor_erase(struct mtd_info *mtd, struct erase_info *instr)
  	loff_t end = instr->addr + instr->len;
  	int ret = 0;
  
@@ -553,7 +587,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  	}
  	mutex_unlock(&nor->lock);
  	if (ret) {
-@@ -256,6 +524,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -256,6 +558,7 @@ static int luna_nor_probe(struct platform_device *pdev)
  	struct luna_nor *nor;
  	u8 sr;
  	int ret;
@@ -561,7 +595,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  
  	nor = devm_kzalloc(&pdev->dev, sizeof(*nor), GFP_KERNEL);
  	if (!nor)
-@@ -267,6 +536,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -267,6 +570,7 @@ static int luna_nor_probe(struct platform_device *pdev)
  	if (IS_ERR(nor->regs))
  		return PTR_ERR(nor->regs);
  	mutex_init(&nor->lock);
@@ -569,7 +603,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  
  	/* The rootfs lives on this flash: whatever the controller says, register it. */
  	ret = read_sr(nor, &sr);
-@@ -289,11 +559,27 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -289,11 +593,28 @@ static int luna_nor_probe(struct platform_device *pdev)
  	nor->mtd.priv = nor;
  	nor->mtd.dev.parent = &pdev->dev;
  	nor->mtd._read = luna_nor_read;
@@ -577,7 +611,8 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
 +	if (nor->hg1) {
 +		bus.transfer = hg1_transfer;
 +		bus.context = nor;
-+		nor->operation_deadline = ktime_get_ns() + 1000ULL * NSEC_PER_MSEC;
++		/* An inherited erase gets the same busy budget as a new sector erase. */
++		nor->operation_deadline = ktime_get_ns() + 3000ULL * NSEC_PER_MSEC;
 +		if (nor->mtd.size != HG1_NOR_SIZE || nor->mtd.erasesize != HG1_NOR_SECTOR)
 +			ret = -EINVAL;
 +		else
@@ -599,7 +634,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de
  		nor->mtd._erase = luna_nor_erase;
  	} else {
  		nor->mtd.type = MTD_ROM;
-@@ -335,6 +621,7 @@ static struct platform_driver luna_nor_driver = {
+@@ -335,6 +656,7 @@ static struct platform_driver luna_nor_driver = {
  	.driver = {
  		.name = "luna-spi-nor",
  		.of_match_table = luna_nor_of_match,

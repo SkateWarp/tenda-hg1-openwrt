@@ -13,14 +13,16 @@ NOR=ROOT/'target/linux/realtek-luna/files-6.18/drivers/mtd/devices'
 class NorProgramTests(unittest.TestCase):
     def test_actual_core_and_mtd_program_on_both_architectures(self):
         resource.setrlimit(resource.RLIMIT_CORE,(0,0))
-        source=(NOR/'luna_nor.c').read_text()
+        source=Path(os.environ.get('HG1_NOR_PROGRAM_SOURCE_FILE',str(NOR/'luna_nor.c'))).read_text()
         constants=source[source.index('#define OP_WREN'):source.index('enum luna_nor_transfer_failure {')]
         structs=source[source.index('enum luna_nor_transfer_failure {'):source.index('/* The captured HG1 loader')]
         errors=source[source.index('static int hg1_error('):source.index('static int read_sr(')]
+        transfer=source[source.index('static int hg1_transfer('):source.index('static int hg1_error(')]
         writer=source[source.index('/* Preserve the first failure in RAM.'):source.index('static ssize_t program_fault_show(')]
+        erase=source[source.index('static int luna_nor_erase('):source.index('static int luna_nor_erase_rom(')]
         with tempfile.TemporaryDirectory(prefix='hg1-nor-program-') as name:
             d=Path(name)
-            (d/'nor_program_adapter.h').write_text(constants+structs+errors+writer)
+            (d/'nor_program_adapter.h').write_text(constants+structs+transfer+errors+writer+erase)
             flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
                 '-I'+str(d),'-I'+str(NOR),str(ROOT/'tools/tenda-hg1/nor_program_test.c'),
                 str(NOR/'hg1_nor_core.c'),'-Wl,--gc-sections']

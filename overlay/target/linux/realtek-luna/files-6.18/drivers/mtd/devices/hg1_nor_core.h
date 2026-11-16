@@ -76,7 +76,8 @@ struct hg1_nor_program_result {
 /* HG1 checked protocol core. SFDP selection admits only the documented AS/ES
  * profiles after RDID, table, density and variant validation. It sends no status
  * writes and will not clear protection. Caller serializes every operation and
- * supplies real elapsed deadlines in transfer(), in addition to poll_budget.
+ * supplies bounded command waits and fresh-status flash-busy deadlines in
+ * transfer(), in addition to poll_budget. Task scheduling is not a busy sample.
  * Write windows must exclude boot, redundant environments and factory data.
  * A successful probe identifies a protocol; it is not physical qualification.
  */

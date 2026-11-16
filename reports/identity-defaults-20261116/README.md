@@ -13,3 +13,5 @@ The physical unit validated both APK signatures and the dependency simulation. A
 ![Saved identity hints with an explicitly synthetic identity in the QEMU control VM](identity-defaults-synthetic.png)
 
 The banner and TEST values identify this as a software-control fixture. The image does not show the physical unit's subscriber identity or an OLT connection.
+
+The diagnostic firmware b76c3df5d1c17be5b4c061e4386b7c3c6b41218c2b710e13fed809d624fecb8c was subsequently installed with the saved identity and enabled optical startup. Release14 passed thirty-three read-only browser checks on the physical unit, including actual saved placeholders, retained manual overrides, per-field ME references and denied anonymous access. Configuration and authentication hashes were unchanged. The browser used real replies and made no form save. A later same-version APK reinstall reproduced the distinct storage deadline failure recorded in the [deadline investigation](../nor-deadline-20261116/README.md).

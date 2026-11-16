@@ -1,0 +1,20 @@
+{
+  "status": "REVIEW_COMPLETED_AND_DISPOSITIONS_INCORPORATED",
+  "model": "opencode/glm-5.3",
+  "reasoning_effort": "max",
+  "max_output_tokens": 131072,
+  "scope": "Source-only review of community GPL code and independent fault models. No SDK source, unit identities, calibration or authentication data supplied.",
+  "design_clarification": "The adapter already arms all three entry paths. The full core/MTD fixture now uses the actual callback rather than a duplicate.",
+  "changes_incorporated": [
+    "Status byte timestamp captured before controller-ready cleanup and IRQ restoration",
+    "Program and sector completion armed from captured transaction end",
+    "Late ready accepted; deadline expires only on a fresh busy sample",
+    "Cached busy prevents aperture comparison, including READ_AFTER",
+    "Probe inherited-busy budget raised from 1000 to 3000 ms to match this driver sector-erase budget"
+  ],
+  "remaining_source_blocker_in_final_review": false,
+  "physical_reinstall_pending": true,
+  "cold_power_cycle_pending": true,
+  "live_olt_pending": true,
+  "at_utc": "2026-11-16T16:30:23.796091+00:00"
+}
