@@ -1,0 +1,55 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_PENDING",
+  "compiled_source": "1df46a750f85efbde9b91b076905af2ec75bed4a",
+  "fixture_source": "ee1dd1c82913dca11f3027bd86783ba153631362",
+  "source_files": 376,
+  "staged_files": 265,
+  "current_physical_source": "0c6e663f6d2028a8d163a21e0daaed010f6cfe0a",
+  "image": {
+    "bytes": 5304575,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "903077e45ff61ad4dd60280c443358ac5ab545600abe1251c5c681d04081e907"
+  },
+  "rootfs": {
+    "bytes": 3853932,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "7bad234cf0905812c3302b3421db07c57c07f86ea6e68230914416f8a40bde19"
+  },
+  "kernel": {
+    "bytes": 1434692,
+    "path": "unsigned-kernel.bin",
+    "sha256": "a84233fa10a3ef6add59f1ee46da633d22bf6476ae876bc0c189af5e03741b43"
+  },
+  "same_kernel_as": "f99bd777e8a9ea4076b806f508e05216326b4016",
+  "qemu_malta_kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+  "image_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "network_policy_tests": 30,
+  "qemu_network_checks": 28,
+  "qemu_half_bridge_checks": 21,
+  "qemu_browser_checks": 51,
+  "qemu_browser_persistence": true,
+  "package_count": 117,
+  "packages": {
+    "luci-app-hg1-20.apk": {
+      "bytes": 22044,
+      "sha256": "606a2d591f237172622bd2f319699f35eedb71f8178b152c35bd19875ab0c3dc"
+    },
+    "tenda-hg1-port-policy-7.apk": {
+      "bytes": 12571,
+      "sha256": "92a9fb5bc1149a36e17a18103a7d778a271dba15c1217165a6b6cd02f8ca1a41"
+    },
+    "omci-mib-1-r2.apk": {
+      "bytes": 8377,
+      "sha256": "2123ed9abc794771b9626c7b9cc0fcc2bafe13a08d19f035cdc6ef98e9b47cb8"
+    }
+  },
+  "scope": "Exact target rootfs on Malta. The lab applies the UCI plan and uses the installed firewall4 includes, netifd events, lease service and Linux forwarding."
+}

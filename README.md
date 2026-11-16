@@ -12,7 +12,7 @@ The test unit currently runs the [configuration restore and multicast VLAN build
 
 ## Network and administration
 
-Router mode terminates PPPoE on `gpon0` or a local service VLAN and provides routing, NAT, DHCP and firewall4. IPoE/DHCP, static addressing and IPv6 settings are also available. PPPoE keeps its lower Ethernet device at MTU 1500 and the PPP payload at 1492. Half bridge is not an implemented operating mode.
+Router mode terminates PPPoE on `gpon0` or a local service VLAN and provides routing, NAT, DHCP and firewall4. IPoE/DHCP, static addressing and IPv6 settings are also available. PPPoE keeps its lower Ethernet device at MTU 1500 and the PPP payload at 1492. The [half bridge candidate](reports/pppoe-half-bridge-20261116/README.md) hands the negotiated IPv4 address to one Ethernet client through DHCP. Selecting router mode again restores the router's DHCP and NAT policy.
 
 The experimental L34 option for manual routing validates IPv4 PPPoE flow requests against the live session, access concentrator and service VLAN. It uses the negotiated IPCP peer even for direct routes over the PPP interface. The same hardware next hop can serve several destinations on that session. When the routed WAN goes down, the driver disables L34 lookup before releasing the old configuration. A failed release blocks programming until cleanup succeeds. Hardware forwarding still requires qualification with an active GPON service. [PPPoE route validation](reports/pppoe-offload-20261115/README.md) · [WAN retirement](reports/l34-session-20261115/README.md)
 
