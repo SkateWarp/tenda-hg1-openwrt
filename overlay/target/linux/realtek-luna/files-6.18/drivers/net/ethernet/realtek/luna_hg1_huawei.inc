@@ -276,9 +276,9 @@ static void hg1_huawei_health(struct seq_file *s)
 		   available, qos_active, qos_error, clock, clock_error);
 }
 
-static void hg1_huawei_cancel_work(void)
+static void hg1_huawei_shutdown(void)
 {
-	cancel_work_sync(&hg1_huawei_work);
+	disable_work_sync(&hg1_huawei_work);
 }
 
 #else
@@ -291,5 +291,5 @@ static inline int hg1_huawei_quiesce(void) { return 0; }
 static inline void hg1_huawei_nic_reset_begin(void) {}
 static inline void hg1_huawei_nic_reset_end(void) {}
 static inline void hg1_huawei_health(struct seq_file *s) {}
-static inline void hg1_huawei_cancel_work(void) {}
+static inline void hg1_huawei_shutdown(void) {}
 #endif

@@ -35,7 +35,7 @@ struct rtl9602c_eth {
     struct { unsigned ring_dma, n; } rxq[1];
     struct napi_struct napi;
     struct timer_list poll_timer;
-    bool closing, hw_up, in_recovery;
+    bool terminal, closing, hw_up, in_recovery;
     int recovery_error, irq;
     unsigned dbg_tx_recover;
     unsigned long stall_since;
@@ -162,7 +162,7 @@ static void seq_printf(struct seq_file *s,const char *fmt,int error,unsigned rec
 struct luna_eth {
     struct net_device *ndev;
     unsigned tx_lock;
-    bool closing, hw_up;
+    bool terminal, closing, hw_up;
     int irq, diag_left;
     struct napi_struct napi;
     struct timer_list backstop, diag;

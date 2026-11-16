@@ -1,0 +1,26 @@
+{
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "initial_completion": "stop",
+  "findings": {
+    "D1": {
+      "disposition": "ACCEPTED_TERMINAL_ADMISSION_GAP_CORRECTED",
+      "evidence": "luna_omci_enqueue checks activation under luna_omci_lock, releases it, then queues work. A caller already past admission can queue after cancellation. Actual worker also checks activation/timer, so hardware execution after stop was not established. Terminal sites now disable work; reversible quiesce is unchanged.",
+      "negative_control": "negative-gpon-cancel-only.log"
+    },
+    "D2": {
+      "disposition": "UNSAFE_RESOURCE_CLAIM_REJECTED_BY_ACTUAL_BODY",
+      "evidence": "luna_uni_apply_close only updates luna_uni_closing under a static spinlock. It does not access MMIO or uninitialized work. Actual body now executes after modeled init failures in native/MIPS tests."
+    },
+    "D3": {
+      "disposition": "UNINITIALIZED_RESOURCE_CLAIM_REJECTED_BY_OWNERSHIP_CHECKS",
+      "evidence": "NULL GPIO drive performs no I/O. LED removal checks registered flags, monitor removal checks NULL, MIB removal tracks registration and clears owned pointers under a static lock. Map cleanup checks pointers. No new hw_touched flag added."
+    },
+    "D4": {
+      "disposition": "COSMETIC_LATER_DEVM_REENTRY_REMAINS_OUTSIDE_HOT_UNBIND_QUALIFICATION",
+      "evidence": "A later devm offload-stop invocation can report ENODEV after terminal closure. This report does not claim complete hot-unbind qualification."
+    }
+  },
+  "remaining_scope": "Graceful process-context shutdown only. Panic/emergency restart, physical shared-IRQ behavior and optical hardware/OLT behavior are not qualified.",
+  "followup_status": "RUNNING"
+}

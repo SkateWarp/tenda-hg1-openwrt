@@ -1,0 +1,31 @@
+host: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/nic_shutdown_test.c:126: iowrite16: Assertion `tx_depth && !ep.terminal && !ep.in_recovery' failed.
+host: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/nic_shutdown_test.c:126: iowrite16: Assertion `tx_depth && !ep.terminal && !ep.in_recovery' failed.
+
+======================================================================
+ERROR: test_mac_owner_and_late_napi_completion (__main__.KernelShutdownTests) (offload=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 77, in test_mac_owner_and_late_napi_completion
+    self.run_boundary(False, offload)
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 50, in run_boundary
+    subprocess.run([str(host)], check=True, timeout=30, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/anyelo/hg1-work-cache/kernel-shutdown-20261116/tests/hg1-shutdown-wrw6b406/host']' died with <Signals.SIGABRT: 6>.
+
+======================================================================
+ERROR: test_mac_owner_and_late_napi_completion (__main__.KernelShutdownTests) (offload=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 77, in test_mac_owner_and_late_napi_completion
+    self.run_boundary(False, offload)
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 50, in run_boundary
+    subprocess.run([str(host)], check=True, timeout=30, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/anyelo/hg1-work-cache/kernel-shutdown-20261116/tests/hg1-shutdown-xlx38hj6/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.156s
+
+FAILED (errors=2)

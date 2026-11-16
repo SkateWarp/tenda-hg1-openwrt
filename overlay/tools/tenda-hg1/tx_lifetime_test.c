@@ -55,7 +55,7 @@ struct rtl9602c_eth {
     u8 tx_gp_flow[TX_RING_SIZE];
     void *tx_buf[TX_RING_SIZE];
     unsigned tx_head, tx_dirty, tx_rot, tx_dumped, dbg_omci_tx, dbg_omci_tx_drop, omci_sid;
-    bool closing, in_recovery, rx_binding_required;
+    bool terminal, closing, in_recovery, rx_binding_required;
     unsigned tx_lock;
     void *dev;
     struct net_device *ndev;
@@ -73,7 +73,7 @@ static const struct chip chip = {&map};
 static unsigned lock_depth, maps, unmaps, active_maps, selected, consumed, barriers, reads;
 static unsigned tx_dump, kicks;
 static u8 selected_flow;
-static bool ready, map_fail, pad_fail, linear_fail, change_at_lock, close_at_lock;
+static bool ready, map_fail, pad_fail, linear_fail, change_at_lock, close_at_lock, terminal_at_lock;
 static bool txgo_xmit = true;
 static void *mapped_ptr[32];
 static unsigned mapped_len[32];
@@ -84,6 +84,7 @@ static void lock(void)
     CHECK(!lock_depth); lock_depth = 1;
     if (change_at_lock) { selected_flow = 9; change_at_lock = false; }
     if (close_at_lock) { ready = false; close_at_lock = false; }
+    if (terminal_at_lock) { ep.terminal = true; terminal_at_lock = false; }
 }
 static void unlock(void) { CHECK(lock_depth == 1); lock_depth = 0; }
 #define spin_lock_irqsave(ptr,flags) do { (flags)=0; lock(); } while (0)
@@ -207,7 +208,7 @@ static void reset(void)
         packets[i].data[12]=0x88; packets[i].data[13]=0x64;
     }
     lock_depth=maps=unmaps=active_maps=selected=consumed=barriers=reads=kicks=0;
-    ready=true; map_fail=pad_fail=linear_fail=change_at_lock=close_at_lock=false;
+    ready=true; map_fail=pad_fail=linear_fail=change_at_lock=close_at_lock=terminal_at_lock=false;
     selected_flow=4;
 }
 static int send_wan(struct sk_buff *s)
@@ -309,6 +310,17 @@ static void producer_cases(void)
         CHECK(send_lan(&packets[0])==NETDEV_TX_OK);
         CHECK(!maps && !kicks && !ep.tx_head && packets[0].freed && consumed==1);
         CHECK(lan.stats.tx_dropped==1 && !lan.stats.tx_packets); scenarios++;
+    }
+#endif
+#ifndef HG1_TX_GENERIC
+    /* Terminal closure is independent of the reversible recovery gate, and
+     * can win at the publication lock after the packet was prepared. */
+    for (unsigned late=0;late<2;late++) for (unsigned wan_path=0;wan_path<2;wan_path++) {
+        reset();
+        if (late) terminal_at_lock=true; else ep.terminal=true;
+        CHECK((wan_path?send_wan(&packets[0]):send_lan(&packets[0]))==NETDEV_TX_OK);
+        CHECK(!ep.closing && ep.terminal && !maps && !kicks && !ep.tx_head);
+        CHECK(packets[0].freed && !active_maps);scenarios++;
     }
 #endif
     /* A WAN descriptor's old owner must not survive reuse for LAN or OMCI. */

@@ -46,7 +46,7 @@ struct rtl9602c_eth {
     struct napi_struct napi;
     struct timer_list poll_timer;
     unsigned tx_lock;
-    bool closing, hw_up, in_recovery;
+    bool terminal, closing, hw_up, in_recovery;
     int recovery_error, irq;
     u32 dbg_tx_recover;
     unsigned long stall_since;
@@ -394,6 +394,11 @@ static void admission_cases(void)
         CHECK(begins==(unsigned)(reason>=2) && !writes && !stops && !polls);
         CHECK(ep.napi.enabled && ep.poll_timer.active && !reset_held); cases++;
     }
+    reset(0); ep.terminal=true;
+    rtl9602c_eth_recover_work(&ep.recover_work);retained();
+    CHECK(!begins && !writes && !stops && !polls);
+    CHECK(rtl9602c_eth_open(&lan)==-ESHUTDOWN && rtl9602c_eth_wan_open(&wan)==-ESHUTDOWN);
+    CHECK(!starts && !identities);cases++;
     reset(0); ep.in_recovery=true;
     CHECK(rtl9602c_eth_open(&lan)==-EBUSY && rtl9602c_eth_wan_open(&wan)==-EBUSY);
     CHECK(!starts && !identities); cases++;

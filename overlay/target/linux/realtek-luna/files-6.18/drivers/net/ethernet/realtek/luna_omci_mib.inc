@@ -113,13 +113,15 @@ static void __init luna_mib_init(void)
 		luna_mib_registered = true;
 }
 
-static void __exit luna_mib_exit(void)
+static void luna_mib_exit(void)
 {
 	struct gpon_mib_profile *profile, *retired;
 	unsigned long flags;
 
-	if (luna_mib_registered)
+	if (luna_mib_registered) {
 		misc_deregister(&luna_mib_device);
+		luna_mib_registered = false;
+	}
 	spin_lock_irqsave(&luna_omci_lock, flags);
 	profile = luna_mib_profile;
 	retired = luna_mib_retired;

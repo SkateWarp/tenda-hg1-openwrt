@@ -1,0 +1,31 @@
+host: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/gpon_shutdown_test.c:248: main: Assertion `!luna_gpon_shutdown() && uni_closes==1' failed.
+host: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/gpon_shutdown_test.c:248: main: Assertion `!luna_gpon_shutdown() && uni_closes==1' failed.
+
+======================================================================
+ERROR: test_gpon_owner (__main__.KernelShutdownTests) (optics=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 75, in test_gpon_owner
+    self.run_boundary(True, optics)
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 53, in run_boundary
+    subprocess.run([str(host)], check=True, timeout=30, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/anyelo/hg1-work-cache/kernel-shutdown-20261116/tests/hg1-shutdown-bots7mad/host']' died with <Signals.SIGABRT: 6>.
+
+======================================================================
+ERROR: test_gpon_owner (__main__.KernelShutdownTests) (optics=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 75, in test_gpon_owner
+    self.run_boundary(True, optics)
+  File "tools/tenda-hg1/test_kernel_shutdown.py", line 53, in run_boundary
+    subprocess.run([str(host)], check=True, timeout=30, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/anyelo/hg1-work-cache/kernel-shutdown-20261116/tests/hg1-shutdown-00oq4o2s/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.805s
+
+FAILED (errors=2)

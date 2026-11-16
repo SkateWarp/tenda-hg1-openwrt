@@ -1114,24 +1114,24 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 461312,
+      "bytes": 459124,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "0b6adf83044a097ddf32d41cb733ae9cb2a9ed95986c992b8f54e66d22e4f6a3"
+      "sha256": "14063fe0e93c927dccf488c127a284f60c3eeb327b88635619beb547d60383a7"
     },
     {
-      "bytes": 8461,
+      "bytes": 8641,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h",
-      "sha256": "7981c4a3d106ea2e69610b1809cb04fa3442ee3468cb39c0ba35d4b3ad379d51"
+      "sha256": "58a27099b7085c1ed57498d9fa24e870cd2dc829b2a9b1a1e7991e7e936ba99b"
     },
     {
-      "bytes": 8301,
+      "bytes": 8296,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_huawei.inc",
-      "sha256": "e4aed9f077b22d30007c533796f33ea47bb75d06ceaa1889d796a7b53c9dae96",
+      "sha256": "9d73e88c083e26cb037f8dcee23e32d65aae6b184b9124c3d36269ccf6dda51c",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_huawei.inc"
     },
     {
@@ -1170,6 +1170,20 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_l34_gate.inc"
     },
     {
+      "bytes": 11474,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loop.c",
+      "sha256": "05fad20cc2d78cf0228f5dea0b166734302bef6902e27444bc1bd05438667229"
+    },
+    {
+      "bytes": 1169,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loop.h",
+      "sha256": "8a7bfd723c7ea2090a54f48cdabf5923797831392b007cd3711164e82167a76c"
+    },
+    {
       "bytes": 3165,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_manual_receive.inc",
@@ -1177,10 +1191,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_manual_receive.inc"
     },
     {
-      "bytes": 3501,
+      "bytes": 3530,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc",
-      "sha256": "7b3405df81605ddf31a9d074926cb81514ce7e87481d3c24ec09bef26f60e415",
+      "sha256": "5918245a139f98c58761825c010823c6d62fab2a35f3c840fd71c23f4c122f5b",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc"
     },
     {
@@ -1219,11 +1233,18 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
-      "bytes": 138563,
+      "bytes": 5167,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc",
+      "sha256": "4146667fcbc3e894d80035b9d65886da0c68bb6c8e73ef91585243a2bde52024",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc"
+    },
+    {
+      "bytes": 139822,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "9ca52a26720c9a632f9a30e24fb589d5362e18057a5e4258526c838a700c0e49"
+      "sha256": "7ca84d1d951018c62bdaf35765f212c573e878fe665fbb6ce73226ce23b86bca"
     },
     {
       "bytes": 14174,
@@ -1247,11 +1268,18 @@
       "sha256": "a46c2adf559f85c46640f0b53ebc328f301ecdbbfcfe359d348ed0c8e93ee6e3"
     },
     {
-      "bytes": 16557,
+      "bytes": 16585,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c",
-      "sha256": "b1413c547ee17b24ccc608f55a77eebdf5042372a3e5a4b8e4ea4ea3dcc995d0"
+      "sha256": "6249c75c40c2f28c7a27488ad6c03a40bb99858dc444089897e49776ff845b97"
+    },
+    {
+      "bytes": 2568,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_shutdown.inc",
+      "sha256": "a6bbae805733e59c58f7b70237d2263c63e930ed6562dcd2d1246a29adcb351e",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_shutdown.inc"
     },
     {
       "bytes": 6405,
@@ -1660,6 +1688,13 @@
       "source": "overlay/tools/tenda-hg1/gem_encryption_test.c"
     },
     {
+      "bytes": 12702,
+      "mode": 420,
+      "path": "tools/tenda-hg1/gpon_shutdown_test.c",
+      "sha256": "f368823547948fc37cbdf91ae9f85643056716b1cde279bfc2bea8edc6259d76",
+      "source": "overlay/tools/tenda-hg1/gpon_shutdown_test.c"
+    },
+    {
       "bytes": 11583,
       "mode": 420,
       "path": "tools/tenda-hg1/i2c_transaction_test.c",
@@ -1686,6 +1721,13 @@
       "path": "tools/tenda-hg1/l34_pppoe_test.c",
       "sha256": "8a66cf4d5446dabb6ef6ed21023d17de52984236c444d10f2af993ba7c3121dd",
       "source": "overlay/tools/tenda-hg1/l34_pppoe_test.c"
+    },
+    {
+      "bytes": 3632,
+      "mode": 420,
+      "path": "tools/tenda-hg1/loop_shutdown_test.c",
+      "sha256": "5e978d0cf2916bcec057d84993b69e6d6457744eb7270be95d067d5f984ae97e",
+      "source": "overlay/tools/tenda-hg1/loop_shutdown_test.c"
     },
     {
       "bytes": 299,
@@ -1716,17 +1758,24 @@
       "source": "overlay/tools/tenda-hg1/network_lab.py"
     },
     {
-      "bytes": 19180,
+      "bytes": 19467,
       "mode": 420,
       "path": "tools/tenda-hg1/nic_recovery_test.c",
-      "sha256": "fadf7457fd4b09075e9807c1e65efd8551f5e3ad6695412bb69b1be329b6c56c",
+      "sha256": "7ed4fbac535493b5120d4ea07304c571c282db5864aa55f1c4d94a53dbf4f93f",
       "source": "overlay/tools/tenda-hg1/nic_recovery_test.c"
     },
     {
-      "bytes": 14277,
+      "bytes": 9606,
+      "mode": 420,
+      "path": "tools/tenda-hg1/nic_shutdown_test.c",
+      "sha256": "75a8fcd00d05efc4ded4217caca7859fea422b51cb13da1085d8b84843ec5688",
+      "source": "overlay/tools/tenda-hg1/nic_shutdown_test.c"
+    },
+    {
+      "bytes": 14297,
       "mode": 420,
       "path": "tools/tenda-hg1/nic_startup_test.c",
-      "sha256": "6023f0c220edead6e38a164c48c72eb7129e00ffd2f7f99fb10c895d93f188b6",
+      "sha256": "1e1eb85d7cd7db7fe3afed86b05f6d1e42bc55c05388225f8863b88b7ac01da1",
       "source": "overlay/tools/tenda-hg1/nic_startup_test.c"
     },
     {
@@ -2178,6 +2227,13 @@
       "source": "overlay/tools/tenda-hg1/test_jffs2_whiteout.c"
     },
     {
+      "bytes": 4213,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_kernel_shutdown.py",
+      "sha256": "94b7662c44da901cba7bf3fd6ee42f769d75c65e014826888348f002ce837f28",
+      "source": "overlay/tools/tenda-hg1/test_kernel_shutdown.py"
+    },
+    {
       "bytes": 4882,
       "mode": 420,
       "path": "tools/tenda-hg1/test_luci_diagram.py",
@@ -2381,10 +2437,10 @@
       "source": "overlay/tools/tenda-hg1/test_vmpd_recovery.py"
     },
     {
-      "bytes": 17071,
+      "bytes": 17771,
       "mode": 420,
       "path": "tools/tenda-hg1/tx_lifetime_test.c",
-      "sha256": "d61512a0dcba9f5dd5c95430b5592f669414bc9e9daf6a07b22c2f99eaeef358",
+      "sha256": "4d578570ceb0fbed5260626fbbb92127f4c51d0a48f795cc311b293b7acd82ee",
       "source": "overlay/tools/tenda-hg1/tx_lifetime_test.c"
     },
     {
@@ -2459,9 +2515,9 @@
       ]
     },
     {
-      "bytes": 303753,
+      "bytes": 314833,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "992e016fbf2ce974518e9bdd31d8c8a0381fb34183758efb0cf287436e78968d",
+      "sha256": "3089633d3c97b77a98d89306a16e4afeb1c5f4544fbcb7b7cd813bb0de785f4c",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
@@ -2486,6 +2542,8 @@
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loop.c",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loop.h",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",

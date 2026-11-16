@@ -1,0 +1,99 @@
+{
+  "status": "COMPONENT_CHECKS_PASS_FIRMWARE_BUILD_PENDING",
+  "baseline_source_commit": "d4950f5ea6febbb0ceffa34f2370c8ea9db1b6c4",
+  "source_manifest_sha256": "11495a03be6416442f6af0c43f763681f68afb005c66776fb1878f8a266fd2c8",
+  "fresh_preparation": {
+    "matched_files": 352,
+    "patch_groups": 4,
+    "removed_paths": 12
+  },
+  "shutdown_tests": {
+    "native_asan_ubsan": true,
+    "sanitizer_recovery_disabled": true,
+    "core_dumps_disabled": true,
+    "gpon": {
+      "optics_off": {
+        "native_assertions": 740,
+        "native_scenarios": 12,
+        "mips_assertions": 657,
+        "mips_scenarios": 11
+      },
+      "optics_on": {
+        "native_assertions": 747,
+        "native_scenarios": 12,
+        "mips_assertions": 663,
+        "mips_scenarios": 11
+      },
+      "native_concurrent_callers": 8
+    },
+    "mac": {
+      "offload_off": {
+        "assertions_each_arch": 1027,
+        "scenarios_each_arch": 29
+      },
+      "offload_on": {
+        "assertions_each_arch": 1039,
+        "scenarios_each_arch": 29
+      }
+    },
+    "loop": {
+      "assertions_each_arch": 357,
+      "scenarios_each_arch": 8
+    },
+    "actual_uni_gate_body_executed_after_partial_init_failure": true
+  },
+  "negative_controls": {
+    "native_missing_gpon_completion_guard": "EXPECTED_ASSERTION_FAILURE_BOTH_FEATURE_VARIANTS",
+    "native_predecessor_napi_completion_body": "EXPECTED_ASSERTION_FAILURE_BOTH_FEATURE_VARIANTS",
+    "negative_mips_execution_claimed": false,
+    "native_cancellation_only_terminal_body": "EXPECTED_QUEUE_ADMISSION_ASSERTION_FAILURE_BOTH_FEATURE_VARIANTS"
+  },
+  "regression": {
+    "nic_startup": {
+      "assertions_each_arch": 13162,
+      "scenarios_each_arch": 31
+    },
+    "nic_recovery": {
+      "assertions_each_arch": 113739,
+      "scenarios_each_arch": 65
+    },
+    "rtl9602c_tx": {
+      "assertions_each_arch": 32046,
+      "scenarios_each_arch": 2870
+    },
+    "family_tx": {
+      "assertions_each_arch": 31458,
+      "scenarios_each_arch": 2832
+    },
+    "optics": "PASS_NATIVE_AND_FREESTANDING_BIG_ENDIAN_MIPS"
+  },
+  "model_review": {
+    "model": "opencode/glm-5.3",
+    "variant": "max",
+    "max_output_tokens": 131072,
+    "status": "CORRECTION_FOLLOWUP_RUNNING",
+    "initial_review_status": "COMPLETED_STOP",
+    "initial_output_tokens": 3890,
+    "initial_reasoning_tokens": 66080,
+    "initial_input_tokens": 35514
+  },
+  "firmware_rebuilt": false,
+  "physical_device_access": false,
+  "new_image_flashed": false,
+  "identity_saved_notification_pending": true,
+  "full_hardware_unbind_qualified": false,
+  "physical_optical_recovery_qualified": false,
+  "active_firmware_objective_complete": false,
+  "builds": [
+    {
+      "attempt": 1,
+      "status": "SUPERVISOR_STOPPED_FOR_REVIEW_CORRECTION",
+      "exit_code": -15,
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "status": "RUNNING"
+    }
+  ]
+}
