@@ -1,0 +1,86 @@
+{
+  "status": "PASS",
+  "source_commit": "cd7aced6c2b14d2aaa2d91c6f4873fa83dbd6138",
+  "scope": "Production software under native ASan/UBSan and freestanding big-endian MIPS QEMU; device services, Linux buffers and hardware owners are explicit test boundaries. No optical qualification.",
+  "packet": {
+    "native_assertions": 517762,
+    "mips_assertions": 517762,
+    "scenarios_per_arch": 100927
+  },
+  "legacy_mib": {
+    "native_assertions": 17234,
+    "mips_assertions": 17105,
+    "native_baseline_exchanges": 1736,
+    "mips_baseline_exchanges": 1730,
+    "scenarios_per_arch": 774,
+    "policy_bytes_per_arch": 9394
+  },
+  "graph": {
+    "native_assertions": 60159,
+    "mips_assertions": 55930,
+    "baseline_exchanges_per_arch": 5427
+  },
+  "adapter": {
+    "assertions_per_arch": 5022,
+    "scenarios_per_arch": 31
+  },
+  "nic_rx": {
+    "native_assertions": 331441,
+    "mips_assertions": 291436,
+    "native_scenarios": 17305,
+    "mips_scenarios": 17304,
+    "native_concurrent_publications": 20000,
+    "native_snapshot_attempts": 20000
+  },
+  "tx_lifetime": {
+    "baseline_assertions_per_arch": 31458,
+    "baseline_scenarios_per_arch": 2832,
+    "expanded_assertions_per_arch": 32020,
+    "expanded_scenarios_per_arch": 2866
+  },
+  "manifest_tests": 10,
+  "negative_control": {
+    "status": "EXPECTED_FAILURE",
+    "scope": "Unchanged prior service collector with a control-only alias for its renamed blocked bit; current layouts and unchanged new regression."
+  },
+  "logs": {
+    "packet-tests.log": {
+      "sha256": "10e45312844926b0ff9cd2a89fe4db598f2d20d036d9fd9bd3d08e53f0d07e5b",
+      "bytes": 258
+    },
+    "service-tests.log": {
+      "sha256": "4858b8c63432b6eff399389a8fc1b4f4e48c193f28f411a32dd9e49c552b2c72",
+      "bytes": 757
+    },
+    "adapter-tests.log": {
+      "sha256": "28a41744513e05e58d8f5b9e2aa9bb2dd7a02aa5c1f84e35d3b9b89cfbce9c70",
+      "bytes": 238
+    },
+    "rx-tests.log": {
+      "sha256": "beb5a96a586f2ccccb1da16cc73fb4387ab4fa60ab335d7b43c5a0a535b3b2f3",
+      "bytes": 342
+    },
+    "tx-tests.log": {
+      "sha256": "a623d741f503d4c22c6d4a2862d45969aaa400d149bb430d355cd5ed0854540f",
+      "bytes": 332
+    },
+    "manifest-tests.log": {
+      "sha256": "946495322545006089048dc3a353ccb0ef62af74ecb07c7c9fa74395459fb2d3",
+      "bytes": 109
+    },
+    "negative-control.log": {
+      "sha256": "350fe07801c09e949bb1499a93a89eb3b2cfa0f61ca1aeb9fd81cf0bc24bf194",
+      "bytes": 1136
+    },
+    "luci-rpc-tests.log": {
+      "sha256": "3ffcbe61bde1c8ee26ba328ff807c83e348906c838bc27d0f1e3ad90cd63c436",
+      "bytes": 118
+    },
+    "luci-diagram-tests.log": {
+      "sha256": "cfc2e5c7745a039ad4dd5df4e9fad0525586cedfc2496a272ba27dcfc4300945",
+      "bytes": 102
+    }
+  },
+  "luci_rpc_tests": 19,
+  "diagram_tests": 4
+}

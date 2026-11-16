@@ -1,0 +1,47 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "cd7aced6c2b14d2aaa2d91c6f4873fa83dbd6138",
+  "source_manifest_sha256": "f2afef04e32ade8a55e74ce74f22d95d196387f4cd8473c155cc8bdd7e9d3642",
+  "build_id": "2026-11-16T01:21:14.351568+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424301,
+      "path": "unsigned-kernel.bin",
+      "sha256": "6874649e0dfa2041af9aca5c23bff3fa9416167399236da5c222ea73d04e9497"
+    },
+    "rootfs": {
+      "bytes": 3840956,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "12545391d0b6efe9e45885e4ad2218ebf24700652697a303a09b8b90cfd2a180"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "421f5b368d24fc25aa7f50625c56dd7e55bb9e52f98864a0faebe0c7f17117c8"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "27c71ee69db6c861193b25f7d198f898f56c71dd2f52c45851f0335e2204f4c8"
+    }
+  },
+  "checks": {
+    "build": true,
+    "packaging_checks": 14,
+    "staged_kernel_files": 254,
+    "reconstructed_build_inputs": 1134,
+    "browser_checks": 41,
+    "network_checks": 24,
+    "jffs2_checks": 16,
+    "luci_rpc_tests": 19,
+    "diagram_tests": 4,
+    "signed_packages": 116,
+    "package_upgrade": "PASS_AFTER_RECORDED_CONTROLLER_INTERRUPTION_AND_CHECKPOINT_CONTINUATION"
+  },
+  "physical_hg1_kernel_booted": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "asic_vlan_acceleration_qualified": false,
+  "currently_installed_image_sysupgrade_sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
+  "scope": "The new HG1 kernel passed component and linked-image checks. Full-system QEMU tests use the exact new SquashFS with separate Malta control kernels; they do not boot the HG1 SoC image. The physical unit retains the previously qualified NOR image."
+}

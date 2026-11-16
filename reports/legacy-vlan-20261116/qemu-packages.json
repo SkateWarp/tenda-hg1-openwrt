@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "rootfs": {
+    "bytes": 3840956,
+    "sha256": "12545391d0b6efe9e45885e4ad2218ebf24700652697a303a09b8b90cfd2a180"
+  },
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS and signed LuCI package 10-to-11 upgrade on a separate Malta control kernel. GPON hardware and the HG1 kernel are not emulated.",
+  "browser": {
+    "status": "PASS",
+    "uploads": [
+      {
+        "file": "luci-app-hg1-11.apk",
+        "result": "Executing package manager\napk add /tmp/upload.apk\n(1/1) Upgrading luci-app-hg1 (10 -> 11)\n  Executing luci-app-hg1-11.post-upgrade\nOK: 12.5 MiB in 116 packages\nDismiss"
+      }
+    ],
+    "javascript_errors": []
+  },
+  "unsigned_package_rejected": true,
+  "packages": {
+    "luci-app-hg1-11.apk": {
+      "bytes": 19450,
+      "sha256": "88b2e542adadd5f0c85b7585e3deac38488a1e53363222df1af30c844047c39e"
+    },
+    "unsigned.apk": {
+      "bytes": 1524,
+      "sha256": "362d461fc8055a63a921aec08767244f51e034695dd331570ff6d6fc75d556ee"
+    },
+    "luci-app-hg1-10.apk": {
+      "bytes": 19265,
+      "sha256": "4a395e2f13a5caa93a229333ba197c9766842bbaccf1d1c3954accb740e6dea5"
+    }
+  },
+  "continuation": {
+    "reason": "The original controller ended with status 143 after the successful browser upgrade and first orderly guest reboot. Its next boot stopped before verification. The terminating signal source is undetermined.",
+    "started_at_utc": "2026-11-16T01:38:31.452867+00:00",
+    "preserved_overlay_before_boot": {
+      "bytes": 1048576,
+      "sha256": "d98787e3ecbdc67c7262b09757da23c71d252a996daa235ccdfd64e9bc7f42cd"
+    },
+    "prior_boot_console": {
+      "bytes": 48149,
+      "sha256": "075a3aa5686f82af6b1263d8f9c8a1c630ba08355056ffa44c17ad0c5579ed4a"
+    },
+    "interrupted_boot_console": {
+      "bytes": 28145,
+      "sha256": "3892b358be54b967a560d17c47898df28bb481df5c93ebfcfb7c12989d92e39f"
+    },
+    "configuration_assertions_sha256": "28227163cf0a252cabac3dd7079dbfd890fe158d9284c496be96609786d75968",
+    "driver": {
+      "bytes": 4706,
+      "sha256": "a8fc78575eccf1a0e0e531a6fb1cfa686ca444f5b1678c20f2f1b06eb5025b60"
+    },
+    "network_substitution": "The resumed console-only boot needs no HTTP or package-server forwarding. Its LAN NIC and guest addressing are unchanged."
+  },
+  "legacy_services_not_reintroduced": true,
+  "upgraded_packages_preserve_configuration": true,
+  "packages_and_settings_survive_reboot": true,
+  "finished_at_utc": "2026-11-16T01:40:00.172837+00:00"
+}
