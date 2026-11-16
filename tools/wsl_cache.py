@@ -108,7 +108,7 @@ def main():
             raise ValueError('Cache is not mounted; refusing to treat the distribution disk as the cache')
         if args.action == 'prepare':
             destination = directory / args.name
-            if destination.exists():
+            if destination.exists() or destination.is_symlink():
                 raise ValueError('Source destination already exists; it will not be overwritten')
             repository = Path(__file__).resolve().parents[1]
             for backing_drive in sorted({'C', drive.group(1).upper()}):
