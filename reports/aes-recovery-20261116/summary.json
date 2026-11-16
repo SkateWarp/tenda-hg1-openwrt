@@ -1,0 +1,67 @@
+{
+  "status": "SOFTWARE_CHECKS_PASS_HARDWARE_PENDING",
+  "source_commit": "d51f1e3d244b507f13d3623f0b9592b5e2c709c9",
+  "source_manifest_sha256": "2077efd4e088e1f05dccb58a4952113f58591ea3403c5e868bd1b86cfc4ff6d3",
+  "build_id": "2026-11-16T08:48:20.447135+00:00",
+  "checked_at_utc": "2026-11-16T09:04:26.880518+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1426768,
+      "path": "unsigned-kernel.bin",
+      "sha256": "19fdd493189aaa7f4ae4b469d16298c1ac126fb65f0e0e3a8155a43766079ad2"
+    },
+    "rootfs": {
+      "bytes": 3842816,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "b61fbe138ada32b0fcd96b64e0e79a9f8a5b21a44da3b748894c87c1a2e8679b"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "ca6574902224d24aa0b6201a2fc0ee7c09a57e9a3f361f2111eb0946bc5a812b"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "a37f51401ee51482895f2dd18eb09e39975e13eb6a4a43eaa83a95b1ddb51c2b"
+    }
+  },
+  "factory_crc32": "d9ec5539",
+  "gpon_provision_package": "1-r13",
+  "luci_package": "13",
+  "checks": {
+    "aes": {
+      "native_assertions": 430977,
+      "native_scenarios": 953,
+      "mips_assertions": 430927,
+      "mips_scenarios": 950
+    },
+    "gem_encryption_cases_per_arch": 5425,
+    "service_ownership_cases": 2296,
+    "optics_recovery_cases_per_arch": 4284,
+    "optics_io_failure_positions": 4199,
+    "native_sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "freestanding_big_endian_mips": "PASS",
+    "independent_predecessor_controls": 3,
+    "export_files": 340,
+    "build_inputs_matched": 1139,
+    "staged_kernel_files": 258,
+    "packaging_checks": 14,
+    "signed_packages": 116,
+    "qemu_control_checks": 6,
+    "strict_packaged_mips_boot_checks": 2,
+    "browser_checks": 13,
+    "build_space_checks": 11
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "electrical_optical_recovery_qualified": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false,
+  "full_objective_complete": false
+}

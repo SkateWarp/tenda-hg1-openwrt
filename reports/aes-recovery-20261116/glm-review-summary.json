@@ -1,0 +1,85 @@
+{
+  "status": "PASS",
+  "reviews": [
+    {
+      "phase": "design",
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T08:32:28.977758+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-rekey-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 264188,
+        "input": 195889,
+        "output": 3998,
+        "reasoning": 62508,
+        "cache": {
+          "write": 0,
+          "read": 1793
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 15783,
+      "final_text_sha256": "794150c55ff967972691b2a5bde5633dfc4c0a001dc7d525383e28a9695fec85"
+    },
+    {
+      "phase": "patch",
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T08:43:37.400033+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-rekey-recovery-20261116/patch-review",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 59280,
+        "input": 9658,
+        "output": 1257,
+        "reasoning": 46829,
+        "cache": {
+          "write": 0,
+          "read": 1536
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 5238,
+      "final_text_sha256": "7f5745b8c6a008f5aa7d5b70c819abed8ccac87dc6ae766df3b47b2f57415450"
+    },
+    {
+      "phase": "final",
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T08:51:57.089368+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-rekey-recovery-20261116/final-review",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 36822,
+        "input": 6317,
+        "output": 904,
+        "reasoning": 27753,
+        "cache": {
+          "write": 0,
+          "read": 1848
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 3956,
+      "final_text_sha256": "5cb629db02d7bec4889e35ec60c1cbd47d1f49f70894cd329717dbc14014591f"
+    }
+  ],
+  "supervisor_dispositions": [
+    "Implemented checked same-generation reload, distinct-schedule reload and separate protocol hold.",
+    "Rejected unsupported FCS-drop and observed-active-bank claims.",
+    "The alleged key_reset/service ordering gap is not reachable in the synchronous production handler; retained an explicit token-equality guard and stale-token regression.",
+    "Rejected a proposed key-index restriction to 1..7: checked G.984.3 (2014) table 9.2.4.5 and clause 12.3 on the official ITU PDF. Its one-octet field and increment rule do not supply that restriction.",
+    "Physical comparator/write-role semantics and encrypted data continuity remain unqualified."
+  ],
+  "no_proprietary_sdk_or_live_keys_supplied": true
+}

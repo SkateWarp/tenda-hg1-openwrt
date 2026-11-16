@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "baseline_source": "b966eaf3464a69dc4e485db2997f3f6ac05f5c92",
+  "baseline_matches_compiled_manifest": true,
+  "controls": [
+    {
+      "control": "positive",
+      "returncode": 0,
+      "production_poll_sha256": "198260ed0308f4c80662c7cbe50fb4f54d66e38f1e3b1f55e0aa7848775a23a4"
+    },
+    {
+      "control": "predecessor",
+      "returncode": -6,
+      "production_poll_sha256": "1932a9e01e86a5cecee0724db5b76a7b5b2e930a31d8df1f913325d500e3887f"
+    }
+  ],
+  "scope": "Native ASan/UBSan. The prior production poll ignores a same-generation recovery after the wire report completed and leaves the old comparator token intact. Both controls use the same current register boundary. No physical AES execution. Core dumps disabled."
+}

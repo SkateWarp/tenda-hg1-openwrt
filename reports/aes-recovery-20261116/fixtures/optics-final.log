@@ -1,0 +1,12 @@
+Optical recovery scenarios: 4284; modeled full cold reset, immutable file, rate history, and cancellation.
+Actual optical worker: PASS; pending rearm, stop cancellation, and cold recovery.
+Optical runtime: PASS; 4199 injected I/O failures; lifecycle, cache age, FSU timeout, capture, and refusal tests. Simulated boundaries only.
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/../lib/gcc/mips-openwrt-linux-musl/14.3.0/../../../../mips-openwrt-linux-musl/bin/ld: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/../lib/gcc/mips-openwrt-linux-musl/14.3.0/libgcc.a(_udivdi3.o): warning: linking abicalls files with non-abicalls files
+Optical recovery on big-endian MIPS: PASS; full cold reset, immutable file, rate history, and cancellation.
+Actual optical worker: PASS; pending rearm, stop cancellation, and cold recovery.
+Optical runtime on big-endian MIPS: PASS; simulated hardware boundaries; target libc/CP0 not emulated.
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.064s
+
+OK

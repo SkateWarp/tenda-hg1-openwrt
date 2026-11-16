@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "baseline_source": "b966eaf3464a69dc4e485db2997f3f6ac05f5c92",
+  "baseline_matches_compiled_manifest": true,
+  "old_arm_sha256": "4287fea7dd6a82f9b626c6a6e5a6c463f12d228b178ef51d44aeb55c733a3fa6",
+  "controls": [
+    {
+      "case": "uncertain-generation",
+      "control": "positive",
+      "returncode": 0
+    },
+    {
+      "case": "uncertain-generation",
+      "control": "predecessor",
+      "returncode": -6
+    },
+    {
+      "case": "second-distinct-schedule",
+      "control": "positive",
+      "returncode": 0
+    },
+    {
+      "case": "second-distinct-schedule",
+      "control": "predecessor",
+      "returncode": -6
+    }
+  ],
+  "scope": "Native ASan/UBSan. Original predecessor arm body wrapped only for the new private result parameter. The uncertain-write case misses the same-generation recovery; the distinct-schedule case promotes the previous key in an explicit two-role peripheral model. Both corrected controls pass with the same relaxed transient-admission assertion. No physical bank or encrypted-traffic qualification. Core dumps disabled."
+}

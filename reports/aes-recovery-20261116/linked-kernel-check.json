@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "4f20fb340bffcb842b3a599145abfc3ddbde84ccf502c0efaebf9a049d5b3663",
+  "symbols": [
+    "80270378 0000002c T gpon_ploam_key_uncertain",
+    "802703a4 00000274 T gpon_ploam_poll_keys",
+    "805bbb89 00000001 b luna_aes_arm_valid",
+    "805bbb88 00000001 b luna_aes_key_fresh",
+    "805bbb82 00000001 b luna_aes_recovery_hold",
+    "80249270 000000b8 t luna_op_aes_arm_switch",
+    "803f55d4 00000068 d luna_ploam_ops"
+  ],
+  "ops_object_size": 104,
+  "ops_callback_offset": 60,
+  "compiled_arm_callback_pointer": "0x80249270",
+  "arm_callback_calls_typed_recovery_and_common_poll": true,
+  "scope": "Actual linked big-endian HG1 ELF and staged production source. No hardware AES execution, active-bank certificate or physical drain observation."
+}

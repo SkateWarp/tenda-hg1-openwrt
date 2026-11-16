@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "build_space_checks": 11,
+  "minimum_free_gib": 8,
+  "check_interval_seconds": 20,
+  "minimum_backing_drive_free_bytes_during_build": 9316564992,
+  "cache_image": "/mnt/e/ONT/hg1-work-cache.ext4",
+  "source_cache": "/home/anyelo/hg1-work-cache/aes-recovery-20261116",
+  "trim_pause": {
+    "status": "RESUMED_AFTER_TRIM",
+    "process_group": 1873766,
+    "at_utc": "2026-11-16T08:50:20.554257+00:00",
+    "trimmed_bytes": 5623586816
+  },
+  "scope": "C-backed active build guarded and briefly stopped for online trim of already free blocks. The trim return is not a claim of equal Windows space reclaimed. Reconstruction and VM workspaces use verified E-backed ext4. SDK and unit backups retained."
+}

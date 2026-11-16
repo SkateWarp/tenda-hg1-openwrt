@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "logs": {
+    "aes-final.log": {
+      "sha256": "17cf4ef2870ed5bebb6b0159a1e457acb10d16677a8e4d178539d3b480f9c71a",
+      "bytes": 218,
+      "status": "PASS"
+    },
+    "gem-integration.log": {
+      "sha256": "e4482de1e6230d00e865c0b389dbfac52299df243a16cd3350e62ce653fd9010",
+      "bytes": 224,
+      "status": "PASS"
+    },
+    "services-integration.log": {
+      "sha256": "db638ff984d1388f68676e21bb3674aea273a896f033d4ca938608ba589f409c",
+      "bytes": 762,
+      "status": "PASS"
+    },
+    "offload-integration.log": {
+      "sha256": "697439c2bb61f2caa8763007800b6cd9548998d611dc26f348b2b44ee707e62b",
+      "bytes": 788,
+      "status": "PASS"
+    },
+    "nic-integration.log": {
+      "sha256": "f900effe2ce0881d0dd147e270b93b342aeddb3283e98ec8ee7ce5f2e1d19357",
+      "bytes": 228,
+      "status": "PASS"
+    },
+    "optics-final.log": {
+      "sha256": "1155cc3a6dca0ec4e7353b367a9ad3daef157e79c58bc966c1b3ee4892c3483a",
+      "bytes": 1243,
+      "status": "PASS"
+    }
+  },
+  "native_sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "freestanding_mips_qemu_cpu": "4Kc",
+  "aes": {
+    "native_assertions": 430977,
+    "native_scenarios": 953,
+    "mips_assertions": 430927,
+    "mips_scenarios": 950
+  },
+  "scope": "Production common key core, included Luna transactions and extracted adapter/admission callbacks with modeled peripheral boundaries. AES crypto, physical timing, pipelines and actual key bank not emulated. Existing ownership, offload, NIC and optical suites retained their explicit component boundaries."
+}

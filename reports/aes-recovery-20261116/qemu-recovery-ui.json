@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3842816,
+    "sha256": "b61fbe138ada32b0fcd96b64e0e79a9f8a5b21a44da3b748894c87c1a2e8679b"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "Installed authenticated optical recovery RPC loads and refuses unsupported Malta board",
+        "pass": true
+      },
+      {
+        "name": "Unauthenticated optical recovery is denied",
+        "pass": true
+      },
+      {
+        "name": "Unavailable kernel capability hides the recovery action",
+        "pass": true
+      },
+      {
+        "name": "Unavailable kernel capability explains the disabled policy",
+        "pass": true
+      },
+      {
+        "name": "Synthetic fault enables explicit recovery",
+        "pass": true
+      },
+      {
+        "name": "Real LuCI Save and Apply commits the manual recovery policy",
+        "pass": true
+      },
+      {
+        "name": "Recovery action disables repeat clicks while awaiting RPC",
+        "pass": true
+      },
+      {
+        "name": "Synthetic successful action displays completion",
+        "pass": true
+      },
+      {
+        "name": "Synthetic failed action displays refusal",
+        "pass": true
+      },
+      {
+        "name": "Pending saved identity disables optical recovery",
+        "pass": true
+      },
+      {
+        "name": "Failed shutdown remains actionable with an explicit retry",
+        "pass": true
+      },
+      {
+        "name": "Running optics disable recovery and retain unavailable measurements",
+        "pass": true
+      },
+      {
+        "name": "Optical form produces no JavaScript exceptions",
+        "pass": true
+      }
+    ],
+    "javascript_errors": [],
+    "scope": "Exact target LuCI on the substitute Malta kernel. Real authenticated RPC refusal and UCI persistence; explicitly synthetic recovery states/actions for UI checks. No GPON hardware emulation.",
+    "synthetic_recovery_actions": 2
+  },
+  "policy_survives_orderly_reboot": true,
+  "finished_at_utc": "2026-11-16T08:56:38.396714+00:00"
+}
