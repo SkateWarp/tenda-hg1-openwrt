@@ -67,6 +67,7 @@ static int generic_calibrations;
 static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
 static unsigned event_reads;
+static unsigned cold_sample_reads, cold_empty_mask;
 static int event_disable_level;
 static bool power_output, initial_power_requires_reset;
 static unsigned initial_power_requests, initial_power_delay_us, bosa_resets;
@@ -97,6 +98,10 @@ static void usleep_range(unsigned low,unsigned high) {
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
+ if (!r && reg>=0x30b && reg<=0x30d) {
+  if (cold_sample_reads<20 && (cold_empty_mask&BIT(cold_sample_reads))) v=0;
+  if (reg==0x30d) cold_sample_reads++;
+ }
  if (reg==0x385 && !r) {
   power_level=1;
   event_reads++;
@@ -297,7 +302,7 @@ static void reset(unsigned fail) {
  luna_activation_ready=false; luna_ploam_cfg_live.hold=true;gpon_sn_bytes[0]=1;
  tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
- event_reads=0;event_disable_level=-1;
+ event_reads=cold_sample_reads=cold_empty_mask=0;event_disable_level=-1;
  initial_power_requests=initial_power_delay_us=bosa_resets=0;
  final_power_requests=high_final_readbacks=firmware_requests=firmware_releases=0;
  recovery_fault=RECOVERY_OK;gpon_fsm_timer=false;
@@ -398,6 +403,19 @@ int main(void) {
  assert(gpon_optical_work.pending && gpon_optical_work.delay == 0);
  assert(!hg1_optics_stop_locked(0) && !gpon_optical_work.pending);
  test_cold_restart();
+ /* An isolated cold ADC sample may be empty without replaying calibration.
+  * A wholly empty aggregate still stops before activation. */
+ reset(0);cold_empty_mask=BIT(10);
+ assert(!hg1_optics_start_locked());
+ assert(hg1_opt.running && hg1_opt.sequence.vmpd_value==2280 && cold_sample_reads==20);
+ assert(bosa_resets==1 && initial_power_requests==1 && activation_calls==1);
+ assert(!hg1_optics_stop_locked(0));
+ reset(0);cold_empty_mask=(1U<<20)-1;
+ assert(hg1_optics_start_locked()==-ENODATA);
+ assert(cold_sample_reads==20 && bosa_resets==1 && !activation_calls);
+ assert(!hg1_opt.running && power_level && disable_level && luna_upstream_closed());
+ calls=bus.calls;
+ assert(hg1_optics_start_locked()==-ENODATA && bus.calls==calls);
  /* Every cold byte transaction, including writes that reached the device. */
  for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=cold_calls;i++) {
   reset(i);bus.scenario=applied?4:0;assert(hg1_optics_start_locked()==-EIO);

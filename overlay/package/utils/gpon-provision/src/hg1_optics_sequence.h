@@ -114,7 +114,9 @@ int hg1_seq_parameters_load(struct hg1_seq_startup *start,
 			    const u8 *data, size_t size);
 /* Requires reset, parameter loading and APC/VMPD initialization beforehand. */
 int hg1_seq_tx_rx_init(struct hg1_seq_startup *start, const u8 *data, size_t size);
-/* Requires APC setup; includes the cold path's saved DAC register bracket. */
+/* Requires APC setup; includes the cold path's saved DAC register bracket.
+ * Empty signal samples contribute zero to the fixed 20-sample mean, as in
+ * stock. An empty aggregate latches -ENODATA without publishing calibration. */
 int hg1_seq_vmpd_calibrate(struct hg1_seq_startup *start, const u8 *data, size_t size);
 /* Requires TX/RX setup; applies the initial temperature LUT only for p[0] == 0. */
 int hg1_seq_apd_init(struct hg1_seq_startup *start, const u8 *data, size_t size);

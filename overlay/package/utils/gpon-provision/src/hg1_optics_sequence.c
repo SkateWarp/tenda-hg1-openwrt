@@ -418,10 +418,11 @@ static int hg1_seq_vmpd_sample(struct hg1_seq_startup *start, u32 *value)
 	hg1_seq_startup_bits(start, 0x24a, 0x02, 0x02);
 	if (hg1_seq_read_adc(start, 0x30b, &signal))
 		return start->error;
-	/* Stock reports this sample as invalid, but its averaging caller ignores it. */
 	if (!signal) {
-		start->error = -ENODATA;
-		return start->error;
+		/* Stock stores zero before returning its invalid-sample status.
+		 * The caller includes that zero in its fixed 20-sample average. */
+		*value = 0;
+		return 0;
 	}
 	if (hg1_seq_read_adc(start, 0x314, &offset))
 		return start->error;
@@ -462,6 +463,12 @@ int hg1_seq_vmpd_calibrate(struct hg1_seq_startup *start, const u8 *data, size_t
 	hg1_seq_startup_bits(start, 0x24a, 0x02, 0x02);
 	if (start->error)
 		return start->error;
+	/* A completely empty (or truncated-to-zero) aggregate is unusable.
+	 * Restore the saved DAC bracket before rejecting it. */
+	if (!(sum / 20)) {
+		start->error = -ENODATA;
+		return start->error;
+	}
 	start->vmpd_value = sum / 20;
 	start->vmpd_calibrated = true;
 	return 0;

@@ -2,6 +2,7 @@
 """Execute the actual optical kernel lifecycle with simulated hardware boundaries."""
 from pathlib import Path
 import os
+import resource
 import subprocess
 import tempfile
 import unittest
@@ -33,4 +34,6 @@ class OpticsRuntimeTests(unittest.TestCase):
                 *flags,*sources,str(ROOT/'tools/tenda-hg1/mips_test_runtime.c'),'-lgcc','-o',str(out)],
                 check=True,env=dict(os.environ,STAGING_DIR=str(ROOT/'staging_dir/target-mips_mips32_musl')))
             subprocess.run(['qemu-mips','-cpu','4Kc',str(out)],check=True,timeout=60)
-if __name__=='__main__': unittest.main()
+if __name__=='__main__':
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    unittest.main()
