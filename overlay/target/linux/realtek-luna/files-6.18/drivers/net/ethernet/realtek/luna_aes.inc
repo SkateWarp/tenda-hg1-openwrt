@@ -63,7 +63,7 @@ static int gpon_aes_stage_key(const u8 *key)
 	if (!luna_aes_park_valid())
 		return -EAGAIN;
 	gpon_wr(0x3010, 0);
-	gpon_wr(0x3010, BIT(15)); /* select the staged bank; never the active bank */
+	gpon_wr(0x3010, BIT(15)); /* request the vendor inactive-key write role */
 	if (gpon_rd(0x3010) & BIT(14))
 		return -EIO;
 	for (idx = 0; idx < 8; idx++) {
@@ -80,7 +80,9 @@ static int gpon_aes_stage_key(const u8 *key)
 				break;
 			udelay(5);
 		}
-		if (i == 200)
+		/* Completion may have arrived during the last permitted delay.
+		 * Sample once more without extending the 1000-us delay budget. */
+		if (i == 200 && !(gpon_rd(0x3020) & BIT(14)))
 			return -ETIMEDOUT;
 		if ((gpon_rd(0x3020) & 7) != idx || !luna_aes_park_valid())
 			return -EIO;
@@ -93,20 +95,18 @@ static int gpon_aes_arm_switch(u32 frame)
 {
 	u32 distance;
 
-	luna_aes_parked = false;
-	if (!READ_ONCE(luna_activation_ready)) {
-		luna_aes_fault(LUNA_AES_ARM_FAULT, true);
+	/* Rejected input has no hardware effect. Keep the retained schedule,
+	 * valid parking and any earlier real fault exactly as they were. */
+	if (!READ_ONCE(luna_activation_ready))
 		return -EAGAIN;
-	}
-	if (frame & ~LUNA_AES_FRAME_MASK) {
-		luna_aes_fault(LUNA_AES_ARM_FAULT, true);
+	if (frame & ~LUNA_AES_FRAME_MASK)
 		return -EINVAL;
-	}
 	distance = (frame - gpon_rd(GPON_GTC_DS_SUPERFRAME_CNT)) & LUNA_AES_FRAME_MASK;
-	if (!distance || distance >= (1u << 29)) {
-		luna_aes_fault(LUNA_AES_ARM_FAULT, true);
+	if (!distance || distance >= (1u << 29))
 		return -ETIME;
-	}
+	/* From this write onward, an error describes an uncertain comparator
+	 * transaction and must close data admission until confirmed recovery. */
+	luna_aes_parked = false;
 	gpon_field(GPON_AES_KEY_SWITCH_TIME, 29, 0, frame);
 	if ((gpon_rd(GPON_AES_KEY_SWITCH_TIME) & LUNA_AES_FRAME_MASK) != frame) {
 		luna_aes_fault(LUNA_AES_ARM_FAULT, true);

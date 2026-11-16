@@ -2,12 +2,14 @@
 """Run production key exchange and register transactions with injected faults."""
 from pathlib import Path
 import os
+import resource
 import subprocess
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-ETH = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+ETH = Path(os.environ.get('HG1_AES_SOURCE_TREE', str(ROOT))) / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+CURRENT_ETH = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
 GPON = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 
 
@@ -32,6 +34,17 @@ class AesKeyLifecycleTests(unittest.TestCase):
                 start = driver.index(signature + '\n{')
                 end = driver.index('\n}\n', start) + 3
                 functions.append(driver[start:end])
+            current_driver = (CURRENT_ETH / 'luna_gpon.c').read_text()
+            # The freestanding runtime has no printf formatter. Native
+            # sanitizers exercise the actual proc renderer and its locking;
+            # both architectures execute the complete register sampler.
+            for signature in ('static void luna_aes_seq_show(struct seq_file *s)',
+                              'static int luna_aes_proc_show(struct seq_file *s, void *v)'):
+                start = current_driver.index(signature + '\n{')
+                end = current_driver.index('\n}\n', start) + 3
+                functions.append('#ifndef __mips__\n' + current_driver[start:end] + '\n#endif')
+            self.assertIn('proc_create_single("gpon_aes", 0400, NULL, luna_aes_proc_show);', current_driver)
+            self.assertIn('remove_proc_entry("gpon_aes", NULL);', current_driver)
             (tmp / 'key_driver.inc').write_text('\n'.join(functions))
             (tmp / 'linux').mkdir()
             (tmp / 'linux/types.h').write_text('''#pragma once
@@ -43,14 +56,18 @@ typedef uint64_t u64; typedef int32_t s32;
 ''')
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                      '-Wno-unused-parameter', '-ffunction-sections', '-fdata-sections',
-                     '-Wl,--gc-sections', '-I' + str(tmp), '-I' + str(ETH), '-I' + str(GPON)]
+                     '-Wl,--gc-sections', '-I' + str(tmp), '-I' + str(ETH), '-I' + str(CURRENT_ETH), '-I' + str(GPON)]
+            if os.environ.get('HG1_AES_REJECTED_FIRST') == '1':
+                flags.append('-DHG1_AES_REJECTED_FIRST')
             sources = [str(ROOT / 'tools/tenda-hg1/aes_key_lifecycle_test.c'),
                        str(GPON / 'gpon_ploam.c'), str(GPON / 'gpon_sn.c'),
                        str(GPON / 'gpon_gem_us.c')]
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
                             *flags, *sources, '-o', str(host)], check=True)
-            subprocess.run([str(host)], check=True, timeout=45)
+            def no_core():
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            subprocess.run([str(host)], check=True, timeout=45, preexec_fn=no_core)
             cc = ROOT / 'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'
             mips = tmp / 'mips'
             subprocess.run([str(cc), '-static', '-nostdlib', '-ffreestanding',
@@ -62,7 +79,8 @@ typedef uint64_t u64; typedef int32_t s32;
                             str(ROOT / 'tools/tenda-hg1/mips_test_runtime.c'),
                             '-lgcc', '-o', str(mips)], check=True,
                            env=dict(os.environ, STAGING_DIR=str(ROOT / 'staging_dir/target-mips_mips32_musl')))
-            subprocess.run(['qemu-mips', '-cpu', '4Kc', str(mips)], check=True, timeout=45)
+            subprocess.run(['qemu-mips', '-cpu', '4Kc', str(mips)], check=True, timeout=45,
+                           preexec_fn=no_core)
 
 
 if __name__ == '__main__':

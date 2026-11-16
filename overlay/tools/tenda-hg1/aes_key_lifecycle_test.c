@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include "gpon_ploam.h"
 
 #define BIT(n) (1u << (n))
@@ -29,6 +30,15 @@ static void luna_log(const char *format, ...) { }
 static unsigned checks, cases, delays, reads, writes, bank_starts, key_words;
 static unsigned rng_calls, generation, key_messages, ack_messages, captures;
 static unsigned switch_writes, tx_budget, word_number;
+static int pending_word;
+static unsigned pending_delay, completion_delay;
+static bool delayed_index_wrong, delayed_park_invalid;
+static bool observing_registers, advance_sample_frame;
+#ifndef __mips__
+static unsigned aes_lock_depth, optical_lock_depth;
+static bool proc_sampling, luna_stopping;
+static int luna_fsm_lock, bosa_lock;
+#endif
 static int bad_word, fault_kind, fault_enabled, busy, entropy_ready, ploam_tx_dbg;
 static bool luna_activation_ready, luna_data_admitted, luna_ds_crypto_ready;
 static unsigned luna_us_ploam_full_drops;
@@ -37,14 +47,25 @@ static u16 bank[8];
 static u8 messages[6][12];
 static bool completed[8];
 static struct gpon_ploam onu;
-enum { NONE, CANCEL_DROP, COUNTER_BACK, DATA_DROP, WORD_TIMEOUT, BANK_WRONG, INDEX_WRONG, ARM_DROP };
+enum { NONE, CANCEL_DROP, COUNTER_BACK, DATA_DROP, WORD_TIMEOUT, BANK_WRONG, INDEX_WRONG, ARM_DROP, ARM_EXPIRES, WORD_FINAL };
 
 static u32 gpon_rd(u32 off)
 {
     CHECK(!(off & 3) && off < sizeof(regs)); reads++;
+    if(observing_registers) {
+        CHECK(off==0x1048 || off==0x3010 || off==0x3014 || off==0x3020);
+        /* In particular, no sample is allowed to read the key-data register. */
+        CHECK(off!=0x3024);
+#ifndef __mips__
+        if(proc_sampling)CHECK(optical_lock_depth==1 && aes_lock_depth==1);
+#endif
+    }
     if (off == 0x50c0) return regs[off / 4] | (busy ? 1 : 0) |
         (!tx_budget ? BIT(4) : 0);
-    return regs[off / 4];
+    u32 value=regs[off/4];
+    if(advance_sample_frame && off==0x1048)
+        regs[off/4]=(value&0xc0000000)|((value+1)&0x3fffffff);
+    return value;
 }
 static void gpon_wr(u32 off, u32 value)
 {
@@ -54,6 +75,8 @@ static void gpon_wr(u32 off, u32 value)
         if (fault_enabled && (fault_kind == CANCEL_DROP || fault_kind == ARM_DROP)) return;
         if (fault_enabled && fault_kind == COUNTER_BACK)
             regs[0x1048 / 4] = (value - 5) & 0x3fffffff;
+        if (fault_enabled && fault_kind == ARM_EXPIRES)
+            regs[0x1048 / 4] = value & 0x3fffffff;
     }
     if (off == 0x3010 && (value & BIT(15))) {
         bank_starts++; word_number = 0; memset(completed, 0, sizeof(completed));
@@ -67,6 +90,9 @@ static void gpon_wr(u32 off, u32 value)
         unsigned word = value & 7;
         key_words++; word_number++;
         if (fault_enabled && fault_kind == WORD_TIMEOUT && (int)word == bad_word) return;
+        if (fault_enabled && fault_kind == WORD_FINAL && (int)word == bad_word) {
+            pending_word=word;pending_delay=0;return;
+        }
         bank[word] = regs[0x3024 / 4] & 0xffff; completed[word] = true;
         regs[off / 4] |= BIT(14);
         if (fault_enabled && fault_kind == INDEX_WRONG && (int)word == bad_word)
@@ -95,7 +121,20 @@ static void gpon_field(u32 off, unsigned hi, unsigned lo, u32 value)
     u32 mask = (~0u >> (31 - hi)) & (~0u << lo);
     gpon_wr(off, (gpon_rd(off) & ~mask) | ((value << lo) & mask));
 }
-static void udelay(unsigned us) { delays += us; }
+static void udelay(unsigned us)
+{
+    delays+=us;
+    if(pending_word>=0) {
+        pending_delay+=us;
+        if(pending_delay>=completion_delay) {
+            bank[pending_word]=regs[0x3024/4]&0xffff;completed[pending_word]=true;
+            regs[0x3020/4]|=BIT(14);
+            if(delayed_index_wrong)regs[0x3020/4]^=1;
+            if(delayed_park_invalid)regs[0x3014/4]^=1;
+            pending_word=-1;
+        }
+    }
+}
 static bool rng_is_initialized(void) { return entropy_ready; }
 static void get_random_bytes(u8 *out, unsigned len)
 {
@@ -106,7 +145,24 @@ static void luna_ploam_capture(int dir, const u8 *m, unsigned len)
 { CHECK(dir == GPON_OLT_US && len == 12); captures++; }
 static unsigned gpon_us_misc_cnt(int n) { return (unsigned)n; }
 #include "luna_aes.inc"
+#include "luna_aes_observe.inc"
 static bool hg1_huawei_failed(void) { return false; }
+#ifndef __mips__
+#define spin_lock_bh(lock) do {(void)(lock);CHECK(!aes_lock_depth++);} while(0)
+#define spin_unlock_bh(lock) do {(void)(lock);CHECK(aes_lock_depth--==1);} while(0)
+#define mutex_lock(lock) do {(void)(lock);CHECK(!optical_lock_depth++ && !aes_lock_depth);} while(0)
+#define mutex_unlock(lock) do {(void)(lock);CHECK(optical_lock_depth--==1 && !aes_lock_depth);} while(0)
+#define luna_ploam onu
+struct seq_file {char data[1024];unsigned count;};
+static void seq_printf(struct seq_file *s,const char *format,...) __attribute__((format(printf,2,3)));
+static void seq_printf(struct seq_file *s,const char *format,...)
+{
+    va_list ap;CHECK(!aes_lock_depth && optical_lock_depth==1);va_start(ap,format);
+    int n=vsnprintf(s->data+s->count,sizeof(s->data)-s->count,format,ap);va_end(ap);
+    CHECK(n>=0 && (unsigned)n<sizeof(s->data)-s->count);s->count+=n;
+}
+static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
+#endif
 #include "key_driver.inc"
 
 static void state(void *s, enum gpon_ostate st) { }
@@ -129,6 +185,12 @@ static void reset(void)
     delays = reads = writes = bank_starts = key_words = rng_calls = generation = 0;
     key_messages = ack_messages = captures = switch_writes = word_number = 0;
     fault_kind = fault_enabled = busy = ploam_tx_dbg = 0; bad_word = -1;
+    pending_word=-1;pending_delay=0;
+    completion_delay=1000;delayed_index_wrong=delayed_park_invalid=false;
+    observing_registers=advance_sample_frame=false;
+#ifndef __mips__
+    aes_lock_depth=optical_lock_depth=0;proc_sampling=luna_stopping=false;
+#endif
     entropy_ready = 1; tx_budget = 1000;
     luna_activation_ready = luna_data_admitted = luna_ds_crypto_ready = true;
     luna_aes_faults = 0; luna_aes_parked = false;
@@ -211,6 +273,111 @@ static void deferred(void)
     CHECK(!request() && !key_messages && !reads && !writes);
     luna_activation_ready = true; CHECK(gpon_ploam_poll_keys(&onu) == 6); wire_key();
 }
+static void register_observation(void)
+{
+    for(unsigned bits=0;bits<8;bits++) {
+        reset();regs[0x1048/4]=0xc1234567;regs[0x3014/4]=0xf7654321;
+        regs[0x3010/4]=0xa5a58000|((bits&4)?BIT(14):0);
+        regs[0x3020/4]=0x5a5a0007|((bits&2)?BIT(14):0)|((bits&1)?BIT(7):0);
+        struct luna_aes_register_sample sample;
+        unsigned rd=reads,wr=writes;observing_registers=true;
+        CHECK(luna_aes_sample_registers(&sample));observing_registers=false;
+        CHECK(reads==rd+5 && writes==wr);
+        CHECK(sample.frame_before==0x01234567 && sample.frame_after==0x01234567);
+        CHECK(sample.comparator==0x37654321 && sample.key_use_ind==!!(bits&1));
+        CHECK(sample.config_active==!!(bits&4) && sample.write_complete==!!(bits&2));
+        CHECK(!luna_aes_faults && !luna_aes_parked && luna_gpon_data_ready());
+    }
+    reset();struct luna_aes_register_sample sample,before;
+    memset(&sample,0xa5,sizeof(sample));before=sample;luna_activation_ready=false;
+    CHECK(!luna_aes_sample_registers(&sample) && !memcmp(&sample,&before,sizeof(sample)));
+    CHECK(!reads && !writes);
+    luna_activation_ready=true;CHECK(!luna_aes_sample_registers(NULL) && !reads && !writes);
+    reset();regs[0x1048/4]=0xffffffff;advance_sample_frame=true;observing_registers=true;
+    CHECK(luna_aes_sample_registers(&sample));observing_registers=false;
+    CHECK(sample.frame_before==0x3fffffff && sample.frame_after==0 && !writes);
+#ifndef __mips__
+    /* Actual proc formatter: do not format while holding FSM exclusion and
+     * do not read powered-down registers or expose key bytes. */
+    reset();struct seq_file out={0};luna_activation_ready=false;
+    CHECK(!luna_aes_proc_show(&out,NULL));
+    CHECK(strstr(out.data,"aes_registers: available=0") && !reads && !writes && !aes_lock_depth && !optical_lock_depth);
+    reset();memset(&out,0,sizeof(out));observing_registers=proc_sampling=true;
+    regs[0x1048/4]=123;regs[0x3014/4]=456;regs[0x3010/4]=0;regs[0x3020/4]=BIT(7)|BIT(14);
+    CHECK(!luna_aes_proc_show(&out,NULL));observing_registers=proc_sampling=false;
+    CHECK(strstr(out.data,"available=1 frame_before=123 frame_after=123 comparator=456"));
+    CHECK(strstr(out.data,"key_use_ind=1 config_active=0 write_complete=1 key_index=0"));
+    CHECK(reads==5 && !writes && !aes_lock_depth && !optical_lock_depth);
+    reset();memset(&out,0,sizeof(out));luna_stopping=true;
+    CHECK(luna_aes_proc_show(&out,NULL)==-ESHUTDOWN);
+    CHECK(!reads && !writes && !out.count && !aes_lock_depth && !optical_lock_depth);
+#endif
+}
+
+static void final_completion_sample(void)
+{
+    const unsigned times[]={1,5,500,995,996,999,1000};
+    for(unsigned word=0;word<8;word++)for(unsigned t=0;t<sizeof(times)/sizeof(times[0]);t++) {
+        reset();fault_enabled=1;fault_kind=WORD_FINAL;bad_word=word;completion_delay=times[t];
+        /* Completion arrives during the final permitted delay. It must be
+         * observed before reporting timeout or enqueueing key fragments. */
+        CHECK(request()==6);
+        CHECK(delays==((times[t]+4)/5)*5 && delays<=1000 && pending_word==-1 && key_words==8);
+        CHECK(luna_gpon_data_ready() && !luna_aes_faults);wire_key();
+    }
+    for(unsigned word=0;word<8;word++)for(unsigned bad=0;bad<3;bad++) {
+        reset();fault_enabled=1;fault_kind=WORD_FINAL;bad_word=word;
+        if(bad==0)completion_delay=1005;
+        if(bad==1)delayed_index_wrong=true;
+        if(bad==2)delayed_park_invalid=true;
+        CHECK(!request() && !onu.key_staged && !key_messages && onu.key_pending);
+        CHECK(delays==1000 && !luna_gpon_data_ready() && (luna_aes_faults&LUNA_AES_LOAD_FAULT));
+        if(bad==0)CHECK(pending_word==(int)word);
+        else CHECK(pending_word==-1);
+    }
+}
+
+static void rejected_schedule(void)
+{
+    const u32 counters[]={0,1,100,0x1fffffff,0x20000000,0x3ffffffe,0x3fffffff};
+    for(unsigned c=0;c<sizeof(counters)/sizeof(counters[0]);c++)
+    for(unsigned phase=0;phase<3;phase++)for(unsigned bad=0;bad<4;bad++) {
+        reset();regs[0x1048/4]=counters[c];CHECK(request()==6);
+        u32 old=(counters[c]+2000)&LUNA_AES_FRAME_MASK;
+        if(phase)CHECK(message(7,PLM_DS_KEY_SWITCH,old)==1 && onu.aes_switch_time==old);
+        if(phase==2)regs[0x1048/4]=(counters[c]+3000)&LUNA_AES_FRAME_MASK;
+        u32 now=regs[0x1048/4];
+        const u32 invalid[]={now,(now-1)&LUNA_AES_FRAME_MASK,
+            (now+(1u<<29))&LUNA_AES_FRAME_MASK,(now+(1u<<29)+1)&LUNA_AES_FRAME_MASK};
+        u32 compare=regs[0x3014/4],software=onu.aes_switch_time;
+        u32 faults=luna_aes_faults,park=luna_aes_park_frame;
+        bool parked=luna_aes_parked;
+        unsigned before=switch_writes,errors=onu.key_errors;
+        CHECK(luna_gpon_data_ready());
+        CHECK(message(7,PLM_DS_KEY_SWITCH,invalid[bad])==1);
+        CHECK(onu.key_errors==errors+1 && onu.aes_switch_time==software);
+        CHECK(switch_writes==before && regs[0x3014/4]==compare);
+        /* A rejected request did not touch hardware or the retained plan.
+         * It must not poison readiness or silently discard valid parking. */
+        CHECK(luna_gpon_data_ready());
+        CHECK(luna_aes_faults==faults && luna_aes_parked==parked && luna_aes_park_frame==park);
+        CHECK(!gpon_ploam_poll_keys(&onu) && luna_gpon_data_ready());
+        if(phase)CHECK(message(7,PLM_DS_KEY_SWITCH,old)==1 && luna_gpon_data_ready());
+    }
+    /* A later malformed request cannot clear an actual uncertain write. */
+    reset();CHECK(request()==6);CHECK(message(7,PLM_DS_KEY_SWITCH,1000)==1);
+    fault_enabled=1;fault_kind=ARM_DROP;
+    CHECK(message(7,PLM_DS_KEY_SWITCH,2000)==1 && onu.aes_switch_time==1000);
+    CHECK(!luna_gpon_data_ready() && (luna_aes_faults&LUNA_AES_ARM_FAULT));
+    CHECK(message(7,PLM_DS_KEY_SWITCH,99)==1 && !luna_gpon_data_ready());
+    fault_enabled=0;
+    CHECK(message(7,PLM_DS_KEY_SWITCH,3000)==1 && luna_gpon_data_ready());
+    /* Expiry after the comparator write is uncertain, unlike preflight. */
+    reset();CHECK(request()==6);fault_enabled=1;fault_kind=ARM_EXPIRES;
+    CHECK(message(7,PLM_DS_KEY_SWITCH,500)==1 && onu.aes_switch_time==~0u);
+    CHECK(!luna_gpon_data_ready() && (luna_aes_faults&LUNA_AES_ARM_FAULT));
+}
+
 static void failures(void)
 {
     const int faults[] = {CANCEL_DROP, COUNTER_BACK, DATA_DROP, WORD_TIMEOUT, BANK_WRONG, INDEX_WRONG};
@@ -233,12 +400,12 @@ static void failures(void)
     fault_enabled = 0;
     CHECK(message(7, 0x13, 999) == 1 && onu.aes_switch_time == 999);
     CHECK(luna_gpon_data_ready());
-    CHECK(gpon_aes_arm_switch(0x40000000) == -EINVAL && !luna_gpon_data_ready());
+    CHECK(gpon_aes_arm_switch(0x40000000) == -EINVAL && luna_gpon_data_ready());
     for (unsigned i = 0; i < 3; i++) {
         reset(); CHECK(request() == 6);
         unsigned before = switch_writes;
         const u32 past[] = {99, 100, 0x20000064};
-        CHECK(gpon_aes_arm_switch(past[i]) == -ETIME && !luna_gpon_data_ready());
+        CHECK(gpon_aes_arm_switch(past[i]) == -ETIME && luna_gpon_data_ready());
         CHECK(switch_writes == before);
     }
     reset(); CHECK(request() == 6);
@@ -279,7 +446,13 @@ static void number(unsigned n)
 }
 int main(void)
 {
-    generations(); deferred(); failures(); lifetime();
+    register_observation(); generations(); deferred();
+#ifdef HG1_AES_REJECTED_FIRST
+    rejected_schedule(); final_completion_sample();
+#else
+    final_completion_sample(); rejected_schedule();
+#endif
+    failures(); lifetime();
     puts("AES key lifecycle: PASS; assertions / scenarios:");
     number(checks); number(cases);
     return 0;
