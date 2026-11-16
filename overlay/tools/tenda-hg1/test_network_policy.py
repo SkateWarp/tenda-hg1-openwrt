@@ -158,10 +158,11 @@ class PolicyTransaction(unittest.TestCase):
         self.assertEqual(self.state['uci']['hg1.main.passthrough_endpoint'],'65535')
 
     def test_combined_passthrough_requires_the_endpoint_control(self):
+        self.endpoint_parameter().unlink()
         self.state['uci'].update({'hg1.main.mode':'passthrough','hg1.main.passthrough_endpoint':'65535'})
         result=self.run_policy()
         self.assertNotEqual(result.returncode,0)
-        self.assertIn('requires the matching HG1 kernel',result.stderr)
+        self.assertIn('combined endpoints require the matching HG1 kernel',result.stderr)
         self.assertFalse(any(event.startswith('network:') for event in self.state['events']))
         self.assert_restored()
 
