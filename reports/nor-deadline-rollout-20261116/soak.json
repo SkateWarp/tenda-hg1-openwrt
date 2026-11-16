@@ -1,0 +1,74 @@
+{
+  "status": "PASS",
+  "image_sha256": "f8489f34eab004aa0462f50ff5c8714c4a2d5cb904f6ae5c02183b75256af3ab",
+  "started_utc": "2026-11-16T16:57:58.522885+00:00",
+  "finished_utc": "2026-11-16T17:28:08.537692+00:00",
+  "elapsed_seconds": 1810.015,
+  "configuration_and_authentication_unchanged": true,
+  "protected_and_payload_unchanged": true,
+  "scope": "Physical installed image, no fibre. Cached health observation without fault injection, reboot or additional flash mutation.",
+  "sample_count": 31,
+  "all_samples": {
+    "optical_running": 1,
+    "optical_error": 0,
+    "recoveries": 0,
+    "nor_first_fault": 0,
+    "nor_ready": 1,
+    "nor_transport_fault": 0,
+    "ethernet_carrier": 1
+  },
+  "memory_kib": {
+    "MemAvailable": {
+      "minimum": 10564,
+      "maximum": 12576,
+      "first": 11880,
+      "last": 12456
+    },
+    "Slab": {
+      "minimum": 3596,
+      "maximum": 4320,
+      "first": 4112,
+      "last": 3596
+    },
+    "SUnreclaim": {
+      "minimum": 3596,
+      "maximum": 4320,
+      "first": 4112,
+      "last": 3596
+    },
+    "KernelStack": {
+      "minimum": 288,
+      "maximum": 296,
+      "first": 296,
+      "last": 296
+    }
+  },
+  "available_kib": {
+    "/overlay": {
+      "minimum": 764,
+      "maximum": 764,
+      "last": 764
+    },
+    "/tmp": {
+      "minimum": 12736,
+      "maximum": 12752,
+      "last": 12736
+    }
+  },
+  "cycle_progress": {
+    "event_cycles": {
+      "first": 1202,
+      "last": 14585
+    },
+    "ddm_cycles": {
+      "first": 52,
+      "last": 590
+    }
+  },
+  "private_source_sha256": "06d3060eb20fc6fac154c6c4c577a7b05fc306c306ea260bd3b5fb7e028d5de2",
+  "limitations": [
+    "No physical cold power cycle.",
+    "No OLT registration, live OMCI/AES or routed GPON traffic qualification.",
+    "This observation does not establish long-term stability or fault recovery."
+  ]
+}
