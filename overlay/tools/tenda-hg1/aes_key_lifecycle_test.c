@@ -432,8 +432,14 @@ static void lifetime(void)
     unsigned before = writes;
     CHECK(!gpon_ploam_poll_keys(&onu) && writes == before);
     reset(); CHECK(request() == 6);
-    onu.sn_changed = true;
+    /* Optical recovery requests re-registration with the same staged serial.
+     * The public setter must mark that request even when its bytes match. */
+    u8 same_sn[8];
+    memcpy(same_sn, onu.sn, sizeof(same_sn));
+    gpon_ploam_set_sn(&onu, same_sn);
+    CHECK(onu.sn_changed);
     CHECK(!gpon_ploam_sn_changed(&onu, 500) && !onu.key_pending && !onu.key_staged);
+    CHECK(onu.state == GPON_O1_INITIAL && onu.onu_id == 0xff && !onu.omcc_installed);
     reset(); CHECK(request() == 6);
     onu.state = GPON_O6_POPUP;
     CHECK(!gpon_ploam_poll_keys(&onu) && onu.key_staged);

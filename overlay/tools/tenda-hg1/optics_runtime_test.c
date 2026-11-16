@@ -72,7 +72,7 @@ static unsigned cold_sample_reads, cold_empty_mask;
 static unsigned gate_reads, gate_busy_remaining, gate_busy_polls, gate_waits;
 static unsigned gate_commands, gate_sampling, gate_interval_count;
 static bool gate_stuck, gate_last_busy, gate_shutdown_error;
-static u64 gate_low_at, gate_intervals[4];
+static u64 gate_low_at, gate_intervals[8];
 static enum { GATE_OK, GATE_IO, GATE_BUS_TIMEOUT, GATE_BUS_AGAIN, GATE_GUARD, GATE_STOP,
               GATE_BUDGET,
               GATE_ERC_PENDING } gate_fault;
@@ -89,6 +89,9 @@ static bool gpon_fsm_timer;
 static u64 initial_power_settles_at;
 static int initial_power_error;
 static u8 gpon_sn_bytes[8];
+static int injected_error, retire_error;
+static unsigned retire_calls, mib_reinits, registration_requests;
+static struct { bool requested; } luna_ploam;
 enum tx_fault {
  TX_OK, TX_DISABLE_SET, TX_DISABLE_READ, TX_ADC_GUARD, TX_ADC_TIMEOUT,
  TX_POWER_WRITE, TX_RESTORE_SET, TX_RESTORE_HIGH, TX_REQUIESCE_HIGH,
@@ -119,6 +122,7 @@ static void usleep_range(unsigned low,unsigned high) {
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
+ if (r) return injected_error;
  if (!disable_level && reg==0x30e) gate_sampling++;
  if (!r && reg==0x253 && !disable_level) {
   gate_reads++;
@@ -164,6 +168,7 @@ static int bosa_write_reg(unsigned reg,u8 value) {
  if(reg==0x259 && disable_level==0 && tx_fault==TX_EVENT_BUS_TIMEOUT)
   return -ETIMEDOUT;
  int rc=memory_write(&bus,reg,value);
+ if (rc) return injected_error;
  if (!rc && reg==0x399 && (value&1)) {
   bosa_resets++;
   if (initial_power_requires_reset) power_level=0;
@@ -205,7 +210,7 @@ static int gpiod_set_raw_value(int pin,int level) {
  assert(pin==laser_tx_dis && !luna_activation_ready);
  if (!level) gate_low_at=ktime_get_ns();
  else if (!disable_level) {
-  assert(gate_interval_count<4);
+  assert(gate_interval_count<sizeof(gate_intervals)/sizeof(gate_intervals[0]));
   gate_intervals[gate_interval_count++]=ktime_get_ns()-gate_low_at;
  }
  if (level) gate_last_busy=false;
@@ -318,9 +323,22 @@ static void gpon_field(unsigned reg, unsigned hi, unsigned lo, unsigned value) {
 static bool gpon_sn_is_set(const u8 *sn) { return sn[0] != 0; }
 static bool bosa_regs_live(void) { return generic_bosa; }
 static int luna_gn_calibrate_locked(void) { generic_calibrations++; return -ENODEV; }
+static int luna_data_retire(void) {
+ assert(!luna_activation_ready && !gpon_fsm_timer && !tx_gate && !tx_process);
+ retire_calls++;return retire_error;
+}
+static void luna_omci_identity_reset(const u8 sn[8]) {
+ assert(sn==gpon_sn_bytes && retire_calls && !retire_error);
+ assert(!luna_activation_ready && !gpon_fsm_timer);mib_reinits++;
+}
+static void gpon_ploam_set_sn(void *o,const u8 sn[8]) {
+ assert(o==&luna_ploam && sn==gpon_sn_bytes && mib_reinits);
+ luna_ploam.requested=true;registration_requests++;
+}
 static void gpon_apply_identity_change(void) {
  assert(tx_config==GPON_US_CFG_BEN_POLAR && !tx_process && !tx_gate);
  if(tx_fault==TX_IDENTITY_GATE) tx_gate=1;
+ if(luna_ploam.requested) { gpon_fsm_state=1;luna_ploam.requested=false; }
 }
 static int gpon_send_cpu_ploam(u8 queue, const u8 *packet) {
  assert(queue==PLM_US_QUEUE_NOMSG && packet[0]==0xff && packet[1]==4 && tx_process);
@@ -341,7 +359,39 @@ static void seq_puts(struct seq_file *s,const char *str) { seq_printf(s,"%s",str
 #include "luna_hg1_optics.h"
 #include "luna_activation.inc"
 #include "luna_hg1_optics.inc"
+#ifdef HG1_OPTICAL_RECOVERY
+/* Execute the actual shared worker. Its other optical backends are outside
+ * this fixture; attempting one is a failure rather than an emulated device. */
+struct work_struct { int unused; };
+static u32 gpon_o5_entry_tick;
+static int luna_laser_restrobe_owed,laser_bias,laser_mod,apc_offk_armed,apc_offk_latched;
+static bool optical_poll,bosa_cal_ready;
+static int anig_rx_level,anig_tx_level;
+#define IS_ENABLED(x) (x)
+#define xchg(p,v) (*(p))
+#define BOSA_REG_W77 (assert(0),0)
+#define BOSA_REG_R29 (assert(0),0)
+#define BOSA_W77_BIAS_MAX_EN 0
+#define BOSA_W77_MOD_MAX_EN 0
+#define BOSA_W77_MOD_MAX_LOADIN 0
+#define BOSA_W(n) (assert(0),0)
+#define luna_laser_dac_apply() assert(0)
+#define bosa_laser_maint() assert(0)
+#define bosa_set_bit(...) assert(0)
+#define luna_log(...) ((void)0)
+#define gpon_optical_cache_poll() (assert(0),false)
+#define luna_selftest_owed() false
+#define luna_optic_read_now() assert(0)
+#define luna_selftest_hand_over(p) ((void)(p))
+#include "optical_worker.inc"
+#endif
 static void reset(unsigned fail) {
+#ifdef HG1_OPTICAL_RECOVERY
+ memset(&hg1_recovery,0,sizeof(hg1_recovery));
+#endif
+ injected_error=-EIO;retire_error=0;retire_calls=mib_reinits=registration_requests=0;
+ luna_ploam.requested=false;
+ luna_nic_reset_pending=false;
  memset(&hg1_opt,0,sizeof(hg1_opt));memset(file_data,0,sizeof(file_data));
  memory_setup(&bus,fail,0);memset(capture,0,sizeof(capture));
  file_data[512]=133;file_data[264]=0x9c;file_data[265]=0x40;file_data[1440]=1;file_data[1356]=0x20;
@@ -367,6 +417,195 @@ static void reset(unsigned fail) {
  hg1_optics_worker_runs = 0;
  jiffies=0;capture_writes=omci_publications=0;fw.size=sizeof(file_data);
 }
+/* A transient callback EAGAIN is distinct from a non-poisoning ADC/ERC wait. */
+static void test_runtime_again(void)
+{
+ for(unsigned fsu=0;fsu<2;fsu++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(hg1_optics_service_locked());
+  hg1_opt.next_event=hg1_opt.next_bandwidth=jiffies+50000;
+  hg1_opt.next_ddm=fsu?jiffies+50000:jiffies;
+  hg1_opt.sequence.fsu_pending=fsu;hg1_opt.next_fsu=jiffies;
+  injected_error=-EAGAIN;bus.fail_at=bus.calls+1;
+  assert(!hg1_optics_service_locked());
+  assert(hg1_opt.sequence.error==-EAGAIN && hg1_opt.error==-EAGAIN && !hg1_opt.running);
+  assert(!hg1_optics_valid() && power_level && disable_level);
+ }
+}
+#ifdef HG1_OPTICAL_RECOVERY
+static bool runtime_fault(int error)
+{
+ hg1_opt.next_event=hg1_opt.next_bandwidth=hg1_opt.next_fsu=jiffies+50000;
+ hg1_opt.next_ddm=jiffies;hg1_opt.sequence.fsu_pending=false;
+ injected_error=error;bus.fail_at=bus.calls+1;
+ return hg1_optics_service_locked();
+}
+static void recovery_due(void)
+{
+ bus.elapsed+=5000000;jiffies=(unsigned long)(bus.elapsed/1000);
+}
+static void test_runtime_recovery(void)
+{
+ const int errors[]={-EIO,-ENXIO,-EBUSY,-EAGAIN,-ETIMEDOUT};
+ unsigned scenarios=0;
+ for(unsigned applied=0;applied<2;applied++) for(unsigned i=0;i<5;i++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(hg1_optics_service_locked());
+  assert(!hg1_optics_set("automatic",NULL));bus.scenario=applied?4:0;
+  assert(runtime_fault(errors[i]));
+  assert(!hg1_opt.running && hg1_recovery.pending && hg1_opt.error==errors[i]);
+  assert(!hg1_optics_valid() && hg1_recovery.first_error==errors[i]);
+  unsigned calls=bus.calls,resets=bosa_resets;
+  bus.elapsed+=4000000;jiffies=(unsigned long)(bus.elapsed/1000);
+  assert(hg1_optics_service_locked() && bus.calls==calls && bosa_resets==resets);
+  bus.elapsed+=1000000;jiffies=(unsigned long)(bus.elapsed/1000);
+  assert(hg1_optics_service_locked() && hg1_opt.running && !hg1_opt.error);
+  assert(bosa_resets==resets+1 && activation_calls==2 && retire_calls==1);
+  assert(mib_reinits==1 && registration_requests==1 && gpon_fsm_state==1);
+  assert(!hg1_recovery.pending && hg1_recovery.successes==1 && hg1_recovery.attempts==1);
+  assert(hg1_recovery.first_error==errors[i] && hg1_recovery.automatic_attempts==1);
+  assert(!hg1_optics_valid());scenarios++;
+ }
+ /* Success and policy reload cannot erase a rolling automatic rate budget. */
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ for(unsigned i=0;i<3;i++) {
+  bool pending=runtime_fault(-EIO);
+  assert(pending==(i<2));
+  if(i<2) { recovery_due();assert(hg1_optics_service_locked() && hg1_opt.running); }
+ }
+ assert(hg1_recovery.state==HG1_RECOVERY_EXHAUSTED && !hg1_recovery.pending);
+ assert(hg1_recovery.automatic_attempts==2 && hg1_recovery.successes==2);
+ assert(!hg1_optics_set("manual",NULL) && !hg1_optics_set("automatic",NULL));
+ assert(!hg1_optics_recovery_remaining_locked(ktime_get_ns()));
+ assert(!hg1_optics_set("recover",NULL) && hg1_opt.running);
+ assert(hg1_recovery.successes==3 && hg1_recovery.automatic_attempts==2);scenarios++;
+ bus.elapsed+=601000000;jiffies=(unsigned long)(bus.elapsed/1000);
+ assert(hg1_optics_recovery_remaining_locked(ktime_get_ns())==2);
+ assert(runtime_fault(-EIO));recovery_due();assert(hg1_optics_service_locked());
+ assert(hg1_recovery.automatic_attempts==3 && hg1_recovery.successes==4);scenarios++;
+ for(unsigned reason=0;reason<8;reason++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+  assert(runtime_fault(-EIO));unsigned calls=bus.calls,resets=bosa_resets;
+  if(reason==0) firmware_error=-ENOENT;
+  if(reason==1) fw.size--;
+  if(reason==2) file_data[768]^=1;
+  if(reason==3) retire_error=-EAGAIN;
+  if(reason==4) luna_nic_reset_pending=true;
+  if(reason==5) luna_hg1_identity_staged=false;
+  if(reason==6) offload_error=-EBUSY;
+  if(reason==7) hg1_optics_config_changed_locked();
+  recovery_due();assert(!hg1_optics_service_locked());
+  assert(bus.calls==calls && bosa_resets==resets && !hg1_opt.running && hg1_opt.error==-EIO);
+  assert(!hg1_recovery.pending && !hg1_recovery.attempts && !hg1_recovery.successes);
+  assert(!mib_reinits && !registration_requests && hg1_recovery.first_error==-EIO);scenarios++;
+ }
+ for(unsigned stop=0;stop<2;stop++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+  assert(runtime_fault(-EIO));unsigned calls=bus.calls;
+  assert(!hg1_optics_set(stop?"stop":"manual",NULL));recovery_due();
+  assert(!hg1_optics_service_locked() && bus.calls==calls && !hg1_recovery.pending);
+  assert(!hg1_recovery.attempts && !hg1_opt.running);scenarios++;
+ }
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ assert(runtime_fault(-EIO));unsigned calls=bus.calls;
+ bus.fail_at=bus.calls+1;injected_error=-EIO;recovery_due();
+ assert(!hg1_optics_service_locked() && !hg1_opt.running && hg1_opt.error==-EIO);
+ assert(hg1_recovery.attempts==1 && !hg1_recovery.pending && !hg1_recovery.successes);
+ calls=bus.calls;recovery_due();assert(!hg1_optics_service_locked() && bus.calls==calls);scenarios++;
+ /* A failed shutdown never arms automatic recovery. Manual recovery may
+  * reassert shutdown, but no BOSA I/O is allowed until it succeeds. */
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ offload_error=-EBUSY;assert(!runtime_fault(-EIO));
+ assert(hg1_recovery.stop_error==-EBUSY && !hg1_recovery.pending);
+ assert(hg1_optics_recovery_allowed_locked());calls=bus.calls;
+ assert(hg1_optics_set("recover",NULL)==-EBUSY);
+ assert(bus.calls==calls && !hg1_recovery.attempts && !hg1_opt.running);
+ assert(!mib_reinits && !registration_requests && hg1_opt.error==-EIO);
+ offload_error=0;assert(!hg1_optics_set("recover",NULL));
+ assert(!hg1_recovery.stop_error && hg1_opt.running && hg1_recovery.successes==1);
+ assert(!hg1_recovery.automatic_attempts && hg1_recovery.first_error==-EIO);scenarios++;
+ /* Calibration-class faults are never made automatically retryable by errno alone. */
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ hg1_opt.sequence.vmpd_value=0;
+ hg1_opt.next_event=hg1_opt.next_bandwidth=jiffies+50000;
+ hg1_opt.sequence.fsu_pending=false;hg1_opt.next_ddm=jiffies;
+ assert(!hg1_optics_service_locked() && hg1_opt.error==-ENODATA && !hg1_recovery.pending);
+ assert(!hg1_recovery.attempts);scenarios++;
+ /* Confirm a failed WRITE has its own I2C timeout cause and is recoverable. */
+ for(unsigned i=0;i<5;i++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+  bus.registers[0x384]=1;injected_error=errors[i];bus.fail_at=bus.calls+5;
+  assert(hg1_optics_service_locked() && hg1_recovery.pending && hg1_opt.error==errors[i]);
+  if(errors[i]==-ETIMEDOUT) assert(hg1_opt.timeout_source==HG1_TIMEOUT_I2C_WRITE);
+  recovery_due();assert(hg1_optics_service_locked() && hg1_opt.running);scenarios++;
+ }
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ assert(runtime_fault(-ENXIO));injected_error=-EIO;bus.fail_at=bus.calls+1;
+ recovery_due();assert(!hg1_optics_service_locked());
+ assert(hg1_recovery.first_error==-ENXIO && hg1_recovery.last_result==-EIO && hg1_opt.error==-EIO);
+ assert(!hg1_recovery.pending);scenarios++;
+ /* An FSU owner deadline is not a low-level bus timeout. */
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ bus.registers[0x31d]=0;gpon_fsm_state=5;assert(hg1_optics_service_locked());
+ bus.elapsed+=31000000;jiffies=(unsigned long)(bus.elapsed/1000);
+ assert(!hg1_optics_service_locked() && hg1_opt.error==-ETIMEDOUT);
+ assert(hg1_opt.timeout_source==HG1_TIMEOUT_FSU && !hg1_recovery.pending && !hg1_recovery.attempts);
+ assert(!hg1_optics_set("recover",NULL) && hg1_opt.running);scenarios++;
+ /* Recover after each runtime byte operation, including a failed write that
+  * reached the modeled device before returning its error. */
+ reset(0);assert(!hg1_optics_start_locked());gpon_fsm_state=5;
+ unsigned before=bus.calls;assert(hg1_optics_service_locked());
+ unsigned runtime_calls=bus.calls-before;
+ for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=runtime_calls;i++) {
+  reset(0);assert(!hg1_optics_start_locked());gpon_fsm_state=5;
+  assert(!hg1_optics_set("automatic",NULL));
+  bus.scenario=applied?4:0;before=bus.calls;bus.fail_at=before+i;
+  assert(hg1_optics_service_locked() && hg1_recovery.pending && !hg1_opt.running);
+  assert(bus.calls==before+i && hg1_opt.error==-EIO && !hg1_optics_valid());
+  unsigned resets=bosa_resets;recovery_due();
+  assert(hg1_optics_service_locked() && hg1_opt.running && !hg1_opt.error);
+  assert(bosa_resets==resets+1 && registration_requests==1 && gpon_fsm_state==1);
+  assert(hg1_recovery.attempts==1 && hg1_recovery.successes==1 && !hg1_recovery.pending);
+  assert(!hg1_optics_valid());scenarios++;
+ }
+ /* A failed recovery is not scheduled again, at every byte of the fresh
+  * cold attempt, regardless of whether its failed write was applied. */
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ assert(runtime_fault(-EIO));before=bus.calls;recovery_due();
+ assert(hg1_optics_service_locked());unsigned cold_recovery_calls=bus.calls-before;
+ for(unsigned applied=0;applied<2;applied++) for(unsigned i=1;i<=cold_recovery_calls;i++) {
+  reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+  assert(runtime_fault(-EIO));bus.scenario=applied?4:0;before=bus.calls;bus.fail_at=before+i;
+  recovery_due();assert(!hg1_optics_service_locked());
+  assert(!hg1_opt.running && hg1_opt.error==-EIO && bus.calls==before+i);
+  assert(power_level && disable_level && !hg1_optics_valid() && !hg1_recovery.pending);
+  assert(hg1_recovery.attempts==1 && !hg1_recovery.successes && hg1_recovery.first_error==-EIO);
+  before=bus.calls;recovery_due();assert(!hg1_optics_service_locked() && before==bus.calls);
+  scenarios++;
+ }
+#ifdef HG1_RUNTIME_MIPS
+ puts("Optical recovery on big-endian MIPS: PASS; full cold reset, immutable file, rate history, and cancellation.");
+#else
+ printf("Optical recovery scenarios: %u; modeled full cold reset, immutable file, rate history, and cancellation.\n",scenarios);
+#endif
+}
+static void test_recovery_worker(void)
+{
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ hg1_opt.next_event=hg1_opt.next_bandwidth=hg1_opt.next_fsu=jiffies+50000;
+ hg1_opt.next_ddm=jiffies;hg1_opt.sequence.fsu_pending=false;
+ bus.fail_at=bus.calls+1;gpon_optical_work.pending=false;
+ gpon_optical_work_fn(NULL);
+ assert(hg1_recovery.pending && !hg1_opt.running && gpon_optical_work.pending);
+ assert(gpon_optical_work.delay==50);
+ unsigned calls=bus.calls;assert(!hg1_optics_set("stop",NULL));
+ recovery_due();gpon_optical_work_fn(NULL);
+ assert(!gpon_optical_work.pending && !hg1_recovery.pending && calls==bus.calls);
+ reset(0);assert(!hg1_optics_start_locked());assert(!hg1_optics_set("automatic",NULL));
+ assert(runtime_fault(-EIO));recovery_due();gpon_optical_work.pending=false;
+ gpon_optical_work_fn(NULL);
+ assert(hg1_opt.running && hg1_recovery.successes==1 && gpon_optical_work.pending);
+ puts("Actual optical worker: PASS; pending rearm, stop cancellation, and cold recovery.");
+}
+#endif
 
 static void test_cold_restart(void)
 {
@@ -738,6 +977,11 @@ int main(void) {
  capture[4]=(1u<<23)|(2u<<24);capture[5]=(100u<<16)|51;
  bus.elapsed+=6000000;jiffies+=6000;hg1_optics_service_locked();
  assert(hg1_opt.running && capture_writes==3 && hg1_opt.bandwidth_cycles==1);
+ test_runtime_again();
+#ifdef HG1_OPTICAL_RECOVERY
+ test_runtime_recovery();
+ test_recovery_worker();
+#endif
 #ifdef HG1_RUNTIME_MIPS
  puts("Optical runtime on big-endian MIPS: PASS; simulated hardware boundaries; target libc/CP0 not emulated.");
 #else

@@ -4,8 +4,11 @@
 'require uci';
 'require rpc';
 'require poll';
+'require ui';
 
 var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
+var callRecover = rpc.declare({ object: 'hg1', method: 'optical_recover', expect: { '': {} } });
+var opticalActionPending = false;
 
 function statusNode(st) {
     var h = st.health || {}, o = st.optical || {}, rows = [
@@ -29,12 +32,36 @@ function statusNode(st) {
         rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
     });
     var runtime = st.runtime || {};
+    var recovery = runtime.recovery || {};
+    var recoveryStates = { idle: _('Ready'), pending: _('Waiting to recover'), recovering: _('Recovering'),
+        recovered: _('Recovered'), failed: _('Recovery failed'), cancelled: _('Cancelled'),
+        exhausted: _('Automatic retry limit reached'),
+        blocked: recovery.allowed === 1 ? _('Shutdown retry needed') : _('Recovery unavailable') };
+    if (recovery.state) {
+        rows.push([_('Recovery'), recoveryStates[recovery.state] || _('Unavailable')]);
+        rows.push([_('Successful recoveries'), String(recovery.successes || 0)]);
+    }
     var opticalRestartAvailable = runtime.restart_allowed === 1 ||
         (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
     return E('div', {}, [st.optical_pending ? E('p', { 'class': 'alert-message warning' },
             opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
             _('Saved optical changes require a reboot.')) : '',
-        E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); }))]);
+        E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); })),
+        recovery.state ? E('p', {}, E('button', { 'class': 'cbi-button cbi-button-action',
+            'disabled': opticalActionPending || recovery.allowed !== 1 || st.optical_pending,
+            'click': function(ev) {
+                var button = ev.currentTarget;
+                opticalActionPending = true;
+                button.disabled = true;
+                return callRecover().then(function(result) {
+                    if (!result.ok) throw new Error(result.error || _('Optical recovery failed.'));
+                    ui.addNotification(null, E('p', _('Optical recovery completed. Registration and service setup can now resume.')), 'info');
+                }).catch(function(error) {
+                    ui.addNotification(null, E('p', error.message), 'error');
+                }).finally(function() { opticalActionPending = false; button.disabled = true; });
+            }
+        }, _('Recover optics'))) : ''
+    ]);
 }
 
 function printable(max) {
@@ -49,6 +76,14 @@ return view.extend({
         var s = m.section(form.NamedSection, 'optical', 'optical', _('Optical operation')), o;
         o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = '1'; o.rmempty = false;
         o.description = _('Disabling stops optical transmission.');
+        o = s.option(form.ListValue, 'recovery', _('Recovery policy'));
+        o.value('automatic', _('Automatic')); o.value('manual', _('Manual'));
+        o.default = 'automatic'; o.rmempty = false;
+        o.description = _('Automatic recovery handles future bus faults, with at most two attempts in ten minutes. Use Recover optics to retry an existing fault. Every attempt verifies shutdown before restarting.');
+        if (!data[1].runtime || !data[1].runtime.recovery) {
+            o.readonly = true;
+            o.description = _('Recovery is not available with the running firmware.');
+        }
         s = m.section(form.NamedSection, 'identity', 'gpon', _('Identity'));
         s.addremove = false;
         o = s.option(form.ListValue, 'source', _('Identity source')); o.value('factory', _('Saved device identity')); o.value('manual', _('Manual overrides')); o.rmempty = false;

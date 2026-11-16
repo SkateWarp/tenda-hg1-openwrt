@@ -270,6 +270,10 @@ static struct {
 } luna_omci = { &rtl9602c_offload_ops, &ep, false };
 static void luna_fsm_stop(void) { assert(bosa_held); fsm_running = false; }
 static void luna_resume_poll(void) { assert(bosa_held); if (!luna_nic_reset_pending) fsm_running = true; }
+/* This suite isolates offload shutdown ordering; the complete optical owner
+ * and its recovery bookkeeping execute in test_optics_runtime.py. */
+static void hg1_optics_recovery_cancel_locked(void) { assert(bosa_held); }
+static void hg1_optics_recovery_stopped_locked(int error) { (void)error; assert(bosa_held); }
 static void gpon_ploam_set_data_installed(typeof(luna_ploam) *p, bool installed)
 { assert(p == &luna_ploam); p->data_installed = installed; data_suspends++; }
 static void gpon_wr(unsigned reg, unsigned value)

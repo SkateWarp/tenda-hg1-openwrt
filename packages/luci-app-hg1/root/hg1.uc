@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Fixed, bounded, read-only endpoints. Never read the full GPON dump, which
-// can contain authentication material, or touch optical registers here.
+// Fixed, bounded GPON endpoints. Status never reads the full GPON dump or
+// touches optical registers. Recovery delegates to the provisioner's checks.
 'use strict';
 import { open, rename, unlink, chmod, popen } from 'fs';
 import { cursor } from 'uci';
@@ -266,5 +266,13 @@ function telemetry_set(req) {
     return { ok: true };
 }
 
+function optical_recover(req) {
+    let action = popen('/etc/init.d/gpon_provision recover 2>/dev/null', 'r');
+    if (!action) return { ok: false, error: 'Cannot request optical recovery' };
+    action.read(1024);
+    return action.close() == 0 ? { ok: true } :
+        { ok: false, error: 'Recovery was refused or failed. Check the optical status and saved settings.' };
+}
+
 return { hg1: { status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
-    telemetry_set: { args: { text: '' }, call: telemetry_set } } };
+    telemetry_set: { args: { text: '' }, call: telemetry_set }, optical_recover: { call: optical_recover } } };

@@ -355,14 +355,14 @@
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "e4f52a8f6676efc7f5b136b2feb33a5a1495f5545055f84528e8b1052ccdfa10"
+      "sha256": "53753d4b5e654ddc4c63078f281ebcb4d1cc5cadf0cbd2f6d50c228d52d42678"
     },
     {
-      "bytes": 30276,
+      "bytes": 33511,
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
-      "sha256": "11a6644dd43eb2a960ed45b77a5bfd677e041172af6c5efe1cf191c65ea2b41e"
+      "sha256": "7c915ae23190364baf6f05c511627b4fec03e2a6102c1b445b69951e8f729c29"
     },
     {
       "bytes": 937,
@@ -449,10 +449,10 @@
       "sha256": "1bfc0dad37d4b4e85bac4051d941dc8a16e6aa2aff68b8ecf7d328a7bec0fd90"
     },
     {
-      "bytes": 1155,
+      "bytes": 1156,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "ab50387c817c7f22d03761d4aa9e7a4e72760635df049cc7c21ac850420aeb4a",
+      "sha256": "7544cac3d3a03a65113cb306f520ea2896dedcf28f71d70dd116edb13b28e9a5",
       "source": "packages/luci-app-hg1/Makefile"
     },
     {
@@ -463,10 +463,10 @@
       "source": "packages/luci-app-hg1/htdocs/network.js"
     },
     {
-      "bytes": 8033,
+      "bytes": 10319,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/htdocs/optics.js",
-      "sha256": "64e6f061cda130f001b6e39c56c2cbf40aed364bfb095e30a9da766ae1900062",
+      "sha256": "2d646780ad6b61f14efbc14e81039186be029e059e515398d15b25142981f581",
       "source": "packages/luci-app-hg1/htdocs/optics.js"
     },
     {
@@ -505,17 +505,17 @@
       "source": "packages/luci-app-hg1/root/95-hg1-luci"
     },
     {
-      "bytes": 685,
+      "bytes": 714,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/acl.json",
-      "sha256": "ada0693849acc6b86c54f8d1c404face7f49c24a5f58e21db7a7f5836efcd578",
+      "sha256": "cdfb31d60298467c92d6a906a2c927c1459fd2b39a2a6470a6a6fa2da7c04686",
       "source": "packages/luci-app-hg1/root/acl.json"
     },
     {
-      "bytes": 14591,
+      "bytes": 15014,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
-      "sha256": "3e718c119957fd0383f0cc42564eed7bc9fae1062b9ba757ce257b99f211e7a8",
+      "sha256": "66487d8700fece74e9daee7e943a81af4fd1caace2b44001a8e2693132fc9c56",
       "source": "packages/luci-app-hg1/root/hg1.uc"
     },
     {
@@ -1100,11 +1100,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 456478,
+      "bytes": 456916,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "f9a6d186ffdff5bc27161e7a7b5a8e2be38c5341932389a9d9e5115ff7110a9f"
+      "sha256": "49eafb50d59545abe8e301e40a19988f52ca0a157104d7bde723f390dc81b642"
     },
     {
       "bytes": 7451,
@@ -1128,11 +1128,18 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.h"
     },
     {
-      "bytes": 21518,
+      "bytes": 22595,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc",
-      "sha256": "c20603cabd32261654c33ab136683f6ccc5b44e4ae22c0f3cc8f5bda6ece2893",
+      "sha256": "dc3ea3efc393f20b42dd2b2e9cfd96e196183953f4437ce56861b33094b4e7b7",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc"
+    },
+    {
+      "bytes": 7585,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_recovery.inc",
+      "sha256": "6cfdc191cd6f77df130c2ce87301fdd8037b26b2fcdae6e1be7f4a48262ac19e",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_recovery.inc"
     },
     {
       "bytes": 5277,
@@ -1310,10 +1317,10 @@
       "source": "overlay/tools/tenda-hg1/HUAWEI-MIB.md"
     },
     {
-      "bytes": 6409,
+      "bytes": 6556,
       "mode": 420,
       "path": "tools/tenda-hg1/I2C-RECOVERY.md",
-      "sha256": "8d6e12b570151df381fd465c4ccccc12c006881e2ad9b8be6475cf61c1f717c1",
+      "sha256": "ff6c6af438663f35471eea520617f96433691ef5f925c19ce146a4b8bf55f1ce",
       "source": "overlay/tools/tenda-hg1/I2C-RECOVERY.md"
     },
     {
@@ -1406,6 +1413,13 @@
       "path": "tools/tenda-hg1/OMCI-VLAN-MODEL.md",
       "sha256": "f625672bd0f293701405809751ca2fb93b4f6db2e0862c64867fdbdf2b1093cf",
       "source": "overlay/tools/tenda-hg1/OMCI-VLAN-MODEL.md"
+    },
+    {
+      "bytes": 6938,
+      "mode": 420,
+      "path": "tools/tenda-hg1/OPTICAL-RECOVERY.md",
+      "sha256": "605dfdd06bfe4bb9ea7ea31394bbd16a2630d97de607ca804e4f3c5473e7d70f",
+      "source": "overlay/tools/tenda-hg1/OPTICAL-RECOVERY.md"
     },
     {
       "bytes": 11780,
@@ -1527,10 +1541,10 @@
       "source": "overlay/tools/tenda-hg1/VLAN-TRANSLATION.md"
     },
     {
-      "bytes": 21913,
+      "bytes": 22258,
       "mode": 420,
       "path": "tools/tenda-hg1/aes_key_lifecycle_test.c",
-      "sha256": "1c99c204b760d21771234422b34146f593aa17d3e14354e953ba1f5166afddb8",
+      "sha256": "8b521328fe4f3bb5fc76588f0872dac160e8ebc294d7cc0a044c90692f104800",
       "source": "overlay/tools/tenda-hg1/aes_key_lifecycle_test.c"
     },
     {
@@ -1695,10 +1709,10 @@
       "source": "overlay/tools/tenda-hg1/nor_test.c"
     },
     {
-      "bytes": 29377,
+      "bytes": 29693,
       "mode": 420,
       "path": "tools/tenda-hg1/offload_retire_test.c",
-      "sha256": "395d9a3bb116241855c39402164bb1dba30cd11246c20b8e9e42e658e915bd94",
+      "sha256": "2a74b778afcb692c549b46823fde1048f6357cc080d7341bfc4540bca6637af4",
       "source": "overlay/tools/tenda-hg1/offload_retire_test.c"
     },
     {
@@ -1751,10 +1765,10 @@
       "source": "overlay/tools/tenda-hg1/omci_vlan_test.c"
     },
     {
-      "bytes": 35473,
+      "bytes": 49013,
       "mode": 420,
       "path": "tools/tenda-hg1/optics_runtime_test.c",
-      "sha256": "3d45a2f3edb832528e91d50d8441e4edda06a9b9dc2cb14d983f875a4f42e0e9",
+      "sha256": "9c02bb2d322502a3c15f96b11f600f2e2b89e38b96bcd510d8240f5d53b3f9ea",
       "source": "overlay/tools/tenda-hg1/optics_runtime_test.c"
     },
     {
@@ -2129,10 +2143,10 @@
       "source": "overlay/tools/tenda-hg1/test_luci_diagram.py"
     },
     {
-      "bytes": 4145,
+      "bytes": 15325,
       "mode": 420,
       "path": "tools/tenda-hg1/test_luci_optical_reload.py",
-      "sha256": "7c5865b15e88b071beb19f6cb8da5e0ea40ff67032e3309d140655cec3804433",
+      "sha256": "f5ca1474a85e7b74305f82a25ad032743322b10c9c45492ed3dbf1142ba93b99",
       "source": "overlay/tools/tenda-hg1/test_luci_optical_reload.py"
     },
     {
@@ -2234,10 +2248,10 @@
       "source": "overlay/tools/tenda-hg1/test_optics_guard.py"
     },
     {
-      "bytes": 2856,
+      "bytes": 3217,
       "mode": 420,
       "path": "tools/tenda-hg1/test_optics_runtime.py",
-      "sha256": "4eb4e45f08235ac4428629a84f55c36ca172426d39034da12c9ca3bece3f7764",
+      "sha256": "928f8634675c592966e1fcc3676944e50a97a4ec9ed9d3ec87580ea0d52a0696",
       "source": "overlay/tools/tenda-hg1/test_optics_runtime.py"
     },
     {
@@ -2403,9 +2417,9 @@
       ]
     },
     {
-      "bytes": 286730,
+      "bytes": 287155,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "d67f477ec6984e5997c0da72cb9a17898cba797608fed9f09e4c9abd37254879",
+      "sha256": "dcf06d03284ad10072b191888e7ba3ca96ade255b659affebe79afeac0ded453",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",
@@ -2437,9 +2451,9 @@
       ]
     },
     {
-      "bytes": 41124,
+      "bytes": 44750,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "aed316185c8b2173780b98935bfc3c7250f873c66e34460261dbc4643c2ebf2a",
+      "sha256": "cd4fe5aea76ab30ae4e37b9166d2aa5e3bbde44346fa4190552a734db268ca46",
       "targets": [
         "package/kernel/linux/modules/netfilter.mk",
         "package/libs/mbedtls/Makefile",

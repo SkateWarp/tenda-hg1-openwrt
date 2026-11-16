@@ -448,7 +448,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..db85142404deb988cd79a45eb63675b7786f034d 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..2b81aa7a21951c4c271b6729d04eab2f67933002 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -457,7 +457,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..db85142404deb988cd79a45eb63675b7
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=12
++PKG_RELEASE:=13
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -526,10 +526,19 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..db85142404deb988cd79a45eb63675b7
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea5046ca053f 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702fe6f5789d 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
-@@ -22,9 +22,23 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
+@@ -6,6 +6,8 @@
+ 
+ START=09
+ USE_PROCD=1
++EXTRA_COMMANDS="recover"
++EXTRA_HELP="    recover    Recover stopped optics with the staged identity and factory calibration"
+ 
+ RTK=/usr/sbin/rtk_factory
+ ENVFILE=/var/run/gpon.env
+@@ -22,9 +24,23 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
  WIFI_CAL_DIR=/sys/module/rtl8192fe/parameters
  KMSG=/dev/kmsg
  GPON_HEALTH=/proc/gpon_health
@@ -553,7 +562,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea50
  
  # logd starts after this START=09 script, so syslog alone loses every boot-time line
  # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
-@@ -33,6 +47,287 @@ log() {
+@@ -33,6 +49,361 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -792,33 +801,101 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea50
 +	return 1
 +}
 +
-+hg1_start_optics() {
-+	local enabled hash previous
++hg1_config_fingerprint() {
++	local snapshot hash
++	snapshot=$(uci -q show gpon) || return 1
++	[ -n "$snapshot" ] || return 1
++	hash=$(printf '%s\n' "$snapshot" | sed '/^gpon\.optical\.recovery=/d' | sha256sum) || return 1
++	printf '%s\n' "${hash%% *}"
++}
++
++hg1_config_matches() {
++	local legacy
++	[ -n "$2" ] || return 1
++	[ "$1" = "$2" ] && return 0
++	# A running older provisioner recorded the complete file rather than UCI.
++	legacy=$(sha256sum /etc/config/gpon) || return 1
++	[ "${legacy%% *}" = "$2" ]
++}
++
++hg1_recovery_supported() {
++	grep -q '"recovery":{' "$HG1_RUNTIME" 2>/dev/null
++}
++
++hg1_optical_command() {
++	printf '%s\n' "$1" > "$LASER_PARAM_DIR/hg1_optics"
++}
++
++hg1_recovery_policy() {
++	hg1_recovery_supported || return 0
++	hg1_optical_command "$1"
++}
++
++recover() {
++	local enabled hash previous runtime
++	hg1_optics_blocked || return 1
 +	config_load gpon
 +	config_get enabled optical enabled 1
++	[ "$enabled" = 1 ] || return 1
++	runtime=$(cat "$HG1_RUNTIME" 2>/dev/null) || return 1
++	printf '%s\n' "$runtime" | grep -q '"recovery":{' || return 1
++	hash=$(hg1_config_fingerprint) || return 1
++	previous=$(cat "$HG1_CONFIG_HASH" 2>/dev/null)
++	hg1_config_matches "$hash" "$previous" || return 1
++	printf '%s\n' "$runtime" | grep -q '"allowed":1,' || return 1
++	# Re-export only this unit's protected data. The driver also compares all
++	# bytes against its existing snapshot before resetting the optical chip.
++	if ! "$RTK" -p config hg1_optics_export "$HG1_CAL" 2>/dev/null; then
++		hg1_status calibration export-failed false true
++		return 1
++	fi
++	hg1_status staged staged true true
++	hg1_optical_command recover || return 1
++	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null || return 1
++	rm -f "$HG1_REBOOT"
++}
++
++hg1_start_optics() {
++	local enabled policy hash previous runtime
++	HG1_OPTICAL_START_SENT=0
++	config_load gpon
++	config_get enabled optical enabled 1
++	config_get policy optical recovery automatic
 +	case "$enabled" in 0|1) ;; *) log "Invalid HG1 optical startup setting"; return 1 ;; esac
++	case "$policy" in manual|automatic) ;; *) log "Invalid optical recovery policy"; return 1 ;; esac
++	runtime=$(cat "$HG1_RUNTIME" 2>/dev/null) || runtime=
 +	if [ "$enabled" = 0 ]; then
-+		if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
-+			printf 'stop\n' > "$LASER_PARAM_DIR/hg1_optics" || return 1
++		if printf '%s\n' "$runtime" | grep -Eq '"(running|attempted)":1'; then
++			hg1_optical_command stop || return 1
 +		fi
 +		log "HG1 optical startup disabled by configuration"
 +		return 0
 +	fi
-+	hash=$(sha256sum /etc/config/gpon) || return 1
-+	hash=${hash%% *}
++	hash=$(hg1_config_fingerprint) || return 1
 +	previous=$(cat "$HG1_CONFIG_HASH" 2>/dev/null)
 +	# A live identity is not rewritten underneath the optical worker. LuCI
 +	# stores the request and reports the pending reboot without a cold replay.
-+	if grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null; then
-+		if [ "$hash" != "$previous" ]; then
++	if printf '%s\n' "$runtime" | grep -q '"running":1'; then
++		if ! hg1_config_matches "$hash" "$previous"; then
++			hg1_recovery_policy manual || return 1
 +			printf 'identity-change\n' > "$HG1_REBOOT"
 +		else
++			hg1_recovery_policy "$policy" || return 1
++			(umask 077; printf '%s\n' "$hash" > "$HG1_CONFIG_HASH") || return 1
 +			rm -f "$HG1_REBOOT"
 +		fi
 +		return 0
 +	fi
-+	if grep -q '"attempted":1' "$HG1_RUNTIME" 2>/dev/null &&
-+	   ! grep -q '"restart_allowed":1,' "$HG1_RUNTIME" 2>/dev/null; then
++	if printf '%s\n' "$runtime" | grep -q '"attempted":1' &&
++	   ! printf '%s\n' "$runtime" | grep -q '"restart_allowed":1,'; then
++		if hg1_config_matches "$hash" "$previous" &&
++		   printf '%s\n' "$runtime" | grep -q '"recovery":{' &&
++		   printf '%s\n' "$runtime" | grep -q '"allowed":1,'; then
++			hg1_recovery_policy "$policy" || return 1
++			rm -f "$HG1_REBOOT"
++			return 0
++		fi
++		hg1_recovery_policy manual || return 1
 +		printf 'optical-restart\n' > "$HG1_REBOOT"
 +		log "HG1 optical restart requires reboot"
 +		return 0
@@ -826,9 +903,15 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea50
 +	hg1_stage_identity || return 1
 +	if ! "$RTK" -p config hg1_optics_export "$HG1_CAL" 2>/dev/null; then
 +		log "HG1 unit calibration export failed"
++		hg1_status calibration export-failed false true
 +		return 1
 +	fi
-+	if ! printf 'start\n' > "$LASER_PARAM_DIR/hg1_optics"; then
++	hg1_recovery_policy "$policy" || return 1
++	# This identifies what was staged even when the first analog attempt
++	# fails. Preflight failures above must not publish a staged fingerprint.
++	(umask 077; printf '%s\n' "$hash" > "$HG1_CONFIG_HASH") || return 1
++	HG1_OPTICAL_START_SENT=1
++	if ! hg1_optical_command start; then
 +		log "HG1 optical startup failed; inspect /proc/hg1_optics before rebooting"
 +		return 1
 +	fi
@@ -841,27 +924,48 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea50
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +665,12 @@ set_wifi_cal() {
+@@ -370,6 +741,17 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
 +	if hg1_optics_blocked; then
-+		hg1_start_optics || log "HG1 optics unavailable; inspect calibration/runtime status"
-+		# No automatic retry after a partially applied analog sequence.
-+		return 0
++		hg1_start_optics && return 0
++		log "Optics unavailable; inspect calibration/runtime status"
++		if [ "$HG1_OPTICAL_START_SENT" = 1 ]; then
++			# A delivered command is not replayed unless the driver proves
++			# that no analog attempt began. Unknown delivery remains closed.
++			grep -q '"attempted":0' "$HG1_RUNTIME" 2>/dev/null || return 0
++		fi
++		return 1
 +	fi
 +
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +754,7 @@ start_service() {
- # changes -> re-provision live, no reboot.
+@@ -449,9 +831,21 @@ start_service() {
+ 	procd_close_instance
+ }
+ 
+-# LuCI 'Save & Apply' (Phase 1E): procd calls reload_service when /etc/config/gpon
+-# changes -> re-provision live, no reboot.
++stop_service() {
++	if hg1_optics_blocked && [ -w "$LASER_PARAM_DIR/hg1_optics" ]; then
++		hg1_optical_command stop || return 1
++	fi
++}
++
++# A settings reload preserves a healthy optical session. Explicit stop/restart
++# still closes it, including any scheduled recovery.
  reload_service() {
++	if hg1_optics_blocked; then
++		try_identity && return 0
++		# Only a proved pre-analog refusal reaches the retry service.
++		start
++		return $?
++	fi
  	restart || return $?
-+	hg1_optics_blocked && return 0
  	[ ! -x /etc/init.d/gpon-identity ] || /etc/init.d/gpon-identity restart
  	if [ -x /etc/init.d/omci ]; then
- 		/etc/init.d/omci reload 2>/dev/null
 diff --git a/package/utils/gpon-provision/src/rtk_factory.c b/package/utils/gpon-provision/src/rtk_factory.c
 index 78e3d4b678e68b5c39a28c61c478e0446969e016..0294353efe945a492559c06a9b8b93a69952a0b5 100644
 --- a/package/utils/gpon-provision/src/rtk_factory.c

@@ -10,6 +10,10 @@
 #ifdef CONFIG_LUNA_HG1_OPTICS
 #include "hg1/hg1_optics_sequence.h"
 
+static void hg1_optics_recovery_cancel_locked(void);
+static void hg1_optics_recovery_stopped_locked(int error);
+static void hg1_optics_recovery_started_locked(void);
+
 enum hg1_optics_timeout_source {
 	HG1_TIMEOUT_UNCLASSIFIED,
 	HG1_TIMEOUT_OPERATION,
@@ -332,6 +336,7 @@ static int hg1_optics_stop_locked(int error)
 {
 	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
+	hg1_optics_recovery_cancel_locked();
 	hg1_opt.running = false;
 	/* A dispatched worker may be waiting for bosa_lock. It will see the stop. */
 	cancel_delayed_work(&gpon_optical_work);
@@ -353,6 +358,7 @@ static int hg1_optics_stop_locked(int error)
 	luna_optical_init_error = bosa_cal_error = hg1_opt.error;
 	if (stop_rc)
 		pr_err("luna-gpon: HG1 optical stop incomplete (%d)\n", stop_rc);
+	hg1_optics_recovery_stopped_locked(stop_rc);
 	return stop_rc;
 }
 
@@ -470,8 +476,12 @@ static int hg1_optics_start_locked(void)
 	}
 release:
 	release_firmware(fw);
+	if (!ret && hg1_opt.running)
+		hg1_optics_recovery_started_locked();
 	return ret;
 }
+
+#include "luna_hg1_recovery.inc"
 
 static void hg1_optics_cache(const struct hg1_seq_ddmi_result *v)
 {
@@ -525,7 +535,7 @@ static bool hg1_optics_service_locked(void)
 	lockdep_assert_held(&bosa_lock);
 	hg1_optics_worker_runs++;
 	if (!hg1_opt.running)
-		return false;
+		return hg1_optics_recovery_service_locked();
 	hg1_opt.deadline = ktime_get_ns() + 8000000000ULL;
 	if (capture.ploam_state != 5) hg1_opt.o5_since = 0;
 	else if (!hg1_opt.o5_since) hg1_opt.o5_since = jiffies ?: 1;
@@ -538,6 +548,7 @@ static bool hg1_optics_service_locked(void)
 	}
 	if (hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_fsu)) {
 		ret = hg1_seq_fsu_check(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters));
+		if (hg1_opt.sequence.error) { ret = hg1_opt.sequence.error; goto fail; }
 		if (ret && ret != -EAGAIN) goto fail;
 		if (ret && hg1_opt.o5_since && time_after(jiffies, hg1_opt.o5_since + msecs_to_jiffies(30000))) {
 			ret = hg1_optics_timeout(HG1_TIMEOUT_FSU, 0);
@@ -558,6 +569,7 @@ static bool hg1_optics_service_locked(void)
 	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
 	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
 		ret = hg1_seq_ddmi_cycle(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters), &sample);
+		if (hg1_opt.sequence.error) { ret = hg1_opt.sequence.error; goto fail; }
 		if (ret && ret != -EAGAIN) goto fail;
 		if (!ret) hg1_optics_cache(&sample);
 		hg1_opt.next_ddm = jiffies + msecs_to_jiffies(3000);
@@ -565,10 +577,14 @@ static bool hg1_optics_service_locked(void)
 	hg1_optics_publish();
 	return true;
 fail:
-	hg1_optics_stop_locked(ret);
+	{
+		int stop_rc = hg1_optics_stop_locked(ret);
+
+		hg1_optics_recovery_fault_locked(ret, stop_rc);
+	}
 	hg1_optics_report_timeout("runtime supervision", ret);
-	pr_err("luna-gpon: HG1 optical supervision stopped: %d; reboot required\n", ret);
-	return false;
+	pr_err("luna-gpon: HG1 optical supervision stopped: %d\n", ret);
+	return hg1_recovery.pending;
 }
 static int hg1_optics_show(struct seq_file *s, void *unused)
 {
@@ -595,22 +611,33 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 		if (valid & BIT(i)) seq_printf(s, "%u", jiffies_to_msecs(jiffies - hg1_opt.sampled[i]));
 		else seq_puts(s, "null");
 	}
-	seq_puts(s, "]}\n");
+	seq_puts(s, "],");
+	hg1_optics_recovery_show_locked(s);
+	seq_puts(s, "}\n");
 	mutex_unlock(&bosa_lock);
 	return 0;
 }
 static int hg1_optics_set(const char *value, const struct kernel_param *kp)
 {
 	int ret;
-	if (!sysfs_streq(value, "start") && !sysfs_streq(value, "stop")) return -EINVAL;
+	if (!sysfs_streq(value, "start") && !sysfs_streq(value, "stop") &&
+	    !sysfs_streq(value, "recover") && !sysfs_streq(value, "automatic") &&
+	    !sysfs_streq(value, "manual")) return -EINVAL;
 	mutex_lock(&bosa_lock);
 	if (!luna_hg1 || !luna_driver_ready || luna_stopping) ret = -ENODEV;
 	else if (sysfs_streq(value, "start")) ret = hg1_optics_start_locked();
+	else if (sysfs_streq(value, "recover")) ret = hg1_optics_recover_locked(false);
+	else if (sysfs_streq(value, "automatic") || sysfs_streq(value, "manual")) {
+		hg1_recovery.automatic = sysfs_streq(value, "automatic");
+		if (!hg1_recovery.automatic)
+			hg1_optics_recovery_cancel_locked();
+		ret = 0;
+	}
 	else ret = hg1_optics_stop_locked(0);
 	mutex_unlock(&bosa_lock);
 	return ret;
 }
 static const struct kernel_param_ops hg1_optics_ops = { .set = hg1_optics_set };
 module_param_cb(hg1_optics, &hg1_optics_ops, NULL, 0200);
-MODULE_PARM_DESC(hg1_optics, "HG1 per-unit optical owner: start or stop; failure requires reboot");
+MODULE_PARM_DESC(hg1_optics, "Per-unit optical owner: start, stop, recover, automatic or manual");
 #endif

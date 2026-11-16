@@ -6,6 +6,7 @@ import resource
 import subprocess
 import tempfile
 import unittest
+from test_tx_lifetime import function
 ROOT=Path(__file__).resolve().parents[2]
 SRC=ROOT/'package/utils/gpon-provision/src'
 ETH=ROOT/'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
@@ -17,10 +18,14 @@ class OpticsRuntimeTests(unittest.TestCase):
             out=tmp/'test'
             (tmp/'linux').mkdir()
             (tmp/'linux/types.h').write_text('#include <stdbool.h>\n')
+            (tmp/'optical_worker.inc').write_text(function((ETH/'luna_gpon.c').read_text(), 'gpon_optical_work_fn'))
             if os.environ.get('HG1_OPTICS_OWNER'):
                 (tmp/'luna_hg1_optics.inc').write_bytes(Path(os.environ['HG1_OPTICS_OWNER']).read_bytes())
             flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
                    '-Wl,--gc-sections','-I'+str(tmp),'-I'+str(SRC),'-I'+str(ETH),'-I'+str(GPON)]
+            owner=Path(os.environ.get('HG1_OPTICS_OWNER',str(ETH/'luna_hg1_optics.inc')))
+            if 'luna_hg1_recovery.inc' in owner.read_text():
+                flags.append('-DHG1_OPTICAL_RECOVERY')
             if os.environ.get('HG1_OPTICS_TRACE_OUTPUT'):
                 flags.append('-DHG1_OPTICS_TRACE_ONLY')
             sequence=os.environ.get('HG1_OPTICS_SEQUENCE',str(SRC/'hg1_optics_sequence.c'))
