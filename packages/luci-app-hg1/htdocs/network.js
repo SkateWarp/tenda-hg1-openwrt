@@ -65,6 +65,18 @@ return view.extend({
         o.value('11', _('Ethernet UNI (PPTP)'));
         o.default = '0'; o.rmempty = false; o.retain = true;
         o.depends({ mode: 'router', omci_policy: 'auto' });
+        o = s.option(form.ListValue, 'passthrough_endpoint', _('Passthrough service endpoints'));
+        o.value('0', _('Automatic (prefer VEIP, otherwise Ethernet UNI)'));
+        o.value('329', _('VEIP'));
+        o.value('11', _('Ethernet UNI (PPTP)'));
+        o.value('65535', _('VEIP and Ethernet UNI'));
+        o.retain = true; o.rmempty = false;
+        o.depends('mode', 'passthrough');
+        o.cfgvalue = function(section) {
+            return uci.get('hg1', section, 'passthrough_endpoint') ||
+                uci.get('hg1', section, 'omci_endpoint') || '0';
+        };
+        o.description = _('Use both endpoints when the OLT provisions services on each. Received tags are preserved and upstream traffic uses the GEM selected by the service rules.');
         o = s.option(form.ListValue, 'acceleration', _('Forwarding acceleration'));
         o.value('off', _('Disabled'));
         o.value('software', _('Software flow offload'));

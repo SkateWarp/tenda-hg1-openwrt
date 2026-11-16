@@ -39,6 +39,8 @@ class TxLifetimeTests(unittest.TestCase):
                  if generic else ['tx_slot', 'tx_eor_slot', 'rtl9602c_eth_tx_reclaim',
                   'txd_word0_steered', 'txd_take_slot', 'txd_publish',
                   'rtl9602c_eth_wan_xmit', 'rtl9602c_eth_xmit', 'rtl9602c_eth_' + suffix])
+        if not generic and 'static bool hg1_omci_packet_policy(' in source:
+            names.insert(names.index('rtl9602c_eth_wan_xmit'), 'hg1_omci_packet_policy')
         regs = (ROOT / ETH / 'luna_eth_regs.h').read_text()
         count = int(re.search(r'^#define TX_RING_SIZE\s+(\d+)', regs, re.M).group(1))
         with tempfile.TemporaryDirectory(prefix='hg1-tx-lifetime-') as name:

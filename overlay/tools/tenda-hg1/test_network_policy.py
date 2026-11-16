@@ -143,6 +143,28 @@ class PolicyTransaction(unittest.TestCase):
         self.assertFalse((self.root/'var/run/hg1-network-status.json').exists())
         self.assert_restored()
 
+    def test_combined_passthrough_selection_preserves_the_router_endpoint(self):
+        endpoint=self.endpoint_parameter('329')
+        self.state['uci'].update({'hg1.main.mode':'passthrough','hg1.main.omci_endpoint':'329',
+                                  'hg1.main.passthrough_endpoint':'65535'})
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(endpoint.read_text().strip(),'65535')
+        self.assertEqual(self.state['uci']['hg1.main.omci_endpoint'],'329')
+        self.state['uci']['hg1.main.mode']='router'
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(endpoint.read_text().strip(),'329')
+        self.assertEqual(self.state['uci']['hg1.main.passthrough_endpoint'],'65535')
+
+    def test_combined_passthrough_requires_the_endpoint_control(self):
+        self.state['uci'].update({'hg1.main.mode':'passthrough','hg1.main.passthrough_endpoint':'65535'})
+        result=self.run_policy()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('requires the matching HG1 kernel',result.stderr)
+        self.assertFalse(any(event.startswith('network:') for event in self.state['events']))
+        self.assert_restored()
+
     def test_invalid_omci_selection_cannot_stop_network(self):
         endpoint=self.endpoint_parameter('11')
         for key,value in [('omci_policy','invalid'),('omci_endpoint','12'),('omci_endpoint','329\n0')]:

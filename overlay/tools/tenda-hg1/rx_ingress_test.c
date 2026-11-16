@@ -689,6 +689,15 @@ static void policy_receive_cases(void)
     packet_policy_init(11,0,0,false);packet_policy_frame(frame,true,500);
     luna_rx_binding_set(0,0,true);packet(frame,64,0,2,0,0);drain(true);
     CHECK(wan_frames==1 && delivered[15]==100);
+    reset();hg1_vlan_passthrough=true;
+    packet_policy_wire_init(700,42);
+    packet_policy_frame(frame,true,500);
+    luna_rx_binding_set(42,700,true);packet(frame,64,0,2,0,42);drain(true);
+    CHECK(wan_frames==1 && delivered_len==64 && !memcmp(frame,delivered,64) && !packet_writes);
+    rearms=unmaps=0;
+    luna_rx_binding_set(43,701,true);packet(frame,64,0,2,0,43);drain(true);
+    CHECK(wan_frames==1 && wan.stats.rx_dropped==1);
+    memset(&packet_runtime,0,sizeof(packet_runtime));
 }
 
 static void receive_only_paths(void)

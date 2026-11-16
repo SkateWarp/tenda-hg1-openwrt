@@ -669,6 +669,73 @@ static void policy_packets(void)
     b[0]=0x16;set(84,1,OMCI_ATTR_BIT(2),b,1,OMCI_RC_OK);policy_build();
     CHECK(policy.route[0].blocked&OMCI_POLICY_FDB_REQUIRED);
 }
+static void wire_policy(void)
+{
+    const struct omci_wire_endpoints endpoints = {
+        .ethernet = 0x101, .veip = OMCI_VEIP_INST,
+        .ethernet_present = true, .veip_present = true
+    };
+    const u16 branches[8] = { 2, 2, 2, 2, 3, 3, 3, 3 };
+    struct gpon_ext_vlan_row row = {
+        .f_out_pri = 15, .f_out_vid = 4096, .f_in_pri = 8, .f_in_vid = 40,
+        .t_remove = 1, .t_out_pri = 15, .t_in_pri = 8, .t_in_vid = 100, .t_in_tpid = 4
+    };
+    struct omci_policy_choice choice;
+    struct gpon_vlan_packet packet;
+    u8 mode;
+
+    simple(true);
+    bridge(2);
+    mapper(2, 0xffff, 0, branches);
+    ctp(2, 600, 0x8001, 3);
+    ctp(3, 601, 0x8001, 3);
+    iw(266, 2, 2, 5, 2);
+    iw(266, 3, 3, 5, 2);
+    port(3, 2, 3, 2);
+    port(4, 2, 1, 0x101);
+    filter(1, 100, 0x10);
+    filter(3, 200, 0x10);
+    evto(1, 10, OMCI_VEIP_INST);
+    evto_rule(1, &row);
+    mode = 1;
+    set(171, 1, OMCI_ATTR_BIT(5), &mode, 1, OMCI_RC_OK);
+    policy_build();
+    CHECK(policy.routes == 3);
+
+    /* The received service VLAN stays on the wire. Inversion is needed only
+     * to check what the independent upstream EVTO and ANI rules would emit. */
+    packet = ethernet(100 | 0xb000);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, false, 0, &packet, &choice) == OMCI_POLICY_FORWARD);
+    CHECK(policy.route[choice.route].path.gem_port == 500);
+    CHECK(!memcmp(&packet, &choice.packet, sizeof(packet)));
+    for (unsigned int pri = 0; pri < 8; pri++) {
+        packet = ethernet(200 | (pri << 13));
+        CHECK(omci_policy_select_wire(&policy, &endpoints, false, 0, &packet, &choice) == OMCI_POLICY_FORWARD);
+        CHECK(policy.route[choice.route].path.gem_port == (pri < 4 ? 600 : 601));
+        CHECK(!memcmp(&packet, &choice.packet, sizeof(packet)));
+    }
+    packet = ethernet(40);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, false, 0, &packet, &choice) == OMCI_POLICY_DISCARD);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, true, 600, &packet, &choice) == OMCI_POLICY_FORWARD);
+    CHECK(!memcmp(&packet, &choice.packet, sizeof(packet)));
+    CHECK(omci_policy_select_wire(&policy, &endpoints, true, 500, NULL, &choice) == OMCI_POLICY_FORWARD);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, true, 7, NULL, &choice) == OMCI_POLICY_DISCARD);
+
+    /* A collision stays ambiguous even though the first endpoint already
+     * yielded a valid frame. A locked endpoint does not participate. */
+    del(84, 3);
+    filter(3, 100, 0x10);
+    policy_build();
+    packet = ethernet(100);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, false, 0, &packet, &choice) == OMCI_POLICY_AMBIGUOUS);
+    mode = 1;
+    set(11, 0x101, OMCI_ATTR_BIT(5), &mode, 1, OMCI_RC_OK);
+    policy_build();
+    CHECK(omci_policy_select_wire(&policy, &endpoints, false, 0, &packet, &choice) == OMCI_POLICY_FORWARD);
+    CHECK(policy.route[choice.route].path.gem_port == 500);
+    CHECK(omci_policy_select_wire(&policy, &endpoints, true, 600, NULL, &choice) == OMCI_POLICY_DISCARD);
+}
+
 static void policy_mapper_and_capacity(void)
 {
     const u16 branches[8]={1,2,1,2,0xffff,0xffff,1,2};
@@ -724,7 +791,7 @@ int main(void)
     mapper_protocol();pool_and_veip();
 #ifndef HG1_SERVICE_MODELS_ONLY
     typed_bridges();mapper_routes_and_stages();directions_and_multicast();
-    policy_packets();policy_mapper_and_capacity();
+    policy_packets();wire_policy();policy_mapper_and_capacity();
 #endif
     puts("Production OMCI service graph: PASS; assertions / exchanges / policy bytes:");
     number(checks);number(exchanges);number(sizeof(struct omci_service_policy));return 0;

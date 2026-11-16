@@ -32,6 +32,10 @@ static bool luna_gpon_packet_validate(const struct omci_packet_decision *decisio
 {
     return omci_runtime_validate(&packet_runtime,decision);
 }
+static bool luna_gpon_packet_wire_mode(void)
+{
+    return packet_runtime.wire;
+}
 static void packet_policy_init(u16 uni, u16 gem, u8 flow, bool insert)
 {
     struct omci_runtime_owner owner={gem,1000,flow,3};
@@ -53,6 +57,14 @@ static void packet_policy_init(u16 uni, u16 gem, u8 flow, bool insert)
     gpon_ext_vlan_row_encode(&row,p->row[0]);
     CHECK(gpon_vlan_program_valid(p));
     CHECK(!omci_runtime_publish(&packet_runtime,&packet_candidate,&owner,1,uni,0x101));
+}
+static void packet_policy_wire_init(u16 gem, u8 flow)
+{
+    const struct omci_wire_endpoints endpoints={.veip=0x101,.veip_present=true};
+    const struct omci_runtime_owner owner={gem,1000,flow,3};
+
+    packet_policy_init(329,gem,flow,false);
+    CHECK(!omci_runtime_publish_wire(&packet_runtime,&packet_candidate,&owner,1,&endpoints));
 }
 static void packet_policy_frame(u8 *data, bool tagged, u16 vid)
 {

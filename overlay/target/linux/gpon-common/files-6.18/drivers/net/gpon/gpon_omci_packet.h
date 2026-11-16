@@ -55,6 +55,8 @@ bool gpon_vlan_program_valid(const struct gpon_vlan_program *program);
 /* The program must have passed gpon_vlan_program_valid() before publication. */
 enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *program,
 					      bool downstream, struct gpon_vlan_packet *packet);
+enum gpon_packet_result gpon_vlan_program_inverse(const struct gpon_vlan_program *program,
+						  struct gpon_vlan_packet *packet);
 bool gpon_legacy_vlan_program_valid(const struct gpon_legacy_vlan_program *program);
 enum gpon_packet_result gpon_legacy_vlan_program_run(const struct gpon_legacy_vlan_program *program,
 						     bool downstream, struct gpon_vlan_packet *packet);

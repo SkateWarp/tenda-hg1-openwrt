@@ -84,7 +84,7 @@ static u8 luna_manual_receive_attributes(u16 gem)
 {
 	unsigned int i;
 
-	if (READ_ONCE(luna_packet_enabled) || luna_manual_receive.error ||
+	if (luna_packet_managed() || luna_manual_receive.error ||
 	    READ_ONCE(hg1_packet_uni) != luna_manual_receive.requested_class)
 		return 0;
 	for (i = 0; i < luna_manual_receive.count; i++)

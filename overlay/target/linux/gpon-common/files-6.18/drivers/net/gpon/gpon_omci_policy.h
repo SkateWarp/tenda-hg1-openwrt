@@ -66,6 +66,15 @@ struct omci_policy_choice {
 	u8 route;
 };
 
+/* A physical ONU can expose one Ethernet UNI and one VEIP side by side.
+ * A missing endpoint has present=false, independent of the instance ID. */
+struct omci_wire_endpoints {
+	u16 ethernet, veip;
+	bool ethernet_present, veip_present;
+};
+bool omci_wire_contains(const struct omci_wire_endpoints *endpoints,
+			const struct omci_service_route *route);
+
 enum gpon_packet_result omci_policy_route_run(const struct omci_service_policy *policy,
 					     unsigned int route, bool downstream,
 					     struct gpon_vlan_packet *packet);
@@ -73,5 +82,10 @@ enum omci_policy_result omci_policy_select(const struct omci_service_policy *pol
 					   const struct omci_policy_query *query,
 					   const struct gpon_vlan_packet *packet,
 					   struct omci_policy_choice *choice);
+enum omci_policy_result omci_policy_select_wire(const struct omci_service_policy *policy,
+						const struct omci_wire_endpoints *endpoints,
+						bool downstream, u16 gem,
+						const struct gpon_vlan_packet *packet,
+						struct omci_policy_choice *choice);
 
 #endif

@@ -397,6 +397,14 @@ static void policy_producer_cases(void)
     omci_runtime_withdraw(&packet_runtime);
     CHECK(!send_wan(&packets[0]) && maps==1 && selected==1);
     CHECK(!memcmp(original,packets[0].data,64));scenarios++;
+    reset();ep.rx_binding_required=true;hg1_vlan_passthrough=true;
+    packet_policy_wire_init(700,42);
+    packet_policy_frame(packets[0].data,true,500);
+    memcpy(original,packets[0].data,64);
+    CHECK(!send_wan(&packets[0]) && maps==1 && !selected && !packet_writes);
+    CHECK(ep.tx_gp_flow[slot(0)]==42 && !memcmp(original,packets[0].data,64));
+    ring[slot(0)].opts1&=~D_OWN;reclaim();CHECK(!active_maps);scenarios++;
+    memset(&packet_runtime,0,sizeof(packet_runtime));
 }
 #endif
 int main(void)

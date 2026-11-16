@@ -52,17 +52,18 @@ bool omci_runtime_active(const struct omci_policy_runtime *r)
 	return false;
 }
 
-int omci_runtime_publish(struct omci_policy_runtime *r,
-			 const struct omci_service_policy *p,
-			 const struct omci_runtime_owner *owners, unsigned int count,
-			 u16 uni_class, u16 uni_inst)
+static int runtime_publish(struct omci_policy_runtime *r, const struct omci_service_policy *p,
+			  const struct omci_runtime_owner *owners, unsigned int count,
+			  u16 uni_class, u16 uni_inst, const struct omci_wire_endpoints *wire)
 {
 	u8 installed[OMCI_POLICY_ROUTES] = { 0 }, flow[OMCI_POLICY_ROUTES] = { 0 };
 	unsigned int i, j;
 	bool endpoint = false;
 
 	if (!p || !p->ready || p->routes > OMCI_POLICY_ROUTES ||
-	    count > 128 || (count && !owners) || (uni_class != 11 && uni_class != 329)) {
+	    count > 128 || (count && !owners) ||
+	    (wire ? !wire->ethernet_present && !wire->veip_present :
+		    uni_class != 11 && uni_class != 329)) {
 		omci_runtime_withdraw(r);
 		return -EINVAL;
 	}
@@ -71,10 +72,11 @@ int omci_runtime_publish(struct omci_policy_runtime *r,
 		const struct omci_service_route *path = &route->path;
 		bool found = false, conflict = false;
 
-		if (path->uni_class != uni_class || path->uni_inst != uni_inst)
+		if (wire ? !omci_wire_contains(wire, path) :
+		    path->uni_class != uni_class || path->uni_inst != uni_inst)
 			continue;
 		endpoint = true;
-		if (route->blocked || (path->flags & OMCI_SERVICE_LOCKED))
+		if ((route->blocked && !wire) || (path->flags & OMCI_SERVICE_LOCKED))
 			continue;
 		for (j = 0; j < count; j++) {
 			const struct omci_runtime_owner *o = &owners[j];
@@ -84,7 +86,7 @@ int omci_runtime_publish(struct omci_policy_runtime *r,
 			    !o->directions || (o->directions & ~3))
 				continue;
 			if (!(path->flags & OMCI_SERVICE_ALLOC_KNOWN) || o->alloc > 4095 ||
-			    o->alloc != path->alloc_id)
+			    o->alloc != path->alloc_id || route->blocked)
 				directions &= ~1u;
 			if (!directions)
 				continue;
@@ -101,7 +103,8 @@ int omci_runtime_publish(struct omci_policy_runtime *r,
 		omci_runtime_withdraw(r);
 		return -ENOENT;
 	}
-	if (r->uni_class == uni_class && r->uni_inst == uni_inst &&
+	if (r->wire == !!wire && (!wire || !memcmp(&r->endpoints, wire, sizeof(*wire))) &&
+	    r->uni_class == uni_class && r->uni_inst == uni_inst &&
 	    !memcmp(&r->policy, p, sizeof(*p)) &&
 	    !memcmp(r->installed, installed, sizeof(installed)) &&
 	    !memcmp(r->flow, flow, sizeof(flow)))
@@ -111,9 +114,26 @@ int omci_runtime_publish(struct omci_policy_runtime *r,
 	r->policy = *p;
 	r->uni_class = uni_class;
 	r->uni_inst = uni_inst;
+	r->wire = !!wire;
+	if (wire)
+		r->endpoints = *wire;
 	memcpy(r->installed, installed, sizeof(installed));
 	memcpy(r->flow, flow, sizeof(flow));
 	return 0;
+}
+
+int omci_runtime_publish(struct omci_policy_runtime *r, const struct omci_service_policy *p,
+			 const struct omci_runtime_owner *owners, unsigned int count,
+			 u16 uni_class, u16 uni_inst)
+{
+	return runtime_publish(r, p, owners, count, uni_class, uni_inst, NULL);
+}
+
+int omci_runtime_publish_wire(struct omci_policy_runtime *r, const struct omci_service_policy *p,
+			      const struct omci_runtime_owner *owners, unsigned int count,
+			      const struct omci_wire_endpoints *wire)
+{
+	return runtime_publish(r, p, owners, count, 0, 0, wire);
 }
 
 enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *r,
@@ -130,15 +150,21 @@ enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *r
 
 	if (!decision || !omci_runtime_active(r) || r->policy.programs > GPON_EXT_VLAN_MAX)
 		return OMCI_POLICY_INVALID;
-	for (i = 0; i < r->policy.programs; i++) {
-		tpids[n++] = r->policy.program[i].input_tpid;
-		tpids[n++] = r->policy.program[i].output_tpid;
+	if (!downstream || !r->wire) {
+		for (i = 0; i < r->policy.programs; i++) {
+			tpids[n++] = r->policy.program[i].input_tpid;
+			tpids[n++] = r->policy.program[i].output_tpid;
+		}
+		if (!gpon_packet_parse(frame, length, tpids, n, &packet))
+			return OMCI_POLICY_INVALID;
 	}
-	if (!gpon_packet_parse(frame, length, tpids, n, &packet))
-		return OMCI_POLICY_INVALID;
 	/* Evaluate the whole policy before consulting ownership. An unavailable
 	 * matching route must not make another GEM win an otherwise ambiguous frame. */
-	result = omci_policy_select(&r->policy, &query, &packet, &choice);
+	if (r->wire)
+		result = omci_policy_select_wire(&r->policy, &r->endpoints, downstream, gem,
+						 downstream ? NULL : &packet, &choice);
+	else
+		result = omci_policy_select(&r->policy, &query, &packet, &choice);
 	if (result != OMCI_POLICY_FORWARD)
 		return result;
 	if (!(r->installed[choice.route] & direction))
@@ -148,13 +174,14 @@ enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *r
 	decision->route = choice.route;
 	decision->flow = r->flow[choice.route];
 	decision->direction = direction;
+	decision->wire = r->wire;
 	return OMCI_POLICY_FORWARD;
 }
 
 bool omci_runtime_validate(const struct omci_policy_runtime *r,
 			   const struct omci_packet_decision *d)
 {
-	return d && r->policy.ready && d->generation == r->generation &&
+	return d && r->policy.ready && d->generation == r->generation && d->wire == r->wire &&
 		d->route < r->policy.routes && d->route < OMCI_POLICY_ROUTES &&
 		(d->direction == 1 || d->direction == 2) &&
 		(r->installed[d->route] & d->direction) && r->flow[d->route] == d->flow;

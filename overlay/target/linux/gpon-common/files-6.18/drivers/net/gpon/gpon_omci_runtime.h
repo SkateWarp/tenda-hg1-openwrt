@@ -20,6 +20,8 @@ struct omci_policy_runtime {
 	struct omci_service_policy policy;
 	u64 generation;
 	u16 uni_class, uni_inst;
+	struct omci_wire_endpoints endpoints;
+	bool wire;
 	u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
 };
 
@@ -27,6 +29,7 @@ struct omci_packet_decision {
 	struct gpon_vlan_packet packet;
 	u64 generation;
 	u8 route, flow, direction;
+	bool wire;
 };
 
 void omci_runtime_withdraw(struct omci_policy_runtime *runtime);
@@ -38,6 +41,10 @@ int omci_runtime_publish(struct omci_policy_runtime *runtime,
 			 const struct omci_service_policy *policy,
 			 const struct omci_runtime_owner *owners, unsigned int count,
 			 u16 uni_class, u16 uni_inst);
+int omci_runtime_publish_wire(struct omci_policy_runtime *runtime,
+			      const struct omci_service_policy *policy,
+			      const struct omci_runtime_owner *owners, unsigned int count,
+			      const struct omci_wire_endpoints *endpoints);
 bool omci_runtime_active(const struct omci_policy_runtime *runtime);
 enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *runtime,
 			 const u8 *frame, unsigned int length, bool downstream, u16 gem,

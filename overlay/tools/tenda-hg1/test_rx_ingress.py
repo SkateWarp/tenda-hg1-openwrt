@@ -29,7 +29,8 @@ class RxIngressTests(unittest.TestCase):
                 rend = driver.index('\n}\n', rstart) + 3
                 retire = driver[rstart:rend]
             publish=function(driver,'rtl9602c_eth_rx_return') if retire else ''
-            (tmp / 'driver_rx.inc').write_text(publish + retire + driver[start:end])
+            policy=function(driver,'hg1_omci_packet_policy') if 'static bool hg1_omci_packet_policy(' in driver else ''
+            (tmp / 'driver_rx.inc').write_text(publish + retire + policy + driver[start:end])
             family=(ROOT/ETH/'luna_eth_regs.h').read_text()
             (tmp/'rx_publish.inc').write_text(function(family,'luna_rx_rearm')+function(family,'luna_rx_arm'))
             (tmp / 'linux').mkdir()

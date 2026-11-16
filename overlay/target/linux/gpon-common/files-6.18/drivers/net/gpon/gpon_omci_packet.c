@@ -301,11 +301,11 @@ static void packet_upstream_apply(const struct packet_rule *r,
  * recovered from the first output occurrence. This also implements the
  * first-rule choice for overlapping many-to-one mappings. */
 static bool packet_downstream(const struct packet_rule *r,
-			      const struct gpon_vlan_program *program, struct gpon_vlan_packet *p)
+			      const struct gpon_vlan_program *program, u8 mode,
+			      struct gpon_vlan_packet *p)
 {
 	u16 input[2][PF_COUNT];
 	u8 recovered[2] = { 0, 0 };
-	u8 mode = program->downstream_mode;
 	u8 match = mode == 0 ? 15 : mode == 3 || mode == 6 ? 1u << PF_VID :
 		mode == 4 || mode == 7 ? 1u << PF_PCP : (1u << PF_VID) | (1u << PF_PCP);
 	unsigned int i, f;
@@ -367,8 +367,9 @@ static bool packet_downstream(const struct packet_rule *r,
 	return true;
 }
 
-enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *program,
-					      bool downstream, struct gpon_vlan_packet *packet)
+static enum gpon_packet_result vlan_program_run(const struct gpon_vlan_program *program,
+						bool downstream, u8 mode,
+						struct gpon_vlan_packet *packet)
 {
 	struct gpon_ext_vlan_row row;
 	struct packet_rule rule;
@@ -377,9 +378,9 @@ enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *pr
 	if (!program || !packet || program->rows > GPON_EXT_VLAN_ROWS ||
 	    program->downstream_mode > 8 || packet->tags > GPON_PACKET_TAGS)
 		return GPON_PACKET_INVALID;
-	if (downstream && program->downstream_mode == 1)
+	if (downstream && mode == 1)
 		return GPON_PACKET_FORWARD;
-	if (downstream && program->downstream_mode == 8)
+	if (downstream && mode == 8)
 		return GPON_PACKET_DISCARD;
 	/* Explicit rules first, even when the untagged default sorts earlier. */
 	for (pass = 0; pass < 2; pass++)
@@ -389,14 +390,14 @@ enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *pr
 				continue;
 			if (!packet_rule_decode(program, &row, &rule))
 				return GPON_PACKET_INVALID;
-			if ((!downstream || !program->downstream_mode) && !packet_upper_match(&row, packet))
+			if ((!downstream || !mode) && !packet_upper_match(&row, packet))
 				continue;
 			if (downstream) {
 				if (gpon_ext_vlan_row_is_discard(&row))
 					continue;
 				if (pass && !row.t_remove && row.t_out_pri == 15 && row.t_in_pri == 15)
 					continue;
-				if (packet_downstream(&rule, program, packet))
+				if (packet_downstream(&rule, program, mode, packet))
 					return GPON_PACKET_FORWARD;
 			} else if (packet_upstream_match(&rule, packet)) {
 				if (gpon_ext_vlan_row_is_discard(&row))
@@ -405,8 +406,22 @@ enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *pr
 				return GPON_PACKET_FORWARD;
 			}
 		}
-	return downstream && program->downstream_mode <= 4 ?
+	return downstream && mode <= 4 ?
 		GPON_PACKET_FORWARD : GPON_PACKET_DISCARD;
+}
+
+enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *program,
+					      bool downstream, struct gpon_vlan_packet *packet)
+{
+	return vlan_program_run(program, downstream, program ? program->downstream_mode : 0, packet);
+}
+
+/* Reconstruct an upstream input capable of producing the wire tags. This
+ * classification step is independent of the configured downstream action. */
+enum gpon_packet_result gpon_vlan_program_inverse(const struct gpon_vlan_program *program,
+						  struct gpon_vlan_packet *packet)
+{
+	return vlan_program_run(program, true, 0, packet);
 }
 
 bool gpon_legacy_vlan_program_valid(const struct gpon_legacy_vlan_program *p)

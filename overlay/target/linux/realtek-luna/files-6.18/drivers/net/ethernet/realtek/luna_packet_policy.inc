@@ -11,6 +11,22 @@ static int luna_packet_error;
 static unsigned short hg1_packet_uni;
 static u16 luna_packet_requested_class;
 static bool luna_packet_alloc_by_omci;
+static struct omci_wire_endpoints luna_packet_endpoints;
+static bool luna_packet_wire_candidate;
+
+#define LUNA_PACKET_BOTH_UNIS 65535
+
+bool luna_gpon_packet_wire_mode(void)
+{
+	return luna_hg1 && !READ_ONCE(luna_packet_enabled) &&
+	       READ_ONCE(hg1_packet_uni) == LUNA_PACKET_BOTH_UNIS;
+}
+EXPORT_SYMBOL(luna_gpon_packet_wire_mode);
+
+static bool luna_packet_managed(void)
+{
+	return READ_ONCE(luna_packet_enabled) || luna_gpon_packet_wire_mode();
+}
 
 static void luna_packet_withdraw(void)
 {
@@ -53,7 +69,8 @@ static int hg1_packet_uni_set(const char *value, const struct kernel_param *kp)
 
 	if (rc)
 		return rc;
-	if (selected != 0 && selected != 11 && selected != 329)
+	if (selected != 0 && selected != 11 && selected != 329 &&
+	    selected != LUNA_PACKET_BOTH_UNIS)
 		return -EINVAL;
 	spin_lock_irqsave(&luna_packet_lock, flags);
 	if (*(unsigned short *)kp->arg != selected) {
@@ -68,9 +85,40 @@ static const struct kernel_param_ops hg1_packet_uni_ops = {
 	.get = param_get_ushort,
 };
 module_param_cb(hg1_packet_uni, &hg1_packet_uni_ops, &hg1_packet_uni, 0600);
-MODULE_PARM_DESC(hg1_packet_uni, "HG1 packet endpoint: 0=prefer VEIP, then Ethernet UNI; 329=VEIP; 11=Ethernet UNI");
+MODULE_PARM_DESC(hg1_packet_uni, "HG1 packet endpoint: 0=prefer VEIP; 329=VEIP; 11=Ethernet UNI; 65535=both in passthrough");
 
 #include "luna_manual_receive.inc"
+
+static int luna_select_wire_endpoint(const struct omci_service_route *path)
+{
+	bool *present;
+	u16 *instance;
+
+	switch (path->uni_class) {
+	case 11:
+		present = &luna_packet_endpoints.ethernet_present;
+		instance = &luna_packet_endpoints.ethernet;
+		break;
+	case 329:
+		present = &luna_packet_endpoints.veip_present;
+		instance = &luna_packet_endpoints.veip;
+		break;
+	default:
+		return -EINVAL;
+	}
+	if (*present && *instance != path->uni_inst)
+		return -ENOTUNIQ;
+	*present = true;
+	*instance = path->uni_inst;
+	return 0;
+}
+
+static bool luna_packet_selects(const struct omci_service_route *route)
+{
+	if (luna_packet_wire_candidate)
+		return omci_wire_contains(&luna_packet_endpoints, route);
+	return route->uni_class == luna_packet_class && route->uni_inst == luna_packet_inst;
+}
 
 /* Caller holds luna_omci_lock. The HG1 has one physical Ethernet endpoint.
  * Auto prefers a usable VEIP, as HGUs can retain inactive PPTP bridge paths.
@@ -79,16 +127,23 @@ static unsigned int luna_packet_compile(struct omci_vlan_service *services, unsi
 {
 	const struct omci_service_policy *p = &luna_packet_candidate;
 	u16 selected = READ_ONCE(hg1_packet_uni), instance = 0;
+	bool wire = luna_gpon_packet_wire_mode();
 	unsigned int i, count = 0;
 	bool found = false;
 
 	luna_packet_class = 0;
 	luna_packet_requested_class = selected;
+	luna_packet_wire_candidate = wire;
+	memset(&luna_packet_endpoints, 0, sizeof(luna_packet_endpoints));
 	luna_packet_alloc_by_omci = luna_omci.onu && omci_farend_alloc_by_omci(luna_omci.onu);
 	luna_packet_error = luna_omci.onu ?
 		omci_service_policy_build(luna_omci.onu, &luna_packet_candidate) : -ENODEV;
 	if (luna_packet_error)
 		return 0;
+	if (selected == LUNA_PACKET_BOTH_UNIS && !wire) {
+		luna_packet_error = -EINVAL;
+		return 0;
+	}
 	if (!selected) {
 		selected = 11;
 		for (i = 0; i < p->routes; i++)
@@ -101,7 +156,8 @@ static unsigned int luna_packet_compile(struct omci_vlan_service *services, unsi
 	for (i = 0; i < p->routes; i++) {
 		const struct omci_policy_route *r = &p->route[i];
 
-		if (r->path.uni_class != selected || r->blocked || (r->path.flags & OMCI_SERVICE_LOCKED))
+		if ((!wire && (r->path.uni_class != selected || r->blocked)) ||
+		    (r->path.flags & OMCI_SERVICE_LOCKED))
 			continue;
 		/* The management GEM is owned by the OMCC installer. A data-path
 		 * reference cannot create another CAM row for that wire identifier. */
@@ -109,7 +165,11 @@ static unsigned int luna_packet_compile(struct omci_vlan_service *services, unsi
 			luna_packet_error = -EADDRINUSE;
 			return 0;
 		}
-		if (found && instance != r->path.uni_inst) {
+		if (wire) {
+			luna_packet_error = luna_select_wire_endpoint(&r->path);
+			if (luna_packet_error)
+				return 0;
+		} else if (found && instance != r->path.uni_inst) {
 			luna_packet_error = -ENOTUNIQ;
 			return 0;
 		}
@@ -117,7 +177,7 @@ static unsigned int luna_packet_compile(struct omci_vlan_service *services, unsi
 		found = true;
 		/* The existing auxiliary owner needs an upstream allocation.
 		 * Downstream-only paths can use an independently installed DS owner. */
-		if ((r->path.direction & 1) && (r->path.flags & OMCI_SERVICE_ALLOC_KNOWN) &&
+		if (!r->blocked && (r->path.direction & 1) && (r->path.flags & OMCI_SERVICE_ALLOC_KNOWN) &&
 		    r->path.gem_port != GPON_MCAST_GEM) {
 			if (count >= max) {
 				luna_packet_error = -ENOSPC;
@@ -139,7 +199,7 @@ static bool luna_packet_requests_alloc(u16 alloc)
 {
 	unsigned int i;
 
-	if (!READ_ONCE(luna_packet_enabled) || luna_packet_error || !luna_packet_alloc_by_omci)
+	if (!luna_packet_managed() || luna_packet_error || !luna_packet_alloc_by_omci)
 		return false;
 	for (i = 0; i < luna_packet_candidate.routes; i++) {
 		const struct omci_policy_route *r = &luna_packet_candidate.route[i];
@@ -147,7 +207,7 @@ static bool luna_packet_requests_alloc(u16 alloc)
 		if (!r->blocked && !(r->path.flags & OMCI_SERVICE_LOCKED) &&
 		    r->path.gem_port != GPON_MCAST_GEM && r->path.gem_port != gpon_omcc_gem_port &&
 		    (r->path.flags & OMCI_SERVICE_ALLOC_KNOWN) && (r->path.direction & 1) &&
-		    r->path.uni_class == luna_packet_class && r->path.uni_inst == luna_packet_inst &&
+		    luna_packet_selects(&r->path) &&
 		    r->path.alloc_id == alloc)
 			return true;
 	}
@@ -157,10 +217,16 @@ static bool luna_packet_requests_alloc(u16 alloc)
 static void luna_packet_candidate_withdraw(void)
 {
 	unsigned long flags;
+	bool same_endpoints;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	if (luna_packet_error || luna_packet_class != luna_packet_runtime.uni_class ||
-	    luna_packet_inst != luna_packet_runtime.uni_inst ||
+	if (luna_packet_wire_candidate)
+		same_endpoints = !memcmp(&luna_packet_endpoints, &luna_packet_runtime.endpoints,
+					 sizeof(luna_packet_endpoints));
+	else
+		same_endpoints = luna_packet_class == luna_packet_runtime.uni_class &&
+				 luna_packet_inst == luna_packet_runtime.uni_inst;
+	if (luna_packet_error || luna_packet_wire_candidate != luna_packet_runtime.wire || !same_endpoints ||
 	    memcmp(&luna_packet_candidate, &luna_packet_runtime.policy, sizeof(luna_packet_candidate)))
 		omci_runtime_withdraw(&luna_packet_runtime);
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
@@ -182,16 +248,17 @@ static u8 luna_packet_downstream_attributes(u16 gem)
 	unsigned int i;
 	u8 attributes = 0;
 
-	if (!READ_ONCE(luna_packet_enabled))
+	if (!luna_packet_managed())
 		return luna_manual_receive_attributes(gem);
-	if (luna_packet_error)
+	if (luna_packet_error || READ_ONCE(hg1_packet_uni) != luna_packet_requested_class ||
+	    luna_packet_wire_candidate != luna_gpon_packet_wire_mode())
 		return 0;
 	for (i = 0; i < luna_packet_candidate.routes; i++) {
 		const struct omci_policy_route *r = &luna_packet_candidate.route[i];
 
-		if (r->blocked || (r->path.flags & OMCI_SERVICE_LOCKED) ||
+		if ((!luna_packet_wire_candidate && r->blocked) || (r->path.flags & OMCI_SERVICE_LOCKED) ||
 		    !(r->path.direction & 2) || r->path.gem_port != gem ||
-		    r->path.uni_class != luna_packet_class || r->path.uni_inst != luna_packet_inst)
+		    !luna_packet_selects(&r->path))
 			continue;
 		attributes |= 2;
 		if ((r->path.flags & (OMCI_SERVICE_MULTICAST | OMCI_SERVICE_BROADCAST)) ||
@@ -207,8 +274,8 @@ static u8 luna_packet_downstream_attributes(u16 gem)
 static void luna_packet_downstream_sync(void)
 {
 	unsigned int i, k;
-	bool automatic = READ_ONCE(luna_packet_enabled);
-	unsigned int count = automatic ? luna_packet_candidate.routes : luna_manual_receive.count;
+	bool managed = luna_packet_managed();
+	unsigned int count = managed ? luna_packet_candidate.routes : luna_manual_receive.count;
 
 	for (i = 0; i < LUNA_SVC_N; i++) {
 		u8 attributes;
@@ -220,11 +287,11 @@ static void luna_packet_downstream_sync(void)
 		    attributes != luna_ds_crypto.attributes[luna_svc_flow(i)])
 			luna_svc_teardown(i);
 	}
-	if (automatic != READ_ONCE(luna_packet_enabled) ||
-	    (automatic ? luna_packet_error : luna_manual_receive.error))
+	if (managed != luna_packet_managed() ||
+	    (managed ? luna_packet_error : luna_manual_receive.error))
 		return;
 	for (k = 0; k < count; k++) {
-		u16 gem = automatic ? luna_packet_candidate.route[k].path.gem_port :
+		u16 gem = managed ? luna_packet_candidate.route[k].path.gem_port :
 				     luna_manual_receive.port[k].gem;
 		u8 attributes = luna_packet_downstream_attributes(gem);
 		int rc;
@@ -313,9 +380,13 @@ static bool luna_packet_publish(void)
 		};
 	spin_unlock_irqrestore(&luna_rx_binding_lock, flags);
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	if (READ_ONCE(hg1_packet_uni) != luna_packet_requested_class) {
+	if (!luna_packet_managed() || READ_ONCE(hg1_packet_uni) != luna_packet_requested_class ||
+	    luna_packet_wire_candidate != luna_gpon_packet_wire_mode()) {
 		omci_runtime_withdraw(&luna_packet_runtime);
 		luna_packet_error = -EAGAIN;
+	} else if (luna_packet_wire_candidate) {
+		luna_packet_error = omci_runtime_publish_wire(&luna_packet_runtime, &luna_packet_candidate,
+							     owners, n, &luna_packet_endpoints);
 	} else {
 		luna_packet_error = omci_runtime_publish(&luna_packet_runtime, &luna_packet_candidate,
 						 owners, n, luna_packet_class, luna_packet_inst);
@@ -332,7 +403,7 @@ bool luna_gpon_packet_prepare(const u8 *frame, unsigned int length, bool downstr
 	bool ok = false;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	if (luna_packet_enabled && luna_gpon_data_ready())
+	if (luna_packet_managed() && luna_gpon_data_ready())
 		ok = omci_runtime_prepare(&luna_packet_runtime, frame, length, downstream, gem,
 					  decision) == OMCI_POLICY_FORWARD;
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
@@ -346,7 +417,7 @@ bool luna_gpon_packet_validate(const struct omci_packet_decision *decision)
 	bool ok;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	ok = luna_packet_enabled && luna_gpon_data_ready() &&
+	ok = luna_packet_managed() && luna_gpon_data_ready() &&
 		omci_runtime_validate(&luna_packet_runtime, decision);
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
 	return ok;
@@ -361,7 +432,7 @@ static u8 luna_packet_route_state(const struct omci_service_policy *p, unsigned 
 	u8 installed = 0;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	if (luna_packet_enabled && luna_gpon_data_ready() && route < p->routes &&
+	if (luna_packet_managed() && luna_gpon_data_ready() && route < p->routes &&
 	    route < OMCI_POLICY_ROUTES && !memcmp(p, &luna_packet_runtime.policy, sizeof(*p)))
 		installed = luna_packet_runtime.installed[route];
 	spin_unlock_irqrestore(&luna_packet_lock, flags);

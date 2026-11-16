@@ -14,6 +14,10 @@ case "$mode" in router|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
 case "$policy" in auto|manual) ;; *) fail 'invalid OMCI packet policy';; esac
 case "$endpoint" in 0|11|329) ;; *) fail 'invalid OMCI endpoint';; esac
+if [ "$mode" = passthrough ]; then
+    endpoint=$(uci -q get hg1.main.passthrough_endpoint || printf '%s\n' "$endpoint")
+    case "$endpoint" in 0|11|329|65535) ;; *) fail 'invalid passthrough endpoint';; esac
+fi
 param=/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough
 endpoint_param=/sys/module/luna_gpon/parameters/hg1_packet_uni
 vlan_count=$(hg1-vlan count) || fail 'invalid VLAN translation rules'
@@ -179,6 +183,7 @@ if [ "$action" = plan ]; then plan; exit 0; fi
 [ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
 [ -w "$param" ] || fail 'kernel has no HG1 transparent policy control'
 [ "$want" = 1 ] || [ -w "$endpoint_param" ] || fail 'automatic OMCI policy requires the matching HG1 kernel'
+[ "$endpoint" != 65535 ] || [ -w "$endpoint_param" ] || fail 'combined endpoints require the matching HG1 kernel'
 mkdir -p /var/lock
 exec 9>/var/lock/hg1-network.lock
 flock -n 9 || fail 'another network change is running'

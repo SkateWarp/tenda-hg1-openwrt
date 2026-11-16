@@ -411,9 +411,55 @@ static void mixed_endpoint_baseline(void)
     cases++;
 }
 
+static void mixed_endpoint_wire(void)
+{
+    const u16 branches[8] = {2,2,2,2,2,2,2,2};
+    struct kernel_param parameter={.arg=&hg1_packet_uni};
+    struct omci_packet_decision decision;
+    u8 bytes[64];
+
+    fresh(true);
+    del(171,1);
+    bridge(2);
+    ctp(2,600,0x8001,3);
+    mapper(2,0xffff,0,branches);
+    iw(266,2,2,5,2);
+    port(3,2,3,2);
+    port(4,2,1,0x101);
+    filter(1,100,0x10);
+    filter(3,200,0x10);
+    luna_gpon_packet_enable(false);
+    CHECK(!hg1_packet_uni_set("65535",&parameter) && luna_gpon_packet_wire_mode());
+    CHECK(luna_packet_compile(requested,64)==2);
+    CHECK(luna_packet_endpoints.ethernet_present && luna_packet_endpoints.veip_present);
+    CHECK(luna_packet_downstream_attributes(500)==2 && luna_packet_downstream_attributes(600)==2);
+    CHECK(!luna_packet_publish());
+
+    luna_data.armed.gem=500;luna_data.armed.alloc=1000;luna_data.armed.installed=true;
+    luna_rx_valid[1]=true;luna_rx_gem[1]=500;
+    luna_svc_owned[0]=true;luna_svc_ready[0]=true;luna_svc_gem[0]=600;luna_svc_tcont[0]=8;
+    luna_idle_owned[0]=true;luna_idle_ready[0]=true;luna_idle_alloc[0]=1000;
+    luna_rx_valid[4]=true;luna_rx_gem[4]=600;
+    CHECK(luna_packet_publish());
+    frame(bytes,100);
+    CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.wire && decision.flow==1);
+    CHECK(luna_gpon_packet_validate(&decision) && decision.packet.tag[0].tci==100);
+    frame(bytes,200);
+    CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.wire && decision.flow==4);
+    CHECK(luna_gpon_packet_prepare(bytes,64,true,600,&decision) && decision.flow==4 && decision.wire);
+    CHECK(!luna_gpon_packet_prepare(bytes,64,true,7,&decision));
+    luna_packet_withdraw_flow(4);
+    CHECK(!luna_gpon_packet_validate(&decision));
+    CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&decision));
+    CHECK(luna_gpon_packet_prepare(bytes,64,true,500,&decision) && decision.flow==1);
+    CHECK(!hg1_packet_uni_set("11",&parameter));
+    CHECK(!luna_gpon_packet_validate(&decision) && !luna_gpon_packet_wire_mode());
+    cases++;
+}
+
 int main(void)
 {
-    manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();
+    manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();
     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;

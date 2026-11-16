@@ -354,7 +354,7 @@ static void luna_data_offload_reconcile(void)
 		return;
 	/* The software packet policy must also see accelerated traffic. The
 	 * current L34 rules do not encode its filters, mapper and tag treatments. */
-	if (READ_ONCE(luna_packet_enabled))
+	if (READ_ONCE(luna_packet_enabled) || luna_gpon_packet_wire_mode())
 		goto close;
 	/* The worker can finish between a deferred install and this callback.
 	 * Keep its acknowledgement for the next poll instead of reopening an

@@ -3135,7 +3135,7 @@ index 12e5cff4c4a2f794dfa77a090872c02dd5847687..da0730085e0bac7ad0763c172d86ad82
  			return -EOPNOTSUPP;
  		if (!e->provisioned || !gpon_edge_same_iface(&edge, &e->edge)) {
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-index b0e62d02bac67f68200d4c2e5bf8802785be8612..1ccff0245763b729de002b6b8c9b7f88b0693bcf 100644
+index b0e62d02bac67f68200d4c2e5bf8802785be8612..50f34452f07057f9fa0cc10e0a9431f8fa1129ab 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 @@ -6,15 +6,21 @@
@@ -4854,13 +4854,13 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..1ccff0245763b729de002b6b8c9b7f88
  		nsvc = omci_vlan_services(luna_omci.onu, gpon_omcc_gem_port, GPON_MCAST_GEM,
  					  svc, ARRAY_SIZE(svc));
  	}
-+	if (READ_ONCE(luna_packet_enabled))
++	if (luna_packet_managed())
 +		nsvc = luna_packet_compile(svc, ARRAY_SIZE(svc));
 +	else
 +		luna_manual_receive_compile();
  	binding = luna_omci.binding;
  	spin_unlock_irqrestore(&luna_omci_lock, flags);
-+	if (READ_ONCE(luna_packet_enabled))
++	if (luna_packet_managed())
 +		luna_packet_candidate_withdraw();
  	want.omcc_alloc = gpon_omcc_alloc ? gpon_omcc_alloc : luna_ploam.onu_id;
 -	want.omcc_up = READ_ONCE(luna_activation_ready) &&
@@ -4911,7 +4911,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..1ccff0245763b729de002b6b8c9b7f88
 +		luna_packet_downstream_sync();
  		omci_meters_apply(&luna_meter, svc, nsvc);
  	}
-+	if (READ_ONCE(luna_packet_enabled)) {
++	if (luna_packet_managed()) {
 +		bool active = want.omcc_up && data_gem_en && luna_packet_publish();
 +
 +		WRITE_ONCE(luna_data_admitted, active);
@@ -5835,10 +5835,10 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..1ccff0245763b729de002b6b8c9b7f88
  
  module_init(rtl9602c_gpon_init);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h
-index f711ac8524fa4299a280994d273b20f2487b1b92..66a3795e96bf8825f9d34e59bd365d96846b4086 100644
+index f711ac8524fa4299a280994d273b20f2487b1b92..cba9a1cbc25ad6b4fb2f33ef6c09c2f1d7b34d2a 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h
-@@ -4,13 +4,57 @@
+@@ -4,13 +4,58 @@
  #ifndef _LUNA_GPON_NIC_H
  #define _LUNA_GPON_NIC_H
  
@@ -5846,6 +5846,7 @@ index f711ac8524fa4299a280994d273b20f2487b1b92..66a3795e96bf8825f9d34e59bd365d96
 +#include <gpon_omci_runtime.h>
 +
 +void luna_gpon_packet_enable(bool enable);
++bool luna_gpon_packet_wire_mode(void);
 +bool luna_gpon_packet_prepare(const u8 *frame, unsigned int length, bool downstream,
 +			      u16 gem, struct omci_packet_decision *decision);
 +bool luna_gpon_packet_validate(const struct omci_packet_decision *decision);
@@ -5897,7 +5898,7 @@ index f711ac8524fa4299a280994d273b20f2487b1b92..66a3795e96bf8825f9d34e59bd365d96
  
  /* Ask the common owner to drive whatever the model has accepted and not yet
   * had applied.  Safe from any context: it only schedules. */
-@@ -24,6 +68,8 @@ void luna_omci_set_wan_mac(const u8 *mac);
+@@ -24,6 +69,8 @@ void luna_omci_set_wan_mac(const u8 *mac);
  void luna_omci_rx_errors(u32 *bad_mic, u32 *runt);
  void luna_omci_report_oper_up(void);
  bool luna_gpon_data_ready(void);
@@ -5906,7 +5907,7 @@ index f711ac8524fa4299a280994d273b20f2487b1b92..66a3795e96bf8825f9d34e59bd365d96
  void luna_gpon_vlan_filter_ok(bool ok);
  /* The CPU's WAN control frames ride their own flow on the data T-CONT's next queue
   * (luna_gpon.c ctrl_queue): an offloaded flood fills the data queue, and the PPP LCP
-@@ -51,7 +97,10 @@ static inline bool luna_wan_control_frame(const u8 *d, unsigned int len)
+@@ -51,7 +98,10 @@ static inline bool luna_wan_control_frame(const u8 *d, unsigned int len)
  		return true;
  	return type == 0x8864 && len >= off + 10 && ((d[off + 8] << 8) | d[off + 9]) >= 0x8000;
  }
@@ -5918,7 +5919,7 @@ index f711ac8524fa4299a280994d273b20f2487b1b92..66a3795e96bf8825f9d34e59bd365d96
  void luna_gpon_nic_reset_end(void);
  
  /* Arm the GMAC OMCI trap for downstream stream-id @sid (the OMCC). Provided by
-@@ -131,5 +180,8 @@ static inline void rtl9602c_eth_omci_set_optical(s16 rx_level, s16 tx_level)
+@@ -131,5 +181,8 @@ static inline void rtl9602c_eth_omci_set_optical(s16 rx_level, s16 tx_level)
   * few seconds after O5 (config-apply done). */
  void rtl9602c_eth_omci_report_oper_up(void);
  
@@ -6012,7 +6013,7 @@ index f395d43af8505d0a52964276062be99826177905..702f503ca5b3de88a0d2a410bb2c76a3
  		  unsigned int rx_port);
  bool luna_loop_port_down(struct luna_loop *l, unsigned int port);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
-index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d788778266285 100644
+index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..6fe7b3a5d4b955d8ae37157b848987fed986538b 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 @@ -4,6 +4,7 @@
@@ -6374,12 +6375,23 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  		dma_unmap_single(ep->dev, da, len, DMA_TO_DEVICE);
  		dev_kfree_skb_any(skb);
-@@ -1110,27 +1272,42 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
+@@ -1105,32 +1267,52 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
+ 	return 0;
+ }
+ 
+-/* US-OMCI upstream transmit on the DEDICATED OMCC ring. The ...
+- * dev/MEASURED-rtl9602c_eth.c.md sec 61. */
++static bool hg1_omci_packet_policy(const struct rtl9602c_eth *ep)
++{
++	return ep->rx_binding_required &&
++	       (!READ_ONCE(hg1_vlan_passthrough) || luna_gpon_packet_wire_mode());
++}
++
  static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device *ndev)
  {
  	struct rtl9602c_eth *ep = *(struct rtl9602c_eth **)netdev_priv(ndev);
 +	struct omci_packet_decision decision;
-+	bool policy = ep->rx_binding_required && !READ_ONCE(hg1_vlan_passthrough);
++	bool policy = hg1_omci_packet_policy(ep);
  	unsigned long flags;
  	unsigned int i, len;
  	dma_addr_t da;
@@ -6406,7 +6418,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
 +	}
 +	if (policy && ((skb->ip_summed == CHECKSUM_PARTIAL && skb_checksum_help(skb)) ||
 +	    !luna_gpon_packet_prepare(skb->data, skb->len, false, 0, &decision) ||
-+	    !hg1_packet_apply(skb, &decision.packet))) {
++	    (!decision.wire && !hg1_packet_apply(skb, &decision.packet)))) {
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
@@ -6419,13 +6431,14 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	spin_lock_irqsave(&ep->tx_lock, flags);
 -	if (ep->closing || !ep->tx_ring || !luna_gpon_data_ready()) {
 +	if (ep->terminal || ep->closing || !ep->tx_ring || !luna_gpon_data_ready() ||
++	    policy != hg1_omci_packet_policy(ep) ||
 +	    (policy && !luna_gpon_packet_validate(&decision))) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
 -		dma_unmap_single(ep->dev, da, len, DMA_TO_DEVICE);
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1141,7 +1318,17 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1141,7 +1323,17 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
  				   TX_RING_SIZE, OMCI_RESV)) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
@@ -6444,7 +6457,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1151,7 +1338,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1151,7 +1343,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (i == tx_eor_slot(ep))
  		word0 |= D_EOR;
  	ep->tx_ring[i].opts2 = rtl9602c_omci_txd_word2(0);	/* stock cputag|efid */
@@ -6454,7 +6467,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	ep->tx_ring[i].opts4 = 0;
  	txd_publish(ep, i, word0, true);   /* WAN: the throughput A/B may skip it */
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
-@@ -1164,7 +1352,16 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1164,7 +1357,16 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  static int rtl9602c_eth_wan_open(struct net_device *ndev)
  {
  	struct rtl9602c_eth *ep = *(struct rtl9602c_eth **)netdev_priv(ndev);
@@ -6471,7 +6484,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	/* Set the WAN identity the OLT/ISP uses to recognise this ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 128. */
  	/* An assigned MAC (an ISP's original ONU, cloned: operator 2026-10-22) is kept across ifup; the
-@@ -1178,8 +1375,14 @@ static int rtl9602c_eth_wan_open(struct net_device *ndev)
+@@ -1178,8 +1380,14 @@ static int rtl9602c_eth_wan_open(struct net_device *ndev)
  	luna_omci_set_wan_mac(ndev->dev_addr);
  	/* RX/TX rings + NAPI are owned by eth0 (shared HW); open just enables the queue and
  	 * holds carrier up so netifd runs the DHCP client. */
@@ -6486,7 +6499,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	return 0;
  }
  
-@@ -1260,7 +1463,7 @@ static int rtl9602c_eth_omci_xmit(struct rtl9602c_eth *ep, const u8 *omci,
+@@ -1260,7 +1468,7 @@ static int rtl9602c_eth_omci_xmit(struct rtl9602c_eth *ep, const u8 *omci,
  	}
  
  	spin_lock_irqsave(&ep->tx_lock, flags);
@@ -6495,7 +6508,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  		dma_unmap_single(ep->dev, da, len, DMA_TO_DEVICE);
  		dev_kfree_skb_any(skb);
-@@ -1390,6 +1593,43 @@ EXPORT_SYMBOL(rtl9602c_eth_omci_report_oper_up);
+@@ -1390,6 +1598,43 @@ EXPORT_SYMBOL(rtl9602c_eth_omci_report_oper_up);
  
  /* `napi_ctx` says whether the caller is INSIDE napi->poll. It ...
   * dev/MEASURED-rtl9602c_eth.c.md sec 69. */
@@ -6539,7 +6552,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int budget,
  			   bool napi_ctx)
  {
-@@ -1398,14 +1638,36 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1398,14 +1643,36 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  	while (rx_done < budget) {
  		unsigned int i = q->head;
@@ -6579,7 +6592,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		ep->dbg_filled++;		/* HW handed this descriptor back */
  
  		/* Secure the REPLACEMENT before consuming the frame: every arm
-@@ -1413,7 +1675,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1413,7 +1680,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  		fresh = luna_rx_alloc(ndev, ep->dev, RX_BUF_SIZE, &fresh_dma);
  		if (!fresh) {
  			ndev->stats.rx_dropped++;
@@ -6588,7 +6601,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  			q->head = (i + 1) % q->n;
  			rx_done++;
  			continue;
-@@ -1421,24 +1683,37 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1421,24 +1688,37 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  		/* A frame longer than one buffer spans several descriptors; only a
  		 * whole one (first AND last segment) is a frame, as stock drops the rest. */
@@ -6636,7 +6649,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  			/* DS OMCI on the OMCC. Capture for /proc, then hand the raw G.988
  			 * message (prefix stripped) to the responder. */
  			ep->dbg_omci_rx++;
-@@ -1447,16 +1722,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1447,16 +1727,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			       min_t(unsigned int, fr.len, sizeof(ep->dbg_omci_rxbuf)));
  			rtl9602c_eth_omci_input(ep, skb->data + fr.off, fr.len);
  			dev_kfree_skb_any(skb);
@@ -6661,7 +6674,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  
  			ep->dbg_good++;
  			/* Capture the raw frame (prefix included) for /proc diag; the frame itself
-@@ -1465,22 +1739,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1465,22 +1744,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			memcpy(ep->dbg_rxbuf, skb->data,
  			       min_t(unsigned int, fr.off + fr.len, sizeof(ep->dbg_rxbuf)));
  			eth_rx_frame_put(skb, &fr);
@@ -6688,7 +6701,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  					ep->host_port = sp;
  				/* DS-OFFER diag (find why the WAN DHCP OFFER misses gpon0):
  				 * log any DHCP-to-client (UDP dst port 68) DS frame + where
-@@ -1492,12 +1757,39 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1492,12 +1762,39 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  				    dst[23] == 0x11 &&
  				    dst[36] == 0x00 && dst[37] == 0x44)
  					pr_info("rtl9602c-eth: DHCP-DS sp=%u opts3=%08x dst=%pM -> %s\n",
@@ -6714,11 +6727,11 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
 +				}
  				luna_vlan_note(GPON_VLAN_RX, skb);
 -				luna_mcast_untag(skb, rdev);
-+				if (ep->rx_binding_required && !READ_ONCE(hg1_vlan_passthrough)) {
++				if (hg1_omci_packet_policy(ep)) {
 +					struct omci_packet_decision decision;
 +
 +					if (!luna_gpon_packet_prepare(skb->data, skb->len, true, binding.gem, &decision) ||
-+					    !hg1_packet_apply(skb, &decision.packet) ||
++					    (!decision.wire && !hg1_packet_apply(skb, &decision.packet)) ||
 +					    !luna_gpon_packet_validate(&decision) ||
 +					    !luna_gpon_rx_validate(&binding)) {
 +						rdev->stats.rx_dropped++;
@@ -6730,7 +6743,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  			}
  			if (!netif_running(rdev)) {
  				rdev->stats.rx_dropped++;
-@@ -1517,8 +1809,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1517,8 +1814,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  		}
  rx_rearm:
  		/* hand the slot back to HW with the buffer secured above */
@@ -6740,7 +6753,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		q->head = (i + 1) % q->n;
  		rx_done++;
  	}
-@@ -1552,6 +1843,9 @@ static void rtl9602c_eth_tx_rekick(struct rtl9602c_eth *ep)
+@@ -1552,6 +1848,9 @@ static void rtl9602c_eth_tx_rekick(struct rtl9602c_eth *ep)
  
  	/* Park detection keys on the OLDEST PENDING descriptor (dirty ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 77. */
@@ -6750,7 +6763,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	if (ep->tx_head != ep->tx_dirty &&
  	    (ep->tx_ring[tx_slot(ep, ep->tx_dirty)].opts1 & D_OWN)) {
  		parked = true;
-@@ -1617,6 +1911,11 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
+@@ -1617,6 +1916,11 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
  
  	if (work < budget && napi_complete_done(napi, work)) {
@@ -6762,7 +6775,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		/* Re-arm. W1C-ack any status latched while masked FIRST so we do
  		 * not immediately re-fire on a stale bit, THEN set the mask bits. */
  		iowrite16(ioread16(ep->base + R_ISR), ep->base + R_ISR);
-@@ -1628,6 +1927,7 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
+@@ -1628,6 +1932,7 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
  			ep->dbg_rx_repoll++;
  			napi_schedule(napi);
  		}
@@ -6770,7 +6783,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	}
  	return work;
  }
-@@ -1677,6 +1977,7 @@ static int rtl9602c_eth_alloc_rings(struct rtl9602c_eth *ep)
+@@ -1677,6 +1982,7 @@ static int rtl9602c_eth_alloc_rings(struct rtl9602c_eth *ep)
  		struct rtl9602c_rxq *q = &ep->rxq[i];
  
  		q->head = 0;
@@ -6778,7 +6791,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		q->ring = dma_alloc_coherent(ep->dev, q->n * sizeof(struct rx_desc), &q->ring_dma,
  					     GFP_KERNEL);
  		if (!q->ring)
-@@ -1896,6 +2197,21 @@ static void rtl9602c_ipsel_cycle(void)
+@@ -1896,6 +2202,21 @@ static void rtl9602c_ipsel_cycle(void)
  	luna_ipsel_cycle_gmac0();
  }
  
@@ -6800,7 +6813,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  /* TX-DMA park recovery (process context, scheduled by the ...
   * dev/MEASURED-rtl9602c_eth.c.md sec 84. */
  static void rtl9602c_eth_recover_work(struct work_struct *work)
-@@ -1906,39 +2222,57 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1906,39 +2227,57 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  	unsigned long flags;
  	unsigned int i, k;
  	bool use_rst = !!recover_rst;	/* snapshot: param is runtime-writable */
@@ -6873,7 +6886,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	} else {
  		rtl9602c_ipsel_cycle();
  	}
-@@ -1975,7 +2309,7 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1975,7 +2314,7 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  		struct rtl9602c_rxq *q = &ep->rxq[k];
  
  		for (i = 0; i < q->n; i++)
@@ -6882,7 +6895,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		q->head = 0;
  	}
  	wmb();				/* ring state before the engine restart */
-@@ -1987,12 +2321,18 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1987,12 +2326,18 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  	if (!use_rst)
  		gpon_pbo_init();	/* an IP-block reset owes its PBO re-init (sec 96) */
  
@@ -6905,7 +6918,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	luna_gpon_nic_reset_end();
  }
  
-@@ -2120,15 +2460,21 @@ static int rtl9602c_uboot_swcore_bringup(struct rtl9602c_eth *ep)
+@@ -2120,15 +2465,21 @@ static int rtl9602c_uboot_swcore_bringup(struct rtl9602c_eth *ep)
  static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  {
  	struct net_device *ndev = ep->ndev;
@@ -6929,7 +6942,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	ep->closing = false;
  	ep->stall_since = 0;
  
-@@ -2148,6 +2494,7 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2148,6 +2499,7 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  		/* Faithful full stock-equivalent datapath init, in stock ...
  		 * dev/MEASURED-rtl9602c_eth.c.md sec 135. */
  		rtl9602c_datapath_tables_init();
@@ -6937,7 +6950,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		rtl9602c_hw_program(ep);
  		rtl9602c_tx_align(ep);	/* fresh engine: CDO=0 -> rot 0 */
  		/* SAME-BOARD DIFF FIX (stock-WORKING vs ours-BROKEN): the ...
-@@ -2177,6 +2524,7 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2177,6 +2529,7 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  
  	/* Program the ring pointers. The bootloader ORs 0x20000000 ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 97. */
@@ -6945,7 +6958,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	ep_wr(ep, R_TxFDP1, ep->tx_ring_dma | DMA_BUS_WINDOW);
  	/* TxCDO is NOT writable on the live inherited engine — do not ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 98. */
-@@ -2229,7 +2577,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2229,7 +2582,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  	rtl9602c_tx_align(ep);	/* SW producer -> live engine position (CDO) */
  
  hw_ready:
@@ -6956,7 +6969,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  
  	napi_enable(&ep->napi);
  	/* Clear any IRQ status latched during bring-up before unmasking the line. */
-@@ -2266,8 +2616,23 @@ fail:
+@@ -2266,8 +2621,23 @@ fail:
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  	}
  	rtl9602c_hw_stop(ep);
@@ -6981,7 +6994,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	netdev_err(ndev,
  		   "switch bring-up failed (%d): eth0 stays DOWN rather than up on a half-programmed fabric\n",
  		   ret);
-@@ -2278,7 +2643,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
+@@ -2278,7 +2648,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
  {
  	struct rtl9602c_eth *ep = netdev_priv(ndev);
  	int ret;
@@ -6996,7 +7009,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	if (!ep->hw_up) {
  		ret = rtl9602c_eth_hw_start(ep);
  		if (ret)
-@@ -2286,8 +2658,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
+@@ -2286,8 +2663,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
  		luna_mib_phy_reapply(ndev);
  		luna_loop_start(ep->loop);
  	}
@@ -7011,7 +7024,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	return 0;
  }
  
-@@ -2318,6 +2696,12 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2318,6 +2701,12 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  	/* tx_lock taken first so the ring-full test precedes any skb ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 137. */
  	spin_lock_irqsave(&ep->tx_lock, flags);
@@ -7024,7 +7037,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
  				   TX_RING_SIZE, OMCI_RESV)) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
-@@ -2363,6 +2747,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2363,6 +2752,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  	ep->tx_buf_dma[i] = da;
  	ep->tx_buf_len[i] = len;
  
@@ -7032,7 +7045,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	ep->tx_ring[i].addr = da | DMA_BUS_WINDOW;	/* TX desc.addr bus window |= 0x20000000 */
  	/* Program the descriptor cpu-tag so the GMAC inserts a cpu-tag carrying a
  	 * NON-ZERO egress portmask; the switch (TAG_AWARE) parses it and directs
-@@ -2409,6 +2794,40 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2409,6 +2799,40 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  #include "rtl9602c_ipmc.c"
  #endif
  
@@ -7073,7 +7086,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  static const struct net_device_ops rtl9602c_eth_netdev_ops = {
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	.ndo_setup_tc		= rtl9602c_l34_setup_tc,
-@@ -2462,9 +2881,16 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2462,9 +2886,16 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  	unsigned int i, own = 0, hwfilled = 0;
  
  	if (!ep) { seq_puts(m, "no device\n"); return 0; }
@@ -7093,7 +7106,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  		return 0;
  	}
  
-@@ -2479,6 +2905,15 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2479,6 +2910,15 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  		   ep->rxq[0].head, ep->dbg_rx_repoll, ep->ctl_ring_on, ep->dbg_ctl_rx);
  	seq_printf(m, "last RX frame (pre-pull, len=%u): %*ph\n",
  		   ep->dbg_rxlen, (int)sizeof(ep->dbg_rxbuf), ep->dbg_rxbuf);
@@ -7109,7 +7122,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	seq_printf(m, "omci: trap=%u rx=%u lastlen=%u msg=%*ph\n",
  		   ep->omci_trap_on, ep->dbg_omci_rx, ep->dbg_omci_rxlen,
  		   (int)sizeof(ep->dbg_omci_rxbuf), ep->dbg_omci_rxbuf);
-@@ -2650,13 +3085,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
+@@ -2650,13 +3090,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
  	return rtl9602c_eth_omci_xmit(cookie, msg, len);
  }
  
@@ -7148,7 +7161,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  }
  
  /* Gate ONE copper port: down = its MAC link forced down and its PHY powered
-@@ -2809,6 +3268,9 @@ static const struct luna_loop_ops rtl9602c_loop_ops = {
+@@ -2809,6 +3273,9 @@ static const struct luna_loop_ops rtl9602c_loop_ops = {
  	.gate	= rtl9602c_loop_gate,
  };
  
@@ -7158,7 +7171,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  static int rtl9602c_eth_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
-@@ -2831,7 +3293,18 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2831,7 +3298,18 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  	ep->ndev = ndev;
  	ep->dev = dev;
  	spin_lock_init(&ep->tx_lock);
@@ -7177,7 +7190,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  
  	ep->base = devm_platform_ioremap_resource(pdev, 0);
  	if (IS_ERR(ep->base))
-@@ -2848,8 +3321,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2848,8 +3326,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  	}
  	ep->rxq[0].skb = ep->rx_skb;
  	ep->rxq[0].buf_dma = ep->rx_buf_dma;
@@ -7188,7 +7201,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	/* The board's own WAN MAC offset from its stock (X100DG: LAN+1). */
  	of_property_read_u32(dev->of_node, "realtek,wan-mac-offset", &wan_mac_offset);
  
-@@ -2920,10 +3394,10 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2920,10 +3399,10 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			/* The COMMON lifecycle owns the cookie map and the entry; ...
  			 * dev/MEASURED-rtl9602c_eth.c.md sec 118. */
  			ep->fo = gpon_flow_offload_new(&rtl9602c_l34_flow_ops, ep);
@@ -7203,7 +7216,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  			}
  			if (!ep->fo) {
  				dev_warn(dev, "L34: the common TC lifecycle could not be created; software forwarding\n");
-@@ -2936,10 +3410,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2936,10 +3415,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			}
  			/* the flowdump node renders the lifecycle's own diag line */
  			ep->l34.fo = ep->fo;
@@ -7220,7 +7233,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  #endif
  		}
  	}
-@@ -2965,9 +3441,13 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2965,9 +3446,13 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  		ep->irq = -1;
  	netif_napi_add(ndev, &ep->napi, rtl9602c_eth_napi_poll);
  
@@ -7237,7 +7250,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..362736273932a5728944f894bf0d7887
  	if (ret)
  		return ret;
  	ret = devm_add_action_or_reset(dev, rtl9602c_eth_omci_release, ep);
-@@ -3025,6 +3505,7 @@ MODULE_DEVICE_TABLE(of, rtl9602c_eth_of_match);
+@@ -3025,6 +3510,7 @@ MODULE_DEVICE_TABLE(of, rtl9602c_eth_of_match);
  
  static struct platform_driver rtl9602c_eth_driver = {
  	.probe	= rtl9602c_eth_probe,
