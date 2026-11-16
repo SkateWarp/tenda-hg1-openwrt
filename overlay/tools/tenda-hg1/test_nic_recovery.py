@@ -19,16 +19,26 @@ class NicRecoveryTests(unittest.TestCase):
         origin = Path(os.environ.get('HG1_RECOVERY_SOURCE_TREE', ROOT))
         source = (origin/ETH/'rtl9602c_eth.c').read_text()
         current = (ROOT/ETH/'rtl9602c_eth.c').read_text()
+        gpon = (origin/ETH/'luna_gpon.c').read_text()
         registers = (ROOT/ETH/'luna_eth_regs.h').read_text()
         with tempfile.TemporaryDirectory(prefix='hg1-nic-recovery-') as name:
             tmp = Path(name)
             names = ('tx_slot', 'otx_slot', 'rtl9602c_eth_recover_work',
                      'rtl9602c_eth_open', 'rtl9602c_eth_wan_open')
-            # The predecessor worker runs unchanged with its original inline
-            # polling loop; only the current worker calls the new helper.
+            # Historical workers used an inline poll; newer predecessors also
+            # need their own unchanged reset helper for the negative control.
             (tmp/'driver_recovery.inc').write_text(
-                (function(current, 'rtl9602c_soft_reset') if origin == ROOT else '') +
+                (function(source, 'rtl9602c_soft_reset')
+                 if 'static int rtl9602c_soft_reset(' in source else '') +
                 ''.join(function(source, n) for n in names))
+            helpers = [function(gpon, 'luna_resume_poll')]
+            for name in ('begin', 'abort', 'end'):
+                signature = ('int' if name == 'begin' else 'void') + ' luna_gpon_nic_reset_' + name
+                match = re.search(r'^'+re.escape(signature)+r'\(void\)\n\{.*?^\}',
+                                  gpon, re.M | re.S)
+                if match:
+                    helpers.append(match.group(0)+'\n')
+            (tmp/'gpon_reset.inc').write_text('\n'.join(helpers))
             definitions = []
             for macro in ('TX_RING_SIZE', 'RX_BUF_SIZE', 'R_CMD'):
                 definitions.append(re.search(r'^#define\s+'+macro+r'\s+[^\n]+',
@@ -39,8 +49,10 @@ class NicRecoveryTests(unittest.TestCase):
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                      '-Wno-unused-parameter', '-ffunction-sections', '-fdata-sections',
                      '-Wl,--gc-sections', '-I'+str(tmp)]
-            if origin != ROOT:
+            if origin != ROOT and 'ep->closing = true;' not in function(source, 'rtl9602c_eth_recover_work'):
                 flags.append('-DHG1_RECOVERY_BEFORE')
+            if 'void luna_gpon_nic_reset_abort(' in gpon:
+                flags.append('-DHG1_NIC_ABORT_SUPPORT')
             test = ROOT/'tools/tenda-hg1/nic_recovery_test.c'
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',

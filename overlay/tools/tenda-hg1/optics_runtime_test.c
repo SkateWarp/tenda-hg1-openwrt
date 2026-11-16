@@ -62,6 +62,7 @@ static int offload_error;
 static bool luna_hg1,luna_driver_ready,luna_stopping,luna_hg1_rx_staged,luna_hg1_identity_staged;
 static bool luna_hg1_optics_ready,gpon_hold,laser_off,skip_bosa;
 static bool luna_activation_ready,force_laser,datapath_rearm,optics_self_managed;
+static bool luna_nic_reset_pending;
 static bool generic_bosa;
 static int generic_calibrations;
 static unsigned tx_config, tx_process, tx_gate;
@@ -685,6 +686,10 @@ int main(void) {
  assert(hg1_optics_start_locked()==-EACCES && initial_power_requests==1);
  assert(!bus.calls && !activation_calls && power_level && disable_level);
  /* Other boards still select their own existing optical backends. */
+ reset(0);luna_hg1=false;gpon_hold=laser_off=skip_bosa=false;luna_nic_reset_pending=true;
+ assert(luna_activate_locked(false)==-EBUSY && !generic_calibrations && !activation_calls);
+ assert(!luna_activation_ready && disable_level);
+ luna_nic_reset_pending=false;
  reset(0);luna_hg1=false;gpon_hold=laser_off=skip_bosa=false;
  assert(luna_activate_locked(false)==-ENODEV && generic_calibrations==1);
  assert(!activation_calls && !luna_activation_ready && disable_level);

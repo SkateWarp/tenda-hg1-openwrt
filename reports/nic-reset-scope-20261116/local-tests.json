@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-11-16T05:46:32.858505+00:00",
+  "results": [
+    {
+      "test": "test_nic_recovery.py",
+      "exit_code": 0,
+      "log": "test_nic_recovery.py.final.log"
+    },
+    {
+      "test": "test_nic_startup.py",
+      "exit_code": 0,
+      "log": "test_nic_startup.py.final.log"
+    },
+    {
+      "test": "test_offload_retire.py",
+      "exit_code": 0,
+      "log": "test_offload_retire.py.final.log"
+    },
+    {
+      "test": "test_optics_runtime.py",
+      "exit_code": 0,
+      "log": "test_optics_runtime.py.final.log"
+    },
+    {
+      "test": "test_tx_lifetime.py",
+      "exit_code": 0,
+      "log": "test_tx_lifetime.py.final.log"
+    }
+  ],
+  "tested_source_hashes": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "f9a6d186ffdff5bc27161e7a7b5a8e2be38c5341932389a9d9e5115ff7110a9f",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc": "a8e531affd7c462f8856b36e8b9cd4f2b0a05845e1b2b5f55e204ad3533cc5e5",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h": "3f2348f9b2b2fa3d1146e8dfd346f1d24f0f1703b485560f60608c05865559a4",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c": "bc6e16088ce37af8e234c170d7d42ec21df7c2bb4c0b6fc215e7e0b6f89b22bf",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c": "19c7585cc093ee4d3f163a125dc33e2be0d2c23acaa024ef7923c67012f00777",
+    "tools/tenda-hg1/test_nic_recovery.py": "9c22b50b0972d7d6a4b0ba5e69da2a78739deb31557977563abfeae7f853f7b6",
+    "tools/tenda-hg1/test_nic_startup.py": "55f60bd10ecfa8170da3926b5860663f3ca9200274bcb11e11884b46304a4a30",
+    "tools/tenda-hg1/test_offload_retire.py": "a51eb1c8d2e2812ca0ce6d118bf23bca98845a283efb915bb2cd6e9d9086ad5a",
+    "tools/tenda-hg1/test_optics_runtime.py": "4eb4e45f08235ac4428629a84f55c36ca172426d39034da12c9ca3bece3f7764",
+    "tools/tenda-hg1/test_tx_lifetime.py": "a6e83b50fe5c3c6c729186bdc17b34e2eb8fc6a3c6b9762b794fa9c576ecae2e",
+    "tools/tenda-hg1/nic_recovery_test.c": "0615392f271cbfbb48af7e6cd2142deae02cc88c95036d7c9d85ddc708c596ae",
+    "tools/tenda-hg1/nic_startup_test.c": "2e1e739e31cb7bfd71fd18c7f24ff52f92a6a7cc62c8bbf10342566aee3da9f8",
+    "tools/tenda-hg1/offload_retire_test.c": "395d9a3bb116241855c39402164bb1dba30cd11246c20b8e9e42e658e915bd94",
+    "tools/tenda-hg1/optics_runtime_test.c": "3d45a2f3edb832528e91d50d8441e4edda06a9b9dc2cb14d983f875a4f42e0e9"
+  },
+  "core_dumps_disabled": true,
+  "scope": "Actual selected production code, native ASan/UBSan and freestanding big-endian MIPS. Synthetic kernel/MMIO/DMA boundaries, not the HG1 ASIC.",
+  "startup_negative_adapter_update": "The final generator only adds a predecessor-only unused-function allowance; the positive test was re-run after that edit."
+}

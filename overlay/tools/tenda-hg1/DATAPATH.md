@@ -38,6 +38,10 @@ For IPv4 PPPoE, the route must lead through a live PPP channel terminating on th
 
 If the address notifier cannot register, offload remains disabled. Removing a LAN or WAN address retires flows. A mode change requires both NICs down, flushes shared flow ownership and disables L34 lookup with readback. Table-reset bits must clear within 2 ms before lookup can be enabled. Even a failed first table write revokes the NETIF claim because a timed-out operation may have reached hardware. Return entries use the remote IP/port discriminator and `VALID=2` endpoint restriction instead of unrestricted full-cone NAPTR entries.
 
+A failed GMAC reset leaves DMA memory owned until a confirmed MAC stop. The process-context optical mutex is released when recovery returns, while a separate pending state keeps GPON polling and activation paused. Retrying a refused offload withdrawal does not clear that pause or consume the saved Huawei QoS restore obligation. Only a subsequent successful MAC start resumes polling; a reset timeout that retains exposed rings blocks interface reopening until reboot. Ordinary interface shutdown continues to leave GMAC running for OMCI and the other network device.
+
+Failed startup follows the same ownership rule. Fresh rings that were never published can be freed, and exposed rings require completion of the existing bounded CMD reset before release. A failed cleanup retains all mappings and records its reset error separately from the initial startup error. The diagnostic dump returns without reading rings or GMAC registers before startup or after an unconfirmed reset. This MAC completion contract does not establish physical PON pipeline retirement, SID reuse, or complete platform unbind and reboot teardown.
+
 The remote discriminator is a 16-bit hardware hash, not an exact five-tuple.
 Its collisions, reverse PPPoE decapsulation, firewall interaction under load,
 and hardware/software fallback still need on-device qualification. This is

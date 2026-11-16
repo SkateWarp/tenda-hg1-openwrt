@@ -4,6 +4,8 @@ This repository contains the Tenda HG1 board support, standalone OpenWrt package
 
 The test unit boots OpenWrt from NOR with the original U-Boot and a persistent JFFS2 overlay. Saved settings survived a reboot and authenticated LuCI remained available over Ethernet. With fibre disconnected, the optical supervisor sustained O1 in earlier RAM tests and stopped running when disabled. Repeated optical starts reproduced a high GPIO0 readback during transmit preparation. The flow offload policy defaults to off. [NOR installation](reports/nor-install-20261115/README.md) · [Transmit preparation timing](reports/optical-tx-timing-20261115/README.md) · [Optical performance](reports/optical-performance-20261115/README.md) · [Huawei runtime](reports/huawei-runtime-20261115/README.md) · [Panel qualification](reports/panel-migration-20261115/README.md)
 
+The MAC reset failure paths now release the optical mutex while retaining a separate GPON pause. Failed startup preserves exposed DMA buffers unless the existing bounded MAC reset confirms completion. Clean failures permit a later explicit retry; an unresolved reset blocks reopening until reboot. The [reset-scope report](reports/nic-reset-scope-20261116/README.md) records native and MIPS checks and independent predecessor failures. The new kernel still needs physical qualification.
+
 ## Network and administration
 
 Router mode terminates PPPoE on `gpon0` or a local service VLAN and provides routing, NAT, DHCP and firewall4. IPoE/DHCP, static addressing and IPv6 settings are also available. PPPoE keeps its lower Ethernet device at MTU 1500 and the PPP payload at 1492. Half bridge is not an implemented operating mode.

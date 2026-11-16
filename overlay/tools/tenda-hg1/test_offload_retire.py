@@ -101,6 +101,7 @@ class OffloadRetirementTests(unittest.TestCase):
             for signature in ('static int luna_data_offload_quiesce(',
                               'static void luna_data_suspend(',
                               'int luna_gpon_nic_reset_begin(',
+                              'void luna_gpon_nic_reset_abort(',
                               'void luna_gpon_nic_reset_end(',
                               'static bool luna_upstream_closed(',
                               'static void luna_close_upstream(',

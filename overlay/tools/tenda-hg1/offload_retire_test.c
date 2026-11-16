@@ -90,9 +90,10 @@ static struct rtl9602c_eth ep = {
 static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
 static bool bosa_held, fsm_running, luna_driver_ready = true;
+static bool luna_nic_reset_pending;
 static unsigned data_suspends;
 static void luna_packet_withdraw(void) {}
-static bool luna_activation_ready, luna_data_admitted, gpon_data_installed;
+static bool luna_activation_ready, luna_data_admitted, luna_receive_admitted, gpon_data_installed;
 static struct { struct { bool installed; } armed; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
@@ -268,7 +269,7 @@ static struct {
     bool offload_retry;
 } luna_omci = { &rtl9602c_offload_ops, &ep, false };
 static void luna_fsm_stop(void) { assert(bosa_held); fsm_running = false; }
-static void luna_resume_poll(void) { assert(bosa_held); fsm_running = true; }
+static void luna_resume_poll(void) { assert(bosa_held); if (!luna_nic_reset_pending) fsm_running = true; }
 static void gpon_ploam_set_data_installed(typeof(luna_ploam) *p, bool installed)
 { assert(p == &luna_ploam); p->data_installed = installed; data_suspends++; }
 static void gpon_wr(unsigned reg, unsigned value)
@@ -335,6 +336,8 @@ static void reset(void)
     assert(!spin_depth && !table_depth && !tc_depth && !bosa_held);
     fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
     luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
+    luna_receive_admitted = true;
+    luna_nic_reset_pending = false;
     gpon_data_installed = luna_data.armed.installed = luna_ploam.data_installed = true;
     luna_health_los = 0;
     luna_omci.offload = &rtl9602c_offload_ops;
@@ -470,6 +473,25 @@ static void nic_reset(void)
     assert(!luna_gpon_nic_reset_begin());
     luna_gpon_nic_reset_end();
     assert(!bosa_held && ep.offload_closed && !ep.l34.owners);
+    cases++;
+
+    reset();
+    assert(!luna_gpon_nic_reset_begin());
+    luna_gpon_nic_reset_abort();
+    assert(!bosa_held && luna_nic_reset_pending && !fsm_running);
+    assert(!luna_data_admitted && !luna_receive_admitted && ep.offload_closed);
+    fail_flush = 1;
+    /* A new failed withdrawal must not undo the unresolved MAC pause. */
+    assert(luna_gpon_nic_reset_begin() == -ETIMEDOUT);
+    assert(!bosa_held && luna_nic_reset_pending && !fsm_running);
+    fail_flush = 0;
+    mutex_lock(&bosa_lock);
+    assert(luna_activate_locked(true) == -EBUSY);
+    assert(!gpio_calls && !power_off_calls && !optical_writes);
+    mutex_unlock(&bosa_lock);
+    assert(!luna_gpon_nic_reset_begin());
+    luna_gpon_nic_reset_end();
+    assert(!bosa_held && !luna_nic_reset_pending && fsm_running && ep.offload_closed);
     cases++;
 }
 

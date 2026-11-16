@@ -22,6 +22,10 @@ static int luna_activate_locked(bool identity_changed)
 		}
 		return action.result;
 	}
+	/* A failed MAC reset can release bosa_lock while hardware and its DMA
+	 * ownership remain unresolved. Only a completed MAC start clears it. */
+	if (READ_ONCE(luna_nic_reset_pending))
+		return -EBUSY;
 	ret = luna_quiesce_locked();
 	if (ret)
 		goto fail;

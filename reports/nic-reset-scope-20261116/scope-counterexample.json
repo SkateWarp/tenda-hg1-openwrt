@@ -1,0 +1,14 @@
+{
+  "status": "CONFIRMED_CURRENT_MUTEX_SCOPE_FAILURE",
+  "returncode": -6,
+  "actual_gpon_begin_end_and_resume_compiled": true,
+  "actual_nic_recovery_worker_compiled": true,
+  "reset_never_completes": true,
+  "expected_unreleased_bosa_mutex_assertion": true,
+  "buffers_remain_retained": true,
+  "source_hashes": {
+    "luna_gpon.c": "b513a1597ef45d963260673ad9ba04181184452a90148b5185fb9ca61460ddf6",
+    "rtl9602c_eth.c": "d95ab17f5b75f66f7c7c92dbd770f11adee1b798b0057ce4a25f4ad4511966a6"
+  },
+  "scope": "Production helper/worker integration under a modeled mutex and reset bit. The old test treated reset_held as a resource reservation; this check also enforces actual mutex scope after callback return. No hardware or target execution."
+}

@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "controls": [
+    {
+      "test": "test_nic_recovery.py",
+      "exit_code": 1,
+      "expected_assertion": "!bosa_mutex_held && !reset_held && luna_nic_reset_pending",
+      "status": "EXPECTED_OLD_SOURCE_FAILURE"
+    },
+    {
+      "test": "test_nic_startup.py",
+      "exit_code": 1,
+      "expected_assertion": "allocated && !mutex_held && (!published || !engine_busy)",
+      "status": "EXPECTED_OLD_SOURCE_FAILURE"
+    }
+  ],
+  "baseline_hashes": {
+    "compiled_predecessor": "a74b00ca1d8cd7497ee459cfa0ed173779124ea1",
+    "qualified_predecessor": "7010ce6f236e5cb5f90f641e66d684f985032a92",
+    "files": {
+      "rtl9602c_eth.c": "d95ab17f5b75f66f7c7c92dbd770f11adee1b798b0057ce4a25f4ad4511966a6",
+      "luna_gpon.c": "b513a1597ef45d963260673ad9ba04181184452a90148b5185fb9ca61460ddf6",
+      "luna_eth.c": "4a9c9dec3d003c423c04a7fb713200abcf6e0218e81bc25b11e22d7a20697892",
+      "luna_gpon_nic.h": "082eaca5df9bd4244b3548448e4f9b9e4567f94f6bbbdd2c55c4bb6f08d60f35"
+    }
+  },
+  "core_dumps_disabled": true
+}

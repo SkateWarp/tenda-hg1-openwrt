@@ -71,6 +71,11 @@ static unsigned disables, enables, unmaps, frees, wakes, arms, starts, identitie
 static unsigned live_dma;
 static int begin_error;
 static unsigned long jiffies=17;
+static int bosa_lock;
+static bool bosa_mutex_held, luna_driver_ready=true, luna_stopping, luna_hg1=true;
+static bool luna_nic_reset_pending, data_admitted, qos_active, restore_qos;
+static unsigned huawei_begins, quiesces;
+static struct timer_list gpon_fsm_timer;
 
 static void lock(void) { CHECK(!locked); locked=true; }
 static void unlock(void) { CHECK(locked); locked=false; }
@@ -99,18 +104,49 @@ static u8 ioread8(void *address)
     return hardware_busy?0x0b:0x0a;
 }
 static void udelay(unsigned us) { CHECK(us==1 && !locked); elapsed_us+=us; }
-static int luna_gpon_nic_reset_begin(void)
+static void optical_lock(void)
 {
-    CHECK(!locked); begins++;
-    if(begin_error) return begin_error;
-    CHECK(!reset_held); reset_held=true; return 0;
+    CHECK(!locked && !bosa_mutex_held); begins++;
+    bosa_mutex_held=reset_held=true;
 }
-static void luna_gpon_nic_reset_end(void)
+static void optical_unlock(void)
 {
-    CHECK(!locked && reset_held && !hardware_busy && programs==1);
-    CHECK(ep.napi.enabled && ep.poll_timer.active && !ep.closing && !ep.in_recovery);
-    reset_held=false; ends++;
+    CHECK(!locked && bosa_mutex_held && reset_held);
+    bosa_mutex_held=reset_held=false;
 }
+#define mutex_lock(p) do { (void)(p); optical_lock(); } while(0)
+#define mutex_unlock(p) do { (void)(p); optical_unlock(); } while(0)
+#define lockdep_assert_held(p) do { (void)(p); CHECK(bosa_mutex_held); } while(0)
+#define timer_pending(p) ((p)->active)
+#define msecs_to_jiffies(n) ((unsigned long)(n))
+#define pr_warn(...) ((void)0)
+static void luna_fsm_stop(void) { CHECK(bosa_mutex_held); gpon_fsm_timer.active=false; }
+static void luna_data_suspend(void) { CHECK(bosa_mutex_held); data_admitted=false; }
+static int luna_data_offload_quiesce(bool wait)
+{ CHECK(bosa_mutex_held && wait); quiesces++; return begin_error; }
+static void hg1_huawei_nic_reset_begin(void)
+{
+    CHECK(bosa_mutex_held && !luna_nic_reset_pending);
+    huawei_begins++; restore_qos=qos_active; qos_active=false;
+}
+static void hg1_huawei_nic_reset_end(void)
+{
+    CHECK(!locked && bosa_mutex_held);
+    if(worker_mode) {
+        CHECK(!hardware_busy && programs==1);
+        CHECK(ep.napi.enabled && ep.poll_timer.active && !ep.closing && !ep.in_recovery);
+    }
+    if(restore_qos) qos_active=true;
+    restore_qos=false; ends++;
+}
+static void gpon_timer_arm(struct timer_list *t, unsigned long when)
+{
+    CHECK(t==&gpon_fsm_timer && !t->active && when==jiffies+50 && bosa_mutex_held);
+    t->active=true;
+}
+#define mod_timer gpon_timer_arm
+#include "gpon_reset.inc"
+#undef mod_timer
 static void netif_stop_queue(struct net_device *d) { closed(); d->stopped=true; }
 static void netif_wake_queue(struct net_device *d)
 {
@@ -208,6 +244,10 @@ static void reset(unsigned rotation)
     for(unsigned k=0;k<2;k++) ep.rxq[k]=(struct rtl9602c_rxq){rx[k],4,2};
     memcpy(old_tx,tx,sizeof(tx)); memcpy(old_otx,otx,sizeof(otx)); memcpy(old_rx,rx,sizeof(rx));
     locked=false; worker_mode=true; hardware_busy=true; irq_enabled=false; reset_held=false;
+    CHECK(!bosa_mutex_held);
+    luna_driver_ready=luna_hg1=true; luna_stopping=luna_nic_reset_pending=false;
+    gpon_fsm_timer.active=data_admitted=qos_active=true; restore_qos=false;
+    huawei_begins=quiesces=0;
     recover_rst=1; clear_after=0; begin_error=0; live_dma=7;
     polls=elapsed_us=writes=begins=ends=stops=programs=aligns=cycles=pbos=0;
     disables=enables=unmaps=frees=wakes=arms=starts=identities=0;
@@ -228,7 +268,9 @@ static void timeout_cases(void)
         if(!present) ep.wan_ndev=NULL;
         rtl9602c_eth_recover_work(&ep.recover_work);
         retained();
-        CHECK(ep.recovery_error==-ETIMEDOUT && ep.in_recovery && ep.closing && reset_held);
+        CHECK(ep.recovery_error==-ETIMEDOUT && ep.in_recovery && ep.closing);
+        CHECK(!bosa_mutex_held && !reset_held && luna_nic_reset_pending);
+        CHECK(!gpon_fsm_timer.active && !data_admitted && !qos_active && restore_qos);
         CHECK(!ep.napi.enabled && !ep.poll_timer.active && !irq_enabled && !lan.carrier);
         CHECK(wan.carrier==(bool)!present && lan.stopped && wan.stopped==(bool)present);
         CHECK(begins==1 && stops==1 && writes==1 && polls==1001 && elapsed_us==1000);
@@ -242,6 +284,46 @@ static void timeout_cases(void)
         retained(); cases++;
     }
 }
+#ifdef HG1_NIC_ABORT_SUPPORT
+static void reset_scope_cases(void)
+{
+    reset(0); worker_mode=false;
+    CHECK(!luna_gpon_nic_reset_begin() && bosa_mutex_held && luna_nic_reset_pending);
+    CHECK(huawei_begins==1 && restore_qos && !gpon_fsm_timer.active && !data_admitted);
+    luna_gpon_nic_reset_abort();
+    CHECK(!bosa_mutex_held && luna_nic_reset_pending && restore_qos && !ends);
+    /* An unrelated resume and a refused retry must not reopen the poller or
+     * consume the Huawei restore obligation from the accepted transaction. */
+    mutex_lock(&bosa_lock); luna_resume_poll(); mutex_unlock(&bosa_lock);
+    CHECK(!gpon_fsm_timer.active && !qos_active);
+    begin_error=-EIO;
+    CHECK(luna_gpon_nic_reset_begin()==-EIO && !bosa_mutex_held);
+    CHECK(luna_nic_reset_pending && !gpon_fsm_timer.active && huawei_begins==1 && restore_qos);
+    begin_error=0;
+    CHECK(!luna_gpon_nic_reset_begin() && bosa_mutex_held && huawei_begins==1);
+    luna_gpon_nic_reset_abort();
+    CHECK(!bosa_mutex_held && luna_nic_reset_pending && restore_qos && !ends);
+    CHECK(!luna_gpon_nic_reset_begin() && huawei_begins==1);
+    luna_gpon_nic_reset_end();
+    CHECK(!bosa_mutex_held && !luna_nic_reset_pending && gpon_fsm_timer.active);
+    CHECK(!data_admitted && qos_active && !restore_qos && ends==1); cases++;
+    for(unsigned reason=0;reason<3;reason++) {
+        reset(0); worker_mode=false;
+        if(reason==0) luna_stopping=true;
+        if(reason==1) { luna_driver_ready=false; gpon_fsm_timer.active=false; }
+        if(reason==2) luna_hg1=false;
+        CHECK(!luna_gpon_nic_reset_begin());
+        luna_gpon_nic_reset_end();
+        CHECK(!bosa_mutex_held && !luna_nic_reset_pending);
+        CHECK(gpon_fsm_timer.active==(reason==2));
+        CHECK(huawei_begins==(unsigned)(reason!=2)); cases++;
+    }
+    reset(0); worker_mode=false; begin_error=-ETIMEDOUT;
+    CHECK(luna_gpon_nic_reset_begin()==-ETIMEDOUT && !bosa_mutex_held);
+    CHECK(!luna_nic_reset_pending && gpon_fsm_timer.active && !huawei_begins);
+    cases++;
+}
+#endif
 static void completion_cases(void)
 {
     const unsigned times[]={0,1,999,1000};
@@ -296,6 +378,9 @@ static void number(unsigned n)
 int main(void)
 {
     timeout_cases(); completion_cases(); admission_cases();
+#ifdef HG1_NIC_ABORT_SUPPORT
+    reset_scope_cases();
+#endif
     puts("GMAC recovery ownership: PASS; assertions / scenarios:");
     number(checks); number(cases); return 0;
 }
