@@ -22,19 +22,23 @@ index 4d53328b4791aa4422d6fbfdff836affd7bd93ba..ea8389fdf22ef54e90d8a80fdf9f13ba
  	# bench onu2. Declared ONU_LAN_IP = 192.168.1.12.
  	#
 diff --git a/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh b/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
-index 046dcc37dea4b4c44b47310daa2a2e14c0ca4e42..a1956c5bcbfc04df5de9e36fe5bb06e48a9047dd 100644
+index 046dcc37dea4b4c44b47310daa2a2e14c0ca4e42..38394bf825b5c2983c88ed3e1fc9bd6a7dffc0df 100644
 --- a/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
 +++ b/target/linux/realtek-luna/base-files/lib/upgrade/platform.sh
-@@ -3,7 +3,7 @@
+@@ -3,7 +3,11 @@
  # same k0 and r0, the configuration kept. The build already refuses an image too big for them.
  
  REQUIRE_IMAGE_METADATA=1
 -RAMFS_COPY_BIN="ubirename sha256sum head"
 +RAMFS_COPY_BIN="ubirename sha256sum head tr"
++if [ "$(board_name)" = tenda,hg1 ]; then
++	RAMFS_COPY_BIN="$RAMFS_COPY_BIN mktemp cmp"
++	RAMFS_COPY_DATA="$RAMFS_COPY_DATA /etc/apk/world /rom/etc/apk/world"
++fi
  
  # A UBI-bank ONU (RTL9607C UNKNOWN): U-Boot boots bank 1 from the volume ubi_k1, the native firmware
  # stays in bank 0. The image goes to the spare slot ubi_k1_b, is read back, and the two names swap in
-@@ -82,6 +82,10 @@ onu_mtd() {
+@@ -82,6 +86,10 @@ onu_mtd() {
  
  platform_check_image() {
  	local img="$1" kernel root part dev size
@@ -45,7 +49,7 @@ index 046dcc37dea4b4c44b47310daa2a2e14c0ca4e42..a1956c5bcbfc04df5de9e36fe5bb06e4
  
  	[ -n "$(onu_ubi_vol ubi_k1)" ] && {
  		onu_ubi_check_image "$img"
-@@ -122,6 +126,10 @@ platform_check_image() {
+@@ -122,6 +130,10 @@ platform_check_image() {
  
  platform_do_upgrade() {
  	local kernel root

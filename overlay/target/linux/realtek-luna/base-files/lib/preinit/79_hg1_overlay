@@ -12,12 +12,31 @@ hg1_overlay_root_ready() {
 	grep -Eq '^[^ ]+ / overlay rw([, ]|$)' /proc/mounts
 }
 
+hg1_restore_saved_config() (
+	. /lib/upgrade/hg1.sh
+	. /lib/upgrade/hg1-config.sh
+	hg1_layout_check || return 0
+	# Leave the first-boot marker to fstools.
+	local magic
+	magic=$(head -c 4 "$HG1_DEV/mtd6" | hexdump -v -e '1/1 "%02x"')
+	[ "$magic" != deadc0de ] || return 0
+	hg1_config_mount hg1_config_restore_at "$HG1_DEV/mtd4" "$HG1_DEV/mtd5"
+)
+
 mount_root() {
 	local ret
-	/sbin/mount_root "$@"
-	ret=$?
-	case "${1:-start}" in start) ;; *) return "$ret" ;; esac
-	hg1_overlay_board || return "$ret"
+	case "${1:-start}" in start) ;; *) /sbin/mount_root "$@"; return $? ;; esac
+	if ! hg1_overlay_board; then
+		/sbin/mount_root "$@"
+		return $?
+	fi
+	if hg1_restore_saved_config; then
+		/sbin/mount_root "$@"
+		ret=$?
+	else
+		echo 'HG1: could not restore the saved configuration; see the serial console' >&2
+		ret=1
+	fi
 	hg1_overlay_root_ready && return "$ret"
 	echo 'HG1: writable overlay unavailable; trying temporary RAM storage' >&2
 	/sbin/mount_root ram || return $?

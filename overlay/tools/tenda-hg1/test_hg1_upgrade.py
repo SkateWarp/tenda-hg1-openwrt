@@ -3,6 +3,7 @@
 import io
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -11,6 +12,7 @@ from package_image import package,START,ROOT as ROOT_OFFSET,OVERLAY,END
 from test_check_image import kernel,rootfs
 ROOT=Path(__file__).resolve().parents[2]
 SCRIPT=ROOT/'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh'
+CONFIG=SCRIPT.with_name('hg1-config.sh')
 
 class Hg1UpgradeTests(unittest.TestCase):
     def setUp(self):
@@ -20,6 +22,24 @@ class Hg1UpgradeTests(unittest.TestCase):
         (p/'kernel').write_bytes(kernel(payload=b'a'*1024+bytes(range(256))*3))
         (p/'root').write_bytes(rootfs())
         package(p/'kernel',p/'root',self.image,self.factory)
+        self.archive=p/'config.tgz'
+        self.build_config((
+            ('etc/config/gpon', b'config identity\n\toption mode test\n'),
+            ('etc/shadow', b'root:fixture:1:0:99999:7:::\n'),
+            ('etc/extra settings', b'user addition\n'),
+        ))
+        (p/'world').write_text('base-files\nextra@local\n')
+        (p/'rom-world').write_text('base-files\n')
+        (p/'rom-etc').mkdir()
+        (p/'rom-etc/shadow').write_text('root:factory:1:0:99999:7:::\nnew:*:1:0:99999:7:::\n')
+        (p/'volume/upper/lib/apk/db').mkdir(parents=True)
+        (p/'volume/upper/lib/apk/db/installed').write_text('old application catalogue\n')
+        (p/'volume/work').mkdir()
+        self.journal=p/'volume/.hg1-config'
+        busybox=shutil.which('busybox')
+        if busybox:
+            for applet in ('tar','awk','gzip'):
+                (p/applet).symlink_to(busybox)
         for name in ('sys','proc','dt','dev'): (p/name).mkdir()
         (p/'dt/compatible').write_bytes(b'tenda,hg1\0realtek,rtl9602c\0')
         (p/'dt/firmware-layout').write_bytes(b'hg1-stock-single-v2\0')
@@ -47,14 +67,38 @@ else:
  if os.environ.get('BAD_READBACK')==d.name:d.write_bytes(b'!'+data[1:])
 ''');(p/'mtd').chmod(0o700)
     def tearDown(self):self.temp.cleanup()
+    def build_config(self,contents):
+        with tarfile.open(self.archive, 'w:gz') as tar:
+            for name, data in contents:
+                info=tarfile.TarInfo(name)
+                info.mode=0o600
+                if isinstance(data, str):
+                    info.type=tarfile.SYMTYPE
+                    info.linkname=data
+                    tar.addfile(info)
+                else:
+                    info.size=len(data)
+                    tar.addfile(info, io.BytesIO(data))
     def run_shell(self,command='hg1_upgrade_check',**env):
         script=r'''
 . "$HG1_SOURCE"
+. "$HG1_CONFIG"
 HG1_SYS="$HG1_TEST/sys";HG1_DEV="$HG1_TEST/dev";HG1_DT="$HG1_TEST/dt";HG1_PROC="$HG1_TEST/proc"
-"$HG1_COMMAND" "$HG1_TEST/upgrade.bin"
+HG1_APK_WORLD="$HG1_TEST/world";HG1_ROM_APK_WORLD="$HG1_TEST/rom-world";HG1_ROM_ETC="$HG1_TEST/rom-etc"
+hg1_config_mount() {
+    [ -z "$FAIL_CONFIG_STAGE" ] || return 1
+    local action="$1"
+    shift
+    "$action" "$HG1_TEST/volume" "$@"
+}
+case "$HG1_COMMAND" in
+    restore) hg1_config_mount hg1_config_restore_at "$HG1_DEV/mtd4" "$HG1_DEV/mtd5" ;;
+    *) "$HG1_COMMAND" "$HG1_TEST/upgrade.bin" ;;
+esac
 '''
         return subprocess.run(['/bin/sh','-c',script],env=dict(os.environ,PATH=str(self.path)+':/usr/bin:/bin',
-            HG1_SOURCE=str(SCRIPT),HG1_TEST=str(self.path),HG1_COMMAND=command,**env),capture_output=True,timeout=10)
+            HG1_SOURCE=str(SCRIPT),HG1_CONFIG=str(CONFIG),HG1_TEST=str(self.path),HG1_COMMAND=command,**env),
+            capture_output=True,timeout=20)
     def rewrite_tar(self,change):
         with tarfile.open(self.image) as tar:members=[(m,tar.extractfile(m).read()) for m in tar.getmembers()]
         members=change(members)
@@ -91,10 +135,71 @@ HG1_SYS="$HG1_TEST/sys";HG1_DEV="$HG1_TEST/dev";HG1_DT="$HG1_TEST/dt";HG1_PROC="
         self.rewrite_tar(change);self.assertNotEqual(self.run_shell().returncode,0)
     def test_upgrade_keeps_overlay_and_all_boot_factory_bytes(self):
         before=[(self.path/f'dev/mtd{i}').read_bytes() for i in range(7)]
-        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP='/tmp/config.tgz')
+        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive))
         self.assertEqual(r.returncode,0,r.stderr)
         for i in (0,1,2,3,6):self.assertEqual(before[i],(self.path/f'dev/mtd{i}').read_bytes())
         calls=(self.path/'calls').read_text().splitlines();self.assertTrue(calls[0].endswith('mtd5'));self.assertTrue(calls[1].endswith('mtd4'))
+        self.assertTrue((self.journal/'ready').is_file())
+        self.assertEqual((self.journal/'config.tgz').read_bytes(), self.archive.read_bytes())
+    def test_archive_or_overlay_failure_refuses_payload_writes(self):
+        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive),FAIL_CONFIG_STAGE='1')
+        self.assertNotEqual(r.returncode,0)
+        self.archive.write_bytes(b'incomplete')
+        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive))
+        self.assertNotEqual(r.returncode,0)
+        self.assertFalse((self.path/'calls').exists())
+        self.assertFalse((self.journal/'ready').exists())
+    def test_old_database_and_symlink_ancestor_are_refused_before_flash(self):
+        invalid_entries = [
+            (('lib/apk/db/installed', b'old'),),
+            (('etc/redirect','/tmp'), ('etc/redirect/config', b'outside')),
+            (('etc','/tmp'),),
+            (('etc/dup',b'first'), ('etc/dup', b'second')),
+        ]
+        for members in invalid_entries:
+            with self.subTest(members=members):
+                self.build_config(members)
+                r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive))
+                self.assertNotEqual(r.returncode,0,r.stderr)
+                self.assertFalse((self.path/'calls').exists())
+    def test_only_matching_firmware_consumes_backup(self):
+        p=self.path
+        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive),FAIL_MTD='mtd4')
+        self.assertNotEqual(r.returncode,0,r.stderr)
+        self.assertTrue((self.journal/'ready').exists())
+        r=self.run_shell('restore')
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertTrue((self.journal/'ready').exists())
+        self.assertTrue((p/'volume/upper/lib/apk/db/installed').exists())
+    def test_restore_retries_from_independent_archive_and_keeps_user_accounts(self):
+        p=self.path
+        upper=p/'volume/upper'
+        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP=str(self.archive))
+        self.assertEqual(r.returncode,0,r.stderr)
+        backup=self.journal/'config.tgz'
+        data=backup.read_bytes()
+        backup.write_bytes(data[:-2])
+        r=self.run_shell('restore')
+        self.assertNotEqual(r.returncode,0,r.stderr)
+        self.assertTrue((upper/'lib/apk/db/installed').exists())
+        backup.write_bytes(data)
+        # A cut after clearing the old upper leaves an incomplete restoration.
+        shutil.rmtree(upper)
+        (upper/'etc').mkdir(parents=True)
+        (upper/'etc/shadow').write_text('incomplete')
+        r=self.run_shell('restore')
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual((upper/'etc/config/gpon').read_bytes(), b'config identity\n\toption mode test\n')
+        self.assertEqual((upper/'etc/extra settings').read_bytes(), b'user addition\n')
+        self.assertEqual((upper/'etc/shadow').read_text(),
+                         'root:fixture:1:0:99999:7:::\nnew:*:1:0:99999:7:::\n')
+        self.assertEqual((upper/'etc/backup/apk-world.before-upgrade').read_text(), 'extra@local\n')
+        self.assertFalse((upper/'lib/apk/db/installed').exists())
+        self.assertFalse(self.journal.exists())
+        (upper/'etc/next-boot').write_text('post-upgrade')
+        r=self.run_shell('restore')
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual((upper/'etc/next-boot').read_text(),'post-upgrade')
     def test_reset_erases_only_overlay_after_image_verification(self):
         r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP='');self.assertEqual(r.returncode,0,r.stderr)
         calls=(self.path/'calls').read_text().splitlines();self.assertEqual(len(calls),4)

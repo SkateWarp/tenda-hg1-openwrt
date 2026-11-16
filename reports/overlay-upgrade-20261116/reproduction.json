@@ -1,0 +1,48 @@
+{
+  "status": "REPRODUCED",
+  "scope": "Exact signed HG1 userspace and predecessor APKs on a 1 MiB virtual JFFS2. The Malta kernel does not emulate the HG1 SoC or NOR controller.",
+  "checks": {
+    "predecessor": {
+      "versions": {
+        "gpon-provision": "1-r14",
+        "kernel": "6.18.63~9d286194047392230f1acb7f8e145afb-r1",
+        "luci-app-hg1": "14"
+      },
+      "files": {
+        "/etc/config/upgradetest": "92b7bd3eb744c42e76d1d252f571b6bd2c7dbfb4873d88877a05ea8f7e63e4a7",
+        "/etc/sysupgrade.conf": "61a27028f5a61d8d809d65d23b7bf1a48c641da9b1267d4f653a52e360ea0ca3",
+        "/etc/upgrade-note": "a043bbb818d49b9f9b4818ed4f6cdb37ece091c52e8f64f218c845178f677ed7",
+        "/usr/share/luci/menu.d/luci-app-hg1.json": "e9d4449469f1a0fb36ff5c5ee91fa3154139562a32c676717ddf1e5b47b08ad3",
+        "/lib/apk/db/installed": "c5a0b84175d447e7348daa54bd4ba58c013d5a8be83b377b32c87d7abce2776e"
+      }
+    },
+    "successor": {
+      "configured_files_preserved": true,
+      "running": {
+        "gpon-provision": "1-r14",
+        "kernel": "6.18.63~9d286194047392230f1acb7f8e145afb-r1",
+        "luci-app-hg1": "14"
+      },
+      "squashfs": {
+        "gpon-provision": "1-r14",
+        "kernel": "6.18.63~c93b5e206e1a71c7a52d110a2d698a47-r1",
+        "kmod-leds-gpio": "6.18.63-r1",
+        "luci-app-hg1": "15"
+      },
+      "old_menu_shadows_squashfs": true,
+      "old_database_shadows_squashfs": true,
+      "new_module_package_missing_from_active_database": true
+    }
+  },
+  "rootfs": [
+    {
+      "bytes": 3844000,
+      "sha256": "7e174f4e33224a102bf761a33599f7d70ee96a9e68de6052f5641928fcd0c1c8"
+    },
+    {
+      "bytes": 3847464,
+      "sha256": "790839a9c54260f52d2a4fef1b9b1029e6cb0bce65dd760ea02c049fd0173955"
+    }
+  ],
+  "at_utc": "2026-11-16T21:26:34.302423+00:00"
+}

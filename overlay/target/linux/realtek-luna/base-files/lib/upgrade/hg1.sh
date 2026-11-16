@@ -6,6 +6,9 @@ HG1_DT=/sys/firmware/devicetree/base
 HG1_DEV=/dev
 HG1_PROC=/proc
 HG1_PREFIX=sysupgrade-tenda_hg1
+HG1_APK_WORLD=/etc/apk/world
+HG1_ROM_APK_WORLD=/rom/etc/apk/world
+HG1_ROM_ETC=/etc
 
 hg1_layout_check() {
 	local index=0 label offset size flags expected
@@ -64,6 +67,12 @@ hg1_upgrade_write() {
 	grep -q ' /overlay ' "$HG1_PROC/mounts" && return 1
 	if [ -w /sys/module/luna_gpon/parameters/hg1_optics ]; then
 		printf 'stop\n' > /sys/module/luna_gpon/parameters/hg1_optics || return 1
+	fi
+	if [ -n "$UPGRADE_BACKUP" ]; then
+		hg1_config_mount hg1_config_stage_at "$image" "$UPGRADE_BACKUP" || {
+			echo "Could not stage the configuration on rootfs_data. Firmware was left intact." >&2
+			return 1
+		}
 	fi
 	sync
 	# Both payloads validated before any erase. Root first; kernel is last.
