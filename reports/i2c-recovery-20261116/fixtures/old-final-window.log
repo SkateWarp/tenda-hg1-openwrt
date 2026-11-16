@@ -1,0 +1,16 @@
+native: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/i2c_transaction_test.c:146: final_window: Assertion `!i2c_wait_done(0x000c0+bus*0x4u,&last)' failed.
+E
+======================================================================
+ERROR: test_production_functions (__main__.I2cTransactions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_i2c_transactions.py", line 51, in test_production_functions
+    subprocess.run([str(native)], check=True, timeout=60, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-i2c-4jve_wyv/native']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.802s
+
+FAILED (errors=1)

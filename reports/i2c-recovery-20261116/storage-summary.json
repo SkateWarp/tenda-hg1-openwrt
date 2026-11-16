@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "build_space_checks": 10,
+  "minimum_backing_drive_free_bytes_during_build": 13731414016,
+  "configured_floor_bytes": 8589934592,
+  "interval_seconds": 20,
+  "low_space_abort_triggered": false,
+  "space_final": {
+    "status": "PASS",
+    "checked_at_utc": "2026-11-16T04:34:33.306884+00:00",
+    "minimum_free_bytes": 8589934592,
+    "filesystems": [
+      {
+        "path": "/home/anyelo/hg1-i2c-recovery-20261116",
+        "available_bytes": 651318648832
+      },
+      {
+        "windows_drive": "C",
+        "available_bytes": 13736239104
+      }
+    ],
+    "scope": "Pre-build available-space check. The WSL backing drive is supplied explicitly by the operator."
+  },
+  "cache_retirement": {
+    "status": "ARCHIVED_VERIFIED_AND_REMOVED",
+    "scope": "Only completed, reproducible source-reconstruction caches. SDK, firmware images, configuration backups, active build and staging dependencies are preserved.",
+    "items": [
+      {
+        "source": "/home/anyelo/hg1-i2c-recovery-20261116/reconstructed",
+        "archive": "/mnt/e/ONT/hg1-storage-maintenance-20261116/hg1-i2c-recovery-20261116-reconstructed.tar.zst",
+        "archive_bytes": 98214073,
+        "archive_sha256": "935a779a09f49d900ed81cd82bf250abef346a050092d333c2989a530f64fb00",
+        "comparison_passed": true,
+        "source_removed": true
+      }
+    ],
+    "updated_at_utc": "2026-11-16T04:32:33.250348+00:00"
+  },
+  "trim_exit_code": 0,
+  "scope": "The active build worker checked the Linux build filesystem and explicitly selected C backing drive before and every twenty seconds during the build. Its launch/termination policy is a workflow control, not a peak-space prediction. The recorded run did not encounter low space. A completed source cache was archived, byte-compared and removed; trimming ranges are not reported as Windows reclaimed bytes."
+}

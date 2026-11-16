@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "74e27cbe3026d9067ec9365e5bb9bf91e0bd23853e8536d9a3d489f83b68bdc7",
+  "linked_symbols": [
+    "80246c68 000001e8 t bosa_i2c_read8",
+    "802590d4 0000023c T hg1_seq_vmpd_calibrate",
+    "80246210 000000e0 t i2c_wait_done"
+  ],
+  "idle_fence_standalone_symbol": false,
+  "idle_fence_inlined_in_bosa_i2c_read8": true,
+  "luna_i2c_include_in_actual_object_dependencies": true,
+  "manual_instruction_inspection": {
+    "idle_fence_sample_count": 1001,
+    "completion_sample_count": 1001,
+    "completion_read_after_delay": true,
+    "idle_mask": 5
+  },
+  "scope": "Actual final HG1 ELF routines and compiler dependencies, with manual inspection of this build disassembly. The compiler inlines the idle helper; its missing standalone symbol was an invalid initial inspection assertion, not a failed driver build. This is not hardware validation."
+}

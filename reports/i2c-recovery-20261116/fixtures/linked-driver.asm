@@ -1,0 +1,348 @@
+
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/vmlinux:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+80246c68 <bosa_i2c_read8>:
+80246c68:	27bdffc0 	addiu	sp,sp,-64
+80246c6c:	afbf003c 	sw	ra,60(sp)
+80246c70:	afbe0038 	sw	s8,56(sp)
+80246c74:	afb70034 	sw	s7,52(sp)
+80246c78:	afb60030 	sw	s6,48(sp)
+80246c7c:	afb5002c 	sw	s5,44(sp)
+80246c80:	afb40028 	sw	s4,40(sp)
+80246c84:	afb30024 	sw	s3,36(sp)
+80246c88:	afb20020 	sw	s2,32(sp)
+80246c8c:	afb1001c 	sw	s1,28(sp)
+80246c90:	afb00018 	sw	s0,24(sp)
+80246c94:	3c028046 	lui	v0,0x8046
+80246c98:	8c428140 	lw	v0,-32448(v0)
+80246c9c:	3c03805c 	lui	v1,0x805c
+80246ca0:	8c63c5cc 	lw	v1,-14900(v1)
+80246ca4:	8c5e002c 	lw	s8,44(v0)
+80246ca8:	90500030 	lbu	s0,48(v0)
+80246cac:	8c560054 	lw	s6,84(v0)
+80246cb0:	8c510058 	lw	s1,88(v0)
+80246cb4:	0003a880 	sll	s5,v1,0x2
+80246cb8:	00809025 	move	s2,a0
+80246cbc:	03c02025 	move	a0,s8
+80246cc0:	8c42005c 	lw	v0,92(v0)
+80246cc4:	afa20014 	sw	v0,20(sp)
+80246cc8:	00a0b825 	move	s7,a1
+80246ccc:	02038021 	addu	s0,s0,v1
+80246cd0:	3c130002 	lui	s3,0x2
+80246cd4:	26733004 	addiu	s3,s3,12292
+80246cd8:	02b39821 	addu	s3,s5,s3
+80246cdc:	02b6b021 	addu	s6,s5,s6
+80246ce0:	0c09184d 	jal	80246134 <sw_rd>
+80246ce4:	02b18821 	addu	s1,s5,s1
+80246ce8:	24140001 	li	s4,1
+80246cec:	0214a004 	sllv	s4,s4,s0
+80246cf0:	02823025 	or	a2,s4,v0
+80246cf4:	03c02825 	move	a1,s8
+80246cf8:	0c090ebe 	jal	80243af8 <sw_hwio_wr>
+80246cfc:	00002025 	move	a0,zero
+80246d00:	241003e9 	li	s0,1001
+80246d04:	0c09184d 	jal	80246134 <sw_rd>
+80246d08:	02202025 	move	a0,s1
+80246d0c:	30420005 	andi	v0,v0,0x5
+80246d10:	2610ffff 	addiu	s0,s0,-1
+80246d14:	1040000a 	beqz	v0,80246d40 <bosa_i2c_read8+0xd8>
+80246d18:	2404000a 	li	a0,10
+80246d1c:	12000030 	beqz	s0,80246de0 <bosa_i2c_read8+0x178>
+80246d20:	3c02805c 	lui	v0,0x805c
+80246d24:	0c0e8d24 	jal	803a3490 <__udelay>
+80246d28:	2610ffff 	addiu	s0,s0,-1
+80246d2c:	0c09184d 	jal	80246134 <sw_rd>
+80246d30:	02202025 	move	a0,s1
+80246d34:	30420005 	andi	v0,v0,0x5
+80246d38:	1440fff8 	bnez	v0,80246d1c <bosa_i2c_read8+0xb4>
+80246d3c:	2404000a 	li	a0,10
+80246d40:	0c09184d 	jal	80246134 <sw_rd>
+80246d44:	02602025 	move	a0,s3
+80246d48:	00122b80 	sll	a1,s2,0xe
+80246d4c:	3c03001f 	lui	v1,0x1f
+80246d50:	3463c000 	ori	v1,v1,0xc000
+80246d54:	00a32824 	and	a1,a1,v1
+80246d58:	3c03ffe0 	lui	v1,0xffe0
+80246d5c:	00431024 	and	v0,v0,v1
+80246d60:	00a22825 	or	a1,a1,v0
+80246d64:	34a50270 	ori	a1,a1,0x270
+80246d68:	0c090e8a 	jal	80243a28 <sw_wr>
+80246d6c:	02602025 	move	a0,s3
+80246d70:	02e02825 	move	a1,s7
+80246d74:	0c090e8a 	jal	80243a28 <sw_wr>
+80246d78:	02c02025 	move	a0,s6
+80246d7c:	02202025 	move	a0,s1
+80246d80:	0c090e8a 	jal	80243a28 <sw_wr>
+80246d84:	24050001 	li	a1,1
+80246d88:	02202025 	move	a0,s1
+80246d8c:	0c091884 	jal	80246210 <i2c_wait_done>
+80246d90:	00002825 	move	a1,zero
+80246d94:	10400029 	beqz	v0,80246e3c <bosa_i2c_read8+0x1d4>
+80246d98:	00408025 	move	s0,v0
+80246d9c:	3c02805c 	lui	v0,0x805c
+80246da0:	9042c5d0 	lbu	v0,-14896(v0)
+80246da4:	14400011 	bnez	v0,80246dec <bosa_i2c_read8+0x184>
+80246da8:	00000000 	nop
+80246dac:	02001025 	move	v0,s0
+80246db0:	8fbf003c 	lw	ra,60(sp)
+80246db4:	8fbe0038 	lw	s8,56(sp)
+80246db8:	8fb70034 	lw	s7,52(sp)
+80246dbc:	8fb60030 	lw	s6,48(sp)
+80246dc0:	8fb5002c 	lw	s5,44(sp)
+80246dc4:	8fb40028 	lw	s4,40(sp)
+80246dc8:	8fb30024 	lw	s3,36(sp)
+80246dcc:	8fb20020 	lw	s2,32(sp)
+80246dd0:	8fb1001c 	lw	s1,28(sp)
+80246dd4:	8fb00018 	lw	s0,24(sp)
+80246dd8:	03e00008 	jr	ra
+80246ddc:	27bd0040 	addiu	sp,sp,64
+80246de0:	9042c5d0 	lbu	v0,-14896(v0)
+80246de4:	1040fff1 	beqz	v0,80246dac <bosa_i2c_read8+0x144>
+80246de8:	2410fff0 	li	s0,-16
+80246dec:	0c09184d 	jal	80246134 <sw_rd>
+80246df0:	03c02025 	move	a0,s8
+80246df4:	00143027 	nor	a2,zero,s4
+80246df8:	00c23024 	and	a2,a2,v0
+80246dfc:	03c02825 	move	a1,s8
+80246e00:	0c090ebe 	jal	80243af8 <sw_hwio_wr>
+80246e04:	00002025 	move	a0,zero
+80246e08:	02001025 	move	v0,s0
+80246e0c:	8fbf003c 	lw	ra,60(sp)
+80246e10:	8fbe0038 	lw	s8,56(sp)
+80246e14:	8fb70034 	lw	s7,52(sp)
+80246e18:	8fb60030 	lw	s6,48(sp)
+80246e1c:	8fb5002c 	lw	s5,44(sp)
+80246e20:	8fb40028 	lw	s4,40(sp)
+80246e24:	8fb30024 	lw	s3,36(sp)
+80246e28:	8fb20020 	lw	s2,32(sp)
+80246e2c:	8fb1001c 	lw	s1,28(sp)
+80246e30:	8fb00018 	lw	s0,24(sp)
+80246e34:	03e00008 	jr	ra
+80246e38:	27bd0040 	addiu	sp,sp,64
+80246e3c:	8fa20014 	lw	v0,20(sp)
+80246e40:	0c09184d 	jal	80246134 <sw_rd>
+80246e44:	00552021 	addu	a0,v0,s5
+80246e48:	1000ffd4 	b	80246d9c <bosa_i2c_read8+0x134>
+80246e4c:	305000ff 	andi	s0,v0,0xff
+
+Disassembly of section .init.text:
+
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/vmlinux:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+80246210 <i2c_wait_done>:
+80246210:	27bdffd8 	addiu	sp,sp,-40
+80246214:	afbf0024 	sw	ra,36(sp)
+80246218:	afb30020 	sw	s3,32(sp)
+8024621c:	afb2001c 	sw	s2,28(sp)
+80246220:	afb10018 	sw	s1,24(sp)
+80246224:	afb00014 	sw	s0,20(sp)
+80246228:	00809825 	move	s3,a0
+8024622c:	00a09025 	move	s2,a1
+80246230:	24060002 	li	a2,2
+80246234:	240502bc 	li	a1,700
+80246238:	0c0ea646 	jal	803a9918 <usleep_range_state>
+8024623c:	24040258 	li	a0,600
+80246240:	241003e9 	li	s0,1001
+80246244:	00008825 	move	s1,zero
+80246248:	0c09184d 	jal	80246134 <sw_rd>
+8024624c:	02602025 	move	a0,s3
+80246250:	2610ffff 	addiu	s0,s0,-1
+80246254:	2404000a 	li	a0,10
+80246258:	000218c2 	srl	v1,v0,0x3
+8024625c:	30630001 	andi	v1,v1,0x1
+80246260:	12400002 	beqz	s2,8024626c <i2c_wait_done+0x5c>
+80246264:	30460005 	andi	a2,v0,0x5
+80246268:	ae420000 	sw	v0,0(s2)
+8024626c:	10c0000e 	beqz	a2,802462a8 <i2c_wait_done+0x98>
+80246270:	02238825 	or	s1,s1,v1
+80246274:	12000017 	beqz	s0,802462d4 <i2c_wait_done+0xc4>
+80246278:	2402ff6f 	li	v0,-145
+8024627c:	0c0e8d24 	jal	803a3490 <__udelay>
+80246280:	2610ffff 	addiu	s0,s0,-1
+80246284:	0c09184d 	jal	80246134 <sw_rd>
+80246288:	02602025 	move	a0,s3
+8024628c:	2404000a 	li	a0,10
+80246290:	000218c2 	srl	v1,v0,0x3
+80246294:	30630001 	andi	v1,v1,0x1
+80246298:	1640fff3 	bnez	s2,80246268 <i2c_wait_done+0x58>
+8024629c:	30460005 	andi	a2,v0,0x5
+802462a0:	14c0fff4 	bnez	a2,80246274 <i2c_wait_done+0x64>
+802462a4:	02238825 	or	s1,s1,v1
+802462a8:	0011882b 	sltu	s1,zero,s1
+802462ac:	2402fffb 	li	v0,-5
+802462b0:	00118823 	negu	s1,s1
+802462b4:	00511024 	and	v0,v0,s1
+802462b8:	8fbf0024 	lw	ra,36(sp)
+802462bc:	8fb30020 	lw	s3,32(sp)
+802462c0:	8fb2001c 	lw	s2,28(sp)
+802462c4:	8fb10018 	lw	s1,24(sp)
+802462c8:	8fb00014 	lw	s0,20(sp)
+802462cc:	03e00008 	jr	ra
+802462d0:	27bd0028 	addiu	sp,sp,40
+802462d4:	8fbf0024 	lw	ra,36(sp)
+802462d8:	8fb30020 	lw	s3,32(sp)
+802462dc:	8fb2001c 	lw	s2,28(sp)
+802462e0:	8fb10018 	lw	s1,24(sp)
+802462e4:	8fb00014 	lw	s0,20(sp)
+802462e8:	03e00008 	jr	ra
+802462ec:	27bd0028 	addiu	sp,sp,40
+
+Disassembly of section .init.text:
+
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/vmlinux:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+802590d4 <hg1_seq_vmpd_calibrate>:
+802590d4:	27bdffc8 	addiu	sp,sp,-56
+802590d8:	afbf0034 	sw	ra,52(sp)
+802590dc:	afb40030 	sw	s4,48(sp)
+802590e0:	afb3002c 	sw	s3,44(sp)
+802590e4:	afb20028 	sw	s2,40(sp)
+802590e8:	afb10024 	sw	s1,36(sp)
+802590ec:	afb00020 	sw	s0,32(sp)
+802590f0:	0c096315 	jal	80258c54 <hg1_seq_startup_check>
+802590f4:	00808025 	move	s0,a0
+802590f8:	1440000f 	bnez	v0,80259138 <hg1_seq_vmpd_calibrate+0x64>
+802590fc:	8fbf0034 	lw	ra,52(sp)
+80259100:	92030010 	lbu	v1,16(s0)
+80259104:	1060000b 	beqz	v1,80259134 <hg1_seq_vmpd_calibrate+0x60>
+80259108:	2402ffea 	li	v0,-22
+8025910c:	92030013 	lbu	v1,19(s0)
+80259110:	14600008 	bnez	v1,80259134 <hg1_seq_vmpd_calibrate+0x60>
+80259114:	2402ff6b 	li	v0,-149
+80259118:	27a60010 	addiu	a2,sp,16
+8025911c:	24050230 	li	a1,560
+80259120:	0c095bb1 	jal	80256ec4 <hg1_seq_read_value>
+80259124:	02002025 	move	a0,s0
+80259128:	1040000a 	beqz	v0,80259154 <hg1_seq_vmpd_calibrate+0x80>
+8025912c:	24060080 	li	a2,128
+80259130:	8e020008 	lw	v0,8(s0)
+80259134:	8fbf0034 	lw	ra,52(sp)
+80259138:	8fb40030 	lw	s4,48(sp)
+8025913c:	8fb3002c 	lw	s3,44(sp)
+80259140:	8fb20028 	lw	s2,40(sp)
+80259144:	8fb10024 	lw	s1,36(sp)
+80259148:	8fb00020 	lw	s0,32(sp)
+8025914c:	03e00008 	jr	ra
+80259150:	27bd0038 	addiu	sp,sp,56
+80259154:	24050230 	li	a1,560
+80259158:	0c095b15 	jal	80256c54 <hg1_seq_startup_write>
+8025915c:	02002025 	move	a0,s0
+80259160:	2407000c 	li	a3,12
+80259164:	2406000c 	li	a2,12
+80259168:	2405024b 	li	a1,587
+8025916c:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+80259170:	02002025 	move	a0,s0
+80259174:	24140014 	li	s4,20
+80259178:	00009025 	move	s2,zero
+8025917c:	00008825 	move	s1,zero
+80259180:	00003825 	move	a3,zero
+80259184:	24060002 	li	a2,2
+80259188:	2405024a 	li	a1,586
+8025918c:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+80259190:	02002025 	move	a0,s0
+80259194:	24060062 	li	a2,98
+80259198:	24050212 	li	a1,530
+8025919c:	0c095b15 	jal	80256c54 <hg1_seq_startup_write>
+802591a0:	02002025 	move	a0,s0
+802591a4:	10400006 	beqz	v0,802591c0 <hg1_seq_vmpd_calibrate+0xec>
+802591a8:	24062710 	li	a2,10000
+802591ac:	8e020008 	lw	v0,8(s0)
+802591b0:	1040001f 	beqz	v0,80259230 <hg1_seq_vmpd_calibrate+0x15c>
+802591b4:	2694ffff 	addiu	s4,s4,-1
+802591b8:	1000ffde 	b	80259134 <hg1_seq_vmpd_calibrate+0x60>
+802591bc:	8e020008 	lw	v0,8(s0)
+802591c0:	24052710 	li	a1,10000
+802591c4:	0c095de5 	jal	80257794 <hg1_delay>
+802591c8:	02002025 	move	a0,s0
+802591cc:	24070008 	li	a3,8
+802591d0:	24060008 	li	a2,8
+802591d4:	24050212 	li	a1,530
+802591d8:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+802591dc:	02002025 	move	a0,s0
+802591e0:	27a60014 	addiu	a2,sp,20
+802591e4:	2405030e 	li	a1,782
+802591e8:	0c095be6 	jal	80256f98 <hg1_seq_read_adc>
+802591ec:	02002025 	move	a0,s0
+802591f0:	1440ffee 	bnez	v0,802591ac <hg1_seq_vmpd_calibrate+0xd8>
+802591f4:	24070002 	li	a3,2
+802591f8:	24060002 	li	a2,2
+802591fc:	2405024a 	li	a1,586
+80259200:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+80259204:	02002025 	move	a0,s0
+80259208:	27a60018 	addiu	a2,sp,24
+8025920c:	2405030b 	li	a1,779
+80259210:	0c095be6 	jal	80256f98 <hg1_seq_read_adc>
+80259214:	02002025 	move	a0,s0
+80259218:	1440ffe4 	bnez	v0,802591ac <hg1_seq_vmpd_calibrate+0xd8>
+8025921c:	8fb30018 	lw	s3,24(sp)
+80259220:	1660001b 	bnez	s3,80259290 <hg1_seq_vmpd_calibrate+0x1bc>
+80259224:	27a6001c 	addiu	a2,sp,28
+80259228:	00009025 	move	s2,zero
+8025922c:	2694ffff 	addiu	s4,s4,-1
+80259230:	1680ffd3 	bnez	s4,80259180 <hg1_seq_vmpd_calibrate+0xac>
+80259234:	02328821 	addu	s1,s1,s2
+80259238:	24070008 	li	a3,8
+8025923c:	2406000c 	li	a2,12
+80259240:	2405024b 	li	a1,587
+80259244:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+80259248:	02002025 	move	a0,s0
+8025924c:	8fa60010 	lw	a2,16(sp)
+80259250:	24050230 	li	a1,560
+80259254:	0c095b15 	jal	80256c54 <hg1_seq_startup_write>
+80259258:	02002025 	move	a0,s0
+8025925c:	24070002 	li	a3,2
+80259260:	24060002 	li	a2,2
+80259264:	2405024a 	li	a1,586
+80259268:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+8025926c:	02002025 	move	a0,s0
+80259270:	8e020008 	lw	v0,8(s0)
+80259274:	1440ffaf 	bnez	v0,80259134 <hg1_seq_vmpd_calibrate+0x60>
+80259278:	2e230014 	sltiu	v1,s1,20
+8025927c:	1060001e 	beqz	v1,802592f8 <hg1_seq_vmpd_calibrate+0x224>
+80259280:	24030014 	li	v1,20
+80259284:	2402ffc3 	li	v0,-61
+80259288:	1000ffaa 	b	80259134 <hg1_seq_vmpd_calibrate+0x60>
+8025928c:	ae020008 	sw	v0,8(s0)
+80259290:	24050314 	li	a1,788
+80259294:	0c095be6 	jal	80256f98 <hg1_seq_read_adc>
+80259298:	02002025 	move	a0,s0
+8025929c:	1440ffc3 	bnez	v0,802591ac <hg1_seq_vmpd_calibrate+0xd8>
+802592a0:	8fa2001c 	lw	v0,28(sp)
+802592a4:	8fa30014 	lw	v1,20(sp)
+802592a8:	14620004 	bne	v1,v0,802592bc <hg1_seq_vmpd_calibrate+0x1e8>
+802592ac:	00623023 	subu	a2,v1,v0
+802592b0:	2402ffde 	li	v0,-34
+802592b4:	1000ff9e 	b	80259130 <hg1_seq_vmpd_calibrate+0x5c>
+802592b8:	ae020008 	sw	v0,8(s0)
+802592bc:	02629823 	subu	s3,s3,v0
+802592c0:	240204b0 	li	v0,1200
+802592c4:	00530019 	multu	v0,s3
+802592c8:	00002812 	mflo	a1
+802592cc:	00002010 	mfhi	a0
+802592d0:	0c095dc6 	jal	80257718 <div_u64>
+802592d4:	00000000 	nop
+802592d8:	00609025 	move	s2,v1
+802592dc:	00003825 	move	a3,zero
+802592e0:	24060008 	li	a2,8
+802592e4:	24050212 	li	a1,530
+802592e8:	0c095b25 	jal	80256c94 <hg1_seq_startup_bits>
+802592ec:	02002025 	move	a0,s0
+802592f0:	1000ffaf 	b	802591b0 <hg1_seq_vmpd_calibrate+0xdc>
+802592f4:	00000000 	nop
+802592f8:	0223001b 	divu	zero,s1,v1
+802592fc:	00001812 	mflo	v1
+80259300:	ae030018 	sw	v1,24(s0)
+80259304:	24030001 	li	v1,1
+80259308:	1000ff8a 	b	80259134 <hg1_seq_vmpd_calibrate+0x60>
+8025930c:	a2030013 	sb	v1,19(s0)
+
+Disassembly of section .init.text:

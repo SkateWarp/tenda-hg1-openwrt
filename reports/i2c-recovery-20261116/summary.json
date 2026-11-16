@@ -1,0 +1,62 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "293268bf6047d83721b6f918e3b2ec47a85263aa",
+  "source_manifest_sha256": "a43e1abe37d551216a00610c0033c11df1709a63acf0fdde5b589b3eef8581f7",
+  "checked_at_utc": "2026-11-16T04:35:43.223976+00:00",
+  "build_id": "2026-11-16T04:24:50.631559+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424445,
+      "path": "unsigned-kernel.bin",
+      "sha256": "57d403746ab55bda3bea93fe7bc1e9a87f5fc6ea3b9c48c18563585a7e468459"
+    },
+    "rootfs": {
+      "bytes": 3841436,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "58b9409065ef5486c982df7a47b02d498ec2fb5e1fa7722c8d6a87fc794180f8"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "00ef86d09a2c8e1aac05e0b1c3235808ebeac8aa8b600948891873053b9e5d3f"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "71a06b97986ea9a59be171d3c5ee277fb150208bcccc0a136eadb12ce851b817"
+    }
+  },
+  "kernel_compressed_growth_bytes": 191,
+  "gpon_provision_package": "1-r11",
+  "checks": {
+    "i2c_assertions_per_backend": 4229350,
+    "i2c_scenarios_per_backend": 2176,
+    "vmpd_scenarios": 812,
+    "vmpd_operation_failures": 768,
+    "optical_lifecycle_native_io_failure_positions": 4199,
+    "mips_lifecycle": "PASS",
+    "independent_old_component_failures": 3,
+    "original_synthetic_byte_traces": 4,
+    "staged_kernel_files": 256,
+    "reconstructed_build_inputs": 1137,
+    "packaging_checks": 14,
+    "qemu_control_checks": 6,
+    "packaged_mips_replay_checks": 2,
+    "signed_packages": 116,
+    "storage_checks_during_build": 10
+  },
+  "physical_hg1_kernel_booted": false,
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_sid_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false,
+  "last_installed_image_recorded_by_previous_milestone": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
+  "prior_userspace_evidence": {
+    "report": "../identity-fallback-20261116/README.md",
+    "rootfs_sha256": "bca8afa082c5a0760f2853da678ac63c72598bb3c318537fab3f108a06d1d5bf",
+    "broad_browser_network_and_package_upgrade_suites_rerun": false
+  },
+  "scope": "Bounded I2C readiness/completion and cold VMPD recovery changes, original-instruction comparison, actual compiled HG1 inspection, exact-rootfs QEMU and host storage maintenance. The Malta kernel does not emulate HG1 GPON or boot the new HG1 kernel."
+}

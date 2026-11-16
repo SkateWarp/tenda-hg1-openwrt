@@ -1,0 +1,33 @@
+{
+  "status": "PASS_EXPECTED_OLD_FAILURES",
+  "controls": [
+    {
+      "control": "old-final-window",
+      "returncode": 1,
+      "expected_assertion_observed": true,
+      "test_sha256": "8196e583e50455f5e79b67234dd3dd087ab7e191077e92ef30b88aa175ee0c1e",
+      "fixture_sha256": "2a31d5defc0bf625d5276561cac58c9494467eee6914c5a720b34a7d29dd17a9"
+    },
+    {
+      "control": "old-pending-fence",
+      "returncode": 1,
+      "expected_assertion_observed": true,
+      "test_sha256": "8196e583e50455f5e79b67234dd3dd087ab7e191077e92ef30b88aa175ee0c1e",
+      "fixture_sha256": "2a31d5defc0bf625d5276561cac58c9494467eee6914c5a720b34a7d29dd17a9"
+    },
+    {
+      "control": "old-vmpd",
+      "returncode": 1,
+      "expected_assertion_observed": true,
+      "test_sha256": "c249a2f4d6f63e68a22c2053df12d44ed97d4f5fcf382381be0dc787572f5cfa",
+      "fixture_sha256": "b4a64bf664b334126c03e273ed563d548f4f4782711af1e786870d7fd25633bf"
+    }
+  ],
+  "core_dumps_disabled": true,
+  "old_files": {
+    "hg1_optics_sequence.c": "199b0771b3ee772c6037d672d69a1dee80d448901d289b95897d6efad949959f",
+    "luna_hg1_optics.inc": "4f1a902b7aaecb52daa2b249c0270f5b304a388c6f6ee081b4abc5cd8c3c9fcf",
+    "luna_gpon_regs.h": "4265660714760a7cf4cd9cf56e230f1ceaf44142f813087539e0e40fde009d79",
+    "luna_gpon.c": "8751a6d8da6c01e23dd1af05c7012ad7b7dcda69ea32f689dad6a6b11711fc42"
+  }
+}

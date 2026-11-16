@@ -1,0 +1,31 @@
+{
+  "status": "SOFTWARE_BEHAVIOR_TESTED",
+  "cases": [
+    {
+      "condition": "Transfer completes during the last polling delay",
+      "response": "Observe final completion and NACK state within the existing wait budget."
+    },
+    {
+      "condition": "Predecessor is still active before a new operation",
+      "response": "Route the selected bus, poll local controller readiness for at most 1000 ten-microsecond delays, then permit a new transfer only on observed idle. Persistent busy returns EBUSY without another transfer-register write."
+    },
+    {
+      "condition": "An isolated empty cold VMPD signal",
+      "response": "Include zero in the fixed twenty-sample average, following the pinned original caller. No replacement sample or cold replay."
+    },
+    {
+      "condition": "Cold calibration aggregate is zero",
+      "response": "Restore the saved DAC bracket, latch ENODATA and refuse activation."
+    },
+    {
+      "condition": "Known TX preparation deadline or final GPIO0 high readback",
+      "response": "Existing at-most-one checked cold restart within the same fifteen-second operation budget. A generic I2C timeout is not eligible."
+    },
+    {
+      "condition": "Runtime bus or analog sequence failure",
+      "response": "Stop optics, close upstream admission and retain the error. General automatic replay remains unfinished."
+    }
+  ],
+  "live_fibre_reconnection_tested": false,
+  "scope": "Production-function tests and modeled owner lifecycle, not electrical recovery or OLT conformance."
+}

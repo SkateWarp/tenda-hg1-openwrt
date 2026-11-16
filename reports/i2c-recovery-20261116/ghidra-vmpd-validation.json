@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "functions": [
+    {
+      "name": "_rtl8290b_vmpd_get",
+      "elf_function_bytes": 424,
+      "exported_bytes": 424,
+      "fully_matched_nonrelocated_bytes": 384,
+      "relocation_words_masked": 10,
+      "selected_control_offsets": [
+        "0xa8",
+        "0xb0",
+        "0xb8"
+      ],
+      "selected_control_words_exact": true
+    },
+    {
+      "name": "rtl8290b_vmpdCal_get",
+      "elf_function_bytes": 200,
+      "exported_bytes": 200,
+      "fully_matched_nonrelocated_bytes": 172,
+      "relocation_words_masked": 7,
+      "selected_control_offsets": [
+        "0x5c",
+        "0x64",
+        "0x6c",
+        "0x70",
+        "0x7c"
+      ],
+      "selected_control_words_exact": true
+    }
+  ],
+  "mismatches": 0,
+  "scope": "Complete selected instruction spans compared with pinned ELF. Nonrelocated words are exact; relocated words compare only opcode/register bits, excluding relocation operands. Selected empty-store, status, sample increment/add/loop/divisor points have no relocations. This does not validate all REL arithmetic, inferred decompiler types or peripheral behavior."
+}

@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "i2c": {
+    "native_assertions": 4229350,
+    "native_scenarios": 2176,
+    "freestanding_mips_assertions": 4229350,
+    "freestanding_mips_scenarios": 2176,
+    "native_sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "both_nack_models": true,
+    "final_delay_sample": true,
+    "pending_controller_fence": true
+  },
+  "cold_vmpd": {
+    "native_scenarios": 812,
+    "native_injected_operation_failures": 768,
+    "freestanding_mips_same_cases": "PASS",
+    "complete_original_helper_byte_trace_cases": 4,
+    "all_empty_aggregate_rejected": true,
+    "bus_errors_stay_latched": true
+  },
+  "optical_lifecycle": {
+    "native_injected_io_failures": 4199,
+    "native_sanitizers": "PASS",
+    "freestanding_big_endian_mips": "PASS",
+    "single_empty_sample_continues_without_cold_replay": true,
+    "all_empty_stops_before_activation": true
+  },
+  "backend": {
+    "ddm_valid_meaning": "one simulated initial cycle: TX/RX/bias/temperature; VCC requires next phase",
+    "flash_written": false,
+    "hardware_access": false,
+    "measurements": {
+      "alternating_channels": true,
+      "cached_read_has_no_io": true,
+      "cold_zero_signal_still_fatal": true,
+      "empty_tx_keeps_sampling": true,
+      "erc_readiness_retained": true,
+      "failed_cycle_invalidates_sample": true,
+      "passed": true,
+      "per_channel_timestamps": true,
+      "samples_while_fsu_pending": true
+    },
+    "passed": true,
+    "schema_version": 1,
+    "scope": "host compiled native backend, private simulated bus only",
+    "synthetic": {
+      "baseline_operations": 1924,
+      "fault_cases": 3848,
+      "fsu_thermal_overflow_cases": 3,
+      "identity_rejected_before_writes": true,
+      "passed": true,
+      "short_inputs": 1566,
+      "sticky_failure_no_replay": true,
+      "timeout_bounded": true
+    },
+    "unit_values_suppressed": true
+  },
+  "scope": "Synthetic hardware boundaries only. Freestanding MIPS uses an aligned private BSS and a minimal syscall harness, excluding target TLS/libc/SoC behavior. The separate QEMU rootfs test executes actual packaged MIPS BusyBox and musl userspace on a Malta control kernel."
+}

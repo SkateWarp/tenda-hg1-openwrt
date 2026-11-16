@@ -1,0 +1,66 @@
+{
+  "status": "SUPERVISED_REVIEW_COMPLETE",
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "maxOutputTokens": 131072,
+  "runs": [
+    {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T03:53:22.766476+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-hardware-completion-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 129448,
+        "input": 42667,
+        "output": 1653,
+        "reasoning": 10109,
+        "cache": {
+          "write": 0,
+          "read": 75019
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 7040
+    },
+    {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T04:21:30.260293+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-hardware-completion-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 171473,
+        "input": 153598,
+        "output": 1519,
+        "reasoning": 14484,
+        "cache": {
+          "write": 0,
+          "read": 1872
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 6286
+    }
+  ],
+  "accepted": [
+    "Final completion sample without another delay.",
+    "Bounded idle fence after routing and before transfer-register programming.",
+    "Fixed twenty-sample VMPD divisor with zero contributions and terminal empty aggregate.",
+    "Explicit diagnostic-helper bosa_lock assertion; caller already holds the mutex."
+  ],
+  "corrected_or_not_adopted": [
+    "A generic I2C timeout is not eligible for the checked cold retry. The follow-up still mentioned an unsupported combined retry case; no such exposure is used as evidence.",
+    "Dividing by the nonempty sample count contradicts both the pinned original instructions and synthetic full-byte-trace replay.",
+    "The original zero-signal leaf explicitly skips its final latch-clear write; this behavior is now covered by all four pinned synthetic traces.",
+    "The raw scanner pad policy is unchanged and is not used by HG1 startup. It is documented rather than described as a new HG1 recovery fix.",
+    "A generic EAGAIN retry around TX refresh is not introduced because the ERC path writes a command before deferring."
+  ],
+  "evidence_limit": "Review is a second opinion. Production-function tests, independent original-instruction replay, byte checks, completed compilation and separately identified hardware qualification are authoritative. SDK source, raw model reasoning and original firmware exports are not distributed."
+}

@@ -1,0 +1,16 @@
+native: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/vmpd_recovery_test.c:97: usable: Assertion `!hg1_seq_vmpd_calibrate(&start, parameters, sizeof(parameters))' failed.
+E
+======================================================================
+ERROR: test_production_sequence (__main__.VmpdRecovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_vmpd_recovery.py", line 36, in test_production_sequence
+    result.check_returncode()
+  File "/usr/lib/python3.8/subprocess.py", line 448, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/tmp/hg1-vmpd-8zbnnpgj/native']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.260s
+
+FAILED (errors=1)

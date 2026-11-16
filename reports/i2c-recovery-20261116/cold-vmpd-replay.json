@@ -1,0 +1,32 @@
+{
+  "status": "PASS_EXACT_SYNTHETIC_REPLAY",
+  "module_sha256": "42c4bc1e8fa793d7c3091c565110f6646606adee4cc1cebabe270287c126975b",
+  "stock_kernel_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "cases": [
+    {
+      "case": "all_valid",
+      "synthetic_output": 1200,
+      "bus_operations": 364,
+      "complete_byte_trace_matches": true
+    },
+    {
+      "case": "one_empty",
+      "synthetic_output": 1680,
+      "bus_operations": 359,
+      "complete_byte_trace_matches": true
+    },
+    {
+      "case": "all_empty",
+      "synthetic_output": 0,
+      "bus_operations": 264,
+      "complete_byte_trace_matches": true
+    },
+    {
+      "case": "first_empty",
+      "synthetic_output": 2280,
+      "bus_operations": 359,
+      "complete_byte_trace_matches": true
+    }
+  ],
+  "scope": "Pinned original instruction model, synthetic register values and modeled peripheral/OS services. Original model files verified unchanged. No real calibration values, target-code execution or hardware access. The community separately rejects an unusable aggregate after restoring its owner bracket."
+}
