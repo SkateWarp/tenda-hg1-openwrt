@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "guard_checks": 10,
+  "minimum_free_gib": 8,
+  "required_build_root_mount": true,
+  "minimum_windows_free_bytes": {
+    "C": 9242255360,
+    "E": 563128938496
+  },
+  "minimum_target_filesystem_free_bytes": 16836968448,
+  "final_build_root_mount": {
+    "source": "/dev/loop0[/hg1-build-root-20261116]",
+    "fstype": "ext4",
+    "target": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir"
+  },
+  "final_target_mount": {
+    "source": "/dev/loop0[/hg1-target-build-20261116]",
+    "fstype": "ext4",
+    "target": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl"
+  },
+  "first_build_stopped_by_supervisor_for_code_review": {
+    "reason": "Terminal queue admission must be permanently disabled after independent review",
+    "at_utc": "2026-11-16T13:17:39.763431+00:00",
+    "terminated_build_process_groups": [
+      2472139
+    ],
+    "guard_worker_left_to_collect": 2472101,
+    "device_access": false
+  },
+  "scope": "Actual Windows C/E and E-backed ext4 cache were checked every 20 seconds. No capacity exhaustion, WSL shutdown or device operation."
+}

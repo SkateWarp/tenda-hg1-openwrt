@@ -1,0 +1,69 @@
+{
+  "status": "TWO_REVIEWS_COMPLETED_STOP",
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "reviews": [
+    {
+      "completion": {
+        "returncode": 0,
+        "finished_at_utc": "2026-11-16T13:15:46.864490+00:00",
+        "model": "opencode/glm-5.3",
+        "variant": "max",
+        "maxOutputTokens": 131072,
+        "session_directory": "/home/anyelo/hg1-kernel-shutdown-20261116/glm-shutdown-review",
+        "model_completed": true,
+        "finish_reason": "stop",
+        "usage": {
+          "total": 105494,
+          "input": 35514,
+          "output": 3890,
+          "reasoning": 66080,
+          "cache": {
+            "write": 0,
+            "read": 10
+          }
+        },
+        "model_error": null,
+        "final_text_bytes": 15044
+      },
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T13:05:01.699Z"
+      }
+    },
+    {
+      "completion": {
+        "returncode": -15,
+        "finished_at_utc": "2026-11-16T13:23:56.772522+00:00",
+        "model": "opencode/glm-5.3",
+        "variant": "max",
+        "maxOutputTokens": 131072,
+        "session_directory": "/home/anyelo/hg1-kernel-shutdown-20261116/glm-shutdown-review",
+        "model_completed": true,
+        "finish_reason": "stop",
+        "usage": {
+          "total": 137770,
+          "input": 118990,
+          "output": 1769,
+          "reasoning": 17001,
+          "cache": {
+            "write": 0,
+            "read": 10
+          }
+        },
+        "model_error": null,
+        "final_text_bytes": 7454
+      },
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T13:20:19.425Z"
+      }
+    }
+  ],
+  "no_remaining_concrete_source_blocker_in_review": true,
+  "scope": "Independent source-only review, corrected after actual dependencies supplied. No hardware execution. CLI process -15 occurred only after recorded model completion in the follow-up."
+}

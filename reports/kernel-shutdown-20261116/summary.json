@@ -1,5 +1,5 @@
 {
-  "status": "COMPONENT_CHECKS_PASS_FIRMWARE_BUILD_PENDING",
+  "status": "SOFTWARE_CHECKS_PASS_HARDWARE_PENDING",
   "baseline_source_commit": "d4950f5ea6febbb0ceffa34f2370c8ea9db1b6c4",
   "source_manifest_sha256": "11495a03be6416442f6af0c43f763681f68afb005c66776fb1878f8a266fd2c8",
   "fresh_preparation": {
@@ -71,13 +71,13 @@
     "model": "opencode/glm-5.3",
     "variant": "max",
     "max_output_tokens": 131072,
-    "status": "CORRECTION_FOLLOWUP_RUNNING",
+    "status": "TWO_REVIEWS_COMPLETED_STOP",
     "initial_review_status": "COMPLETED_STOP",
     "initial_output_tokens": 3890,
     "initial_reasoning_tokens": 66080,
     "initial_input_tokens": 35514
   },
-  "firmware_rebuilt": false,
+  "firmware_rebuilt": true,
   "physical_device_access": false,
   "new_image_flashed": false,
   "identity_saved_notification_pending": true,
@@ -93,7 +93,113 @@
     },
     {
       "attempt": 2,
-      "status": "RUNNING"
+      "status": "PASS",
+      "exit_code": 0
     }
+  ],
+  "source_commit": "6a25ffd09ee594a638e72008e1e90b6e71365e65",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt_version": "SNAPSHOT r0-17e9e83",
+  "linux_version": "6.18.63",
+  "qualified_at_utc": "2026-11-16T13:31:42.346789+00:00",
+  "firmware_layout": "hg1-stock-single-v2",
+  "source_inputs": 1142,
+  "exported_files": 352,
+  "staged_kernel_files": 261,
+  "packaging_checks": 14,
+  "signed_packages": 116,
+  "qemu_checks": 6,
+  "strict_rootfs_boot_checks": 2,
+  "artifacts": {
+    "bank_report": {
+      "bytes": 2028,
+      "path": "bank-fit.json",
+      "sha256": "b16c92563f482840be2d40351e17674f8a754dd06dcfe8a628c0946f5da404bb"
+    },
+    "board_report": {
+      "bytes": 7374,
+      "path": "board-kernel-check.json",
+      "sha256": "011dabee347fa2858a81daacf0a39fe0226d9b1af4bbe1ba4f14791f90791dc9"
+    },
+    "dtb": {
+      "bytes": 3853,
+      "path": "board.dtb",
+      "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "29ea11fc1b88755e98179eeb69603d1a583a01d9c185d1cfd9cde7fe05b452c1"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "installation_instructions": {
+      "bytes": 3852,
+      "path": "STOCK-UBOOT-INSTALL.txt",
+      "sha256": "55645dafea8a2c689b0fb554969fcaed6d4134304c47ac9c85efc0a9aef139d3"
+    },
+    "kernel": {
+      "bytes": 1428358,
+      "path": "unsigned-kernel.bin",
+      "sha256": "03e36d178809dce031eaee501af4d19fe12a58723afbbe1499f05d2a2ccef885"
+    },
+    "kernel_config": {
+      "bytes": 58001,
+      "path": "kernel.config",
+      "sha256": "88279b87d23bf63d3b11161418a2f3cba046341e55071d66e9fb0a29147df349"
+    },
+    "openwrt_config": {
+      "bytes": 176677,
+      "path": "openwrt.config",
+      "sha256": "8cb8cd5e135395a554846cec5e6480a7f1381f9699cb0c49f828089e78f74e9e"
+    },
+    "package_report": {
+      "bytes": 1729,
+      "path": "package-check.json",
+      "sha256": "3864c20d16117c548af7745700f7cd594d4b781a8623d8aede74ee8d349f40dc"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3842880,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "73bf225463a34259b6c05aaa3de225d8b574089591cf408ce670013e3db59a26"
+    },
+    "rootfs_report": {
+      "bytes": 35651,
+      "path": "rootfs-inspection.json",
+      "sha256": "a6b2d4c2fabeb1c1093c4ce19ee3fe5dee982d5408ddc1eb1363c91146711a5a"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "161470be2d752661841362ff2a0c809016dfc71acec49cad6f75e089f16992b2"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "9816caf60195b95fcf681f643571dec91d4767a8693752e94b26b1f20954d2de"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "76a120c17ebe4857d25b8e0cb900415a583273707091771b8c7c1e5986fa0ca8"
+    }
+  },
+  "factory_crc32": "23d6c5ae",
+  "UI_source_changed": false,
+  "browser_suite_repeated": false,
+  "physical_tests_remaining": [
+    "graceful reboot and optical timeout recovery on the actual HG1 without fibre",
+    "electrical recovery after actual transport faults",
+    "GPON O5 and live OLT OMCI/AES interoperability",
+    "routed PPPoE/NAT and hardware acceleration",
+    "packets completing after the CPU RX-retirement scan and complete downstream ASIC pipeline retirement"
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-11-16T13:26:35.143701+00:00",
+  "vmlinux_sha256": "10f51cf7af703f7aec98d9bbe407f2f9910045268352b0113af7eee2475f536b",
+  "symbols": [
+    "8024b290 00000060 T luna_gpon_shutdown",
+    "80258970 00000088 T luna_loop_shutdown",
+    "802412dc 000002fc T luna_omci_attach_rx",
+    "8045bdd4 0000000c d luna_shutdown_notifier",
+    "8024b2f0 0000006c t luna_shutdown_notify",
+    "8045bc00 00000068 d rtl9602c_eth_driver",
+    "80231b98 0000015c t rtl9602c_eth_rx_retire_completed",
+    "8023bb20 00000204 t rtl9602c_eth_shutdown",
+    "803f6068 00000004 d rtl9602c_rx_ops"
+  ],
+  "platform_shutdown_pointer": "0x8023bb20",
+  "reboot_notifier_pointer": "0x8024b2f0",
+  "completed_rx_callback_pointer": "0x80231b98",
+  "NIC_shutdown_calls_GPon_and_loop_owners": true,
+  "loop_shutdown_calls_permanent_work_disable": true,
+  "scope": "Actual linked HG1 big-endian kernel ELF. Pointer fields cross-checked against the compiled kernel header; no execution of HG1 ASIC/IRQ behavior.",
+  "terminal_core_calls_permanent_timer_and_work_closure": true,
+  "terminal_core_symbol": "luna_shutdown_locked.part.0"
+}

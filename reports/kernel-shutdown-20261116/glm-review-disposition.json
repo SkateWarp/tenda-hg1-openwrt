@@ -22,5 +22,11 @@
     }
   },
   "remaining_scope": "Graceful process-context shutdown only. Panic/emergency restart, physical shared-IRQ behavior and optical hardware/OLT behavior are not qualified.",
-  "followup_status": "RUNNING"
+  "followup_status": "COMPLETED_STOP",
+  "followup_result": "D1 correction accepted; D2 and D3 withdrawn; D4 remains a cosmetic later devm reentry limitation. No remaining concrete source blocker.",
+  "supervisor_dependency_checks": {
+    "cdr_worker": "Entry checks activation; neither full reinit nor pulse path acquires bosa_lock. Terminal quiesce cancels before IRQ teardown.",
+    "uni_kick": "Pure queue request; its terminal target is disabled.",
+    "huawei_quarantine": "HG1 stop clears luna_hg1_optics_ready while holding bosa_lock before terminal closure releases it. The straggler worker acquires that same mutex and cannot enter the ready-only quarantine branch afterward."
+  }
 }
