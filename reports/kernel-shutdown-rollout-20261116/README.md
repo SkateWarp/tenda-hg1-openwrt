@@ -1,0 +1,15 @@
+# Preparing the graceful-shutdown update
+
+The controller pins compiled source `6a25ffd09ee594a638e72008e1e90b6e71365e65`, qualification source `09ff8d778c518cd934a98ee84b6f925ba3c64b0e` and sysupgrade SHA-256 `76a120c17ebe4857d25b8e0cb900415a583273707091771b8c7c1e5986fa0ca8`. It uses the signed delivery in the [firmware qualification](../kernel-shutdown-20261116/README.md). Its operational function bodies match the preceding controller structurally; only release pins and the candidate label change. This host procedure adds no dependency or source edit to OpenWrt.
+
+Local validation checks the pinned GPG signer, signed member hashes, Verified source records, exact sysupgrade contents and payloads, and device-helper hashes. Seventeen [controls](local-tests.json) pass with the actual signed inputs and a synthetic configuration transport. They reject modified files or helpers, retain immutable partition expectations, capture new UCI files and stop on uncommitted UCI changes. Device helpers are not imported during local validation.
+
+Device actions first require the existing workflow fact that the user explicitly reported identity editing finished. A private identity-status.json must record status as saved_by_user and source as explicit_user_notification. It remains absent. A real preflight invocation gives the [expected refusal](pending-preflight.json) before helper imports and before SSH, serial or upgrade activity. Synthetic status fixtures remain separate from this private state.
+
+After that notification, obtain a fresh same-unit NOR and configuration backup, refresh mutable configuration hashes, retain protected-partition and installed-payload expectations, and stage this exact image for the installed sysupgrade -T. The controller checks inhibition and unchanged device state before recording preflight. The installation helper records its launch checkpoint before one upgrade. An uncertain launch must be observed through console and state records; it must not be repeated blindly.
+
+The site launcher remains outside the repository with local paths. Its actions are verify-local, backup, preflight and install, in that order. Only local validation is available while the saved-identity notice is pending. Private state has mode 0700 on the verified E-backed cache. No password, subscriber identity, per-unit calibration, original NOR bytes or private key is included here. U-Boot and protected factory data remain outside the payload.
+
+Physical reboot, optical timeout recovery, OLT interoperability and accelerated routed traffic remain unqualified. The next hardware priority is ETIMEDOUT and repeated restarts without fibre, once the identity-save fact is available.
+
+The [stability criteria](STABILITY.md) incorporate the user's requirement for normal, repeatable startup without habitual recovery. A separate read-only baseline may be collected while editing remains pending; the controller's backup/preflight/install actions retain their existing gate. It never infers completion from an empty UCI change list.
