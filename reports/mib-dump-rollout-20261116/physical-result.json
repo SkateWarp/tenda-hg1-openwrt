@@ -1,0 +1,139 @@
+{
+  "status": "PHYSICAL_NO_FIBRE_PASS_WITH_PACKAGE_CATALOG_FOLLOWUP",
+  "installation": {
+    "status": "PASS",
+    "method": "sysupgrade with saved enabled optical startup",
+    "bootloader_and_factory_prefix_sha256_match": true,
+    "exact_firmware_partitions": true,
+    "rootfs_data_full_hash_matches_previous": false,
+    "original_uboot_seen_on_serial": true,
+    "linux_version_verified_over_pinned_ssh": true,
+    "packages": [
+      "libmbedtls21-3.6.7-r1",
+      "rpcd-2026.10.04~d99f703e-r1",
+      "uhttpd-2026.11.05~93b05e0b-r1"
+    ],
+    "boot": {
+      "persistent_jffs2": true,
+      "configured_files_verified": 17,
+      "luci_https": true,
+      "wired_carrier": true,
+      "optical_stopped": false,
+      "factory_calibration_matches": true,
+      "original_uboot_binary_matches": true,
+      "kernel_and_rootfs_partition_hashes_match": true,
+      "gpon_mac_reset_seen": true,
+      "omci_mib_cli_reads_native_attribute": true,
+      "optical_running": true,
+      "optical_error": 0,
+      "optical_recovery_attempts": 0,
+      "nor_first_fault": 0,
+      "identity_defaults_read_only_rpc_available": true,
+      "application_version": "15",
+      "exact_luci_services_menu": true,
+      "old_telemetry_route_alias": true,
+      "live_omci_dump": true,
+      "linux_power_led_off_on_readback": true,
+      "power_led_trigger_restored": true,
+      "physical_power_led_seen_by_observer": false,
+      "nor_fault_after_led_test": 0
+    },
+    "image": {
+      "bytes": 5294335,
+      "sha256": "6652bafb6d4e62e41b6b7f828b42e77a61d8946cbbc353bccff27f519982fe63"
+    },
+    "source": {
+      "verified": true,
+      "reason": "valid",
+      "sha": "0779b54a006baf8946667a5461e41bed762aa7f6"
+    },
+    "backup_size": 8388608,
+    "initial_post_boot_check_stopped_on_stale_apk": true,
+    "matched_signed_application_alignment_passed": true,
+    "sysupgrade_attempts": 1,
+    "verified_utc": "2026-11-16T20:49:00.553408+00:00"
+  },
+  "mib_dump_counts": {
+    "all": {
+      "instances": 45,
+      "attributes": 323,
+      "values": 323,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0
+    },
+    "7": {
+      "instances": 2,
+      "attributes": 12,
+      "values": 12,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0
+    },
+    "0x100": {
+      "instances": 1,
+      "attributes": 14,
+      "values": 14,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0
+    },
+    "0xffff": {
+      "instances": 0,
+      "attributes": 0,
+      "values": 0,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0
+    }
+  },
+  "package_alignment": {
+    "status": "PASS",
+    "image": {
+      "bytes": 5294335,
+      "sha256": "6652bafb6d4e62e41b6b7f828b42e77a61d8946cbbc353bccff27f519982fe63"
+    },
+    "simulation": [
+      "(1/2) Upgrading luci-app-hg1 (14 -> 15)",
+      "(2/2) Upgrading omci-mib (1-r1 -> 1-r2)"
+    ],
+    "at_utc": "2026-11-16T20:47:25.502998+00:00",
+    "live_apps_match_rom": true,
+    "saved_files_unchanged": true,
+    "protected_prefix_and_payload_unchanged": true,
+    "no_reboot": true
+  },
+  "warm_restart": {
+    "status": "PASS_DIRECT_OPTICAL_START",
+    "reconnected_seconds": 99.922,
+    "identity_unchanged": true,
+    "protected_factory_prefix_unchanged": true,
+    "exact_new_payload_partitions": true,
+    "saved_configuration_and_authentication_unchanged": true,
+    "mib_dump_and_power_led_present": true,
+    "startup_retry_count": 0,
+    "ETIMEDOUT_count": 0,
+    "panic_or_oops": false,
+    "original_uboot_seen": true,
+    "optical_terminal_shutdown_ok": true
+  },
+  "apk_catalog": {
+    "status": "OBSERVED",
+    "installed_package_count": 116,
+    "compiled_image_package_count": 117,
+    "remaining_package_catalog_differences": {
+      "kernel": {
+        "installed": "6.18.63~9d286194047392230f1acb7f8e145afb-r1",
+        "rom": "6.18.63~c93b5e206e1a71c7a52d110a2d698a47-r1"
+      },
+      "kmod-leds-gpio": {
+        "installed": null,
+        "rom": "6.18.63-r1"
+      }
+    },
+    "scope": "Active APK database compared with all names and versions in the exact image manifest, after the two signed application updates and ordinary reboot. Kernel and loaded LED module bytes were independently verified; package metadata may remain old."
+  },
+  "cold_power_cycle_tested": false,
+  "live_fibre_tested": false,
+  "scope": "One physical sysupgrade from the pinned same-unit predecessor with saved identity and immutable prefix. New rootfs verified before signed matching app alignment; one ordinary warm restart passed afterward. No raw OMCI dump, user secrets or private device backup is included."
+}
