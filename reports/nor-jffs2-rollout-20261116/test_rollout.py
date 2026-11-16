@@ -235,6 +235,8 @@ def main():
         control[field]=False
 
     marker.write_text(json.dumps({'status':'saved_by_user','source':'explicit_user_notification'}))
+    controller.HERE = args.work_dir
+    controller.ARTIFACTS = args.signed_inputs
     original_loader=controller.load_module
     fake_backup=SimpleNamespace()
     controller.load_module=lambda name,path: enabled_installer if name=='completed_receive_installer' else fake_backup

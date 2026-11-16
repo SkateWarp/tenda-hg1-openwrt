@@ -29,9 +29,15 @@
     "installed NOR first fault prevents successful qualification",
     "stopped optics cannot qualify an enabled startup",
     "old application cannot pass the new boot check",
-    "password-valued default RPC prevents qualification"
+    "password-valued default RPC prevents qualification",
+    "full saved-boot verifier reports active optics while checking all configuration and payload hashes",
+    "full saved-boot verifier accepts inhibited runtime with unchanged enabled configuration",
+    "writable protected partition is refused",
+    "changed saved configuration is refused",
+    "wrong installed rootfs hash is refused",
+    "helper integration binds the enabled-state verifiers without importing a device helper"
   ],
-  "check_count": 29,
+  "check_count": 35,
   "device_access": false,
   "device_helpers_imported": false,
   "scope": "Actual signed-input controls and synthetic saved-configuration transport; no device backup, serial open, sysupgrade or reboot."
