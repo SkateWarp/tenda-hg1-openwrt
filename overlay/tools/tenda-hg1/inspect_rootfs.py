@@ -585,6 +585,14 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
           'hg1_stage_identity', 'hg1_guards_set', 'hg1_optics_plan'))
           and provision == (ROOT / 'package/utils/gpon-provision/files/gpon_provision.init').read_text(),
           guard_present=True)
+    version_helper = 'lib/functions/onu-software-version.sh'
+    check('automatic_omci_software_version_helper', version_helper in files
+          and root_read(root, version_helper) == (ROOT /
+              'package/utils/gpon-provision/files/onu-software-version.sh').read_bytes()
+          and '. /lib/functions/onu-software-version.sh' in provision
+          and 'value=$(onu_software_version 2>/dev/null)' in provision
+          and bool(re.fullmatch(rb'r[0-9]+-[0-9a-fA-F]{7,64}(?:-dirty)?\n?',
+                                root_read(root, 'etc/openwrt_version'))))
     check('hg1_update_helpers_match_sources',
           root_read(root, 'lib/upgrade/hg1.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh').read_bytes()
           and root_read(root, 'lib/upgrade/platform.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/platform.sh').read_bytes())

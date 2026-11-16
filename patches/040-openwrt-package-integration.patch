@@ -448,7 +448,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0af252696a 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..430ee04e2c9c57323ed726c1e4659fbc5f25cb3d 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -457,7 +457,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0a
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=9
++PKG_RELEASE:=10
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -482,7 +482,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0a
  define Build/Prepare
  	mkdir -p $(PKG_BUILD_DIR)
  	$(CP) ./src/* $(PKG_BUILD_DIR)/
-@@ -34,27 +38,35 @@ endef
+@@ -34,27 +38,37 @@ endef
  
  define Build/Compile
  	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
@@ -517,6 +517,8 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0a
 -	$(INSTALL_BIN) ./files/gpon_wan_auto.init $(1)/etc/init.d/gpon_wan_auto
 -	$(INSTALL_BIN) ./files/gpon_vlan_watch.init $(1)/etc/init.d/gpon_vlan_watch
 -	$(INSTALL_BIN) ./files/gpon_capture.init $(1)/etc/init.d/gpon_capture
++	$(INSTALL_DIR) $(1)/lib/functions
++	$(INSTALL_DATA) ./files/onu-software-version.sh $(1)/lib/functions/onu-software-version.sh
  	$(INSTALL_DIR) $(1)/etc/config
  	$(INSTALL_CONF) ./files/gpon.config $(1)/etc/config/gpon
 +	$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),,$(call Package/gpon-provision/install-legacy-services,$(1)))
@@ -524,10 +526,10 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..cb4e983ab2cb7ffbfd745f9244d7db0a
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a8f0bccb1 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..44b8e046ffc792250c14403c2c6fea5046ca053f 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
-@@ -22,6 +22,19 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
+@@ -22,9 +22,23 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
  WIFI_CAL_DIR=/sys/module/rtl8192fe/parameters
  KMSG=/dev/kmsg
  GPON_HEALTH=/proc/gpon_health
@@ -547,7 +549,11 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a
  
  . /lib/functions/gpon-cal.sh
  . /lib/functions/onu-identity.sh
-@@ -33,6 +46,286 @@ log() {
++. /lib/functions/onu-software-version.sh
+ 
+ # logd starts after this START=09 script, so syslog alone loses every boot-time line
+ # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
+@@ -33,6 +47,287 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -619,7 +625,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a
 +	[ "$source" != manual ] || config_get value identity "$1"
 +	if [ -z "$value" ]; then
 +		case "$1" in
-+		sw_ver1|sw_ver2) value=$(owrt_version 2>/dev/null) ;;
++		sw_ver1|sw_ver2) value=$(onu_software_version 2>/dev/null) ;;
 +		omcc_version) value=0 ;;
 +		*) eval "value=\${RTK_$1:-}" ;;
 +		esac
@@ -640,7 +646,8 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a
 +		[ "${#value}" -le 10 ] && return 0
 +		printf '%s' "$value" | grep -qE '^[0-9A-Fa-f]{20}$'; return $? ;;
 +	vendor_id) maximum=4 ;;
-+	hw_ver|sw_ver1|sw_ver2) maximum=14 ;;
++	sw_ver1|sw_ver2) [ -n "$value" ] || return 1; maximum=14 ;;
++	hw_ver) maximum=14 ;;
 +	model) maximum=20 ;;
 +	loid) maximum=24 ;;
 +	loid_passwd) maximum=12 ;;
@@ -834,7 +841,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +663,12 @@ set_wifi_cal() {
+@@ -370,6 +665,12 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -847,7 +854,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..6f09d227e09f95658823b48432ae396a
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -453,6 +752,7 @@ start_service() {
+@@ -453,6 +754,7 @@ start_service() {
  # changes -> re-provision live, no reboot.
  reload_service() {
  	restart || return $?

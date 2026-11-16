@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-INIT = ROOT / 'package/utils/gpon-provision/files/gpon_provision.init'
+INIT = Path(os.environ.get('HG1_PROVISION_SOURCE_TREE', str(ROOT))) / 'package/utils/gpon-provision/files/gpon_provision.init'
 
 
 class ProvisionTests(unittest.TestCase):
@@ -37,14 +37,20 @@ esac
 ''')
             (d / 'rtk').chmod(0o700)
             (d / 'options').mkdir()
+            (d / 'openwrt-version').write_text('r999-abcdef0123\n')
+            (d / 'onu-identity.sh').write_text((ROOT / 'target/linux/gpon-common/base-files/lib/functions/onu-identity.sh').read_text())
+            (d / 'onu-software-version.sh').write_text((ROOT / 'package/utils/gpon-provision/files/onu-software-version.sh').read_text())
             for key, value in (options or {}).items():
                 (d / 'options' / key).write_text(value)
             source = INIT.read_text().replace('. /lib/functions/gpon-cal.sh', ':')
-            source = source.replace('. /lib/functions/onu-identity.sh', ':')
+            source = source.replace('. /lib/functions/onu-identity.sh', '. "$HG1_TEST/onu-identity.sh"')
+            source = source.replace('. /lib/functions/onu-software-version.sh', '. "$HG1_TEST/onu-software-version.sh"')
             (d / 'init').write_text(source)
             if change:
                 change(d, params)
             harness = r'''
+ONU_BUILD_ID="$1/build-id"
+ONU_OPENWRT_VERSION="$1/openwrt-version"
 . "$1/init"
 RTK="$1/rtk"
 HG1_STATUS="$1/status"
@@ -64,7 +70,6 @@ config_get() {
  fi
  export "$1=$fixture_value"
 }
-owrt_version() { printf 'OpenWrt-HG1'; }
 hg1_stage_identity
 '''
             result = subprocess.run(['/bin/sh', '-c', harness, 'test', name],
@@ -80,10 +85,63 @@ hg1_stage_identity
                                      digital_profile_staged=True, stage='staged', reason='staged-guarded'))
         self.assertEqual(values['onu_sn'], 'TEST01234567')
         self.assertEqual(values['onu_password'], '\n')
-        self.assertEqual(values['onu_sw_ver1'], 'OpenWrt-HG1\n')
+        self.assertEqual(values['onu_sw_ver1'], 'OWRT-abcdef0\n')
+        self.assertEqual(values['onu_sw_ver2'], 'OWRT-abcdef0\n')
         self.assertEqual(values['onu_fake_ok'], '0\n')
         self.assertNotIn('laser_bias', values)
         self.assertNotIn('laser_mod', values)
+
+    def test_partial_manual_identity_keeps_saved_fields_and_uses_build_version(self):
+        rc, _, values = self.stage(options={'source': 'manual', 'sn': 'USER89abcdef',
+                                          'sw_ver1': '', 'sw_ver2': ''})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_sn'], 'USER89abcdef')
+        self.assertEqual(values['onu_vendor_id'], 'TEST\n')
+        self.assertEqual(values['onu_hw_ver'], 'HG1-test\n')
+        self.assertEqual(values['onu_sw_ver1'], 'OWRT-abcdef0\n')
+        self.assertEqual(values['onu_sw_ver2'], 'OWRT-abcdef0\n')
+
+    def test_legacy_build_id_remains_preferred(self):
+        rc, _, values = self.stage(lambda d, p: (d / 'build-id').write_text('123456789abcdef-dirty\n'))
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_sw_ver1'], 'OWRT-1234567+\n')
+
+    def test_invalid_legacy_id_falls_back_to_openwrt_revision(self):
+        rc, _, values = self.stage(lambda d, p: (d / 'build-id').write_text('invalid-build\n'))
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_sw_ver1'], 'OWRT-abcdef0\n')
+
+    def test_stable_snapshot_and_dirty_metadata_without_trailing_newline(self):
+        for revision, expected in [('r0-17e9e83', 'OWRT-17e9e83'),
+                                   ('r28600-0123456789', 'OWRT-0123456'),
+                                   ('r0-17e9e83-dirty', 'OWRT-17e9e83+')]:
+            with self.subTest(revision=revision):
+                rc, _, values = self.stage(lambda d, p: (d / 'openwrt-version').write_text(revision))
+                self.assertEqual(rc, 0)
+                self.assertEqual(values['onu_sw_ver1'], expected + '\n')
+
+    def test_missing_automatic_version_refuses_identity_before_any_parameter_write(self):
+        rc, status, values = self.stage(lambda d, p: (d / 'openwrt-version').unlink())
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(status['reason'], 'invalid-identity')
+        self.assertTrue(all(v == 'untouched' for k, v in values.items() if k.startswith('onu_')))
+
+    def test_explicit_software_versions_do_not_require_automatic_metadata(self):
+        rc, _, values = self.stage(lambda d, p: (d / 'openwrt-version').unlink(),
+                                  {'source': 'manual', 'sw_ver1': 'Image0', 'sw_ver2': 'Image1'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_sw_ver1'], 'Image0\n')
+        self.assertEqual(values['onu_sw_ver2'], 'Image1\n')
+
+    def test_malformed_metadata_is_not_sourced_or_announced(self):
+        for revision in ['SNAPSHOT', 'r-abcdef0', 'r1-abcd', 'r1-abcdefg',
+                         'r1-abcdef0 extra', 'r1-abcdef0;touch marker', 'r1-abcdef0-unknown',
+                         'r1-' + 'a' * 65]:
+            with self.subTest(revision=revision):
+                rc, status, values = self.stage(lambda d, p: (d / 'openwrt-version').write_text(revision))
+                self.assertNotEqual(rc, 0)
+                self.assertEqual(status['reason'], 'invalid-identity')
+                self.assertTrue(all(v == 'untouched' for k, v in values.items() if k.startswith('onu_')))
 
     def test_each_guard_required_before_identity(self):
         for key in ('gpon_hold', 'laser_off', 'skip_bosa'):

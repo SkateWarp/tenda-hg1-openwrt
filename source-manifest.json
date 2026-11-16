@@ -351,18 +351,25 @@
       "sha256": "990d3a55b49eb5f6aa7483b256a4a7b955dd47f288122bea5f61b0ffaab6ae50"
     },
     {
-      "bytes": 2880,
+      "bytes": 3008,
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "99d2acc506a40cb3675eaeaf9c6ae974a5bc84507c5c928aa2a9969820af0c74"
+      "sha256": "695cdbe122de52c9a45966a0f48abb44ff398b5a58df8f121fdc2f6ab758ce2d"
     },
     {
-      "bytes": 30182,
+      "bytes": 30276,
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
-      "sha256": "efa55c344bad97929d6c93d50803c4566086af5fbe111b49083bf2e39532df03"
+      "sha256": "11a6644dd43eb2a960ed45b77a5bfd677e041172af6c5efe1cf191c65ea2b41e"
+    },
+    {
+      "bytes": 937,
+      "mode": 420,
+      "path": "package/utils/gpon-provision/files/onu-software-version.sh",
+      "sha256": "5c2cdb7c8fa6851617bf4832e4ded05fb029d7fec8788137f8a8775ebe0426bf",
+      "source": "overlay/package/utils/gpon-provision/files/onu-software-version.sh"
     },
     {
       "bytes": 16185,
@@ -1296,6 +1303,13 @@
       "source": "overlay/tools/tenda-hg1/HUAWEI-MIB.md"
     },
     {
+      "bytes": 3041,
+      "mode": 420,
+      "path": "tools/tenda-hg1/IDENTITY-DEFAULTS.md",
+      "sha256": "842c80257490f4f2de32917f667e3c8661bbe6699bd8d147d07c3a09d170ef10",
+      "source": "overlay/tools/tenda-hg1/IDENTITY-DEFAULTS.md"
+    },
+    {
       "bytes": 2394,
       "mode": 420,
       "path": "tools/tenda-hg1/KERNEL-6.18.63.md",
@@ -1583,10 +1597,10 @@
       "source": "overlay/tools/tenda-hg1/gem_encryption_test.c"
     },
     {
-      "bytes": 36605,
+      "bytes": 37180,
       "mode": 420,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "bff6009fb5f91891ce690504cf9f5ec39d99052c658d417f18adc4e98a10c4aa",
+      "sha256": "107561a4883992a2edc3dc53cf5c2f1fb36cc42fd674b00d53b43b0088c8e57c",
       "source": "overlay/tools/tenda-hg1/inspect_rootfs.py"
     },
     {
@@ -2052,10 +2066,10 @@
       "source": "overlay/tools/tenda-hg1/test_hg1_optics_backend.py"
     },
     {
-      "bytes": 15403,
+      "bytes": 19165,
       "mode": 420,
       "path": "tools/tenda-hg1/test_hg1_provision.py",
-      "sha256": "36882e6fb545f27baab1e7b8ab6e27dd77c3da6d8684b5cfe99923dea2c50572",
+      "sha256": "79e69c1cfc0fa46b39e29f5328daef96886ebfb1dbda07915c89f098f43f71e4",
       "source": "overlay/tools/tenda-hg1/test_hg1_provision.py"
     },
     {
@@ -2367,9 +2381,9 @@
       ]
     },
     {
-      "bytes": 40724,
+      "bytes": 41124,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "7804835e63519dddc5112819cb349bfb10e1fa5965efe68182d767f50e0f1906",
+      "sha256": "2f458ff0cfb60a0529195ececfc448ebe4fc949e9c30c8e83a216431d4df7566",
       "targets": [
         "package/kernel/linux/modules/netfilter.mk",
         "package/libs/mbedtls/Makefile",
