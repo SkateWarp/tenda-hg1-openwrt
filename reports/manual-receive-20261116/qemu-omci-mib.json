@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3840524,
+    "sha256": "79d68e6d4befe8e95ee885ae42d81726a7a931c8c9f8825c3c8230785bc0b6ff"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Packaged MIPS CLI and early startup are present",
+      "passed": true
+    },
+    {
+      "name": "CLI stages a class, scalar and table without the board driver",
+      "passed": true
+    },
+    {
+      "name": "Removal and revert preserve the separate table",
+      "passed": true
+    },
+    {
+      "name": "Sysupgrade includes the profile in its configuration backup",
+      "passed": true
+    },
+    {
+      "name": "Saved rules survive an orderly reboot of the persistent overlay",
+      "passed": true
+    }
+  ]
+}

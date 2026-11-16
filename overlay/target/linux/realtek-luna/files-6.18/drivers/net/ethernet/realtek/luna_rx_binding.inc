@@ -46,7 +46,7 @@ bool luna_gpon_rx_snapshot(unsigned int flow, u64 observed,
 	if (!binding || flow >= LUNA_RX_BINDING_FLOWS)
 		return false;
 	spin_lock_irqsave(&luna_rx_binding_lock, flags);
-	valid = luna_rx_valid[flow] && luna_gpon_data_ready() &&
+	valid = luna_rx_valid[flow] && luna_gpon_receive_ready() &&
 		luna_rx_version[flow] <= observed && observed <= luna_rx_epoch;
 	if (valid) {
 		binding->version = luna_rx_version[flow];
@@ -66,7 +66,7 @@ bool luna_gpon_rx_validate(const struct luna_rx_binding *binding)
 	if (!binding || binding->flow >= LUNA_RX_BINDING_FLOWS)
 		return false;
 	spin_lock_irqsave(&luna_rx_binding_lock, flags);
-	valid = luna_rx_valid[binding->flow] && luna_gpon_data_ready() &&
+	valid = luna_rx_valid[binding->flow] && luna_gpon_receive_ready() &&
 		luna_rx_version[binding->flow] == binding->version &&
 		luna_rx_gem[binding->flow] == binding->gem;
 	spin_unlock_irqrestore(&luna_rx_binding_lock, flags);

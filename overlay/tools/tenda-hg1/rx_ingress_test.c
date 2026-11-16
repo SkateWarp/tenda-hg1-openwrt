@@ -68,6 +68,8 @@ static bool barrier_pending, metadata_after_barrier, invalidate_after_unmap;
 static bool hg1_vlan_passthrough = true;
 static bool data_admitted = true;
 static bool luna_gpon_data_ready(void) { return data_admitted; }
+static bool receive_only_admitted;
+static bool luna_gpon_receive_ready(void) { return data_admitted || receive_only_admitted; }
 #include "rx_binding_test_boundary.h"
 static unsigned binding_change;
 static unsigned magic = 0xabc123; /* ordinary .data for QEMU 4.2 ELF loading */
@@ -204,6 +206,7 @@ static void reset(void)
     metadata_after_barrier=invalidate_after_unmap=barrier_pending=false;
     hg1_vlan_passthrough=true;
     data_admitted=true;
+    receive_only_admitted=false;
     omci_onu_init(&onu,(const u8 *)"TEST0000",0);
     scenarios++;
 }
@@ -509,9 +512,26 @@ static void policy_receive_cases(void)
     CHECK(wan_frames==1 && delivered[15]==100);
 }
 
+static void receive_only_paths(void)
+{
+    u8 frame[96];
+    for(unsigned napi=0;napi<2;napi++) for(unsigned flow=0;flow<128;flow++) {
+        reset();ethernet(frame);data_admitted=false;receive_only_admitted=true;
+        packet(frame,96,0,2,0,flow);drain(napi);
+        CHECK(wan_frames==1 && !lan_frames && !omci_frames);
+        CHECK(delivered_len==96 && !memcmp(frame,delivered,96));
+        CHECK(!luna_gpon_data_ready() && !untags);
+        rearms=unmaps=0;luna_rx_binding_set(flow,0,false);
+        packet(frame,96,0,2,0,flow);drain(napi);
+        CHECK(wan_frames==1 && wan.stats.rx_dropped==1);
+        reset();ethernet(frame);data_admitted=false;receive_only_admitted=false;
+        packet(frame,96,0,2,0,flow);drain(napi);CHECK(!wan_frames);
+    }
+}
+
 int main(void)
 {
-    packet_paths(); descriptor_lifetime(); binding_paths();
+    packet_paths(); descriptor_lifetime(); binding_paths();receive_only_paths();
 #ifdef HG1_RX_THREADS
     binding_concurrency();
 #endif

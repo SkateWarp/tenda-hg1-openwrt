@@ -7,6 +7,7 @@
 #undef main
 
 #define LUNA_SVC_N 60
+#define ARRAY_SIZE(a) (sizeof(a)/sizeof((a)[0]))
 #define LUNA_IDLE_TCONT_N 8
 #define LUNA_IDLE_TCONT_FIRST 8
 #define GPON_DATA_FLOW 1
@@ -34,6 +35,7 @@ static int kstrtou16(const char *s,unsigned base,u16 *value)
 static struct {struct omci_onu *onu;} luna_omci;
 static struct {struct {u16 gem,alloc;bool installed;} armed;} luna_data;
 static bool luna_packet_enabled, data_ready;
+static bool luna_hg1 = true, luna_receive_admitted;
 static bool luna_svc_downstream[60];
 static bool luna_svc_owned[60],luna_svc_ready[60],luna_idle_owned[8],luna_idle_ready[8];
 static u16 luna_svc_gem[60],luna_idle_alloc[8];
@@ -90,6 +92,9 @@ static void fresh(bool veip)
     memset(luna_idle_owned,0,sizeof(luna_idle_owned));memset(luna_idle_ready,0,sizeof(luna_idle_ready));
     memset(luna_rx_valid,0,sizeof(luna_rx_valid));
     luna_omci.onu=&onu;hg1_packet_uni=0;data_ready=true;luna_packet_enabled=false;
+    luna_hg1=true;luna_receive_admitted=false;
+    memset(&luna_manual_receive,0,sizeof(luna_manual_receive));
+    luna_manual_receive.error=-ENODEV;
     luna_gpon_packet_enable(true);
     CHECK(luna_packet_compile(requested,64)==1);
     CHECK(requested[0].alloc_known && requested[0].alloc_id==1000 && requested[0].gem_port==500);
@@ -253,9 +258,87 @@ static void downstream_policy(void)
     luna_packet_downstream_sync();CHECK(!ds_installs);cases++;
 }
 
+static void manual_receive_cases(void)
+{
+    for(unsigned veip=0;veip<2;veip++) for(unsigned kind=0;kind<4;kind++) {
+        u8 dir=kind==3?3:2,gem[2]={0,0},unknown[2]={0xff,0xff};
+        struct omci_packet_decision decision;u8 bytes[64];
+        fresh(veip);luna_gpon_packet_enable(false);data_ready=false;
+        if(kind==1){gem[0]=15;gem[1]=255;}else if(kind>=2){gem[0]=1;gem[1]=244;}
+        set(268,1,OMCI_ATTR_BIT(1),gem,2,OMCI_RC_OK);
+        set(268,1,OMCI_ATTR_BIT(3),&dir,1,OMCI_RC_OK);
+        set(262,0x8001,OMCI_ATTR_BIT(1),unknown,2,OMCI_RC_OK);
+        if(kind==2){del(266,1);iw(281,1,1,0,0);del(47,1);port(1,1,6,1);}
+        luna_manual_receive_compile();
+        u16 id=(u16)gem[0]<<8|gem[1];
+        CHECK(!luna_manual_receive.error && luna_manual_receive.count==1);
+        CHECK(luna_manual_receive.uni_class==(veip?329:11));
+        CHECK(luna_packet_downstream_attributes(id)==((kind==1||kind==2)?3:2));
+        CHECK(!luna_manual_receive_installed());
+        ds_error=-EAGAIN;luna_packet_downstream_sync();CHECK(!luna_manual_receive_installed());
+        ds_error=0;luna_packet_downstream_sync();CHECK(luna_manual_receive_installed());
+        CHECK(luna_svc_downstream[0] && !luna_idle_owned[0] && !data_ready);
+        frame(bytes,500);CHECK(!luna_gpon_packet_prepare(bytes,64,true,id,&decision));
+        CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&decision));
+        CHECK(!luna_packet_requests_alloc(1000));
+        unsigned installed=ds_installs;luna_packet_downstream_sync();CHECK(ds_installs==installed);
+        /* An endpoint change invalidates the candidate before recompilation. */
+        hg1_packet_uni=veip?11:329;
+        CHECK(!luna_manual_receive_attributes(id) && !luna_manual_receive_installed());
+        hg1_packet_uni=0;
+        /* Unresolved ownership is withdrawn, even if hardware cleanup waits. */
+        del(kind==2?281:266,1);luna_manual_receive_compile();
+        CHECK(!luna_manual_receive.count && !luna_manual_receive_installed());
+        ds_error=-EIO;luna_packet_downstream_sync();CHECK(luna_svc_owned[0]&&!luna_svc_ready[0]);
+        ds_error=0;luna_packet_downstream_sync();CHECK(!luna_svc_owned[0]);cases++;
+    }
+    for(unsigned veip=0;veip<2;veip++) {
+        u8 locked=1,upstream=1,management[2]={0,7};
+        fresh(veip);luna_gpon_packet_enable(false);
+        set(268,1,OMCI_ATTR_BIT(3),&upstream,1,OMCI_RC_OK);
+        luna_manual_receive_compile();CHECK(!luna_manual_receive.error&&!luna_manual_receive.count);
+        luna_packet_downstream_sync();CHECK(!ds_installs);
+        fresh(veip);luna_gpon_packet_enable(false);
+        set(veip?329:11,veip?OMCI_VEIP_INST:0x101,OMCI_ATTR_BIT(veip?1:5),&locked,1,OMCI_RC_OK);
+        luna_manual_receive_compile();CHECK(!luna_manual_receive.count);
+        fresh(veip);luna_gpon_packet_enable(false);
+        set(268,1,OMCI_ATTR_BIT(1),management,2,OMCI_RC_OK);
+        luna_manual_receive_compile();CHECK(luna_manual_receive.error==-EADDRINUSE&&!luna_manual_receive.count);
+        luna_packet_downstream_sync();CHECK(!ds_installs);cases++;
+    }
+    fresh(true);luna_gpon_packet_enable(false);luna_hg1=false;
+    luna_manual_receive_compile();CHECK(luna_manual_receive.error==-ENODEV);
+    luna_omci.onu=NULL;luna_hg1=true;luna_manual_receive_compile();
+    CHECK(luna_manual_receive.error==-ENODEV&&!luna_manual_receive.count);cases++;
+}
+
+static void manual_receive_bounds(void)
+{
+    struct omci_service_route route={.uni_class=329,.uni_inst=0x101,.direction=2};
+    fresh(true);luna_gpon_packet_enable(false);
+    memset(&luna_manual_receive,0,sizeof(luna_manual_receive));
+    luna_manual_receive.uni_class=329;
+    for(unsigned i=0;i<OMCI_POLICY_ROUTES;i++) {
+        route.gem_port=100+i;
+        CHECK(!luna_manual_receive_route(NULL,&route));
+    }
+    CHECK(luna_manual_receive.count==OMCI_POLICY_ROUTES);
+    route.gem_port=100;route.flags=OMCI_SERVICE_MULTICAST;
+    CHECK(!luna_manual_receive_route(NULL,&route));
+    CHECK(luna_manual_receive.count==OMCI_POLICY_ROUTES);
+    CHECK(luna_manual_receive_attributes(100)==3);
+    route.gem_port=100+OMCI_POLICY_ROUTES;
+    CHECK(luna_manual_receive_route(NULL,&route)==-ENOSPC);
+    CHECK(luna_manual_receive.count==OMCI_POLICY_ROUTES);
+    route.uni_inst++;CHECK(luna_manual_receive_route(NULL,&route)==-ENOTUNIQ);
+    route.uni_inst--;route.flags=OMCI_SERVICE_LOCKED;
+    CHECK(!luna_manual_receive_route(NULL,&route)&&luna_manual_receive.count==OMCI_POLICY_ROUTES);
+    cases++;
+}
+
 int main(void)
 {
-    downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
+    manual_receive_bounds();manual_receive_cases();downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;
 }

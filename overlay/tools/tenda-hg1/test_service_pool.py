@@ -27,6 +27,8 @@ class ServicePoolTests(unittest.TestCase):
                 'static void luna_queue_arm(u8 qid)',
                 'static int gpon_install_tcont(u8 tcont, u16 alloc)',
                 'static bool luna_data_dirty(void)',
+                'bool luna_gpon_data_ready(void)',
+                'bool luna_gpon_receive_ready(void)',
                 'static void luna_data_suspend(void)',
                 'static int luna_data_retire(void)',
                 'static int gpon_alloc_cam_clear_others(u8 keep)',

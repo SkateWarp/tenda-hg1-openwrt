@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7304228,
+    "sha256": "cd1d2d9db07336005759878281a4d36bf59d6a923479764cc2a472fa75df886d"
+  },
+  "rootfs": {
+    "bytes": 3840524,
+    "sha256": "79d68e6d4befe8e95ee885ae42d81726a7a931c8c9f8825c3c8230785bc0b6ff"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS with a substitute Malta MIPS kernel. A dedicated virtual JFFS2 medium exercises renameat2 and unmount. The actual procd RAM handoff uses a synthetic image validator and a RAM payload that reports mounts and reboots. Configuration is checked on a fresh VM boot with the same virtual overlay.",
+  "direct": {
+    "checks": {
+      "64_whiteout_creations_and_removals": true,
+      "ordinary_mknod": true,
+      "read_only_remount": true,
+      "synchronous_unmount": true,
+      "saved_file_after_remount": true,
+      "clean_kernel_unmount": true,
+      "kernel_healthy": true
+    },
+    "busy_inode_warnings": 0
+  },
+  "handoff": {
+    "checks": {
+      "tmpfs_root": true,
+      "original_mounts_released": true,
+      "pid1_is_upgraded": true,
+      "ram_payload_completed": true,
+      "clean_jffs2_unmount": true,
+      "read_only_remount": true,
+      "kernel_healthy": true,
+      "malta_reset_reached": true,
+      "configuration_on_fresh_boot": true
+    },
+    "busy_inode_warnings": 0
+  }
+}

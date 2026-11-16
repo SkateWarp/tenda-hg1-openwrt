@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "build_id": "2026-11-16T00:11:40.983823+00:00",
+  "build_manifest_sha256": "6acabc7af0ffef5bd7194f24e5d365275328993f6f7b959134a626117e732479",
+  "source_manifest_sha256": "775fd9b5f957d4bea85d23927ecefec8e24e49bf63aeaba5fb4db26ae9b047a3",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true
+  },
+  "artifacts": {
+    "bank_report": {
+      "bytes": 2028,
+      "path": "bank-fit.json",
+      "sha256": "e05fc6c4586dbcbbcc20bd8ce7e01a353be9869d852d228a4267eef790b26ec0"
+    },
+    "board_report": {
+      "bytes": 7374,
+      "path": "board-kernel-check.json",
+      "sha256": "011dabee347fa2858a81daacf0a39fe0226d9b1af4bbe1ba4f14791f90791dc9"
+    },
+    "dtb": {
+      "bytes": 3853,
+      "path": "board.dtb",
+      "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "0a13952940bb702a361f8caf773fb005aff24f7864728f6d6e52b44869880072"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "kernel": {
+      "bytes": 1423321,
+      "path": "unsigned-kernel.bin",
+      "sha256": "33f899aa5773ec355ffab664165fe4e1dad97d7b48917a4c0511eb20faffacc2"
+    },
+    "kernel_config": {
+      "bytes": 58001,
+      "path": "kernel.config",
+      "sha256": "88279b87d23bf63d3b11161418a2f3cba046341e55071d66e9fb0a29147df349"
+    },
+    "openwrt_config": {
+      "bytes": 176677,
+      "path": "openwrt.config",
+      "sha256": "8cb8cd5e135395a554846cec5e6480a7f1381f9699cb0c49f828089e78f74e9e"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3840524,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "79d68e6d4befe8e95ee885ae42d81726a7a931c8c9f8825c3c8230785bc0b6ff"
+    },
+    "rootfs_report": {
+      "bytes": 35541,
+      "path": "rootfs-inspection.json",
+      "sha256": "796912d5927088c5dd4598dfd21762e2864c0ebaa5f9d0462fa5fc4c965a4d52"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "439273424d7a7c576a980a85a17b1a82ceaad9d867efb29d13f8e4c28471462c"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "835726b49978872e9f06bc731275e15fc6a21a81b351808ffb9ef5e6bc2eca58"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe"
+    }
+  },
+  "source_count": 1131,
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "kernel_version": "6.18.63",
+  "hardware_tested": false,
+  "finished_utc": "2026-11-16T00:14:54.652329+00:00"
+}

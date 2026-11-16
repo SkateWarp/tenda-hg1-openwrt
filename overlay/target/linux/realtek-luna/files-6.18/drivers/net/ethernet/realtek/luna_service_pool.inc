@@ -109,6 +109,9 @@ static void luna_svc_unpublish(unsigned int i)
 
 	luna_packet_withdraw_flow(luna_svc_flow(i));
 	luna_svc_ready[i] = false;
+	/* Revoke software RX before an offload or TX fence can defer cleanup.
+	 * Encryption reconciliation must not republish this retiring binding. */
+	luna_ds_port_retiring(luna_svc_flow(i));
 	for (k = 0; k < LUNA_SVC_VIDS; k++)
 		if ((READ_ONCE(luna_svc_vid_flow[k]) & 0xff) == luna_svc_flow(i))
 			WRITE_ONCE(luna_svc_vid_flow[k], 0);

@@ -16,6 +16,7 @@ static void luna_packet_withdraw(void)
 {
 	unsigned long flags;
 
+	WRITE_ONCE(luna_receive_admitted, false);
 	spin_lock_irqsave(&luna_packet_lock, flags);
 	omci_runtime_withdraw(&luna_packet_runtime);
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
@@ -25,6 +26,7 @@ static void luna_packet_withdraw_flow(u8 flow)
 {
 	unsigned long flags;
 
+	WRITE_ONCE(luna_receive_admitted, false);
 	spin_lock_irqsave(&luna_packet_lock, flags);
 	omci_runtime_withdraw_flow(&luna_packet_runtime, flow);
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
@@ -67,6 +69,8 @@ static const struct kernel_param_ops hg1_packet_uni_ops = {
 };
 module_param_cb(hg1_packet_uni, &hg1_packet_uni_ops, &hg1_packet_uni, 0600);
 MODULE_PARM_DESC(hg1_packet_uni, "HG1 packet endpoint: 0=prefer VEIP, then Ethernet UNI; 329=VEIP; 11=Ethernet UNI");
+
+#include "luna_manual_receive.inc"
 
 /* Caller holds luna_omci_lock. The HG1 has one physical Ethernet endpoint.
  * Auto prefers a usable VEIP, as HGUs can retain inactive PPTP bridge paths.
@@ -178,7 +182,9 @@ static u8 luna_packet_downstream_attributes(u16 gem)
 	unsigned int i;
 	u8 attributes = 0;
 
-	if (!READ_ONCE(luna_packet_enabled) || luna_packet_error)
+	if (!READ_ONCE(luna_packet_enabled))
+		return luna_manual_receive_attributes(gem);
+	if (luna_packet_error)
 		return 0;
 	for (i = 0; i < luna_packet_candidate.routes; i++) {
 		const struct omci_policy_route *r = &luna_packet_candidate.route[i];
@@ -201,6 +207,8 @@ static u8 luna_packet_downstream_attributes(u16 gem)
 static void luna_packet_downstream_sync(void)
 {
 	unsigned int i, k;
+	bool automatic = READ_ONCE(luna_packet_enabled);
+	unsigned int count = automatic ? luna_packet_candidate.routes : luna_manual_receive.count;
 
 	for (i = 0; i < LUNA_SVC_N; i++) {
 		u8 attributes;
@@ -212,10 +220,12 @@ static void luna_packet_downstream_sync(void)
 		    attributes != luna_ds_crypto.attributes[luna_svc_flow(i)])
 			luna_svc_teardown(i);
 	}
-	if (!READ_ONCE(luna_packet_enabled) || luna_packet_error)
+	if (automatic != READ_ONCE(luna_packet_enabled) ||
+	    (automatic ? luna_packet_error : luna_manual_receive.error))
 		return;
-	for (k = 0; k < luna_packet_candidate.routes; k++) {
-		u16 gem = luna_packet_candidate.route[k].path.gem_port;
+	for (k = 0; k < count; k++) {
+		u16 gem = automatic ? luna_packet_candidate.route[k].path.gem_port :
+				     luna_manual_receive.port[k].gem;
 		u8 attributes = luna_packet_downstream_attributes(gem);
 		int rc;
 
@@ -237,6 +247,24 @@ static void luna_packet_downstream_sync(void)
 			return;
 		}
 	}
+}
+
+/* Receiving on a confirmed downstream-only owner must not authorize WAN
+ * transmission. The NIC uses a separate receive gate and still validates its
+ * descriptor's binding before delivering the frame. */
+static bool luna_manual_receive_installed(void)
+{
+	unsigned int i;
+
+	if (luna_manual_receive_attributes(GPON_MCAST_GEM) &&
+	    luna_packet_ds_owner(GPON_MCAST_FLOW, GPON_MCAST_GEM))
+		return true;
+	for (i = 0; i < LUNA_SVC_N; i++)
+		if (luna_svc_owned[i] && luna_svc_downstream[i] && luna_svc_ready[i] &&
+		    luna_manual_receive_attributes(luna_svc_gem[i]) &&
+		    luna_packet_ds_owner(luna_svc_flow(i), luna_svc_gem[i]))
+			return true;
+	return false;
 }
 
 /* Resource readback is performed by the existing owners. A model route alone

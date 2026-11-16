@@ -61,6 +61,8 @@ static int luna_cam_xact(unsigned which, unsigned op, u8 flow, void *v, void *hi
     return failed && fault_mode != 3 ? -ETIMEDOUT : 0;
 }
 bool luna_gpon_data_ready(void);
+bool luna_gpon_receive_ready(void);
+static bool luna_receive_admitted;
 #include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
 static bool hg1_huawei_failed(void) { return false; }

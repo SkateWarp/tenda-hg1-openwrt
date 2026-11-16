@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "hardware_tested": false,
+  "scope": "Production route walk, service ownership, crypto transactions and NIC RX loop with modeled Linux and hardware boundaries; native ASan/UBSan and freestanding big-endian MIPS QEMU",
+  "tests": [
+    {
+      "command": "python3 tools/tenda-hg1/test_omci_services.py OmciServiceTests.test_packet_adapter_publication_and_owned_resources",
+      "status": "PASS",
+      "native_assertions": 4648,
+      "mips_assertions": 4648,
+      "native_scenarios": 29,
+      "mips_scenarios": 29
+    },
+    {
+      "command": "python3 tools/tenda-hg1/test_service_pool.py",
+      "status": "PASS",
+      "native_scenarios": 2296,
+      "mips_scenarios": 2296
+    },
+    {
+      "command": "python3 tools/tenda-hg1/test_rx_ingress.py",
+      "status": "PASS",
+      "native_assertions": 331441,
+      "mips_assertions": 291436,
+      "native_scenarios": 17305,
+      "mips_scenarios": 17304,
+      "concurrent_binding_publications": 20000,
+      "concurrent_snapshot_attempts": 20000
+    },
+    {
+      "command": "python3 tools/tenda-hg1/test_gem_encryption.py",
+      "status": "PASS",
+      "native_assertions": 423689,
+      "mips_assertions": 423689,
+      "native_scenarios": 5419,
+      "mips_scenarios": 5419
+    }
+  ],
+  "negative_control": {
+    "status": "EXPECTED_FAILURE",
+    "command": "HG1_RX_SOURCE_TREE=/home/anyelo/hg1-jffs2-20261115/reconstructed python3 tools/tenda-hg1/test_rx_ingress.py",
+    "nic_source_sha256": "cb56a5cf69590b2b12e0934fa9b003a499f48d5e7bd4145c150029235d151dea",
+    "observation": "The previous NIC RX loop fails the receive-only frame assertion with upstream admission disabled. The test uses the current binding adapter and previous NIC source.",
+    "failed_assertion": "wan_frames==1 && !lan_frames && !omci_frames"
+  },
+  "source_manifest_sha256": "775fd9b5f957d4bea85d23927ecefec8e24e49bf63aeaba5fb4db26ae9b047a3",
+  "verified_utc": "2026-11-16T00:12:51.942823+00:00"
+}
