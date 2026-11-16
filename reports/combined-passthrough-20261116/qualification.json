@@ -1,0 +1,54 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_PENDING",
+  "compiled_source": "f99bd777e8a9ea4076b806f508e05216326b4016",
+  "fixture_source": "b7bfd75a7fd9a0f30230197f91eba88bb8a7b2c0",
+  "source_files": 369,
+  "staged_files": 265,
+  "current_physical_source": "0c6e663f6d2028a8d163a21e0daaed010f6cfe0a",
+  "image": {
+    "bytes": 5294335,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "3eac92a52a446be42ad491f51d046cb14235beb81938c5c2b6724e248868fba6"
+  },
+  "rootfs": {
+    "bytes": 3850116,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "7d101c0c5cbc7ac9fa12b8e9ab4445b1cdf79bf1638cea3d3f66932a3ba83f32"
+  },
+  "kernel": {
+    "bytes": 1434692,
+    "path": "unsigned-kernel.bin",
+    "sha256": "a84233fa10a3ef6add59f1ee46da633d22bf6476ae876bc0c189af5e03741b43"
+  },
+  "qemu_malta_kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+  "image_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "native_mips_source_tests": 36,
+  "qemu_network_checks": 28,
+  "qemu_browser_checks": 45,
+  "qemu_browser_persistence": true,
+  "qemu_half_bridge_reconnect_checks": 15,
+  "package_count": 117,
+  "packages": {
+    "luci-app-hg1-19.apk": {
+      "bytes": 21707,
+      "sha256": "7243a0d35ff9db597a9da74316f9d650f1ec90a7b8f5c70a4ee977eb4a223909"
+    },
+    "tenda-hg1-port-policy-6.apk": {
+      "bytes": 8742,
+      "sha256": "4fcf5ee6fd8d79e940ba50276e8c91a56189a610fda90d04c946d25d30a1e9b0"
+    },
+    "omci-mib-1-r2.apk": {
+      "bytes": 8377,
+      "sha256": "2123ed9abc794771b9626c7b9cc0fcc2bafe13a08d19f035cdc6ef98e9b47cb8"
+    }
+  },
+  "scope": "The exact target rootfs ran on an isolated Malta control kernel. The combined driver packet path ran in native and big-endian MIPS fixtures. Half bridge route and lease transitions were applied by the lab."
+}

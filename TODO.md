@@ -2,7 +2,7 @@
 
 These requested administration changes follow the current driver and MIB work. They should remain in the standalone LuCI package and use neutral labels.
 
-- [ ] Extend LED configuration with controls for the Ethernet switch LED and the PWR LED, after checking the hardware control paths and their existing driver ownership.
-- [x] Move Telemetry from the GPON menu to Services, preserving its saved configuration and compatibility with existing bookmarks. Release 15 passes the browser and persistence checks; deployment on the test unit is pending.
+- [x] Expose the Ethernet switch and power LEDs through standard LED configuration.
+- [x] Move Telemetry to Services and retain the earlier bookmark and saved configuration.
 
-Power LED support uses the standard `leds-gpio` module and passes kernel off/on readback on the installed image. The [switch LED candidate](reports/switch-led-20261116/README.md) passes target build and standard LuCI persistence tests. Physical LAN control and visual confirmation remain pending. The [overlay rebase](reports/mib-dump-rollout-20261116/OVERLAY-REBASE.md) must keep configuration while replacing obsolete APK catalogue state after future firmware updates.
+The installed build uses the standard `leds-gpio` module for power and the switch driver for the Ethernet link and activity indicator. The [physical upgrade and warm boots](reports/upgrade-multicast-20261116/README.md) verified driver readback, retained configuration and reconciliation of the APK catalogue. Front-panel confirmation of the LED controls remains pending.
