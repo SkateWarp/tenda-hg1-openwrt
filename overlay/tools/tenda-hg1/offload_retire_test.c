@@ -13,12 +13,14 @@
 struct lock { pthread_mutex_t value; };
 #define LOCK_INIT { PTHREAD_MUTEX_INITIALIZER }
 static _Thread_local unsigned spin_depth, table_depth, tc_depth;
+static _Thread_local unsigned lookup_depth;
 static pthread_barrier_t install_barrier;
 static bool pause_at_install;
 #else
 struct lock { bool held; };
 #define LOCK_INIT { false }
 static unsigned spin_depth, table_depth, tc_depth;
+static unsigned lookup_depth;
 #endif
 typedef uint32_t u32;
 typedef uint8_t u8;
@@ -67,7 +69,7 @@ struct gpon_edge {
 };
 struct rtl9602c_l34 {
     bool ready, inhibited, retiring, engine_on, provisioned;
-    struct lock lock;
+    struct lock lock, lookup_lock;
     void *sw;
     unsigned owners, groups;
     struct gpon_edge edge;
@@ -83,9 +85,9 @@ struct rtl9602c_eth {
     void *fo, *dev;
     struct net_device *ndev, *wan_ndev;
 };
-struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); };
+struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); int (*block_atomic)(void *); };
 static struct rtl9602c_eth ep = {
-    .l34.lock = LOCK_INIT, .offload_retire_lock = LOCK_INIT
+    .l34.lock = LOCK_INIT, .l34.lookup_lock = LOCK_INIT, .offload_retire_lock = LOCK_INIT
 };
 static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
@@ -121,6 +123,8 @@ struct gpon_range_action { bool program, quiesce; int result; };
 static unsigned cfg, swctrl, register_writes, flushes, group_flushes, schedules, cases;
 static unsigned fail_flush, fail_groups;
 static bool fail_after, drop_disable, drop_enable, fail_reset;
+static unsigned reset_polls, inhibit_at_reset;
+static int rtl9602c_offload_block_atomic(void *cookie);
 static unsigned wan_row_writes, fail_wan_row;
 static bool check_wan_order;
 
@@ -142,7 +146,7 @@ static void lock_drop(struct lock *l)
 }
 static void mutex_lock(struct lock *l)
 {
-    assert(!spin_depth);
+    assert(!spin_depth && !lookup_depth);
 #ifndef HG1_OFFLOAD_MIPS
     if (l == &rtl9602c_l34_tc_mutex && pause_at_install)
         (void)pthread_barrier_wait(&install_barrier);
@@ -161,6 +165,12 @@ static void mutex_unlock(struct lock *l)
 }
 #define spin_lock_irqsave(l, flags) do { (flags) = 0; lock_take(l); spin_depth++; } while (0)
 #define spin_unlock_irqrestore(l, flags) do { (void)(flags); assert(spin_depth); spin_depth--; lock_drop(l); } while (0)
+#define raw_spin_lock_irqsave(l, flags) do { \
+    assert((l)==&ep.l34.lookup_lock && !lookup_depth); (flags)=0; lock_take(l); lookup_depth++; \
+} while(0)
+#define raw_spin_unlock_irqrestore(l, flags) do { \
+    (void)(flags); assert((l)==&ep.l34.lookup_lock && lookup_depth==1); lookup_depth--; lock_drop(l); \
+} while(0)
 
 static void schedule_work(struct work_struct *w)
 {
@@ -200,13 +210,13 @@ static void cancel_delayed_work(struct work_struct *w)
 }
 static u32 l34_rd(struct rtl9602c_l34 *l, u32 off)
 {
-    assert(table_depth && l == &ep.l34);
+    assert(l == &ep.l34 && (table_depth || (off == L34_GLB_CFG && lookup_depth)));
     if (off == L34_GLB_CFG) return cfg;
     assert(off == L34_SWTCR0); return swctrl;
 }
 static void l34_wr(struct rtl9602c_l34 *l, u32 off, u32 value)
 {
-    assert(table_depth && l == &ep.l34); register_writes++;
+    assert(l == &ep.l34 && (off == L34_GLB_CFG ? lookup_depth : table_depth)); register_writes++;
     if (off == L34_GLB_CFG) {
         if ((value & 1) ? !drop_enable : !drop_disable) cfg = value;
     } else if (off == L34_SWTCR0) swctrl = value;
@@ -236,8 +246,13 @@ static int l34_tbl_write(struct rtl9602c_l34 *l, enum l34_tbl tbl, u16 idx,
         assert(!words[i]);
     return ++wan_row_writes == fail_wan_row ? -ETIMEDOUT : 0;
 }
-#define readl_poll_timeout(addr, value, condition, delay, limit) \
-    ((value) = 0, fail_reset ? -ETIMEDOUT : ((condition) ? 0 : -ETIMEDOUT))
+#define readl_poll_timeout(addr, value, condition, delay, limit) ({ \
+    (value)=0; \
+    if(inhibit_at_reset && ++reset_polls==inhibit_at_reset) { \
+        int gate=rtl9602c_offload_block_atomic(&ep); assert(!gate || gate==-EAGAIN); \
+    } \
+    fail_reset ? -ETIMEDOUT : ((condition) ? 0 : -ETIMEDOUT); \
+})
 #include "offload_engine.inc"
 
 static int rtl9602c_ipmc_quiesce(struct rtl9602c_eth *e)
@@ -337,7 +352,8 @@ static int hg1_huawei_quiesce(void) { return 0; }
 
 static void reset(void)
 {
-    assert(!spin_depth && !table_depth && !tc_depth && !bosa_held);
+    assert(!spin_depth && !lookup_depth && !table_depth && !tc_depth && !bosa_held);
+    reset_polls=inhibit_at_reset=0;
     fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
     luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
     luna_receive_admitted = true;
@@ -503,7 +519,8 @@ static void lifecycle(void)
 {
     reset();
     assert(rtl9602c_offload_ops.quiesce(&ep, false) == -EAGAIN);
-    assert(ep.l34.inhibited && !ep.offload_closed && !register_writes);
+    assert(ep.l34.inhibited && !ep.offload_closed && !(cfg & BIT(0)));
+    assert(!ep.l34.engine_on && ep.l34.owners == 2 && ep.l34.groups == 3);
     rtl9602c_offload_ops.resume(&ep);
     assert(ep.l34.inhibited); /* A pending close cannot be reopened. */
     run_work(&ep.offload_retire_work);
@@ -726,8 +743,84 @@ static void install_interleaving(void)
     cases++;
 }
 #endif
+static void crypto_gate(void)
+{
+    reset(); cfg=0xa5a50001u;
+#ifdef HG1_OFFLOAD_IPMC
+    assert(luna_data_offload_block()==-EAGAIN);
+#else
+    assert(!luna_data_offload_block());
+#endif
+    assert(ep.l34.inhibited && !ep.offload_closed && !ep.l34.engine_on);
+    assert(cfg==0xa5a50000u && luna_omci.offload_retry);
+    assert(ep.l34.owners==2 && ep.l34.groups==3 && !flushes && !group_flushes);
+    rtl9602c_offload_resume(&ep); assert(ep.l34.inhibited && !(cfg&1));
+    run_work(&ep.offload_retire_work);
+    assert(ep.offload_closed && !ep.l34.owners && !ep.l34.groups);
+    rtl9602c_offload_resume(&ep);
+    assert(!ep.l34.inhibited && !ep.l34.engine_on && !(cfg&1));cases++;
+
+    reset();drop_disable=true;
+    assert(luna_data_offload_block()==-EIO);
+    assert(ep.l34.inhibited && ep.l34.engine_on && (cfg&1) && !ep.offload_closed);
+    assert(ep.l34.owners==2 && ep.offload_retire_work.pending);
+    run_work(&ep.offload_retire_work);assert(!ep.offload_closed);
+    drop_disable=false;
+#ifdef HG1_OFFLOAD_IPMC
+    assert(luna_data_offload_block()==-EIO); /* prior cleanup remains unacknowledged */
+#else
+    assert(!luna_data_offload_block());
+#endif
+    assert(!ep.l34.engine_on && !(cfg&1) && !ep.offload_closed);
+    run_work(&ep.offload_retire_work);assert(ep.offload_closed);cases++;
+
+    reset();ep.offload_stopping=true;
+    assert(luna_data_offload_block()==-ENODEV && !register_writes && !schedules);cases++;
+    reset();luna_omci.offload=NULL;
+    assert(!luna_data_offload_block() && !register_writes && !luna_omci.offload_retry);cases++;
+    reset();ep.offload_managed=false;
+    assert(!luna_data_offload_block() && !register_writes && !schedules);cases++;
+    reset();ep.l34.ready=false;
+#ifdef HG1_OFFLOAD_IPMC
+    assert(luna_data_offload_block()==-EAGAIN && ep.l34.inhibited && !register_writes);cases++;
+#else
+    assert(!luna_data_offload_block() && ep.l34.inhibited && !register_writes);cases++;
+#endif
+
+    /* Older adapters expose only the stronger full-retirement handshake. */
+    static const struct luna_offload_ops legacy={.quiesce=rtl9602c_offload_quiesce,
+        .resume=rtl9602c_offload_resume};
+    reset();luna_omci.offload=&legacy;
+    assert(luna_data_offload_block()==-EAGAIN && ep.l34.inhibited && !(cfg&1));
+    assert(!ep.offload_closed && ep.l34.owners==2);
+    run_work(&ep.offload_retire_work);assert(!luna_data_offload_block());cases++;
+
+    /* An inhibitor arriving in either reset window must win over the
+     * final enable, even though the install already holds the table lock. */
+    for(unsigned point=1;point<=2;point++) {
+        reset();cfg=0;ep.l34.engine_on=false;inhibit_at_reset=point;
+        mutex_lock(&ep.l34.lock);
+        assert(l34_engine_on(&ep.l34)==-EAGAIN);
+        mutex_unlock(&ep.l34.lock);
+        assert(ep.l34.inhibited && !ep.l34.engine_on && !(cfg&1));
+        assert(ep.l34.owners==2 && ep.offload_retire_work.pending);cases++;
+    }
+}
+
+#ifdef HG1_OFFLOAD_MIPS
+static void number(unsigned n)
+{
+    char text[16];unsigned i=sizeof(text)-1;text[i]=0;
+    do{text[--i]='0'+n%10;n/=10;}while(n);
+    puts(text+i);
+}
+#endif
 int main(void)
 {
+#ifdef HG1_OFFLOAD_IPMC
+    puts("Optional IP multicast gate policy: full acknowledgement required.");
+#endif
+    crypto_gate();
     lifecycle(); faults(); nic_reset(); optical_stop();
     wan_events(); wan_cleanup_faults();
 #ifndef HG1_OFFLOAD_MIPS
@@ -735,6 +828,7 @@ int main(void)
     printf("Offload retirement: %u lifecycle, fault and concurrency scenarios passed\n", cases);
 #else
     puts("Offload retirement: MIPS lifecycle and fault scenarios passed");
+    number(cases);
 #endif
     return 0;
 }

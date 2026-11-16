@@ -3,6 +3,7 @@
 from pathlib import Path
 import os
 import re
+import resource
 import subprocess
 import tempfile
 import unittest
@@ -53,7 +54,8 @@ class OffloadRetirementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='hg1-offload-retire-') as name:
             tmp = Path(name)
             start = header.index('static inline bool rtl9602c_l34_programming_blocked(')
-            functions = [header[start:header.index('\n}\n', start) + 3]]
+            functions = [header[start:header.index('\n}\n', start) + 3],
+                         (ETH / 'luna_l34_gate.inc').read_text()]
             for signature in ('static int l34_engine_on(', 'int rtl9602c_l34_quiesce(',
                               'int rtl9602c_l34_wan_release('):
                 start = source.index(signature)
@@ -71,6 +73,10 @@ class OffloadRetirementTests(unittest.TestCase):
                      'L34_WORDS_EXTIP', 'L34_WORDS_PPPOE', 'L34_WORDS_ARP')
             definitions = [re.search(r'^#define\s+' + name + r'\s+[^\n]+',
                                      header, re.M).group(0) for name in names]
+            start = header.index('#define RTL9602C_IPMC_SUPPORTED')
+            definitions.append(header[start:header.index('\n\n', start)])
+            self.assertIn('#if RTL9602C_IPMC_SUPPORTED', (ETH/'rtl9602c_ipmc.c').read_text())
+            self.assertIn('#if RTL9602C_IPMC_SUPPORTED', (ETH/'hg1_offload_retire.inc').read_text())
             start = header.index('enum l34_tbl {')
             definitions.append(header[start:header.index('\n};', start) + 3])
             (tmp / 'offload_registers.inc').write_text('\n'.join(definitions) + '\n')
@@ -99,6 +105,7 @@ class OffloadRetirementTests(unittest.TestCase):
             (tmp / 'optical_registers.inc').write_text('\n'.join(definitions) + '\n')
             resets = []
             for signature in ('static int luna_data_offload_quiesce(',
+                              'static int luna_data_offload_block(',
                               'static void luna_data_suspend(',
                               'int luna_gpon_nic_reset_begin(',
                               'void luna_gpon_nic_reset_abort(',
@@ -119,11 +126,14 @@ class OffloadRetirementTests(unittest.TestCase):
             resets.append(optical[start:optical.index('\n}\n', start) + 3])
             (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
             self.run_component(tmp, 'offload_retire_test.c')
+            self.run_component(tmp, 'offload_retire_test.c',
+                               ['-DHG1_OFFLOAD_IPMC', '-DCONFIG_IP_MROUTE=1',
+                                '-DCONFIG_BRIDGE_IGMP_SNOOPING=1', '-DCONFIG_NET_SWITCHDEV=1'])
 
-    def run_component(self, tmp, filename):
+    def run_component(self, tmp, filename, extra_flags=()):
         flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                  '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
-                 '-I' + str(tmp), '-I' + str(ETH)]
+                 '-I' + str(tmp), '-I' + str(ETH), *extra_flags]
         test = str(ROOT / 'tools/tenda-hg1' / filename)
         host = tmp / 'host'
         subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
@@ -144,4 +154,5 @@ class OffloadRetirementTests(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     unittest.main()

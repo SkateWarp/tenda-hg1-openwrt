@@ -23,6 +23,18 @@
 static u32 cam[128], regs[1536];
 static u32 luna_aes_faults;
 static unsigned steps, fault_at, fault_mode, writes, checks, cases, tx_count;
+static unsigned gate_calls;
+static int gate_error;
+static bool lookup_open;
+static bool gate_error_once, cam_read_seen[128];
+/* Real gate/retirement callbacks run in the offload suite. This boundary
+ * tests refusal before the production CAM/attribute operations. */
+static int luna_data_offload_block(void)
+{
+    gate_calls++;
+    if(gate_error) { int error=gate_error;if(gate_error_once)gate_error=0;return error; }
+    lookup_open=false;return 0;
+}
 static u8 last_tx[GPON_PLOAM_US_LEN];
 static bool luna_data_admitted, luna_activation_ready;
 /* Fail CAM commands before/after effect, or silently drop a write. Plain
@@ -32,6 +44,8 @@ static u32 gpon_rd(unsigned reg)
 { CHECK(!(reg & 3) && reg / 4 < ARRAY_SIZE(regs)); return regs[reg / 4]; }
 static void gpon_wr(unsigned reg, u32 value)
 {
+    if(reg>=GPON_GTC_DS_TRAFFIC_CFG && reg<GPON_GTC_DS_TRAFFIC_CFG+128*DS_TRAFFIC_CFG_STRIDE)
+        CHECK(!lookup_open);
     bool hit = fault();
     CHECK(!(reg & 3) && reg / 4 < ARRAY_SIZE(regs));
     if (!hit || fault_mode == 2) regs[reg / 4] = value;
@@ -44,6 +58,7 @@ static void gpon_field(unsigned reg, unsigned hi, unsigned lo, u32 value)
 }
 static int luna_port_cam_write(u8 flow, u16 port)
 {
+    CHECK(!lookup_open);
     bool hit = fault();
     CHECK(flow < 128 && port < 4096);
     if (!hit || fault_mode == 2) cam[flow] = BIT(16) | port;
@@ -51,7 +66,7 @@ static int luna_port_cam_write(u8 flow, u16 port)
     return hit && fault_mode != 3 ? -ETIMEDOUT : 0;
 }
 static int gpon_ds_cam_read(u8 flow)
-{ CHECK(flow < 128); return fault() ? -EIO : (int)cam[flow]; }
+{ CHECK(flow < 128); cam_read_seen[flow]=true; return fault() ? -EIO : (int)cam[flow]; }
 static int luna_cam_xact(unsigned which, unsigned op, u8 flow, void *v, void *hit)
 {
     bool failed = fault();
@@ -95,6 +110,8 @@ static void reset(void)
     onu.ops = &ops; onu.cfg = &cfg; onu.onu_id = 7; onu.state = GPON_O5_OPERATION;
     memcpy(onu.sn, "TEST1234", 8);
     steps = fault_at = fault_mode = writes = tx_count = 0;
+    gate_calls=0;gate_error=0;lookup_open=true;
+    gate_error_once=false;memset(cam_read_seen,0,sizeof(cam_read_seen));
     cases++;
 }
 static void notify(u16 port, u8 bits, u8 destination)
@@ -320,8 +337,55 @@ static void number(unsigned n)
     do { out[--i] = '0' + n % 10; n /= 10; } while (n);
     puts(out + i);
 }
+static void independent_gate(void)
+{
+    const int errors[]={-EIO,-EAGAIN,-ENODEV};
+    for(unsigned i=0;i<ARRAY_SIZE(errors);i++) {
+        reset();gate_error=errors[i];
+        CHECK(luna_ds_port_install(85,0,3)==errors[i]);
+        CHECK(!writes && !cam[85] && !attr(85));
+        CHECK(luna_ds_crypto.state[85]==LUNA_DS_UNUSED && luna_ds_crypto_ready);
+        unsigned calls=gate_calls;
+        CHECK(!luna_ds_crypto_reconcile() && !writes && lookup_open);
+        CHECK(gate_calls==calls && !cam_read_seen[85]);
+        gate_error=0;CHECK(luna_ds_port_install(85,0,3)==0);
+        CHECK(!lookup_open && luna_ds_crypto_ready && luna_ds_crypto.state[85]==LUNA_DS_APPLIED);
+        lookup_open=true;gate_error=errors[i];unsigned before=writes;
+        notify(0,3,7);
+        CHECK(lookup_open && writes==before && !(attr(85)&LUNA_DS_AES));
+        CHECK(luna_ds_encrypted(0) && luna_ds_crypto.state[85]==LUNA_DS_PENDING);
+        CHECK(!luna_ds_crypto_ready && !luna_gpon_receive_ready());
+        gate_error=0;CHECK(!luna_ds_crypto_reconcile());
+        CHECK(!lookup_open && luna_ds_crypto_ready && (attr(85)&LUNA_DS_AES));
+    }
+    reset();unsigned calls=gate_calls;
+    notify(4095,3,7);CHECK(gate_calls==calls && !writes && lookup_open);
+
+    /* A routine pre-CAM gate refusal cannot create an invalid INSTALLING
+     * entry which aborts another port's pending encryption batch. */
+    reset();CHECK(!luna_ds_port_install(90,5,3));lookup_open=true;
+    gate_error=-EAGAIN;gate_error_once=true;
+    CHECK(luna_ds_port_install(85,0,3)==-EAGAIN);
+    CHECK(luna_ds_crypto.state[85]==LUNA_DS_UNUSED);
+    memset(cam_read_seen,0,sizeof(cam_read_seen));
+    notify(5,3,7);
+    CHECK(!cam_read_seen[85] && cam_read_seen[90]);
+    CHECK((attr(90)&LUNA_DS_AES) && luna_ds_crypto_ready && !lookup_open);
+    CHECK(!luna_ds_port_install(85,0,3));
+
+    /* Before a hardware write is submitted, preserve an existing confirmed
+     * identity and receive binding rather than manufacturing uncertainty. */
+    reset();CHECK(!luna_ds_port_install(85,0,3));
+    struct luna_rx_binding old;CHECK(rx_snapshot_now(85,&old));
+    gate_error=-EAGAIN;lookup_open=true;
+    CHECK(luna_ds_port_install(85,0,1)==-EAGAIN);
+    CHECK(luna_ds_crypto.state[85]==LUNA_DS_APPLIED && attr(85)==3);
+    CHECK(luna_gpon_rx_validate(&old) && luna_ds_crypto_ready && lookup_open);
+}
+
 int main(void)
 {
+    independent_gate();
     wire_and_lifetime(); shared_and_reset(); failure_recovery(); receive_bindings();
     identity_encoding();
     puts("GPON GEM encryption: PASS; assertions / scenarios:");

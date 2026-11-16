@@ -65,6 +65,7 @@ static int luna_ds_crypto_reconcile(void)
 {
 	unsigned int i;
 	int rc;
+	bool blocked = false;
 
 	for (i = 0; i < LUNA_DS_FLOWS; i++) {
 		u32 reg, expected;
@@ -72,6 +73,12 @@ static int luna_ds_crypto_reconcile(void)
 		if (luna_ds_crypto.state[i] != LUNA_DS_PENDING &&
 		    luna_ds_crypto.state[i] != LUNA_DS_INSTALLING)
 			continue;
+		if (!blocked) {
+			rc = luna_data_offload_block();
+			if (rc)
+				return rc;
+			blocked = true;
+		}
 		rc = gpon_ds_cam_read(i);
 		if (rc < 0 || !(rc & BIT(16)) ||
 		    (rc & 0xfff) != luna_ds_crypto.port[i])
@@ -145,6 +152,11 @@ static int luna_ds_port_install(unsigned int flow, u16 port, u32 attributes)
 	    (luna_ds_crypto.state[flow] != LUNA_DS_UNUSED &&
 	     luna_ds_crypto.port[flow] != port))
 		return -EBUSY;
+	/* No CAM write is submitted before this acknowledgement. Preserve an
+	 * existing owner, or leave an unused slot unused, on a refused gate. */
+	rc = luna_data_offload_block();
+	if (rc)
+		return rc;
 	luna_rx_binding_set(flow, 0, false);
 	luna_ds_crypto.port[flow] = port;
 	luna_ds_crypto.attributes[flow] = attributes;

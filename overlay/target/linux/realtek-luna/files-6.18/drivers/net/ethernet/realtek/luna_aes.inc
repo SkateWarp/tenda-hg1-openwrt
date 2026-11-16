@@ -36,10 +36,22 @@ static bool luna_aes_park_valid(void)
 static int gpon_aes_cancel_switch(void)
 {
 	u32 now;
+	int ret;
 
 	if (!READ_ONCE(luna_activation_ready)) {
 		luna_aes_fault(LUNA_AES_CANCEL_FAULT, true);
 		return -EAGAIN;
+	}
+	/* Refreshing our already checked past comparator is not a new key
+	 * transition. Do not repeatedly withdraw acceleration while the OLT
+	 * has not yet supplied its switching time. */
+	if (!luna_aes_park_valid() ||
+	    (luna_aes_faults & (LUNA_AES_CANCEL_FAULT | LUNA_AES_ARM_FAULT))) {
+		ret = luna_data_offload_block();
+		if (ret) {
+			luna_aes_fault(LUNA_AES_CANCEL_FAULT, true);
+			return ret;
+		}
 	}
 	now = gpon_rd(GPON_GTC_DS_SUPERFRAME_CNT) & LUNA_AES_FRAME_MASK;
 
@@ -58,8 +70,14 @@ static int gpon_aes_cancel_switch(void)
 static int gpon_aes_stage_key(const u8 *key)
 {
 	unsigned int idx, i;
+	int ret;
 
 	luna_aes_fault(LUNA_AES_LOAD_FAULT, true);
+	if (!luna_aes_park_valid())
+		return -EAGAIN;
+	ret = luna_data_offload_block();
+	if (ret)
+		return ret;
 	if (!luna_aes_park_valid())
 		return -EAGAIN;
 	gpon_wr(0x3010, 0);
@@ -94,13 +112,26 @@ static int gpon_aes_stage_key(const u8 *key)
 static int gpon_aes_arm_switch(u32 frame)
 {
 	u32 distance;
+	int ret;
 
-	/* Rejected input has no hardware effect. Keep the retained schedule,
-	 * valid parking and any earlier real fault exactly as they were. */
+	/* Initial input rejection has no hardware effect. If the time expires
+	 * during closure, keep the comparator but retain the requested cleanup. */
 	if (!READ_ONCE(luna_activation_ready))
 		return -EAGAIN;
 	if (frame & ~LUNA_AES_FRAME_MASK)
 		return -EINVAL;
+	distance = (frame - gpon_rd(GPON_GTC_DS_SUPERFRAME_CNT)) & LUNA_AES_FRAME_MASK;
+	if (!distance || distance >= (1u << 29))
+		return -ETIME;
+	if (luna_aes_faults & (LUNA_AES_LOAD_FAULT | LUNA_AES_CANCEL_FAULT))
+		return -EAGAIN;
+	ret = luna_data_offload_block();
+	if (ret) {
+		luna_aes_fault(LUNA_AES_ARM_FAULT, true);
+		return ret;
+	}
+	/* Revalidate after acquiring the atomic gate; a comparator write must
+	 * not install a time that elapsed during concurrent gate activity. */
 	distance = (frame - gpon_rd(GPON_GTC_DS_SUPERFRAME_CNT)) & LUNA_AES_FRAME_MASK;
 	if (!distance || distance >= (1u << 29))
 		return -ETIME;

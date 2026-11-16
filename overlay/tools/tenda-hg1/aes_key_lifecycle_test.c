@@ -8,6 +8,7 @@
 #include "gpon_ploam.h"
 
 #define BIT(n) (1u << (n))
+#define ARRAY_SIZE(a) (sizeof(a)/sizeof((a)[0]))
 #define READ_ONCE(a) (a)
 #define WRITE_ONCE(a, b) ((a) = (b))
 #define CHECK(x) do { checks++; assert(x); } while (0)
@@ -43,6 +44,20 @@ static int bad_word, fault_kind, fault_enabled, busy, entropy_ready, ploam_tx_db
 static bool luna_activation_ready, luna_data_admitted, luna_ds_crypto_ready;
 static unsigned luna_us_ploam_full_drops;
 static u32 regs[0x5204 / 4];
+static unsigned gate_calls, gate_frame_advance;
+static int gate_error;
+static bool offload_lookup;
+/* The actual gate/cleanup callback runs in test_offload_retire.py. Here its
+ * boundary can refuse a request or let the superframe advance while closing. */
+static int luna_data_offload_block(void)
+{
+    gate_calls++;
+    if(gate_error)return gate_error;
+    offload_lookup=false;
+    regs[0x1048/4]=(regs[0x1048/4]+gate_frame_advance)&0x3fffffff;
+    gate_frame_advance=0;
+    return 0;
+}
 static u16 bank[8];
 static u8 messages[6][12];
 static bool completed[8];
@@ -69,6 +84,7 @@ static u32 gpon_rd(u32 off)
 }
 static void gpon_wr(u32 off, u32 value)
 {
+    if(off==0x3010 || off==0x3020 || off==0x3024)CHECK(!offload_lookup);
     CHECK(!(off & 3) && off < sizeof(regs)); writes++;
     if (off == 0x3014) {
         switch_writes++;
@@ -194,6 +210,7 @@ static void reset(void)
     entropy_ready = 1; tx_budget = 1000;
     luna_activation_ready = luna_data_admitted = luna_ds_crypto_ready = true;
     luna_aes_faults = 0; luna_aes_parked = false;
+    gate_calls=gate_frame_advance=0;gate_error=0;offload_lookup=true;
     regs[0x1048 / 4] = 100;
     regs[0x3014 / 4] = 0xc0008000;
     regs[0x3024 / 4] = 0xa5a50000;
@@ -450,8 +467,67 @@ static void number(unsigned n)
     do { out[--i] = '0' + n % 10; n /= 10; } while (n);
     puts(out + i);
 }
+static void independent_gate(void)
+{
+    const int errors[]={-EIO,-EAGAIN,-ENODEV};
+    for(unsigned i=0;i<ARRAY_SIZE(errors);i++) {
+        reset();gate_error=errors[i];unsigned before=writes;
+        CHECK(gpon_aes_cancel_switch()==errors[i] && writes==before);
+        CHECK(luna_aes_faults&LUNA_AES_CANCEL_FAULT);
+        CHECK(offload_lookup && !luna_gpon_data_ready());
+
+        reset();CHECK(request()==6);offload_lookup=true;gate_error=errors[i];before=writes;
+        CHECK(gpon_aes_stage_key(onu.aes_key)==errors[i] && writes==before);
+        CHECK((luna_aes_faults&LUNA_AES_LOAD_FAULT) && offload_lookup);
+        unsigned calls=gate_calls;
+        CHECK(gpon_aes_arm_switch(110)==-EAGAIN && writes==before && gate_calls==calls);
+        gate_error=0;CHECK(!gpon_aes_stage_key(onu.aes_key));
+        CHECK(!luna_aes_faults && !offload_lookup);
+
+        reset();CHECK(request()==6);offload_lookup=true;gate_error=errors[i];before=writes;
+        CHECK(gpon_aes_arm_switch(110)==errors[i] && writes==before);
+        CHECK(luna_aes_parked && (luna_aes_faults&LUNA_AES_ARM_FAULT));
+        CHECK(!luna_gpon_data_ready());
+        /* A valid old park must not clear an unresolved gate fault. */
+        CHECK(gpon_aes_cancel_switch()==errors[i] && writes==before);
+        CHECK((luna_aes_faults&LUNA_AES_CANCEL_FAULT) && !luna_gpon_data_ready());
+        gate_error=0;CHECK(!gpon_aes_cancel_switch());
+        CHECK(!gpon_aes_arm_switch(110));
+        CHECK(!luna_aes_faults && !offload_lookup);
+        offload_lookup=true;gate_error=errors[i];before=writes;
+        CHECK(gpon_aes_cancel_switch()==errors[i] && writes==before);
+        CHECK(!luna_aes_parked && (regs[0x3014/4]&0x3fffffff)==110);
+        CHECK((luna_aes_faults&LUNA_AES_CANCEL_FAULT) && offload_lookup);
+        gate_error=0;CHECK(!gpon_aes_cancel_switch() && !offload_lookup);
+    }
+    /* A past-to-past refresh must not keep withdrawing the accelerator
+     * throughout the OLT negotiation window. */
+    reset();CHECK(request()==6);offload_lookup=true;
+    unsigned calls=gate_calls;
+    for(unsigned poll=0;poll<20;poll++) {
+        CHECK(!gpon_ploam_poll_keys(&onu));
+        CHECK(gate_calls==calls && offload_lookup && luna_gpon_data_ready());
+    }
+    /* Retain the old comparator when the future time expires at closure. */
+    reset();CHECK(request()==6);unsigned before=writes;
+    u32 parked=regs[0x3014/4];gate_frame_advance=11;
+    CHECK(gpon_aes_arm_switch(110)==-ETIME && writes==before);
+    CHECK(regs[0x3014/4]==parked && luna_aes_parked && !luna_aes_faults);
+    calls=gate_calls;
+    for(unsigned retry=0;retry<3;retry++)
+        CHECK(gpon_aes_arm_switch(110)==-ETIME && gate_calls==calls && writes==before);
+    reset();before=writes;
+    CHECK(gpon_aes_stage_key(onu.aes_key)==-EAGAIN);
+    CHECK(!gate_calls && writes==before && offload_lookup);
+    /* The real common key reset re-establishes its parking sentinel before
+     * starting a new round, even if a previous schedule was retained. */
+    onu.aes_switch_time=110;CHECK(request()==6);
+    CHECK(onu.aes_switch_time==0xffffffffu && onu.key_staged);
+}
+
 int main(void)
 {
+    independent_gate();
     register_observation(); generations(); deferred();
 #ifdef HG1_AES_REJECTED_FIRST
     rejected_schedule(); final_completion_sample();

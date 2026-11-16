@@ -2,6 +2,7 @@
 """Execute production GPON service ownership code at failed hardware boundaries."""
 from pathlib import Path
 import os
+import resource
 import subprocess
 import tempfile
 import unittest
@@ -65,4 +66,5 @@ class ServicePoolTests(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     unittest.main()

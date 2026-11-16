@@ -2,6 +2,7 @@
 """Exercise actual PLOAM and GEM cipher installation on host and big-endian MIPS."""
 from pathlib import Path
 import os
+import resource
 import subprocess
 import tempfile
 import unittest
@@ -65,4 +66,5 @@ typedef uint64_t u64; typedef int32_t s32;
 
 
 if __name__ == '__main__':
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     unittest.main()

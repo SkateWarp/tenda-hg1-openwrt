@@ -39,6 +39,46 @@ static void rtl9602c_offload_retire_work(struct work_struct *work)
 	spin_unlock_irqrestore(&ep->offload_retire_lock, flags);
 }
 
+/* Caller holds offload_retire_lock, then the short master-bit lock. Full
+ * cleanup still requires TC/table exclusion in the process worker. */
+static int rtl9602c_offload_gate_locked(struct rtl9602c_eth *ep, bool fresh)
+{
+	int rc;
+
+	if (!READ_ONCE(ep->l34.inhibited) || fresh) {
+		ep->offload_closed = false;
+		ep->offload_error = -EAGAIN;
+	}
+	rc = rtl9602c_l34_inhibit(&ep->l34);
+	if (rc) {
+		ep->offload_closed = false;
+		ep->offload_error = rc;
+	}
+	if (!ep->offload_closed)
+		schedule_work(&ep->offload_retire_work);
+	return rc;
+}
+
+static int rtl9602c_offload_block_atomic(void *cookie)
+{
+	struct rtl9602c_eth *ep = cookie;
+	unsigned long flags;
+	int rc;
+
+	if (!ep->offload_managed)
+		return 0;
+	spin_lock_irqsave(&ep->offload_retire_lock, flags);
+	rc = ep->offload_stopping ? -ENODEV : rtl9602c_offload_gate_locked(ep, false);
+#if RTL9602C_IPMC_SUPPORTED
+	/* An L2 multicast LUT entry is not covered by the L34 master bit.
+	 * This optional build must await its full worker acknowledgement. */
+	if (!rc && !ep->offload_closed)
+		rc = ep->offload_error ?: -EAGAIN;
+#endif
+	spin_unlock_irqrestore(&ep->offload_retire_lock, flags);
+	return rc;
+}
+
 static int rtl9602c_offload_quiesce(void *cookie, bool wait)
 {
 	struct rtl9602c_eth *ep = cookie;
@@ -51,16 +91,10 @@ static int rtl9602c_offload_quiesce(void *cookie, bool wait)
 	if (ep->offload_stopping) {
 		rc = -ENODEV;
 	} else {
-		/* Reset callers need a fresh acknowledgement, even if a prior
-		 * close succeeded before the hardware reset. */
-		if (!READ_ONCE(ep->l34.inhibited) || wait) {
-			WRITE_ONCE(ep->l34.inhibited, true);
-			ep->offload_closed = false;
-			ep->offload_error = -EAGAIN;
-		}
+		/* Reset callers need a fresh acknowledgement. Atomic callers
+		 * already close master lookup before the worker can run. */
+		rtl9602c_offload_gate_locked(ep, wait);
 		rc = ep->offload_closed ? 0 : ep->offload_error ?: -EAGAIN;
-		if (!ep->offload_closed)
-			schedule_work(&ep->offload_retire_work);
 	}
 	spin_unlock_irqrestore(&ep->offload_retire_lock, flags);
 	if (wait && rc != -ENODEV) {
@@ -84,7 +118,7 @@ static void rtl9602c_offload_resume(void *cookie)
 		if (ep->offload_closed) {
 			ep->offload_closed = false;
 			ep->offload_error = 0;
-			WRITE_ONCE(ep->l34.inhibited, false);
+			rtl9602c_l34_allow(&ep->l34);
 		} else {
 			/* First admission also requires an empty, disabled engine. */
 			schedule_work(&ep->offload_retire_work);
@@ -96,6 +130,7 @@ static void rtl9602c_offload_resume(void *cookie)
 static const struct luna_offload_ops rtl9602c_offload_ops = {
 	.quiesce = rtl9602c_offload_quiesce,
 	.resume = rtl9602c_offload_resume,
+	.block_atomic = rtl9602c_offload_block_atomic,
 };
 
 static void rtl9602c_offload_retire_stop(void *cookie)

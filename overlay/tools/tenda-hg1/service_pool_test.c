@@ -226,6 +226,9 @@ static u8 luna_svc_qid(unsigned i);
 static int luna_data_retire(void);
 static int gpon_ds_cam_clean(unsigned int f);
 #include "rx_binding_test_boundary.h"
+/* Resource ownership is isolated here; gate refusal and real callback
+ * ordering execute in the GEM-encryption and offload suites. */
+static int luna_data_offload_block(void) { return 0; }
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "luna_downstream_pool.inc"
