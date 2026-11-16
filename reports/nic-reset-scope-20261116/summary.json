@@ -1,0 +1,61 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "772d0189947b7dfb3f43c4148032e3da4f8cb30b",
+  "source_manifest_sha256": "6cedd6a056f697347d362adbef4c8ce6cf530f37d4cbea97d7d156d7d01feaf3",
+  "build_id": "2026-11-16T05:49:40.011529+00:00",
+  "checked_at_utc": "2026-11-16T06:00:02.451556+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424723,
+      "path": "unsigned-kernel.bin",
+      "sha256": "72e5ea51569e87ec76bc258e18e27ee5e29702dd45cce884f7a7c0f35a94e9ca"
+    },
+    "rootfs": {
+      "bytes": 3841516,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "c0d7029ce92950458e979872c875c2d620bd27210c551cb23d727a866d99ed61"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "1118ddb3efe1be02933bf51445fe01d7ce123c05a9c57724ca00bfb54e3585cf"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "2d92d9c8585260baafc6ce88b316561aa7dc4df52e38239ba9fcf19ef42a1c33"
+    }
+  },
+  "factory_crc32": "9bc17141",
+  "gpon_provision_package": "1-r12",
+  "checks": {
+    "recovery_scenarios_per_arch": 49,
+    "recovery_assertions_per_arch": 112660,
+    "startup_scenarios_per_arch": 23,
+    "startup_assertions_per_arch": 13041,
+    "predecessor_runtime_failures_reproduced": 2,
+    "offload_retirement_scenarios": 54,
+    "existing_optics_io_failure_positions": 4199,
+    "native_sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "freestanding_big_endian_mips": "PASS",
+    "export_files": 336,
+    "build_inputs_matched": 1137,
+    "staged_kernel_files": 256,
+    "packaging_checks": 14,
+    "signed_packages": 116,
+    "qemu_control_checks": 6,
+    "strict_packaged_mips_boot_checks": 2,
+    "build_space_checks": 10
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false,
+  "full_platform_teardown_qualified": false,
+  "scope": "MAC failure mutex scope and DMA memory lifetime, actual linked HG1 kernel, native/MIPS production-code tests, exact-rootfs Malta QEMU, and guarded E-backed source/VM workspaces. Not physical HG1 execution."
+}

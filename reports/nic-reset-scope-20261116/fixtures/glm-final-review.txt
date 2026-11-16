@@ -1,0 +1,31 @@
+**PASS with one actionable defect.**
+
+## Defect: the activation refusal is absent from the final diff
+
+The prior revision's `luna_activate_locked()` contained `if (READ_ONCE(luna_nic_reset_pending)) return -EBUSY;`. The final luna_gpon.c diff has hunks only at the flag, begin/abort/end, the health print, and `luna_resume_poll` — no activation hunk. Requirement (2) covered activation, not just resume, and `luna_resume_poll`'s gate only stops the FSM-timer path.
+
+Counterexample: after `recover_work`'s reset timeout, `abort()` frees `bosa_lock` with pending set and the FSM timer dead. `luna_activate_locked()` is a process-context caller under `bosa_lock` (its `identity_changed`, `gpon_hold`, `force_laser`, `skip_bosa` parameters show non-timer triggers — an identity edit re-range is exactly such a path). It takes the now-free lock, passes no pending check, releases TX_DISABLE and arms US PLOAM/GTC config: the ONU ranges and the OLT opens an OMCC over a MAC whose reset is unconfirmed (retained case — DS OMCI lands in rings with unknown ownership) or over freed rings and a soft-reset GMAC (clean-fail case — DS OMCI lost, `hw_up` false, NAPI never enabled). That is a PON producer re-opened while pending, violating the stated invariant.
+
+Fix (two lines, restore in the `action.program` branch before `luna_quiesce_locked()` and before any optical side effect, so the refusal claims no obligation):
+
+```c
+	if (READ_ONCE(luna_nic_reset_pending))
+		return -EBUSY;
+```
+
+The `action.quiesce` (laser-off) path needs no gate. If activation is provably reachable only from the stopped FSM timer and initial setup, the gate is redundant — but the burden is on that proof, and the identity-edit trigger above appears to defeat it.
+
+## Verified sound (no counterexample found)
+
+- **Mutex/pending truth table:** begin sets pending only on `rc==0` after the guarded Huawei begin; failure path touches neither (pending from a prior abort survives; no-prior-abort failure still re-arms — old semantics kept). `end()` asserts the lock, clears pending *before* `resume_poll()`, unlocks. `abort()` asserts and unlocks only. Retry-after-abort proceeds (correct: the only retry-capable aborts are pre-exposure/witness-confirmed; the keystone holds — every retained case latches `recovery_error`, so `hw_start`/`open` can never run a later begin over retained memory).
+- **`dma_exposed` placement:** before `rtl9602c_hw_program()` (cold) and before the first legacy `R_TxFDP1` write; bringup failure correctly takes the unarmed path. Fail order `closing→hw_stop→witness→abort→free` is right; witness timeout retains, latches both flags, returns the original `ret` with `stop_ret` logged separately.
+- **F1 fix complete:** `!hw_up` guard after the `in_recovery` return covers pre-first-open, clean-fail-freed, and witness-timeout (via `in_recovery`) cases; `hw_up && rings-freed` is unreachable (hw_up set only at success; free only at fail; ndo_stop keeps both).
+- **Family:** abort only on the pre-`eth_hw_program` failure; success still `end()`s. Huawei `restore_qos` retention across abort/retry is modeled and asserted; unconsumed retention is dead state, harmless (release is idempotent).
+- **ndo_stop:** untouched; startup test asserts no stop/free/reset on ordinary close.
+- **Test engineering checked:** family `mutex_lock` re-`#define` is safe because the GPON helper bodies were already macro-expanded in the earlier include; recovery harness's `netdev_*` void macros discard `ep_rd`/`ioread16` args, so no missing stubs; the begin/end extraction regex terminates at the first line-start `}` (no nested column-0 braces); duplicate `R_*` defines across header/source would fail `-Werror`, not silently pass; the diagnostic sentinel fails before any ring read if either guard is missing. Negative controls genuinely reproduce the leak and the busy free (the model's `hw_stop` never clears `engine_busy`; only the witness does).
+
+Minor, non-blocking: the health print reads `luna_nic_reset_pending` without `READ_ONCE` (diagnostic only, consistent with neighbors); the proc sentinel leaves the post-loop ring/MMIO reads untested, as you stated.
+
+## Scope
+
+The CMD 0x3b bit0 witness remains an assumption reused for MAC DMA cessation only — no physical downstream SID drain, no AES bank evidence, no PBO/CDR claim, and no complete teardown (unbind/reboot) is claimed or addressed by this patch.

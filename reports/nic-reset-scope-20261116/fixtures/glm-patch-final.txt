@@ -1,0 +1,31 @@
+**Verdict: correct on all four focus points; two necessary fixes (one in-scope memory-lifetime bug the patch leaves reachable), two confirmations, one test-only invariant.**
+
+## Verified (no counterexample found)
+
+**(1)** `begin()` sets pending only on `rc==0`, after the guarded `hg1_huawei_nic_reset_begin()`; the `rc!=0` path never touches pending, and its `luna_resume_poll()` is inert while a prior abort's pending is set — pending survives failed begins. Huawei begin runs exactly on the false→true transition, so a retry-after-abort preserves `restore_qos` for the eventual `end()` (consumed only there; `hg1_huawei_quiesce()` is a no-op on already-released QoS, so no double-release).
+
+**(2)** `end()` clears pending *before* `resume_poll()` — correct order. Resume is inert whenever pending is set, including the new bonus case: atomic/lock-free resume during an *active* scope. FSM self-re-arm is dead after `luna_fsm_stop()`'s `timer_delete_sync`; per your site inventory (self, resume_poll, init-only setup) no other re-arm path exists. `luna_activate_locked` refuses `-EBUSY` before any optical side effect, under the same lock that serializes pending.
+
+**(3)** `dma_exposed` placement is conservative and correct: set before `rtl9602c_hw_program()` (gmac_reset path, after `datapath_tables_init()`) and before the first legacy `R_TxFDP1` write — so the `rtl9602c_uboot_swcore_bringup` failure (unarmed, post-`ipsel_cycle`) correctly takes the free path. Fail path order is right: `closing` under `tx_lock` → `hw_stop` → witness → `abort()` **before** `free_rings()` (pending makes resume inert during the free, closing the old end-before-free window). Witness timeout retains rings, latches `recovery_error`/`in_recovery`, and returns `ret` (original; stop_ret logged separately).
+
+**Key safety keystone, verified:** the retained case always latches `recovery_error`, which blocks `open()`→`hw_start()` — so pending can *never* be cleared by a later start over retained, unconfirmed memory. The only abort that permits retry is the pre-exposure/clean one, where nothing was published or the witness confirmed stop. Family abort is pre-`eth_hw_program()` (unpublished rings) and its success path still calls `end()`; `luna_hg1` is false there, so the Huawei skip is moot. Skipping `end()`'s redundant second `luna_data_offload_quiesce(true)` is safe: begin's quiesce already returned 0 and nothing can install between begin and abort.
+
+**(4)** The diff does not touch `rtl9602c_eth_stop`/`rtl9602c_eth_wan_stop` — ndo_stop still leaves GMAC/rings/NAPI alive for OMCI and gpon0.
+
+## Necessary fixes
+
+**F1 — `/proc/ethdump` dereferences freed/NULL rings (in-scope: DMA memory lifetime).** `rtl9602c_ethdump_show()` guards only on `in_recovery`. After a clean hw_start failure (stop_ret==0), `in_recovery` is false and rings are freed → the unguarded first loop `ep->rxq[0].ring[i].opts1` NULL-derefs. This is also reachable *before any successful open* (probe leaves rings NULL, hw_up false, in_recovery false) — pre-existing in baseline, but the patch's clean-fail path keeps it live and it belongs in this change. Minimal fix: `if (!ep->hw_up || READ_ONCE(ep->in_recovery))` → print the retained/recovery (or "rings not allocated") line and return. The later `omci_txring` block already guards on `ep->tx_ring`; the rxq loop and the `txring own[]` loop (`ep->tx_ring[i].opts1`, unguarded) need the same gate.
+
+**F2 — confirm the pause semantics are intended (not a defect).** After *any* hw_start failure on either driver, pending stays set until a later successful start: FSM paused, activation `-EBUSY`, resume inert. On family boards this converts the old "limp with silently-dropping OMCI" into a hard pause; on HG1 clean-fail there is no error latch (retry allowed — correct), so an unattended failed ifup leaves GPON paused indefinitely. Matches your stated intent; confirm the operator accepts it.
+
+## Test-only invariant (no production change)
+
+`end()` cannot distinguish "end after begin" from an unpaired "end after abort" (both observe pending=true) — an unbalanced `end()` would restore QoS and re-arm over unconfirmed hardware. All patched call sites are paired by construction (begin-fail returns early; every `goto fail`/timeout is post-begin). Enforce `successful_begins == ends + aborts` and lock-free-at-every-return in the harness instead of adding a second state word.
+
+## Harness impact
+
+`nic_recovery_test.c` needs: an `abort` stub (assert lock held, release, pending retained — and that it calls nothing else), a bosa-lock flag with `CHECK(!locked)` at every return, and new cases: retry-after-clean-fail (begins==2, one end), retry-blocked-after-timeout (begins==1, recovery_error returned), hw_start matrix (bringup-fail frees, legacy/gmac sw_min_init-fail witness-then-free, witness-timeout retains + returns original ret + latches both flags), family fail (abort, free, no QoS/poll), resume/activation inert while pending, end-after-begin clears and re-arms. Existing assertions (`ends==1` completion, `reset_held` retained on timeout) remain valid. The F1 gate needs an ethdump-shaped case if the proc path is ever compiled into the harness.
+
+## Facts vs assumptions
+
+Facts: every pairing/ordering/latch statement above is read from the diff and supplied sources. Assumptions (reused, not new): `hw_stop` + CMD 0x3b bit0 completion = DMA cessation for the armed configuration (recovery's existing witness, applied to the identical armed set — no PBO/CDR claim beyond it); a power-cycled or never-programmed GMAC cannot reference rings whose FDPs were never written (pre-exposure free); the FSM timer site inventory is as you stated (I verified the patch against it, not the full luna_gpon.c). No SID drain, AES witness, retirement, or teardown claims made; reboot remains the only recovery after a retained abort.

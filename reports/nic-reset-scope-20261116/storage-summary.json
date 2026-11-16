@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "build_space_checks": 10,
+  "minimum_free_gib": 8,
+  "check_interval_seconds": 20,
+  "minimum_backing_drive_free_bytes_during_build": 12217958400,
+  "latest": {
+    "status": "PASS",
+    "checked_at_utc": "2026-11-16T05:59:19.777560+00:00",
+    "minimum_free_bytes": 8589934592,
+    "filesystems": [
+      {
+        "path": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware",
+        "available_bytes": 651174031360
+      },
+      {
+        "windows_drive": "C",
+        "available_bytes": 12222283776
+      }
+    ],
+    "scope": "Pre-build available-space check. The WSL backing drive is supplied explicitly by the operator."
+  },
+  "cache_image": "/mnt/e/ONT/hg1-work-cache.ext4",
+  "source_cache": "/home/anyelo/hg1-work-cache/nic-reset-scope-20261116",
+  "qemu_workspace": "/home/anyelo/hg1-work-cache/nic-reset-qemu-20261116",
+  "scope": "Active build remains on the C-backed distro; independent reconstruction and QEMU workspace use verified E-backed ext4. No SDK, backup or distribution files removed."
+}

@@ -1,0 +1,14 @@
+**False positive closed. Withdrawn.**
+
+My inference was invalid: I treated the parent diff as exhaustive, but the guard lives in the additive `luna_activation.inc` compiled into `luna_gpon.c` — absence of a hunk in the tracked-file diff does not mean absence in the source. That was exactly the kind of inference I should not have made from an incomplete view.
+
+**These exact bytes verified:**
+
+- Guard placement is correct: inside the `action.program` branch, before `luna_quiesce_locked()` and every optical operation — the refusal performs no side effect and claims no obligation. The plain `return -EBUSY` (not `goto fail`) is consistent with the fail-path comment, which correctly promises `fail:` is reached only after an optical operation.
+- The un-gated `action.quiesce` (laser-off) path is safe — it only reduces producers.
+- No race: the function runs under `bosa_lock`, and every writer of `luna_nic_reset_pending` (begin/end/abort) holds that lock; `READ_ONCE` is adequate.
+- `gpon_us_feed_rearm()` and the GTC/PLOAM arming are reachable only after the guard passes.
+
+The generator note is acceptable: a baseline-only `-Wno-unused-function` for the predecessor negative control affects only the control build (old path never calls the reset-read/delay adapters), touches no tested production function, and compiler errors remain rejected.
+
+**Final state: PASS with scope.** Standing findings unchanged: begin/end/abort pairing and pending truth table, `dma_exposed` witness-before-free and retained+latched timeout, `!hw_up` diagnostic guard, family pre-exposure abort, ndo_stop preservation — all as previously confirmed. The CMD 0x3b bit0 witness remains an assumption reused for MAC DMA cessation only; no physical PON retirement, AES bank evidence, or complete teardown is claimed.

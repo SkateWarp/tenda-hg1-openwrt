@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "0a9b40140439bb56c3696b9eccbe80e8f4957fd09f1fbd56c1f9b3b64e0c47a3",
+  "symbols": [
+    "8023ec2c 0000000c T luna_gpon_nic_reset_abort",
+    "8024379c 00000180 T luna_gpon_nic_reset_begin",
+    "80243470 00000158 T luna_gpon_nic_reset_end",
+    "805bcd6c 00000001 b luna_nic_reset_pending",
+    "80238804 00001fa4 t rtl9602c_eth_open",
+    "8023822c 000005d8 t rtl9602c_eth_recover_work"
+  ],
+  "startup_audit": "The compiler inlines rtl9602c_eth_hw_start into rtl9602c_eth_open; its actual disassembly references begin, abort and end. The initial standalone-helper symbol requirement was rejected as a verifier assumption, not a build failure.",
+  "startup_disassembly_sha256": "89e28c8a40105fb91b1e211d7e666859b7937a39cd4d36cecb5124963806ee0c",
+  "disassembly_sha256": "415d956f3472cac3e632db8a2904b020f9161725f30a4d6fb81e67a94850d8ee",
+  "scope": "Actual newly linked HG1 ELF and source/staging identity. No physical execution or PON drain proof."
+}
