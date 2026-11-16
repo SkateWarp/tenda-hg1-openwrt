@@ -1,0 +1,134 @@
+{
+  "scope": "Static original-firmware analysis. No hardware operations or installed mode changes. SDK material and decompilations are excluded.",
+  "created_utc": "2026-11-16T18:04:23.480747+00:00",
+  "ghidra_version": "12.2",
+  "files": [
+    {
+      "path": "etc/runomci.sh",
+      "bytes": 6515,
+      "sha256": "dacaab455447573cc500b3fcc6be7be34b472ca8cb32cc67e166142a8171d01c"
+    },
+    {
+      "path": "etc/scripts/config_xmlconfig.sh",
+      "bytes": 11108,
+      "sha256": "13cddfef70c6c1e7d7fd01f5336694571a94e8137408b595be8b937fe8178878"
+    },
+    {
+      "path": "etc/config_default.xml",
+      "bytes": 1807,
+      "sha256": "460bbac3e1b97cbf9749ab2e03fb54fdc63fff820a901f6c0ec747d35f5c5189"
+    },
+    {
+      "path": "etc/factory_default.xml",
+      "bytes": 3438,
+      "sha256": "1ba0138df848f9b75b2c6185f05723fe272a2bf5d59d07b7b49cc08f82fa736f"
+    },
+    {
+      "path": "etc/omci_custom_opt.conf",
+      "bytes": 444,
+      "sha256": "cade7fdac1ac8b87590559f3ef266b6d15447c3ea2a99b9e694ad4ebedfbcd30"
+    },
+    {
+      "path": "bin/omci_app",
+      "bytes": 151396,
+      "sha256": "e44bd4c2b2258eb61de865163ed7e540cde7b69cd8d5c84aba5d7545860f82c1"
+    },
+    {
+      "path": "lib/libomci_mib.so",
+      "bytes": 245848,
+      "sha256": "c5503be586dd8a09477d5cbd67e2f9921db6efa3fcde5db7e38e304bf80b17f7"
+    },
+    {
+      "path": "lib/libomci_fal.so",
+      "bytes": 11504,
+      "sha256": "1c7f73f83afd5b3b56a7d41a4128f5dbeb4b5374f065c4c7c4decc264fcca5ad"
+    },
+    {
+      "path": "lib/modules/omcidrv.ko",
+      "bytes": 105779,
+      "sha256": "8100a3c7e4bac3a133d3fad8e2096f1f28fed89070597f49c84e9361da85b8f3"
+    },
+    {
+      "path": "lib/modules/pf_rg.ko",
+      "bytes": 158979,
+      "sha256": "9599af9a0e33997fc5a111a88ef759be087b22a8f0d506704a9aabaac093a44f"
+    },
+    {
+      "path": "lib/features/internal/bdp_00000100.so",
+      "bytes": 17059,
+      "sha256": "b08e9ec43bb66dca240dee6ea01162b07e8d044ab0e74ad817567b10ece98b5b"
+    },
+    {
+      "path": "lib/features/internal/rdp_00000001.so",
+      "bytes": 17636,
+      "sha256": "c61df312bd685aa5e0f73cef0a1af1528c36c5f1fb6264eeea3d241865f41cde"
+    },
+    {
+      "path": "lib/features/internal/me_00000080.so",
+      "bytes": 17856,
+      "sha256": "a2deacb0f1b69e368b0bfb9305ae494e0a37fd379d681a529b796b07efda7122"
+    },
+    {
+      "path": "lib/features/internal/me_00000100.so",
+      "bytes": 17547,
+      "sha256": "4e6f029181892e178774c7c27f00e6fc7d96d320b1770c6a464f8d53ca977a1b"
+    },
+    {
+      "path": "lib/features/internal/me_00002000.so",
+      "bytes": 17794,
+      "sha256": "4aeee107e44ef17a9e53d8513e6cbe3aff8c71ab3aede782958e8efb69d7dc90"
+    },
+    {
+      "path": "lib/features/internal/me_00080000.so",
+      "bytes": 18074,
+      "sha256": "612fb7d46e4ec733a998d0b3027c22f3ef96a8c7f8b356634a2bbc4e6cf3bb7b"
+    }
+  ],
+  "application_locations": {
+    "main": "0x00405a20",
+    "OMCI_AppInfoSet": "0x0041ab5c",
+    "OMCI_Init": "0x0041b810",
+    "uni_g_builder": "0x0040b540",
+    "physical_ethernet_builder": "0x0040b188",
+    "inventory_builder": "0x0040cf44"
+  },
+  "hook_observations": [
+    {
+      "module": "bdp_00000100.so",
+      "hooks": [
+        19
+      ],
+      "purpose": "Allow VEIP reporting in bridge mode."
+    },
+    {
+      "module": "rdp_00000001.so",
+      "hooks": [
+        22,
+        23
+      ],
+      "purpose": "Physical Ethernet substitution and VEIP inventory gate."
+    },
+    {
+      "module": "me_00000100.so",
+      "hooks": [
+        39
+      ],
+      "purpose": "Configured VEIP slot."
+    },
+    {
+      "module": "me_00080000.so",
+      "hooks": [
+        51,
+        57
+      ],
+      "purpose": "Traffic-descriptor CIR treatment and meter-type policy."
+    }
+  ],
+  "hardware_access": false,
+  "new_mode_code_installed": false,
+  "limitations": [
+    "Saved unit values were not read or changed by this analysis.",
+    "Feature availability does not establish which masks were enabled on a unit.",
+    "No live OLT, traffic-rate or hardware-offload conclusion."
+  ]
+}
