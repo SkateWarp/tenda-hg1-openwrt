@@ -32,6 +32,8 @@ python3 tools/tenda-hg1/luci_feed.py
 
 The mount is established by the utility when used. The image and its contents persist on E, while a later WSL restart can remove the live mount. Run `mount` or `prepare` through the utility before using the cache after a restart; no persistent mount-table entry is installed by this helper. `status` verifies the existing mount without changing it.
 
+Keep QEMU workspaces below this verified ext4 mount as well. The control harness uses a Unix domain socket for its serial console, which direct Windows DrvFS paths on E do not support. An ext4 workspace retains the backing storage on E and supports that socket. Choose a short workspace name to stay within the harness's socket path limit; the prepared source checkout and VM workspace can be separate directories under the same mount.
+
 ```sh
 python3 tools/wsl_cache.py status \
     --image /mnt/e/ONT/hg1-work-cache.ext4 \
