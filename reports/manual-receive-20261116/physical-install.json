@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "method": "sysupgrade with saved configuration",
+  "bootloader_and_factory_prefix_sha256_match": true,
+  "exact_firmware_partitions": true,
+  "rootfs_data_full_hash_matches_previous": false,
+  "original_uboot_seen_on_serial": true,
+  "linux_version_verified_over_pinned_ssh": true,
+  "packages": [
+    "libmbedtls21-3.6.7-r1",
+    "rpcd-2026.10.04~d99f703e-r1",
+    "uhttpd-2026.11.05~93b05e0b-r1"
+  ],
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": true,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true,
+    "omci_mib_cli_reads_native_attribute": true
+  },
+  "image": {
+    "bytes": 5273855,
+    "sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe"
+  },
+  "source": {
+    "reason": "valid",
+    "sha": "3492ce06f4ddf84ce061f92c1d2c7b5b9503fee9",
+    "verified": true
+  },
+  "backup_size": 8388608,
+  "jffs2_busy_warning_from_previous_kernel": false,
+  "verified_utc": "2026-11-16T00:37:32.189795+00:00",
+  "serial": {
+    "bytes": 36450,
+    "sha256": "a1bbcc90ffb966949a848168d594de8393bf4651e5be1d216a77dedfc54c6397",
+    "upgrade_completed_markers": 1,
+    "original_uboot_banners": 1,
+    "busy_inode_warnings": 0,
+    "read_only_remount_failures": 0,
+    "kernel_panics": 0
+  },
+  "single_update_launched": true,
+  "host_mirrored_neighbor_repaired": true
+}

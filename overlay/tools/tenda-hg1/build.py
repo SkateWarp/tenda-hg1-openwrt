@@ -79,6 +79,7 @@ def source_records():
         'tools/tenda-hg1/build.py', 'tools/tenda-hg1/check_image.py',
         'tools/tenda-hg1/luci_feed.py', 'tools/tenda-hg1/luci-feed.lock.json',
         'tools/tenda-hg1/package_image.py', 'tools/tenda-hg1/sync_optics.py',
+        'tools/tenda-hg1/check_package.py', 'tools/tenda-hg1/STOCK-UBOOT-INSTALL.template.txt',
         'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh',
         'tools/tenda-hg1/inspect_rootfs.py', 'tools/tenda-hg1/check_board_kernel.py',
     ]
@@ -227,7 +228,15 @@ def validate_artifacts(prefix=''):
     board_ok = validator('check_board_kernel.py', ['--dtb', str(paths['dtb']), '--kernel-config',
                          str(paths['kernel_config']), '--preinit', str(paths['preinit'])],
                          prefix + 'board-kernel-check.json', 'pass', 20)
+    from check_package import inspect as inspect_package, write_stock_instructions
+    package = inspect_package()
+    if package['status'] == 'PASS':
+        package['installation_instructions'] = write_stock_instructions(package)
+    else:
+        (OUT / 'STOCK-UBOOT-INSTALL.txt').unlink(missing_ok=True)
+    write_json(OUT / (prefix + 'package-check.json'), package)
     return {'bank_structure_and_fit': bank['status'] == 'PASS',
+            'upgrade_package_and_installation_instructions': package['status'] == 'PASS',
             'rootfs_contents_and_expected_httpd': rootfs_ok,
             'board_and_effective_kernel_config': board_ok}
 
@@ -345,7 +354,8 @@ def build(jobs):
         manifest['checks'] = checks
         manifest['artifacts'] = {key: file_record(OUT / name, OUT) for key, name in CORE_ARTIFACTS.items()}
         for key, name in (('bank_report', 'bank-fit.json'), ('rootfs_report', 'rootfs-inspection.json'),
-                          ('board_report', 'board-kernel-check.json'), ('staging_report', 'staged-sources.json')):
+                          ('board_report', 'board-kernel-check.json'), ('staging_report', 'staged-sources.json'),
+                          ('package_report', 'package-check.json'), ('installation_instructions', 'STOCK-UBOOT-INSTALL.txt')):
             manifest['artifacts'][key] = file_record(OUT / name, OUT)
         manifest['status'] = 'PASS' if all(checks.values()) else 'FAIL'
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

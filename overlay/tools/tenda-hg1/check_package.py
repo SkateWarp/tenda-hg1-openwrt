@@ -50,6 +50,27 @@ def inspect(directory=OUT):
         factory_crc32=f'{zlib.crc32(factory):08x}',
         artifacts={name:dict(bytes=(directory/name).stat().st_size,sha256=hashlib.sha256((directory/name).read_bytes()).hexdigest())
                    for name in ('hg1-sysupgrade.bin','hg1-stock-migration.bin')})
+def write_stock_instructions(report):
+    if report['status'] != 'PASS':
+        raise ValueError('Installation instructions require passing package checks')
+    factory = report['artifacts']['hg1-stock-migration.bin']
+    if report['firmware_layout'] != LAYOUT or factory['bytes'] != END - START:
+        raise ValueError('Unexpected migration layout or size')
+    template = (BASE / 'tools/tenda-hg1/STOCK-UBOOT-INSTALL.template.txt').read_text()
+    text = template.format(factory_crc32=report['factory_crc32'],
+                           factory_sha256=factory['sha256'],
+                           factory_bytes=factory['bytes'], factory_hex=f"{factory['bytes']:x}")
+    path = OUT / 'STOCK-UBOOT-INSTALL.txt'
+    path.write_text(text)
+    return dict(bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                template_sha256=hashlib.sha256(template.encode()).hexdigest())
+
+
 if __name__=='__main__':
-    report=inspect();(OUT/'package-check.json').write_text(json.dumps(report,indent=2)+'\n')
+    report=inspect()
+    if report['status'] == 'PASS':
+        report['installation_instructions'] = write_stock_instructions(report)
+    else:
+        (OUT / 'STOCK-UBOOT-INSTALL.txt').unlink(missing_ok=True)
+    (OUT/'package-check.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2));raise SystemExit(report['status']!='PASS')
