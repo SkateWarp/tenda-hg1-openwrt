@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "production_runtime": {
+    "native_sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "freestanding_big_endian_mips": "PASS",
+    "existing_io_failure_positions": 4199,
+    "transient_busy_read_counts": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "modeled_boundary_read_counts": [
+      38,
+      39,
+      48,
+      49,
+      50
+    ],
+    "permanent_busy_consumes_at_most_one_checked_restart": true,
+    "shutdown_failure_prevents_restart": true,
+    "i2c_error_timeout_and_arbitration_eagain_after_busy": true,
+    "guard_stop_and_global_budget_during_wait": true,
+    "erc_deferral_command_written_once_per_startup_attempt": true,
+    "cause_flag_false_cases": 15,
+    "unchanged_nonblocking_wrapper": true
+  },
+  "normal_path": "1800 BOSA read/write/delay operations exactly equal to the prior owner and sequence",
+  "vmpd": {
+    "native_scenarios": 812,
+    "native_operation_failure_cases": 768,
+    "freestanding_mips": "PASS"
+  },
+  "scope": "Synthetic boundaries and clocks. Memory-bus I/O consumes no elapsed time; busy-count boundaries are model cases, not physical timing predictions. BOSA trace comparison excludes GPIO and ASIC behavior. Separate actual MIPS rootfs tests use a Malta control kernel."
+}

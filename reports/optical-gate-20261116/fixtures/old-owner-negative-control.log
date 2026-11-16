@@ -1,0 +1,16 @@
+test: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/optics_runtime_test.c:433: test_adc_gate_wait: Assertion `!hg1_optics_set("start", NULL)' failed.
+E
+======================================================================
+ERROR: test_lifecycle_and_failures (__main__.OpticsRuntimeTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_optics_runtime.py", line 37, in test_lifecycle_and_failures
+    subprocess.run([str(out)],check=True,timeout=60)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-runtime-svayqxut/test']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.831s
+
+FAILED (errors=1)

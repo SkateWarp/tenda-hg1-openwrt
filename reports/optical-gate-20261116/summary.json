@@ -1,0 +1,59 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "a74b00ca1d8cd7497ee459cfa0ed173779124ea1",
+  "source_manifest_sha256": "4147783e05435a177f8496c74e6abb1577c0e69e83c34659c4f034e45c427772",
+  "checked_at_utc": "2026-11-16T05:12:19.306258+00:00",
+  "build_id": "2026-11-16T04:51:30.631675+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424428,
+      "path": "unsigned-kernel.bin",
+      "sha256": "1b9788d088ad42c5741c452198d039a1b16825cc69918057fde64b0575e81208"
+    },
+    "rootfs": {
+      "bytes": 3841532,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "683f62e0c2752cc806a86588494f29e01541d768b200014dab2e82ab00020682"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "f9aab4d2dd6bc307584a888587b829daacb6d40329da3885546b44a8e62142e0"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "a026f4c0c12aa73985dbcd19e8f99d6f0aa5949b8d2d3e44f6a49daa9ff5dfb9"
+    }
+  },
+  "gpon_provision_package": "1-r12",
+  "checks": {
+    "normal_bosa_trace_operations": 1800,
+    "existing_native_runtime_io_failure_positions": 4199,
+    "mips_runtime": "PASS",
+    "cause_flag_false_cases": 15,
+    "previous_owner_transient_regression": "REPRODUCED",
+    "reconstructed_build_inputs": 1137,
+    "e_backed_reconstructed_inputs": 1137,
+    "staged_kernel_files": 256,
+    "packaging_checks": 14,
+    "qemu_control_checks": 6,
+    "strict_packaged_mips_checks": 2,
+    "signed_packages": 116,
+    "build_space_checks": 10
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "read_gate_burst_cadence_qualified": false,
+  "hard_realtime_inhibition_latency_qualified": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false,
+  "prior_userspace_evidence": {
+    "report": "../i2c-recovery-20261116/README.md",
+    "rootfs_sha256": "58b9409065ef5486c982df7a47b02d498ec2fb5e1fa7722c8d6a87fc794180f8",
+    "broad_browser_network_and_package_upgrade_suites_rerun": false
+  },
+  "scope": "Cause-aware startup ADC deferral, unchanged normal BOSA traffic, actual linked HG1 kernel, exact-rootfs QEMU and verified host-cache relocation. Physical deployment and optical qualification remain pending."
+}

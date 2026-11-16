@@ -1,0 +1,67 @@
+{
+  "status": "SUPERVISED_REVIEW_COMPLETE",
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "maxOutputTokens": 131072,
+  "runs": [
+    {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T04:43:05.972390+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-hardware-completion-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 217724,
+        "input": 48035,
+        "output": 1925,
+        "reasoning": 12295,
+        "cache": {
+          "write": 0,
+          "read": 155469
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 8555
+    },
+    {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T04:52:26.219875+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-hardware-completion-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 283920,
+        "input": 55546,
+        "output": 1511,
+        "reasoning": 23360,
+        "cache": {
+          "write": 0,
+          "read": 203503
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 6606
+    }
+  ],
+  "final_text_sha256": "2c5999529b1e8ca376867538f8e4113c52c07035d81db637b3262fea12ee0f7b",
+  "conclusion": "No concrete production defect found in the new cause metadata and owner loop. Review findings were checked against actual source and independent tests.",
+  "supervisor_clarifications": [
+    "The 38/39 and48..50 boundaries belong to the synthetic model: memory bus I/O consumes no wall time. The transition follows modeled ADC delays and ten-millisecond gate waits, not an inferred per-byte I/O charge.",
+    "The modeled roughly510ms restoration observation is not a production upper bound. In-flight adapter work, polling/settling delays and scheduler latency must be measured; a checked500ms deadline is not a hard real-time limit.",
+    "The exact trace comparison covers BOSA reads/writes/delays, not GPIO or ASIC electrical behavior.",
+    "The startup loop never retries ERC deferral; existing runtime ERC cadence is a separate path and remains unchanged.",
+    "No active AES-generation witness is established by the inspected evidence. This is not proof that none exists in hardware. Explicitly identified encrypted-GEM known-payload continuity over at least two rekeys is required; unqualified OMCC/PLOAM counters do not suffice. No random-key failure injection is authorized on a live subscriber OLT."
+  ],
+  "remaining_limits": [
+    "Read side effects and repeated0x253 cadence require physical qualification.",
+    "Non-timeout startup errors remain available through the optical status interface; fine-grained terminal stage logging is a pre-existing observability limitation.",
+    "General runtime analog recovery, AES-generation confirmation, downstream physical retirement and independent ASIC acceleration remain unfinished."
+  ],
+  "scope": "Second-opinion reviews, not hardware evidence. Raw reasoning and SDK/original firmware contents are not distributed."
+}

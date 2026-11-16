@@ -1,0 +1,43 @@
+# Verification storage under WSL
+
+Temporary source reconstructions can consume Windows capacity even when Linux reports ample virtual disk space. Deleting a directory frees Linux blocks but does not establish how many bytes Windows reclaimed from the distribution's virtual disk. The host workflow checks the actual Windows backing drive with [check_host_space.py](tools/check_host_space.py). The private build worker also repeats that check during compilation and stops its process group if the configured reserve is no longer available. The qualified runs record measurements separately from filesystem trimming ranges.
+
+Verification caches now have a separate ext4 image on E, mounted at `/home/anyelo/hg1-work-cache`. The selected filesystem preserves executable modes, relative links and Git/feed metadata while keeping its cache writes in the image on E. The active firmware build, SDK and device backups retain their current locations. This is a cache location for source verification; it is not a migration of the WSL distribution or a self-hosted CI service.
+
+The [cache utility](tools/wsl_cache.py) creates only a new image. It refuses to reformat an existing file, hide an occupied directory or overwrite a prepared checkout. It verifies the exact loop-device backing file before accepting a mount. Its `prepare` action establishes that mount before invoking the normal pinned-source preparer, with an 8 GiB reserve checked for the cache filesystem, C and the selected Windows backing drive. An absent mount is an error rather than a successful check of the distribution filesystem.
+
+For a new installation, create a dedicated image on a Windows filesystem that supports sparse files. The default capacity is 16 GiB. Sparse marking precedes extension, and ext4 uses nondiscard and lazy initialization so that creation does not require zero-filling the entire logical file through Windows file sharing. The first local cache was allocated before sparse creation was added; its 16 GiB capacity is already reserved on E. The final sparse creation path was tested with a separate empty image that was then unmounted and removed.
+
+```sh
+python3 tools/wsl_cache.py create \
+    --image /mnt/e/ONT/hg1-work-cache.ext4 \
+    --mountpoint /home/anyelo/hg1-work-cache
+```
+
+On the current machine the image already exists. The following command mounts it if needed, verifies the backing file and prepares a new source checkout. Choose a new name for each independent reconstruction.
+
+```sh
+python3 tools/wsl_cache.py prepare \
+    --image /mnt/e/ONT/hg1-work-cache.ext4 \
+    --mountpoint /home/anyelo/hg1-work-cache \
+    --name next-verification
+```
+
+Feed preparation still runs inside the resulting checkout, using its pinned feed lock. Verification then compares the recorded source inputs with the actual firmware build. Cache names and locations do not change the firmware source pin or patch set.
+
+```sh
+cd /home/anyelo/hg1-work-cache/next-verification
+python3 tools/tenda-hg1/luci_feed.py
+```
+
+The mount is established by the utility when used. The image and its contents persist on E, while a later WSL restart can remove the live mount. Run `mount` or `prepare` through the utility before using the cache after a restart; no persistent mount-table entry is installed by this helper. `status` verifies the existing mount without changing it.
+
+```sh
+python3 tools/wsl_cache.py status \
+    --image /mnt/e/ONT/hg1-work-cache.ext4 \
+    --mountpoint /home/anyelo/hg1-work-cache
+```
+
+Creating or mounting the image invokes Linux root through the explicitly named WSL distribution. Commands operate on the selected image and mountpoint. A formatting timeout is an uncertain operation: inspect the formatter process and filesystem state before deciding what happened, and do not restart formatting merely because an observation expired. The initial local attempt was checked for formatter absence and an invalid superblock before its newly created empty file was retired. The corrected setup, fresh source preparation, full build-input comparison and refusal controls are recorded with the optical-gate qualification.
+
+Completed Linux reconstruction caches are archived to E and compared before removal. The cache utility does not delete SDK files, configuration backups or build dependencies. Other writes to the WSL distribution still require monitoring of C. Sparse images also depend on free capacity on their Windows backing drive; their virtual free space alone is insufficient evidence of host capacity.

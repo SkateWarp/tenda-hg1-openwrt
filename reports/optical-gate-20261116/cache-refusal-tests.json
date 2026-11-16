@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "case": "existing-image",
+      "expected_refusal": true,
+      "returncode": 1
+    },
+    {
+      "case": "missing-mount",
+      "expected_refusal": true,
+      "returncode": 1
+    },
+    {
+      "case": "occupied-source",
+      "expected_refusal": true,
+      "returncode": 1
+    }
+  ],
+  "scope": "Refusals occur before formatting, overwriting an existing checkout or preparing through an unmounted directory. Existing active cache contents are retained."
+}

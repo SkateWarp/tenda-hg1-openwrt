@@ -1,0 +1,94 @@
+{
+  "status": "PASS",
+  "build_space_checks": 10,
+  "minimum_backing_drive_free_bytes_during_build": 12758425600,
+  "configured_floor_bytes": 8589934592,
+  "interval_seconds": 20,
+  "low_space_abort_triggered": false,
+  "trim_exit_code": 0,
+  "space_final": {
+    "status": "PASS",
+    "checked_at_utc": "2026-11-16T05:11:24.898879+00:00",
+    "minimum_free_bytes": 8589934592,
+    "filesystems": [
+      {
+        "path": "/home/anyelo/hg1-work-cache/optical-gate-20261116",
+        "available_bytes": 15330435072
+      },
+      {
+        "windows_drive": "C",
+        "available_bytes": 12279975936
+      }
+    ],
+    "scope": "Pre-build available-space check. The WSL backing drive is supplied explicitly by the operator."
+  },
+  "cache_retirement": {
+    "status": "ARCHIVED_VERIFIED_AND_REMOVED",
+    "scope": "Only completed, reproducible source-reconstruction caches. SDK, firmware images, configuration backups, active build and staging dependencies are preserved.",
+    "items": [
+      {
+        "source": "/home/anyelo/hg1-optical-gate-20261116/reconstructed",
+        "archive": "/mnt/e/ONT/hg1-storage-maintenance-20261116/hg1-optical-gate-20261116-reconstructed.tar.zst",
+        "archive_bytes": 98071466,
+        "archive_sha256": "2bcb57e8567cca15b5240df5790515e9d145a77f14cc0eadce522c8b486d9cc6",
+        "comparison_passed": true,
+        "source_removed": true
+      }
+    ],
+    "updated_at_utc": "2026-11-16T05:04:54.480574+00:00"
+  },
+  "e_backed_cache": {
+    "status": "PASS",
+    "build_source_records": 1137,
+    "all_records_exact": true,
+    "cache": {
+      "status": "MOUNTED",
+      "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+      "mountpoint": "/home/anyelo/hg1-work-cache",
+      "device": "/dev/loop0",
+      "filesystem": "ext4",
+      "available_bytes": 15330435072,
+      "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk."
+    },
+    "posix_file_modes_checked_by_prepare": true,
+    "relative_feed_links_checked": true,
+    "scope": "Independent pinned source and feed preparation inside the E-backed ext4 cache, with every recorded build input compared against the completed actual firmware build. Other WSL data remains on its existing filesystem."
+  },
+  "sparse_create_test": {
+    "status": "PASS",
+    "new_sparse_image_created_and_mounted": true,
+    "logical_bytes": 12884901888,
+    "allocated_bytes_reported_by_drvfs": 5505024,
+    "empty_test_unmounted_and_removed": true,
+    "scope": "Final host-cache utility initialized a new temporary sparse image on E, verified its loop backing file and ext4 mount, then unmounted and removed only that empty test image. The active 16GiB cache was not modified."
+  },
+  "refusal_tests": {
+    "status": "PASS",
+    "cases": [
+      {
+        "case": "existing-image",
+        "expected_refusal": true,
+        "returncode": 1
+      },
+      {
+        "case": "missing-mount",
+        "expected_refusal": true,
+        "returncode": 1
+      },
+      {
+        "case": "occupied-source",
+        "expected_refusal": true,
+        "returncode": 1
+      }
+    ],
+    "scope": "Refusals occur before formatting, overwriting an existing checkout or preparing through an unmounted directory. Existing active cache contents are retained."
+  },
+  "initial_setup_correction": {
+    "initial_create": "FORMAT_BRIDGE_TIMEOUT",
+    "formatter_process_missing": true,
+    "filesystem_probe_detected_no_superblock": true,
+    "new_task_created_file_only": true,
+    "correction": "Disable discard for the Windows-backed regular file and use lazy initialization. The initial file is removed only after formatter absence and invalid-superblock checks. No existing cache or user data is reformatted."
+  },
+  "scope": "Build-time reserve monitoring plus a verified E-backed ext4 reconstruction cache. Source/cache writes are on E; other distribution writes still require C monitoring. Trimming ranges are not claimed as Windows reclaimed bytes. The active cache image is16GiB allocated on E; final sparse creation was separately tested with an empty temporary image."
+}

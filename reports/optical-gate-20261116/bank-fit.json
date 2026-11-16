@@ -1,0 +1,55 @@
+{
+  "checks": {
+    "kernel_ends_with_expected_dtb": true,
+    "kernel_fits_bank": true,
+    "lzma_stream_complete_without_trailing_data": true,
+    "lzma_stream_decodes_within_32mib": true,
+    "rootfs_fits_single_slot": true,
+    "squashfs_extent": true,
+    "squashfs_magic_and_version": true,
+    "squashfs_superblock_present": true,
+    "uimage_exact_payload_length": true,
+    "uimage_header_crc": true,
+    "uimage_header_present": true,
+    "uimage_magic": true,
+    "uimage_mips_linux_kernel_lzma": true,
+    "uimage_payload_crc": true,
+    "uimage_stock_load_and_entry": true
+  },
+  "decompressed_kernel": {
+    "bytes": 4735213,
+    "limit": 33554432,
+    "sha256": "83d7a3eb00cd46099b8d42a9405cdd4209dc8d81c8d3bfd0a74375fd8eca8188"
+  },
+  "expected_dtb_sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6",
+  "kernel": {
+    "bytes": 1424428,
+    "headroom": 713684,
+    "limit": 2138112,
+    "path": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/artifacts/hg1/unsigned-kernel.bin",
+    "sha256": "1b9788d088ad42c5741c452198d039a1b16825cc69918057fde64b0575e81208"
+  },
+  "layout": "hg1-stock-single-v2",
+  "rootfs": {
+    "bytes": 3841532,
+    "headroom": 877060,
+    "limit": 4718592,
+    "path": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/artifacts/hg1/unsigned-rootfs.bin",
+    "sha256": "683f62e0c2752cc806a86588494f29e01541d768b200014dab2e82ab00020682"
+  },
+  "scope": "Offline bank fit, uImage CRC and bounded LZMA decoding, optional appended-DTB identity, and SquashFS superblock only; filesystem contents and hardware are checked separately.",
+  "signed_record_reserved_bytes": 0,
+  "squashfs": {
+    "bytes_used": 3841532,
+    "compression_id": 4,
+    "version": "4.0"
+  },
+  "status": "PASS",
+  "uimage": {
+    "compression_id": 3,
+    "entry": "0x80000000",
+    "load": "0x80000000",
+    "name": "MIPS OpenWrt Linux-6.18.63",
+    "payload_bytes": 1424364
+  }
+}

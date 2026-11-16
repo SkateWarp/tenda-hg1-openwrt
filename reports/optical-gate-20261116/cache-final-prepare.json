@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "tool_sha256": "811bdbed5a0e7195acafee6120584dccd1ff4b9b9ee97e931839e00a73546dc1",
+  "final_prepare_completed": true,
+  "windows_reserve_guards": [
+    "C",
+    "E"
+  ],
+  "source_manifest_files": 334,
+  "mount": {
+    "status": "PREPARED",
+    "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+    "mountpoint": "/home/anyelo/hg1-work-cache",
+    "device": "/dev/loop0",
+    "filesystem": "ext4",
+    "available_bytes": 15167651840,
+    "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk.",
+    "source_tree": "/home/anyelo/hg1-work-cache/guarded-preparation-test"
+  },
+  "temporary_test_checkout_removed": true,
+  "scope": "Final host-cache helper mounts/verifies the E-backed ext4 image, checks both backing drives and cache capacity, then prepares and verifies a new pinned source checkout. Only that disposable extra checkout is removed afterward; the primary verified E-backed cache remains."
+}
