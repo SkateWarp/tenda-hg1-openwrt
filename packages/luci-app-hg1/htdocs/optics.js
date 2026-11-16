@@ -48,7 +48,7 @@ function statusNode(st) {
             _('Saved optical changes require a reboot.')) : '',
         E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); })),
         recovery.state ? E('p', {}, E('button', { 'class': 'cbi-button cbi-button-action',
-            'disabled': opticalActionPending || recovery.allowed !== 1 || st.optical_pending,
+            'disabled': (opticalActionPending || recovery.allowed !== 1 || st.optical_pending) ? true : null,
             'click': function(ev) {
                 var button = ev.currentTarget;
                 opticalActionPending = true;
