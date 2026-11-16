@@ -66,6 +66,7 @@ static bool relatch_us, ctrl_queue, sidvalid_last, luna_data_admitted;
 static bool luna_receive_admitted;
 static bool luna_activation_ready, huawei_failed;
 static u32 luna_aes_faults;
+static bool luna_aes_recovery_hold;
 static bool hg1_huawei_failed(void) { return huawei_failed; }
 static bool gpon_data_installed, gpon_data_tcont_installed;
 static bool luna_packet_enabled;
@@ -266,6 +267,7 @@ static void reset(unsigned family)
     luna_data_tcont_alloc = 0; luna_data_qid = luna_tcont_phys_qid(GPON_DATA_TCONT);
     luna_data_admitted = gpon_data_installed = gpon_data_tcont_installed = false;
     luna_receive_admitted=false;luna_activation_ready=true;huawei_failed=false;luna_aes_faults=0;
+    luna_aes_recovery_hold=false;
     steps = fail_at = fail_mode = fences = writes = main_alloc_writes = 0;
     ctrl_queue = true; relatch_us = true; sidvalid_last = false;
     luna_omci.tx_idle = tx_idle;
@@ -815,6 +817,13 @@ static void offload_retirement(unsigned family)
     install_setup(family);
     luna_data_offload_reconcile();
     assert(offload_resumes == 1);
+    luna_aes_recovery_hold=true;
+    before=offload_queries;
+    for(unsigned poll=0;poll<5;poll++) {
+        luna_data_offload_reconcile();
+        assert(offload_resumes==1 && offload_queries==before+poll+1);
+    }
+    luna_aes_recovery_hold=false;
     luna_svc_ready[1] = false;
     before = offload_queries;
     luna_data_offload_reconcile();
@@ -1061,6 +1070,8 @@ static void receive_only_admission(unsigned family)
     luna_activation_ready=true;huawei_failed=true;assert(!luna_gpon_receive_ready());
     huawei_failed=false;luna_aes_faults=1;assert(!luna_gpon_receive_ready());
     luna_aes_faults=0;assert(rx_snapshot_now(4,&binding));
+    luna_aes_recovery_hold=true;assert(!luna_gpon_receive_ready());
+    luna_aes_recovery_hold=false;assert(luna_gpon_receive_ready());
     offload_status=-EAGAIN;
     assert(luna_svc_teardown(0)==-EAGAIN);
     assert(luna_svc_owned[0]&&!luna_svc_ready[0]);

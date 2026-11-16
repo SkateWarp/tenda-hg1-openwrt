@@ -29,7 +29,10 @@ class AesKeyLifecycleTests(unittest.TestCase):
                 'static int luna_op_aes_stage_key(void *sh, const u8 key[16])',
                 'static int luna_op_aes_cancel_switch(void *sh)',
                 'static int luna_op_aes_arm_switch(void *sh, u32 superframe)',
+                'static void luna_op_set_hw_onu_id(void *sh, u8 onu_id)',
                 'bool luna_gpon_data_ready(void)',
+                'bool luna_gpon_receive_ready(void)',
+                'bool luna_gpon_ctrl_flow_ready(void)',
             ):
                 start = driver.index(signature + '\n{')
                 end = driver.index('\n}\n', start) + 3

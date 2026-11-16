@@ -96,6 +96,7 @@ static bool luna_nic_reset_pending;
 static unsigned data_suspends;
 static void luna_packet_withdraw(void) {}
 static bool luna_activation_ready, luna_data_admitted, luna_receive_admitted, gpon_data_installed;
+static bool luna_aes_arm_valid, luna_aes_parked;
 static struct { struct { bool installed; } armed; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
@@ -356,6 +357,7 @@ static void reset(void)
     reset_polls=inhibit_at_reset=0;
     fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
     luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
+    luna_aes_arm_valid=luna_aes_parked=true;
     luna_receive_admitted = true;
     luna_nic_reset_pending = false;
     gpon_data_installed = luna_data.armed.installed = luna_ploam.data_installed = true;
@@ -408,6 +410,7 @@ static void optical_stop(void)
         int rc = luna_quiesce_locked();
         assert(rc == ((failure & 1) ? -EIO : (failure & 2) ? -ETIMEDOUT : 0));
         assert(!luna_activation_ready && !fsm_running && luna_health_los == -1);
+        assert(!luna_aes_arm_valid && !luna_aes_parked);
         assert(!luna_data_admitted && !luna_data.armed.installed && !gpon_data_installed);
         assert(ep.l34.inhibited && gpio_calls == 1 && shutdown_waits == 1);
         assert(ep.offload_closed == !(failure & 2));

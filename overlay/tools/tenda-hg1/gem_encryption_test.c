@@ -22,6 +22,8 @@
 
 static u32 cam[128], regs[1536];
 static u32 luna_aes_faults;
+static bool luna_aes_recovery_hold;
+static bool luna_aes_arm_valid, luna_aes_parked;
 static unsigned steps, fault_at, fault_mode, writes, checks, cases, tx_count;
 static unsigned gate_calls;
 static int gate_error;

@@ -73,6 +73,7 @@ static int begin_error;
 static unsigned long jiffies=17;
 static int bosa_lock;
 static bool bosa_mutex_held, luna_driver_ready=true, luna_stopping, luna_hg1=true;
+static bool luna_aes_arm_valid, luna_aes_parked;
 static bool luna_nic_reset_pending, data_admitted, qos_active, restore_qos;
 static unsigned huawei_begins, quiesces;
 static struct timer_list gpon_fsm_timer;
@@ -121,7 +122,8 @@ static void optical_unlock(void)
 #define msecs_to_jiffies(n) ((unsigned long)(n))
 #define pr_warn(...) ((void)0)
 static void luna_fsm_stop(void) { CHECK(bosa_mutex_held); gpon_fsm_timer.active=false; }
-static void luna_data_suspend(void) { CHECK(bosa_mutex_held); data_admitted=false; }
+static void luna_data_suspend(void)
+{ CHECK(bosa_mutex_held && !luna_aes_arm_valid && !luna_aes_parked); data_admitted=false; }
 static int luna_data_offload_quiesce(bool wait)
 { CHECK(bosa_mutex_held && wait); quiesces++; return begin_error; }
 static void hg1_huawei_nic_reset_begin(void)
@@ -246,6 +248,7 @@ static void reset(unsigned rotation)
     locked=false; worker_mode=true; hardware_busy=true; irq_enabled=false; reset_held=false;
     CHECK(!bosa_mutex_held);
     luna_driver_ready=luna_hg1=true; luna_stopping=luna_nic_reset_pending=false;
+    luna_aes_arm_valid=luna_aes_parked=true;
     gpon_fsm_timer.active=data_admitted=qos_active=true; restore_qos=false;
     huawei_begins=quiesces=0;
     recover_rst=1; clear_after=0; begin_error=0; live_dma=7;
