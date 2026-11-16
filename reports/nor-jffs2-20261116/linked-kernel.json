@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "ea0787aee8a8f3eb53a97904bce17fdd8911cd4652884043c469b16118809408",
+  "symbols": [
+    "8045bbb0 00000010 d dev_attr_program_fault",
+    "80230200 00000284 T hg1_nor_program_page_report",
+    "8045bb38 00000068 d luna_nor_driver",
+    "8022e150 000001fc t luna_nor_record_program_fault",
+    "8022e390 00000148 t program_fault_show"
+  ],
+  "diagnostic_attribute_references_sysfs_emit": true,
+  "kernel_disassembly_sha256": "2b053bfad49aa67a075abba2ad4bd1e1ef25bee1ef280ef859851f29bb036fb2",
+  "verifier_correction": "The unreferenced legacy wrapper is garbage-collected in the HG1 link. Its API remains source-compatible and is exercised separately in the native/MIPS core suite. The actual adapter calls the new report function.",
+  "scope": "Actual linked HG1 ELF. No hardware execution or GPON/NOR emulation."
+}

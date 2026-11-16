@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "checks": 10,
+  "minimum_required_free_gib": 8,
+  "minimum_windows_free_bytes": {
+    "C": 8678629376,
+    "E": 562398965760
+  },
+  "build_root_cache_mount_required": true,
+  "cache_image": "/mnt/e/ONT/hg1-work-cache.ext4",
+  "after_build": {
+    "status": "PASS",
+    "checked_at_utc": "2026-11-16T15:27:17.727788+00:00",
+    "minimum_free_bytes": 8589934592,
+    "filesystems": [
+      {
+        "path": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware",
+        "available_bytes": 660029816832
+      },
+      {
+        "windows_drive": "C",
+        "available_bytes": 8673193984
+      }
+    ],
+    "scope": "Pre-build available-space check. The WSL backing drive is supplied explicitly by the operator."
+  }
+}
