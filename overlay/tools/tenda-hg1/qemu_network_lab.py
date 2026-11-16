@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import signal
 import socket
 import subprocess as sp
 import sys
@@ -37,7 +38,7 @@ def wait_for(predicate, seconds=15):
     raise RuntimeError('Timed out waiting for lab state')
 
 
-def lab(kernel, output, parent_net, parent_mnt):
+def lab(kernel, output, parent_net, parent_mnt, half_bridge=False):
     if (os.geteuid() != 0 or os.getpid() != 1 or
             os.readlink('/proc/self/ns/net') == parent_net or
             os.readlink('/proc/self/ns/mnt') == parent_mnt):
@@ -211,6 +212,129 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
         check('Target PPPoE reconnects after server loss with a new address', True)
         check('New sessions use the new NAT address after reconnect', ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
 
+        if half_bridge:
+            report['policy_scope'] = ('Exact installed half bridge hotplug, DHCP and nftables lifecycle. '
+                                      'The lab applies the generated policy while the ASIC gate is absent.')
+            mac = re.search(r'link/ether ([0-9a-f:]{17})',
+                            ns(client, 'ip', '-o', 'link', 'show', 'dev', 'client0')).group(1)
+            config = [
+                'set hg1.main.mode=half_bridge', 'set hg1.main.half_bridge_mac=' + mac, 'commit hg1',
+                'set firewall.lab_port_forward=redirect', 'set firewall.lab_port_forward.src=wan',
+                'set firewall.lab_port_forward.src_dport=9950', 'set firewall.lab_port_forward.dest=lan',
+                'set firewall.lab_port_forward.dest_ip=192.0.2.100',
+                'set firewall.lab_port_forward.dest_port=9950', 'set firewall.lab_port_forward.proto=udp',
+                'set firewall.lab_port_forward.target=DNAT', 'commit firewall',
+            ]
+            vm.run("printf '%s\\n' " + ' '.join(shlex.quote(line) for line in config) + ' | uci batch')
+
+            def apply_half_plan():
+                vm.run('set -e; /etc/init.d/network stop; '
+                       'hg1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy; '
+                       '/etc/init.d/firewall restart; /etc/init.d/dnsmasq restart; '
+                       '/etc/init.d/odhcpd restart; /etc/init.d/network start', timeout=170)
+
+            def wait_half(address):
+                expected = shlex.quote('{"state":"active","address":"' + address + '"}')
+                test = 'test "$(hg1-half-bridge status)" = ' + expected
+                vm.run(f'for i in $(seq 1 40); do {test} && break; sleep 1; done; {test}', timeout=60)
+                vm.run(f'ip -4 route show exact {address}/32; nft list chain inet fw4 hg1_half_bridge; '
+                       'logread | grep -E "hg1-half-bridge|DHCPACK" | tail -n 12')
+
+            apply_half_plan()
+            wait_wan('198.51.100.43')
+            wait_half('198.51.100.43')
+            check('Installed WAN hotplug opens the current half bridge path', True)
+            ns(client, 'ip', '-4', 'addr', 'flush', 'dev', 'client0', 'scope', 'global')
+            ns(client, 'ip', 'link', 'set', 'client0', 'address', '02:aa:bb:cc:dd:ee')
+            (output/'lease').unlink()
+            unselected = sp.run(nsargs(client, 'timeout', '10', 'busybox', 'udhcpc', '-i', 'client0',
+                                       '-n', '-q', '-t', '3', '-T', '1', '-s', str(hook)),
+                                stdout=sp.PIPE, stderr=sp.PIPE, timeout=13)
+            check('An unselected Ethernet MAC cannot obtain the half bridge lease',
+                  unselected.returncode != 0 and not (output/'lease').exists())
+            ns(client, 'ip', 'link', 'set', 'client0', 'address', mac)
+
+            lease_path = output/'half-lease'
+            half_hook = output/'half-lease.sh'
+            half_hook.write_text("""#!/bin/sh
+set -eu
+case "$1" in
+  deconfig)
+    ip -4 addr flush dev "$interface" scope global
+    ;;
+  bound|renew)
+    test "$subnet" = 255.255.255.255
+    set -- $staticroutes
+    test "$#" = 4 && test "$2" = 0.0.0.0 && test "$3" = 0.0.0.0/0
+    ip -4 addr flush dev "$interface" scope global
+    ip -4 addr add "$ip/32" dev "$interface"
+    ip -4 route replace "$1" dev "$interface" scope link
+    ip -4 route replace "$3" via "$4" dev "$interface"
+    printf '%s %s %s\\n' "$ip" "$subnet" "$staticroutes" > """ + shlex.quote(str(lease_path)) + '\n    ;;\nesac\n')
+            half_hook.chmod(0o700)
+            lease_client = spawn(nsargs(client, 'busybox', 'udhcpc', '-f', '-B', '-i', 'client0',
+                                        '-t', '8', '-T', '2', '-O', '121', '-s', str(half_hook)),
+                                 'half-lease-client')
+
+            def lease_is(address):
+                return lease_path.is_file() and lease_path.read_text().strip() == (
+                    address + ' 255.255.255.255 192.0.2.1/32 0.0.0.0 0.0.0.0/0 192.0.2.1')
+
+            wait_for(lambda: lease_is('198.51.100.43'), seconds=32)
+            check('Client receives PPP IPv4 and classless routes from the installed DHCP service', True)
+            check('Selected MAC exchanges traffic using the negotiated IPv4 address',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+            client_server = udp_server.replace('203.0.113.8', '0.0.0.0').replace('9999', '9950')
+            spawn(nsargs(client, sys.executable, '-u', '-c', client_server), 'half-client-server')
+            inbound = udp_probe.replace('203.0.113.8', '198.51.100.43').replace('9999', '9950')
+            inbound = inbound.replace('s.settimeout(8);', 's.settimeout(8);s.bind(("203.0.113.8",0));')
+            check('New inbound traffic reaches the selected client despite a saved router DNAT rule',
+                  ns(ac, sys.executable, '-c', inbound).strip() == '203.0.113.8:hg1')
+            vm.run("fw4 reload && nft list chain inet fw4 hg1_half_bridge | grep -q 'ip daddr 198.51.100.43' "
+                   "&& nft list chain inet fw4 srcnat | grep -q 'oifname \"pppoe-wan\" return'")
+            check('Firewall reload retains the owned address and NAT exemption',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+
+            vm.run('ifdown wan; '
+                   'for i in $(seq 1 40); do test ! -e /var/run/hg1-half-bridge/session && break; sleep 1; done; '
+                   'test ! -e /var/run/hg1-half-bridge/session && '
+                   'test ! -e /var/run/hg1-half-bridge/dnsmasq.pid && '
+                   'test -z "$(ip -4 route show exact 198.51.100.43/32)" && '
+                   '! nft list chain inet fw4 hg1_half_bridge | grep -q "accept"', timeout=65)
+            check('Real WAN down event removes the route, firewall owner and DHCP process', True)
+            ac_server.terminate()
+            ac_server.wait(timeout=5)
+            ac_server = server('198.51.100.44')
+            vm.run('ifup wan')
+            wait_wan('198.51.100.44')
+            wait_half('198.51.100.44')
+            lease_client.send_signal(signal.SIGUSR1)
+            wait_for(lambda: lease_is('198.51.100.44'), seconds=32)
+            check('The same DHCP client renews to the new PPP address after reconnection',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.44:hg1')
+            vm.run('test -z "$(ip -4 route show exact 198.51.100.43/32)"')
+            lease_client.terminate()
+            lease_client.wait(timeout=5)
+            vm.run('hg1-half-bridge stop; test -n "$(ip -4 route show table local exact 198.51.100.44/32)"')
+            vm.run('uci set hg1.main.mode=router; uci commit hg1')
+            apply_half_plan()
+            wait_wan('198.51.100.44')
+            ns(client, 'ip', '-4', 'addr', 'flush', 'dev', 'client0', 'scope', 'global')
+            (output/'lease').unlink(missing_ok=True)
+            ns(client, 'timeout', '20', 'busybox', 'udhcpc', '-i', 'client0', '-s', str(hook), '-n', '-q', '-t', '6')
+            check('Returning to router mode restores its DHCP pool and removes the half bridge rules',
+                  (output/'lease').read_text().strip() == '192.0.2.100 255.255.255.0 192.0.2.1')
+            vm.run('! nft list chain inet fw4 hg1_half_bridge')
+            ns(client, 'ip', 'addr', 'add', '192.0.2.100/24', 'dev', 'client0')
+            ns(client, 'ip', 'route', 'replace', 'default', 'via', '192.0.2.1')
+            check('Router NAT forwards traffic after retiring the half bridge',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.44:hg1')
+            vm.reboot_to_exit()
+            check('No guest panic or OOM', not any(s in vm.output for s in
+                                                  (b'Kernel panic', b'Out of memory:', b'oom-kill:')))
+            report['status'] = 'PASS'
+            return
+
         vm.run('uci set hg1.main.mode=passthrough; uci commit hg1; /usr/sbin/hg1-network plan > /tmp/hg1-policy; '
                'uci batch < /tmp/hg1-policy; /etc/init.d/network restart; /etc/init.d/firewall restart; '
                '/etc/init.d/dnsmasq restart; /etc/init.d/odhcpd restart', timeout=180)
@@ -368,6 +492,7 @@ def main():
     parser.add_argument('--kernel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--isolated', nargs=2)
+    parser.add_argument('--half-bridge', action='store_true')
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit('Run as root: the runner creates isolated namespaces before touching networking.')
@@ -375,8 +500,9 @@ def main():
         os.execvp('unshare', ['unshare', '--mount', '--net', '--pid', '--fork', '--kill-child=TERM',
                              '--mount-proc', '--propagation', 'private', sys.executable, SELF,
                              '--kernel', str(args.kernel.resolve()), '--output', str(args.output.resolve()),
-                             '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')])
-    lab(args.kernel.resolve(), args.output.resolve(), *args.isolated)
+                             '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')] +
+                             (['--half-bridge'] if args.half_bridge else []))
+    lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge)
 
 
 if __name__ == '__main__':

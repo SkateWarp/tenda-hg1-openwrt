@@ -8,7 +8,7 @@ The current image remains a development candidate. The connected HG1 has booted 
 
 ## Networking
 
-Router mode terminates PPPoE on a service VLAN and provides a private LAN, DHCP, routing, NAT and firewall4. IPoE/DHCP and IPv6 configuration are also available. PPP creates its dynamic IPv6 interface; IPoE uses an explicit DHCPv6 interface. Half bridge is not an implemented product mode.
+Router mode terminates PPPoE on a service VLAN and provides a private LAN, DHCP, routing, NAT and firewall4. IPoE/DHCP and IPv6 configuration are also available. PPP creates its dynamic IPv6 interface, while IPoE uses an explicit DHCPv6 interface. The [PPPoE half bridge](DATAPATH.md#pppoe-half-bridge) offers the negotiated IPv4 address to one Ethernet client through DHCP.
 
 Passthrough mode joins GPON data and Ethernet in a bridge without VLAN filtering. Local DHCP and router advertisements are disabled, and an nft bridge input rule prevents upstream traffic from reaching local management. The driver policy preserves tags, PCP/DEI and multicast. This applies to service traffic delivered to this ONU's GEM ports, not to arbitrary traffic elsewhere on the PON.
 

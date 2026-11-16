@@ -1,0 +1,4 @@
+iifname "br-lan" oifname "pppoe-wan" jump hg1_half_bridge
+iifname "pppoe-wan" oifname "br-lan" jump hg1_half_bridge
+iifname "br-lan" oifname "pppoe-wan" counter drop
+iifname "pppoe-wan" oifname "br-lan" counter drop

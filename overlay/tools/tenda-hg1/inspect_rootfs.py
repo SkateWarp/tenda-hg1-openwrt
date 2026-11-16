@@ -581,8 +581,14 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
         'usr/sbin/hg1-vlan': 'hg1-vlan',
         'usr/libexec/hg1-vlan-render.uc': 'hg1-vlan-render.uc',
         'etc/init.d/hg1-network': 'hg1-network.init',
+        'usr/sbin/hg1-half-bridge': 'hg1-half-bridge',
+        'etc/init.d/hg1-half-dhcp': 'hg1-half-dhcp.init',
+        'etc/hotplug.d/iface/98-hg1-half-bridge': '98-hg1-half-bridge',
         'etc/config/hg1': 'hg1.config',
     }
+    for part in ('chain', 'forward', 'srcnat', 'dstnat'):
+        template = f'half-bridge-{part}.nft'
+        datapath_files['usr/share/hg1/' + template] = template
     datapath_match = all(name in files and root_read(root, name) == (
         ROOT / 'package/utils/tenda-hg1-port-policy/files' / source).read_bytes()
         for name, source in datapath_files.items())

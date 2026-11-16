@@ -112,7 +112,8 @@ function snapshot(data) {
     var st = data[0] || {}, wan = data[1] || {}, h = st.health || {}, eth = st.ethernet || {}, o = st.optical || {};
     var translation = st.translation || {}, rules = translation.rules || [], vlans = st.vlans || {}, policy = st.policy || {};
     var passthrough = st.mode === 'passthrough', registered = h.onu_state === 5 && h.los === 0;
-    var mode = passthrough ? _('VLAN passthrough') : st.mode === 'router' ? _('Router') : _('Unknown');
+    var mode = passthrough ? _('VLAN passthrough') : st.mode === 'half_bridge' ? _('PPPoE half bridge') :
+        st.mode === 'router' ? _('Router') : _('Unknown');
     var gpon = h.onu_state == null ? _('Unavailable') : 'O' + h.onu_state;
     var signal = h.los == null || h.los < 0 ? _('Signal state unknown') : h.los ? _('Loss of optical signal') : _('Optical signal detected');
     var enabled = rules.filter(function(r) { return r.enabled !== '0'; }).length;

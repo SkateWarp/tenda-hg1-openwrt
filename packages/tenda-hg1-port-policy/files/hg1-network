@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Apply the HG1 router or transparent bridge as a single managed policy.
+# Apply one managed forwarding policy.
 # No credentials in logs, no direct register access, no flash writes.
 set -eu
 fail() { echo "hg1-network: $*" >&2; exit 1; }
@@ -10,7 +10,7 @@ mode=$(uci -q get hg1.main.mode) || fail 'missing datapath mode'
 accel=$(uci -q get hg1.main.acceleration) || fail 'missing acceleration policy'
 policy=$(uci -q get hg1.main.omci_policy || echo auto)
 endpoint=$(uci -q get hg1.main.omci_endpoint || echo 0)
-case "$mode" in router|passthrough) ;; *) fail 'invalid datapath mode';; esac
+case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
 case "$policy" in auto|manual) ;; *) fail 'invalid OMCI packet policy';; esac
 case "$endpoint" in 0|11|329) ;; *) fail 'invalid OMCI endpoint';; esac
@@ -78,7 +78,36 @@ dhcp_value() {
     esac
     printf '%s\n' "$value"
 }
+half_bridge_firewall() {
+    local part section position
+    for part in chain forward srcnat dstnat; do
+        section=hg1_half_bridge
+        position=table-pre
+        if [ "$part" != chain ]; then
+            section=hg1_half_$part
+            position=chain-pre
+        fi
+        if [ "$mode" = half_bridge ]; then
+            cat <<EOF
+set firewall.$section=include
+set firewall.$section.type=nftables
+set firewall.$section.path=/usr/share/hg1/half-bridge-$part.nft
+set firewall.$section.position=$position
+EOF
+            [ "$part" = chain ] || printf 'set firewall.%s.chain=%s\n' "$section" "$part"
+        elif uci -q get "firewall.$section" >/dev/null; then
+            printf 'delete firewall.%s\n' "$section"
+        fi
+    done
+}
 plan() {
+    if [ "$mode" = half_bridge ]; then
+        half_mac=$(/usr/sbin/hg1-half-bridge validate) || return 1
+        printf 'set hg1.main.applied_half_bridge_mac=%s\n' "$half_mac"
+    elif uci -q get hg1.main.applied_half_bridge_mac >/dev/null; then
+        printf '%s\n' 'delete hg1.main.applied_half_bridge_mac'
+    fi
+    half_bridge_firewall
     # netifd applies interface MTU to an implicitly configured Ethernet device.
     # PPPoE needs 1500 below PPP for a 1492-byte IP packet. Explicit device
     # sections separate those MTUs without changing the PPP protocol handler.
@@ -99,20 +128,28 @@ set network.lan.device=br-lan
 set firewall.@defaults[0].flow_offloading=$sw
 set firewall.@defaults[0].flow_offloading_hw=$hw
 EOF
-    if [ "$mode" = passthrough ]; then
-        if ! uci -q get hg1.router_saved >/dev/null; then
-            saved_ignore=$(dhcp_value ignore 0) || return 1
-            saved_ra=$(dhcp_value ra server) || return 1
-            saved_dhcpv6=$(dhcp_value dhcpv6 server) || return 1
-            saved_ndp=$(dhcp_value ndp disabled) || return 1
-            cat <<EOF
+    if [ "$mode" != router ] && ! uci -q get hg1.router_saved >/dev/null; then
+        saved_ignore=$(dhcp_value ignore 0) || return 1
+        saved_ra=$(dhcp_value ra server) || return 1
+        saved_dhcpv6=$(dhcp_value dhcpv6 server) || return 1
+        saved_ndp=$(dhcp_value ndp disabled) || return 1
+        cat <<EOF
 set hg1.router_saved=router_dhcp
 set hg1.router_saved.ignore=$saved_ignore
 set hg1.router_saved.ra=$saved_ra
 set hg1.router_saved.dhcpv6=$saved_dhcpv6
 set hg1.router_saved.ndp=$saved_ndp
 EOF
-        fi
+    fi
+    if [ "$mode" != router ]; then
+        cat <<EOF
+set dhcp.lan.ignore=1
+set dhcp.lan.ra=disabled
+set dhcp.lan.dhcpv6=disabled
+set dhcp.lan.ndp=disabled
+EOF
+    fi
+    if [ "$mode" = passthrough ]; then
         cat <<EOF
 add_list network.hg1_bridge.ports=gpon0
 set network.wan.auto=0
@@ -120,10 +157,6 @@ set network.wan6.auto=0
 set network.wan.disabled=1
 set network.wan6.disabled=1
 set network.wan.ipv6=0
-set dhcp.lan.ignore=1
-set dhcp.lan.ra=disabled
-set dhcp.lan.dhcpv6=disabled
-set dhcp.lan.ndp=disabled
 EOF
     else
         proto=$(uci -q get network.wan.proto || echo none)
@@ -144,6 +177,17 @@ set network.hg1_pppoe_parent.mtu=1500
 EOF
                 ;;
             esac
+        fi
+        if [ "$mode" = half_bridge ]; then
+            cat <<EOF
+set network.wan.auto=1
+set network.wan.disabled=0
+set network.wan.ipv6=0
+set network.wan6.auto=0
+set network.wan6.disabled=1
+EOF
+            printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp' 'commit hg1'
+            return
         fi
         ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
         case "$ipv6" in auto|0) ;; *) fail 'invalid IPv6 policy';; esac
@@ -241,6 +285,10 @@ rollback() {
         fi
         if [ "$restored" = 1 ]; then
             logger -t hg1-network 'Network policy failed; previous active configuration restored'
+            if [ "$action" = apply ] && [ "$(uci -q get firewall.hg1_half_bridge)" = include ]; then
+                flock -u 9
+                /usr/sbin/hg1-half-bridge sync || logger -t hg1-network 'Half bridge reconciliation failed'
+            fi
         else
             /etc/init.d/network stop
             logger -t hg1-network 'Network policy failed; restore incomplete, network kept stopped'
@@ -253,6 +301,7 @@ trap rollback EXIT
 trap 'exit 1' HUP INT TERM
 # At boot netifd has not started. A live change always stops it so configuration,
 # driver mode and management protection cannot be observed half-applied.
+if [ -d /var/run/hg1-half-bridge ]; then /usr/sbin/hg1-half-bridge stop; fi
 if [ "$action" = apply ]; then /etc/init.d/network stop; fi
 if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
 hg1-vlan apply "$backup/vlan-policy"
@@ -271,12 +320,13 @@ add rule bridge hg1_guard input iifname "gpon0" counter drop
 EOF
 fi
 if [ "$action" = apply ]; then
+    [ "$mode" != half_bridge ] || /etc/init.d/firewall reload
     /etc/init.d/network start
     /etc/init.d/firewall reload
     /etc/init.d/dnsmasq restart
     /etc/init.d/odhcpd restart
 fi
-if [ "$mode" = router ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
+if [ "$mode" != passthrough ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
     nft delete table bridge hg1_guard
 fi
 # Publish only successful software policy state, never a hardware traffic claim.
@@ -284,3 +334,7 @@ printf '{"schema":1,"mode":"%s","omci_policy":"%s","omci_endpoint":%s,"transpare
     "$mode" "$policy" "$endpoint" "$want" "$sw" "$hw" "$vlan_count" > /var/run/hg1-network-status.json.tmp
 mv /var/run/hg1-network-status.json.tmp /var/run/hg1-network-status.json
 logger -t hg1-network "Applied mode=$mode software_offload=$sw hardware_offload=$hw (hardware unqualified)" || true
+if [ "$action" = apply ] && [ "$mode" = half_bridge ]; then
+    flock -u 9
+    /usr/sbin/hg1-half-bridge sync || logger -t hg1-network 'Half bridge reconciliation failed'
+fi

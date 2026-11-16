@@ -27,8 +27,13 @@ promise that a flow actually reached the ASIC.
 The RTL9602C backend programs IPv4 TCP/UDP NAPT for one WAN next hop,
 including PPPoE with an optional 802.1Q service VLAN. IPv6,
 ICMP, unsupported encapsulations, exhausted hash buckets and other declined
-flow shapes use software. Half bridge and identity-NAPT are not implemented
-as an HG1 product mode in this increment.
+flow shapes use software.
+
+## PPPoE half bridge
+
+Half bridge terminates PPPoE on the configured WAN and assigns the negotiated IPv4 address to one Ethernet client identified by MAC address. The WAN lease uses a /32 mask and DHCP classless routes to the LAN gateway. DNS servers come from the active WAN and DHCP advertises the PPP MTU. Other devices can use the management LAN address with static addressing. Flow offload is disabled in this mode.
+
+The port policy package listens for netifd WAN and LAN lifecycle events. It keeps the PPP address on its interface and substitutes a main-table host route through the Ethernet bridge. A permanent neighbour binds that route to the selected MAC. Firewall4 forwards the handed-off address in both directions and exempts it from router NAT rules. When a session ends, the helper closes forwarding, retires its DHCP instance and deletes the route and neighbour. It restores the local route if the old PPP interface still owns the address. A reconnect programs the new address and uses a new two-minute DHCP lease. Saved router DHCP preferences resume when router mode returns.
 
 ## Hardware changes
 

@@ -73,6 +73,7 @@ function status() {
         acceleration_requested: c.get('hg1', 'main', 'acceleration'),
         hardware_qualified: false,
         driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),
+        half_bridge: jsonfile('/var/run/hg1-half-bridge/status.json', 256),
         health: health,
         optical: optical,
         runtime: runtime,

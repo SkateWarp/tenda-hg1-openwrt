@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0-only
+case "${INTERFACE:-}:${ACTION:-}" in
+    wan:ifup|wan:ifdown|wan:ifup-failed|wan:ifupdate|lan:ifup|lan:ifdown|lan:ifupdate)
+        if [ "$(uci -q get firewall.hg1_half_bridge)" = include ]; then
+            /usr/sbin/hg1-half-bridge sync || logger -t hg1-half-bridge 'Session reconciliation failed'
+        fi
+        ;;
+esac

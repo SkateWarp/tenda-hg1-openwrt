@@ -14,6 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1-network'
+HALF_BRIDGE = SOURCE.with_name('hg1-half-bridge')
 ADAPTER = r'''#!/usr/bin/python3
 import json, os, sys
 from pathlib import Path
@@ -34,6 +35,9 @@ if name=='uci':
   for line in policy.splitlines():
    if line.startswith('set '):
     k,v=line[4:].split('=',1);s['uci'][k]=v
+   if line.startswith('delete '):
+    name=line[7:]
+    s['uci']={k:v for k,v in s['uci'].items() if k!=name and not k.startswith(name+'.')}
   for pkg in ('network','firewall','dhcp','hg1'):
    (r/'etc/config'/pkg).write_text(policy)
  elif a[0]!='revert':save();sys.exit(2)
@@ -69,7 +73,7 @@ class PolicyTransaction(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(prefix='hg1-policy-')
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
-        for d in ('etc/config','etc/init.d','tmp/sysinfo','sys/module/rtl9602c_eth/parameters','var/lock','var/run','bin'):
+        for d in ('etc/config','etc/init.d','tmp/sysinfo','sys/module/rtl9602c_eth/parameters','var/lock','var/run','bin','usr/sbin'):
             (self.root/d).mkdir(parents=True,exist_ok=True)
         self.initial={p:'old '+p+'\n' for p in ('network','firewall','dhcp','hg1')}
         for p,v in self.initial.items():(self.root/'etc/config'/p).write_text(v)
@@ -87,6 +91,12 @@ class PolicyTransaction(unittest.TestCase):
         source=SOURCE.read_text()
         source=re.sub(r'/sys/module/|/sys/class/net/|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
+        helper=self.root/'usr/sbin/hg1-half-bridge'
+        source=source.replace('/usr/sbin/hg1-half-bridge',str(helper))
+        helper.write_text('#!/bin/sh\ncase "$1" in validate) exec sh "$0.real" validate ;; '
+                          'sync|stop) logger "half-bridge $1" ;; *) exit 2 ;; esac\n')
+        helper.chmod(0o755)
+        Path(str(helper)+'.real').write_text(HALF_BRIDGE.read_text())
         self.script.write_text(source)
 
     def run_policy(self,action='apply'):
@@ -165,6 +175,48 @@ class PolicyTransaction(unittest.TestCase):
         self.assertIn('combined endpoints require the matching HG1 kernel',result.stderr)
         self.assertFalse(any(event.startswith('network:') for event in self.state['events']))
         self.assert_restored()
+
+    def test_half_bridge_retains_router_settings_across_datapath_modes(self):
+        self.state['uci'].update({'hg1.main.mode':'half_bridge','hg1.main.half_bridge_mac':'2A:AB:01:02:03:04',
+                                  'hg1.main.ipv6':'auto','dhcp.lan.ra':'relay','dhcp.lan.dhcpv6':'hybrid',
+                                  'firewall.@zone[1].masq':'1'})
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        values=self.state['uci']
+        for key,expected in {
+            'network.wan.auto':'1','network.wan.disabled':'0','network.wan.ipv6':'0',
+            'dhcp.lan.ignore':'1','hg1.main.applied_half_bridge_mac':'2a:ab:01:02:03:04',
+            'firewall.hg1_half_bridge.position':'table-pre','firewall.hg1_half_srcnat.chain':'srcnat',
+            'firewall.hg1_half_dstnat.chain':'dstnat','firewall.@zone[1].masq':'1',
+            'firewall.@defaults[0].flow_offloading':'0','firewall.@defaults[0].flow_offloading_hw':'0'
+        }.items():
+            self.assertEqual(values[key],expected,key)
+        self.assertNotIn('add_list network.hg1_bridge.ports=gpon0',self.state['policy'])
+        self.assertLess(self.state['events'].index('firewall:reload'),self.state['events'].index('network:start'))
+        for mode in ('passthrough','router'):
+            self.state['uci']['hg1.main.mode']=mode
+            result=self.run_policy()
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertNotIn('firewall.hg1_half_bridge',self.state['uci'])
+        values=self.state['uci']
+        self.assertEqual(values['dhcp.lan.ra'],'relay')
+        self.assertEqual(values['dhcp.lan.dhcpv6'],'hybrid')
+        self.assertEqual(values['dhcp.lan.ignore'],'0')
+        self.assertEqual(values['network.wan.ipv6'],'auto')
+        self.assertEqual(values['firewall.@zone[1].masq'],'1')
+        self.assertEqual(values['hg1.main.half_bridge_mac'],'2A:AB:01:02:03:04')
+        self.assertNotIn('hg1.main.applied_half_bridge_mac',values)
+
+    def test_invalid_half_bridge_never_stops_network(self):
+        for proto,mac in (('dhcp','02:ab:01:02:03:04'),('pppoe','01:ab:01:02:03:04'),
+                          ('pppoe','00:00:00:00:00:00'),('pppoe','02:ab:01:02:03:04\ntrailing')):
+            with self.subTest(proto=proto,mac=mac):
+                self.state['uci'].update({'hg1.main.mode':'half_bridge','hg1.main.half_bridge_mac':mac,
+                                          'network.wan.proto':proto})
+                result=self.run_policy()
+                self.assertNotEqual(result.returncode,0)
+                self.assertNotIn('network:stop',self.state['events'])
+                self.assert_restored()
 
     def test_invalid_omci_selection_cannot_stop_network(self):
         endpoint=self.endpoint_parameter('11')

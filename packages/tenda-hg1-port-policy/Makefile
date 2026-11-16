@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=6
+PKG_RELEASE:=7
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -11,12 +11,12 @@ define Package/tenda-hg1-port-policy
   SECTION:=base
   CATEGORY:=Base system
   TITLE:=Tenda HG1 network policy and VLAN services
-  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge +tc-tiny +kmod-hg1-vlan +ucode +ucode-mod-uci
+  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge +tc-tiny +kmod-hg1-vlan +ucode +ucode-mod-uci +firewall4 +ip-full +dnsmasq +jsonfilter
   PKGARCH:=all
 endef
 
 define Package/tenda-hg1-port-policy/description
-  Configure HG1 routing, passthrough and VLAN translation through UCI.
+  Configure routing, PPPoE half bridge, passthrough and VLAN translation through UCI.
   Set first-install defaults and remove inherited bench services at image build.
 endef
 
@@ -34,6 +34,11 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_CONF) ./files/hg1.config $(1)/etc/config/hg1
 	$(INSTALL_BIN) ./files/hg1-network.init $(1)/etc/init.d/hg1-network
 	$(INSTALL_BIN) ./files/hg1-network $(1)/usr/sbin/hg1-network
+	$(INSTALL_BIN) ./files/hg1-half-bridge $(1)/usr/sbin/hg1-half-bridge
+	$(INSTALL_BIN) ./files/hg1-half-dhcp.init $(1)/etc/init.d/hg1-half-dhcp
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface $(1)/usr/share/hg1
+	$(INSTALL_DATA) ./files/98-hg1-half-bridge $(1)/etc/hotplug.d/iface/
+	$(INSTALL_DATA) ./files/half-bridge-*.nft $(1)/usr/share/hg1/
 	$(INSTALL_BIN) ./files/hg1-vlan $(1)/usr/sbin/hg1-vlan
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/hg1-vlan-render.uc $(1)/usr/libexec/hg1-vlan-render.uc
