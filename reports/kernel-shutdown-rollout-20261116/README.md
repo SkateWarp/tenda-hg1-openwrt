@@ -13,3 +13,5 @@ The site launcher remains outside the repository with local paths. Its actions a
 Physical reboot, optical timeout recovery, OLT interoperability and accelerated routed traffic remain unqualified. The next hardware priority is ETIMEDOUT and repeated restarts without fibre, once the identity-save fact is available.
 
 The [stability criteria](STABILITY.md) incorporate the user's requirement for normal, repeatable startup without habitual recovery. A separate read-only baseline may be collected while editing remains pending; the controller's backup/preflight/install actions retain their existing gate. It never infers completion from an empty UCI change list.
+
+The first live backup refused the APK-managed gpon.apk-new file before any flash operation. The controller now accepts that specific pending-configuration suffix, hashes it and retains it alongside the active configuration. Eighteen local controls pass, including a dedicated APK-file preservation check. Other unexpected filenames remain rejected. The retry began only after verifying that no partial backup or saved-facts checkpoint existed.

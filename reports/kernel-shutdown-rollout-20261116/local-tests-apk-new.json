@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "checks": [
+    "qualified signed image and pinned payloads accepted",
+    "image byte changed",
+    "digest manifest changed",
+    "source verification changed",
+    "legacy verification alias changed",
+    "changed device helper refused",
+    "pending identity stops before local validation and helper imports",
+    "editing status stops before helper imports",
+    "changed saved identity hash replaces stale expectation",
+    "new UCI file enters preserved configuration inventory",
+    "APK pending configuration is preserved without loading it as UCI",
+    "immutable partition pins retained",
+    "previous physical firmware partition expectations retained",
+    "configuration snapshot issues read-only commands",
+    "malformed prior partition record refused",
+    "unexpected UCI filename refused before hashing",
+    "uncommitted UCI changes stop backup capture",
+    "rejected capture leaves no fresh-facts checkpoint"
+  ],
+  "check_count": 18,
+  "device_access": false,
+  "device_helpers_imported": false,
+  "scope": "Actual signed-input controls and synthetic saved-configuration transport; no device backup, serial open, sysupgrade or reboot."
+}

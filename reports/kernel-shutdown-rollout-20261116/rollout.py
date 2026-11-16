@@ -131,7 +131,7 @@ def fresh_facts(installer, client):
     names = set(facts['runtime_files'])
     config_files = installer.r.run(client, 'find /etc/config -maxdepth 1 -type f -print').splitlines()
     for path in config_files:
-        if not re.fullmatch(r'/etc/config/[A-Za-z0-9_-]+', path):
+        if not re.fullmatch(r'/etc/config/[A-Za-z0-9_-]+(?:\.apk-new)?', path):
             raise ValueError('Unexpected UCI configuration filename')
         names.add(path.lstrip('/'))
     for name in names:

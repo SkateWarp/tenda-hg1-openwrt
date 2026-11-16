@@ -86,7 +86,7 @@ def main():
         (prior / 'installed-private.json').write_text(json.dumps({'facts': old}))
         (prior / 'started-private.json').write_text(json.dumps(previous))
     store_fixtures()
-    current = {'etc/config/gpon': 'a' * 64, 'etc/config/network': 'b' * 64, 'etc/config/new_service': 'c' * 64}
+    current = {'etc/config/gpon': 'a' * 64, 'etc/config/network': 'b' * 64, 'etc/config/new_service': 'c' * 64, 'etc/config/gpon.apk-new': 'd' * 64}
     commands = []
     def run(client, command):
         commands.append(command)
@@ -101,6 +101,8 @@ def main():
     passed('changed saved identity hash replaces stale expectation')
     assert fresh['runtime_files']['etc/config/new_service'] == 'c' * 64
     passed('new UCI file enters preserved configuration inventory')
+    assert fresh['runtime_files']['etc/config/gpon.apk-new'] == current['etc/config/gpon.apk-new']
+    passed('APK pending configuration is preserved without loading it as UCI')
     assert fresh['protected_partitions'] == old['protected_partitions']
     passed('immutable partition pins retained')
     assert [fresh['kernel_partition_sha256'], fresh['rootfs_partition_sha256']] == previous['expected_new_slots']
