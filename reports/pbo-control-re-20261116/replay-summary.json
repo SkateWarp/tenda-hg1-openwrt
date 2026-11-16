@@ -1,0 +1,194 @@
+{
+  "status": "PASS",
+  "case_count": 137,
+  "stock_sha256": "0a6653e78b44c12aa42c1e050b2444f390b8d1d9adeda81a576d2421f23e011d",
+  "instruction_spans": [
+    {
+      "name": "ds_state",
+      "address": "0x8014ec34",
+      "bytes": 80,
+      "sha256": "c9fc5dea2326e51407b2b7f26c9da88600cb0faf0112ffe801000e1d39ed1484"
+    },
+    {
+      "name": "ds_ready",
+      "address": "0x8014eb94",
+      "bytes": 80,
+      "sha256": "8f645c61d3f02f8cb16453682fb1b2126c56926f8b360998a208bd35a7d8703c"
+    },
+    {
+      "name": "polarity_set",
+      "address": "0x80138adc",
+      "bytes": 80,
+      "sha256": "4b5feeeec98b49cf77afbf19df3879bd329fcf1fc5603032943fded278108268"
+    },
+    {
+      "name": "polarity_get",
+      "address": "0x80138c4c",
+      "bytes": 96,
+      "sha256": "13ddecd6d9258a1ae44f4117f318481eb35d8a9996109450b12b3a84361d377a"
+    }
+  ],
+  "scope": "Original stock functions and original HAL lookup execute as MIPS instructions in the existing validated interpreter. Physical I/O and failure injection are synthetic. No stock bytes were patched. Direct HAL selector probes are explicit modeled callers, not the original optical-polarity API.",
+  "limits": [
+    "No physical drain, optical polarity, boot invocation or GPIO behavior qualification.",
+    "DS disable performs one control-word RMW in this code; implicit ASIC effects remain unknown.",
+    "Original polarity API field lookup fails before physical I/O in the software replay."
+  ],
+  "groups": {
+    "DS enable state": {
+      "count": 8,
+      "returns": [
+        0
+      ],
+      "io_event_counts": [
+        2
+      ]
+    },
+    "DS state I/O failure": {
+      "count": 96,
+      "returns": [
+        -1
+      ],
+      "io_event_counts": [
+        1,
+        2
+      ]
+    },
+    "DS invalid state": {
+      "count": 3,
+      "returns": [
+        1
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "DS state": {
+      "count": 4,
+      "returns": [
+        0
+      ],
+      "io_event_counts": [
+        1
+      ]
+    },
+    "DS state null": {
+      "count": 1,
+      "returns": [
+        1
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "DS initialization": {
+      "count": 4,
+      "returns": [
+        0
+      ],
+      "io_event_counts": [
+        1
+      ]
+    },
+    "DS initialization null": {
+      "count": 1,
+      "returns": [
+        1
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Original polarity setter": {
+      "count": 2,
+      "returns": [
+        7
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Original polarity getter": {
+      "count": 1,
+      "returns": [
+        7
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Original polarity uninitialized guard": {
+      "count": 3,
+      "returns": [
+        15
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Original polarity invalid argument": {
+      "count": 2,
+      "returns": [
+        1
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Original polarity null output guard": {
+      "count": 1,
+      "returns": [
+        7
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Direct HAL invalid selector pair": {
+      "count": 2,
+      "returns": [
+        7
+      ],
+      "io_event_counts": [
+        0
+      ]
+    },
+    "Direct HAL selector 264": {
+      "count": 6,
+      "returns": [
+        0
+      ],
+      "io_event_counts": [
+        2
+      ]
+    },
+    "Direct HAL selector 264 read": {
+      "count": 3,
+      "returns": [
+        0
+      ],
+      "io_event_counts": [
+        1
+      ]
+    }
+  },
+  "replay_sha256": "495807ffcec571bf2bbb1e32c93c79a3cfb61d6823dfacde1fe9fe06f18bf68f",
+  "reference_inputs": {
+    "tools/gpon_mode_audit.py": {
+      "bytes": 23902,
+      "sha256": "84564a28c28847cba41ade524431683dc06865e17543af2d0f814e6912c336a2"
+    },
+    "tools/rtl8290b_stock_trace.py": {
+      "bytes": 42594,
+      "sha256": "5486d363c8dbf245a0a8f9fc9d84241a0e566f7f36cc411b85b6747168ea4484"
+    },
+    "tools/check_watchdog_evidence.py": {
+      "bytes": 9425,
+      "sha256": "c839e6475824de4d079a8902d2ea85e0a5ba3831576d710c195417df419b1f2f"
+    },
+    "config/gpon-mode-lock.json": {
+      "bytes": 13459,
+      "sha256": "ea8585164bb0ac94f897571b5b23178a4af1937e55d1046d8f012c0e918b67cc"
+    }
+  }
+}

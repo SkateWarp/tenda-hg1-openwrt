@@ -1,0 +1,25 @@
+{
+  "reviews": [
+    {
+      "review": "physical-boundary",
+      "status": "COMPLETED",
+      "model": "glm-5.3",
+      "reasoning_effort": "max",
+      "max_output_tokens": 131072
+    },
+    {
+      "review": "disposition",
+      "status": "COMPLETED",
+      "model": "glm-5.3",
+      "reasoning_effort": "max",
+      "max_output_tokens": 131072
+    }
+  ],
+  "accepted_conclusion": "The examined original initializer has no explicit downstream drain acknowledgement. Implicit ASIC effects are unresolved; absence of a software poll cannot rule them out.",
+  "rejected_inferences": [
+    "No full-image proof of absence of alternate writers or indirect callers.",
+    "No measured timing or electrical polarity conclusion.",
+    "No claim that an empty observation or a changed memory word proves complete physical producer exclusion."
+  ],
+  "member_sdk_source_shared_with_model": false
+}

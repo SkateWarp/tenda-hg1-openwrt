@@ -9,7 +9,6 @@
   "new_image_flashed": false,
   "live_olt_tested": false,
   "pending_user_identity_notification": true,
-  "last_known_physical_kernel_sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
   "artifacts": {
     "bank_report": {
       "bytes": 2028,
@@ -111,5 +110,10 @@
     "complete downstream ASIC pipeline retirement",
     "complete hardware acceleration"
   ],
-  "active_firmware_objective_complete": false
+  "active_firmware_objective_complete": false,
+  "last_known_physical_sysupgrade_sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
+  "last_known_physical_kernel_sha256": "33f899aa5773ec355ffab664165fe4e1dad97d7b48917a4c0511eb20faffacc2",
+  "physical_image_identity_source": "reports/manual-receive-20261116/openwrt-build.json and physical-install.json; corrected sysupgrade/kernel label after a read-only audit",
+  "metadata_corrected_at_utc": "2026-11-16T11:23:20.999870+00:00",
+  "metadata_erratum": "The preceding summary labeled the previous physical sysupgrade hash as its kernel hash. Both artifacts are now recorded separately; see ../pbo-control-re-20261116/README.md. Candidate firmware bytes are unchanged."
 }

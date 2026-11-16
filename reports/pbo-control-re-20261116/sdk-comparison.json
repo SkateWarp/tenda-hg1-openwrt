@@ -1,0 +1,36 @@
+{
+  "components": [
+    {
+      "component": "pbo",
+      "member_sha256": "b21c482fa65f86646f6dabe208ca5a0db2ec61f743a8839c283d6d20cdde095a",
+      "related_sha256": "b21c482fa65f86646f6dabe208ca5a0db2ec61f743a8839c283d6d20cdde095a",
+      "identical": true
+    },
+    {
+      "component": "ponmac",
+      "member_sha256": "e9ed4e76cdf719072110218b3420fadd66dc17c3d319e77928ac953378d31aa6",
+      "related_sha256": "71ae2e03fb72fbb2f41f4fdd503cadd1c45830284ff34bc633a82f388c2647c1",
+      "identical": false
+    },
+    {
+      "component": "gpon",
+      "member_sha256": "309fba267bb4e77963ede632c469b594a7e76fa107fabc3ab9b53afd067027cd",
+      "related_sha256": "a4baea2022d67d8f3a23d3ec0a59155b3ad2acb1fe3a9766157aebdacb359194",
+      "identical": false
+    }
+  ],
+  "gpon_function_changes": {
+    "member_functions": 170,
+    "related_functions": 173,
+    "added_in_member": [],
+    "only_in_related": [
+      "dal_rtl9602c_gpon_forcePRBS_rx_get",
+      "dal_rtl9602c_gpon_forcePRBS_rx_set",
+      "dal_rtl9602c_gpon_prbsRxStatus_get"
+    ],
+    "changed_common_functions": [
+      "dal_rtl9602c_gpon_forcePRBS_set"
+    ]
+  },
+  "scope": "Member SDK and related reference compared natively; only hashes and function-name metadata exported. No SDK source uploaded to models."
+}
