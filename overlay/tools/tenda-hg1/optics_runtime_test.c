@@ -68,6 +68,18 @@ static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
 static unsigned event_reads;
 static unsigned cold_sample_reads, cold_empty_mask;
+static unsigned gate_reads, gate_busy_remaining, gate_busy_polls, gate_waits;
+static unsigned gate_commands, gate_sampling, gate_interval_count;
+static bool gate_stuck, gate_last_busy, gate_shutdown_error;
+static u64 gate_low_at, gate_intervals[4];
+static enum { GATE_OK, GATE_IO, GATE_BUS_TIMEOUT, GATE_BUS_AGAIN, GATE_GUARD, GATE_STOP,
+              GATE_BUDGET,
+              GATE_ERC_PENDING } gate_fault;
+#ifdef HG1_OPTICS_TRACE_ONLY
+#define trace(op,a,b) printf("%c:%u:%u\n",op,(unsigned)(a),(unsigned)(b))
+#else
+#define trace(op,a,b) ((void)0)
+#endif
 static int event_disable_level;
 static bool power_output, initial_power_requires_reset;
 static unsigned initial_power_requests, initial_power_delay_us, bosa_resets;
@@ -92,12 +104,34 @@ static struct { bool hold; } luna_ploam_cfg_live;
 static unsigned capture[66],capture_writes,omci_publications;
 static u64 ktime_get_ns(void) { return bus.elapsed*1000; }
 static void usleep_range(unsigned low,unsigned high) {
+ trace('D',low,high);
+ if (!disable_level && gate_last_busy) {
+  assert(low==10000 && high==10200);
+  gate_waits++;
+  if (gate_fault==GATE_GUARD) tx_process=1;
+  if (gate_fault==GATE_STOP) luna_stopping=true;
+  if (gate_fault==GATE_BUDGET) bus.elapsed=15000000;
+ }
  bus.elapsed+=high;
  jiffies=(unsigned long)(bus.elapsed/1000);
  if (initial_power_settles_at && tx_fault==TX_INITIAL_POWER_GATE) tx_gate=1;
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
+ if (!disable_level && reg==0x30e) gate_sampling++;
+ if (!r && reg==0x253 && !disable_level) {
+  gate_reads++;
+  if (gate_reads==4 && gate_fault==GATE_IO) return -EIO;
+  if (gate_reads==4 && gate_fault==GATE_BUS_TIMEOUT) return -ETIMEDOUT;
+  if (gate_reads==4 && gate_fault==GATE_BUS_AGAIN) return -EAGAIN;
+  gate_last_busy=gate_stuck || gate_busy_remaining;
+  if (gate_last_busy) {
+   gate_busy_polls++;
+   if (gate_busy_remaining) gate_busy_remaining--;
+   v|=0x10;
+  }
+  if (gate_fault==GATE_ERC_PENDING) bus.registers[0x31d]&=~4;
+ }
  if (!r && reg>=0x30b && reg<=0x30d) {
   if (cold_sample_reads<20 && (cold_empty_mask&BIT(cold_sample_reads))) v=0;
   if (reg==0x30d) cold_sample_reads++;
@@ -117,9 +151,15 @@ static int bosa_read_reg(unsigned reg) {
  }
  if(reg==0x253 && disable_level==0 && tx_fault==TX_ADC_BUS_TIMEOUT)
   return -ETIMEDOUT;
+ trace('R',reg,r?r:v);
  return r?r:v;
 }
 static int bosa_write_reg(unsigned reg,u8 value) {
+ trace('W',reg,value);
+ if (!disable_level) {
+  assert(!gate_last_busy);
+  if (reg==0x24d && value==0xb0) gate_commands++;
+ }
  if(reg==0x259 && disable_level==0 && tx_fault==TX_EVENT_BUS_TIMEOUT)
   return -ETIMEDOUT;
  int rc=memory_write(&bus,reg,value);
@@ -162,6 +202,12 @@ static int gpiod_direction_output_raw(int pin,int level) {
 }
 static int gpiod_set_raw_value(int pin,int level) {
  assert(pin==laser_tx_dis && !luna_activation_ready);
+ if (!level) gate_low_at=ktime_get_ns();
+ else if (!disable_level) {
+  assert(gate_interval_count<4);
+  gate_intervals[gate_interval_count++]=ktime_get_ns()-gate_low_at;
+ }
+ if (level) gate_last_busy=false;
  disable_level=level;
  disable_edges++;
  if (!level && tx_fault==TX_DISABLE_SET) return -EIO;
@@ -178,6 +224,7 @@ static int luna_gpio_drive(int pin,bool level,const char *what) {
   power_level=level;
   power_output=true;
   if(level && tx_fault==TX_ADC_TIMEOUT_SHUTDOWN) offload_error=-EBUSY;
+  if(level && gate_shutdown_error && gate_busy_polls) offload_error=-EBUSY;
   if (level && final_power_requests==1) {
    switch (recovery_fault) {
    case RECOVERY_STOP_OFFLOAD: offload_error=-EBUSY; break;
@@ -303,6 +350,10 @@ static void reset(unsigned fail) {
  tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
  event_reads=cold_sample_reads=cold_empty_mask=0;event_disable_level=-1;
+ gate_reads=gate_busy_remaining=gate_busy_polls=gate_waits=0;
+ gate_commands=gate_sampling=gate_interval_count=0;
+ gate_stuck=gate_last_busy=gate_shutdown_error=false;
+ gate_fault=GATE_OK;gate_low_at=0;memset(gate_intervals,0,sizeof(gate_intervals));
  initial_power_requests=initial_power_delay_us=bosa_resets=0;
  final_power_requests=high_final_readbacks=firmware_requests=firmware_releases=0;
  recovery_fault=RECOVERY_OK;gpon_fsm_timer=false;
@@ -375,7 +426,123 @@ static void test_cold_restart(void)
  assert(power_level && disable_level && luna_upstream_closed());
 }
 
+static void test_adc_gate_wait(void)
+{
+ for (unsigned busy=1;busy<=30;busy++) {
+  reset(0);gate_busy_remaining=busy;
+  assert(!hg1_optics_set("start", NULL));
+  assert(hg1_opt.running && activation_calls==1 && bosa_resets==1);
+  assert(initial_power_requests==1 && final_power_requests==1 && event_reads==1);
+  assert(gate_reads==busy+1 && gate_busy_polls==busy && gate_waits==busy);
+  assert(!gate_commands && gate_sampling==10 && gate_interval_count==1);
+  assert(gate_intervals[0]<500000000ULL && hg1_opt.deadline==15000000000ULL);
+  assert(!hg1_opt.tx_prepare_deadline && !disable_level);
+ }
+ const unsigned boundary[]={38,39,48,49,50};
+ for (unsigned i=0;i<ARRAY_SIZE(boundary);i++) {
+  unsigned busy=boundary[i];
+  reset(0);gate_busy_remaining=busy;
+  assert(!hg1_optics_set("start", NULL));
+  assert(hg1_opt.running && activation_calls==1 && final_power_requests==1);
+  assert(bosa_resets==(busy==38?1:2) && gate_interval_count==bosa_resets);
+  assert(gate_intervals[gate_interval_count-1]<500000000ULL);
+  assert(firmware_requests==1 && firmware_releases==1);
+  assert(hg1_opt.deadline==15000000000ULL);
+ }
+ reset(0);gate_stuck=true;
+ assert(hg1_optics_set("start", NULL)==-ETIMEDOUT);
+ assert(bosa_resets==2 && initial_power_requests==2 && !final_power_requests);
+ assert(!activation_calls && !gate_commands && !gate_sampling && gate_interval_count==2);
+ assert(gate_intervals[0]>=500000000ULL && gate_intervals[0]<=511000000ULL);
+ assert(gate_intervals[1]>=500000000ULL && gate_intervals[1]<=511000000ULL);
+ assert(hg1_opt.timeout_source==HG1_TIMEOUT_TX_PREPARE && !hg1_opt.timeout_register);
+ assert(!hg1_opt.running && power_level && disable_level && luna_upstream_closed());
+ unsigned calls=bus.calls;
+ assert(hg1_optics_set("start", NULL)==-ETIMEDOUT && bus.calls==calls);
+ reset(0);gate_stuck=gate_shutdown_error=true;
+ assert(hg1_optics_set("start", NULL)==-ETIMEDOUT);
+ assert(bosa_resets==1 && offload_error==-EBUSY && !activation_calls);
+ assert(power_level && disable_level && luna_upstream_closed());
+
+ for (unsigned fault=GATE_IO;fault<=GATE_BUDGET;fault++) {
+  reset(0);gate_fault=fault;gate_busy_remaining=3;
+  int expected=fault==GATE_IO?-EIO:fault==GATE_BUS_AGAIN?-EAGAIN:
+               fault==GATE_GUARD?-EPERM:fault==GATE_STOP?-ESHUTDOWN:-ETIMEDOUT;
+  assert(hg1_optics_set("start", NULL)==expected);
+  assert(bosa_resets==1 && !activation_calls && !gate_sampling && !gate_commands);
+  assert(!hg1_opt.running && power_level && disable_level && luna_upstream_closed());
+  assert(gate_interval_count==1 && !hg1_opt.tx_prepare_deadline);
+  if (fault==GATE_BUS_TIMEOUT)
+   assert(hg1_opt.timeout_source==HG1_TIMEOUT_I2C_READ && hg1_opt.timeout_register==0x253);
+  if (fault==GATE_BUDGET)
+   assert(hg1_opt.timeout_source==HG1_TIMEOUT_OPERATION && !hg1_opt.timeout_register);
+ }
+ /* ERC readiness is a different EAGAIN, after a command write. It must
+  * not enter the read-only gate loop, with or without preceding busy reads. */
+ for (unsigned busy=0;busy<=3;busy++) {
+  reset(0);file_data[1500]=1;gate_fault=GATE_ERC_PENDING;gate_busy_remaining=busy;
+  assert(hg1_optics_set("start", NULL)==-EAGAIN);
+  assert(gate_reads==busy+1 && gate_waits==busy && gate_commands==1);
+  assert(!gate_sampling && bosa_resets==1 && !activation_calls);
+  assert(!hg1_opt.running && power_level && disable_level && luna_upstream_closed());
+ }
+ /* The existing API remains a nonblocking one-shot call for other users. */
+ reset(0);assert(!hg1_optics_set("start", NULL));
+ bus.registers[0x253]|=0x10;
+ calls=bus.calls;unsigned writes=bus.writes,waits=gate_waits;
+ u32 value=0xa5a5a5a5;
+ assert(hg1_seq_tx_power_refresh(&hg1_opt.sequence,hg1_opt.parameters,
+                               sizeof(hg1_opt.parameters),&value)==-EAGAIN);
+ assert(bus.calls==calls+1 && bus.writes==writes && gate_waits==waits);
+ assert(value==0xa5a5a5a5 && !hg1_opt.sequence.error && !hg1_opt.map.error);
+}
+
+static void test_gate_cause_metadata(void)
+{
+ for (unsigned fault=0;fault<15;fault++) {
+  reset(0);
+  hg1_opt.deadline=15000000000ULL;
+  hg1_opt.map.bus.read=hg1_optics_read;
+  hg1_opt.map.bus.write=hg1_optics_write;
+  hg1_opt.map.bus.delay_us=hg1_optics_delay;
+  hg1_opt.sequence=(struct hg1_seq_startup){.map=&hg1_opt.map,
+      .cold_configured=true,.vmpd_calibrated=true,.vmpd_value=2400};
+  struct hg1_seq_startup *sequence=&hg1_opt.sequence;
+  u32 value=0xa5a5a5a5,*out=&value;
+  bool busy=true;
+  size_t size=sizeof(file_data);
+  switch (fault) {
+  case 0: sequence=NULL; break;
+  case 1: sequence->map=NULL; break;
+  case 2: sequence->error=-EIO; break;
+  case 3: sequence->cold_configured=false; break;
+  case 4: sequence->vmpd_calibrated=false; break;
+  case 5: out=NULL; break;
+  case 6: file_data[1500]=2; break;
+  case 7: size--; break;
+  case 8: file_data[512]=132; break;
+  case 9: bus.fail_at=1; break;
+  case 10: hg1_opt.map.error=-EIO; break;
+  case 11: file_data[1500]=1;bus.registers[0x31d]&=~4;break;
+  case 12: sequence->vmpd_value=0; break;
+  case 13: sequence->vmpd_value=0x8290b1; break;
+  case 14:
+   memcpy(bus.registers+0x314,bus.registers+0x30e,3);
+   break;
+  }
+  int expected=fault==2 || fault==9 || fault==10?-EIO:fault==11?-EAGAIN:
+               fault==12?-ENODATA:fault>=13?-ERANGE:-EINVAL;
+  assert(hg1_seq_tx_power_try(sequence,file_data,size,out,&busy)==expected);
+  assert(!busy && value==0xa5a5a5a5);
+  if (fault<=8 || fault==10) assert(!bus.calls);
+  if (fault==11) assert(bus.writes==1);
+ }
+}
+
 int main(void) {
+#ifdef HG1_OPTICS_TRACE_ONLY
+ reset(0);assert(!hg1_optics_start_locked());return 0;
+#else
  unsigned cold_calls,service_calls,faults=0;
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;
  assert(hg1_opt.running && hg1_opt.sequence.cold_configured && hg1_opt.sequence.post_cold_configured);
@@ -403,6 +570,8 @@ int main(void) {
  assert(gpon_optical_work.pending && gpon_optical_work.delay == 0);
  assert(!hg1_optics_stop_locked(0) && !gpon_optical_work.pending);
  test_cold_restart();
+ test_adc_gate_wait();
+ test_gate_cause_metadata();
  /* An isolated cold ADC sample may be empty without replaying calibration.
   * A wholly empty aggregate still stops before activation. */
  reset(0);cold_empty_mask=BIT(10);
@@ -570,4 +739,5 @@ int main(void) {
  printf("Optical runtime: PASS; %u injected I/O failures; lifecycle, cache age, FSU timeout, capture, and refusal tests. Simulated boundaries only.\n",faults);
 #endif
  return 0;
+#endif
 }

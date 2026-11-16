@@ -212,6 +212,15 @@ int hg1_seq_ddmi_refresh(struct hg1_seq_startup *start, const u8 *data, size_t s
 int hg1_seq_tx_power_refresh(struct hg1_seq_startup *start,
 			      const u8 *data, size_t size, u32 *value);
 
+/* Same nonblocking acquisition, with optional deferral-cause metadata.
+ * Clear *gate_busy before validation; set it only when the initial read-only
+ * ADC gate returns -EAGAIN. No acquisition or ERC command has run in that case.
+ * ERC deferral, invalid state and latched I/O errors leave it false. The owner
+ * may wait only for that read-only gate within its existing guarded deadline;
+ * this helper supplies no retry policy or optical readiness guarantee. */
+int hg1_seq_tx_power_try(struct hg1_seq_startup *start,
+			 const u8 *data, size_t size, u32 *value, bool *gate_busy);
+
 /*
  * Sixty-sample RX power, discarding five samples from each end before applying
  * the file calibration. Preserves temperature-selected compensation and the

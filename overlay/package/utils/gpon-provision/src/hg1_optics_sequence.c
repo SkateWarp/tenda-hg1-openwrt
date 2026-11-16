@@ -1451,12 +1451,14 @@ static int hg1_seq_tx_power_update(struct hg1_seq_startup *start,
 	return 0;
 }
 
-int hg1_seq_tx_power_refresh(struct hg1_seq_startup *start,
-			      const u8 *data, size_t size, u32 *value)
+int hg1_seq_tx_power_try(struct hg1_seq_startup *start,
+			 const u8 *data, size_t size, u32 *value, bool *gate_busy)
 {
 	unsigned int gate;
 	int ret;
 
+	if (gate_busy)
+		*gate_busy = false;
 	ret = hg1_seq_startup_check(start, data, size);
 	if (ret)
 		return ret;
@@ -1464,9 +1466,18 @@ int hg1_seq_tx_power_refresh(struct hg1_seq_startup *start,
 		return -EINVAL;
 	if (hg1_seq_read_value(start, 0x253, &gate))
 		return start->error;
-	if (gate & 0x10)
+	if (gate & 0x10) {
+		if (gate_busy)
+			*gate_busy = true;
 		return -EAGAIN;
+	}
 	return hg1_seq_tx_power_update(start, data, value);
+}
+
+int hg1_seq_tx_power_refresh(struct hg1_seq_startup *start,
+			      const u8 *data, size_t size, u32 *value)
+{
+	return hg1_seq_tx_power_try(start, data, size, value, NULL);
 }
 
 static u32 hg1_seq_abs_word(u32 value)

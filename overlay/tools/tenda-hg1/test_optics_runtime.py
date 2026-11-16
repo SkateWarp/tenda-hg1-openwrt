@@ -17,15 +17,23 @@ class OpticsRuntimeTests(unittest.TestCase):
             out=tmp/'test'
             (tmp/'linux').mkdir()
             (tmp/'linux/types.h').write_text('#include <stdbool.h>\n')
+            if os.environ.get('HG1_OPTICS_OWNER'):
+                (tmp/'luna_hg1_optics.inc').write_bytes(Path(os.environ['HG1_OPTICS_OWNER']).read_bytes())
             flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
-                   '-Wl,--gc-sections','-I'+str(SRC),'-I'+str(ETH),'-I'+str(GPON),
-                   '-I'+str(tmp)]
-            sources=[str(ROOT/'tools/tenda-hg1/optics_runtime_test.c'),str(SRC/'hg1_optics_sequence.c'),
+                   '-Wl,--gc-sections','-I'+str(tmp),'-I'+str(SRC),'-I'+str(ETH),'-I'+str(GPON)]
+            if os.environ.get('HG1_OPTICS_TRACE_OUTPUT'):
+                flags.append('-DHG1_OPTICS_TRACE_ONLY')
+            sequence=os.environ.get('HG1_OPTICS_SEQUENCE',str(SRC/'hg1_optics_sequence.c'))
+            sources=[str(ROOT/'tools/tenda-hg1/optics_runtime_test.c'),sequence,
                      str(GPON/'gpon_range_gate.c')]
             # Backend supplies the same checked byte-map functions; its unused
             # replay API is removed by --gc-sections.
             sources += [str(SRC/'hg1_optics_io.c')]
             subprocess.run(['cc','-no-pie','-fsanitize=address,undefined',*flags,*sources,'-o',str(out)],check=True)
+            if os.environ.get('HG1_OPTICS_TRACE_OUTPUT'):
+                result=subprocess.run([str(out)],check=True,timeout=60,capture_output=True)
+                Path(os.environ['HG1_OPTICS_TRACE_OUTPUT']).write_bytes(result.stdout)
+                return
             subprocess.run([str(out)],check=True,timeout=60)
             cc=ROOT/'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'
             subprocess.run([str(cc),'-DHG1_RUNTIME_MIPS','-static','-nostdlib','-ffreestanding',

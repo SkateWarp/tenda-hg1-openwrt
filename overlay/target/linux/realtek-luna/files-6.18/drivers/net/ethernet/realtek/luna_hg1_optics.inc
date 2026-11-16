@@ -302,10 +302,17 @@ static int hg1_optics_prepare_tx_locked(bool *power_stayed_high)
 		first = hg1_optics_delay(NULL, 10000, 10200);
 	if (!first)
 		first = hg1_optics_setup_events_locked();
-	if (!first)
-		first = hg1_seq_tx_power_refresh(&hg1_opt.sequence,
-						hg1_opt.parameters, sizeof(hg1_opt.parameters),
-						&sample);
+	while (!first) {
+		bool gate_busy;
+
+		first = hg1_seq_tx_power_try(&hg1_opt.sequence, hg1_opt.parameters,
+					    sizeof(hg1_opt.parameters), &sample, &gate_busy);
+		if (first != -EAGAIN || !gate_busy)
+			break;
+		/* Only the initial ADC gate is read-only. ERC may already have
+		 * issued a command when it defers, so never retry that path here. */
+		first = hg1_optics_delay(NULL, 10000, 10200);
+	}
 	if (!first)
 		first = hg1_optics_budget();
 	if (!first)
