@@ -452,6 +452,13 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
     check('hg1_network_modules_and_dependencies', modules['all_required_and_dependencies_resolved'], **modules)
     boot = network_boot_facts(root, files, modules)
     check('hg1_network_modules_boot_before_netifd', boot['boot_load_before_netifd_configured'], **boot)
+    power_led_modules = [m for m in modules['inspected_modules']
+                         if m['name'].replace('-', '_') == 'leds_gpio']
+    power_led_boot = 'etc/modules-boot.d/60-leds-gpio'
+    check('power_led_standard_module_and_boot_loading', len(power_led_modules) == 1
+          and power_led_boot in files
+          and b'leds-gpio' in root_read(root, power_led_boot).split(),
+          module_count=len(power_led_modules), boot_file=power_led_boot)
     private = credential_facts(root, files)
     check('no_embedded_credentials', private['account_files_inspected'] == 2
           and private['root_shadow_is_placeholder']

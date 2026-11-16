@@ -65,7 +65,8 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             ['admin/system/package-manager', 'Upload Package', 'software'],
             ['admin/system/admin/password', 'Confirmation', 'password'],
             ['admin/system/flash', 'Backup', 'backup-upgrade'],
-            ['admin/gpon/telemetry', 'Telemetry service', 'telemetry']
+            ['admin/services/telemetry', 'Telemetry service', 'telemetry'],
+            ['admin/gpon/telemetry', 'Telemetry service', 'telemetry-bookmark']
         ];
         for (const [url, text, filename] of pages) {
             console.log('Opening ' + filename);
@@ -85,8 +86,11 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         const gponMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^GPON$/})});
         const menuLabels = (await gponMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
         check('GPON navigation follows the setup workflow', JSON.stringify(menuLabels) === JSON.stringify([
-            'Connection overview', 'Identity and optics', 'Internet connection', 'VLAN translation', 'Telemetry'
+            'Connection overview', 'Identity and optics', 'Internet connection', 'VLAN translation'
         ]), {menu: menuLabels});
+        const servicesMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^Services$/})});
+        const serviceLabels = (await servicesMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
+        check('Telemetry is listed under Services', serviceLabels.includes('Telemetry'), {menu: serviceLabels});
         check('Earlier routes do not duplicate the visible navigation', await page.locator('#topmenu a[href*="/hg1"]').count() === 0);
         await gponMenu.locator('a.menu').hover();
         await gponMenu.getByRole('link', {name: 'Identity and optics', exact: true}).click();
@@ -203,7 +207,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             emptyPassword.ploam_mode === 'empty' && emptyPassword.ploam_passwd === '1234567890');
 
         console.log('Saving telemetry through LuCI while delivery stays disabled');
-        await navigate('admin/gpon/telemetry', '#cbi-ont_mongoose');
+        await navigate('admin/services/telemetry', '#cbi-ont_mongoose');
         await page.getByLabel('Station identifier', {exact: true}).fill('HG1-LUCI-LAB');
         await page.getByRole('button', {name: 'Save', exact: true}).click();
         await page.waitForTimeout(700);

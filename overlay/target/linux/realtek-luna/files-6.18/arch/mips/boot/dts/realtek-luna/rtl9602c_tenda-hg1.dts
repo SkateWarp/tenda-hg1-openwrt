@@ -2,6 +2,7 @@
 /dts-v1/;
 
 #include "rtl9602c.dtsi"
+#include <dt-bindings/gpio/gpio.h>
 
 /* Tenda HG1, 32 MiB DDR2 / 8 MiB SPI NOR. Board facts are from the archived
  * Tenda firmware/configuration and the archived stock map, not another ONU.
@@ -13,6 +14,19 @@
 
 	aliases {
 		serial0 = &uart0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* V26 board callback: active-low GPIO41, bank E-H line 9. */
+		power {
+			label = "green:power";
+			gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+			linux,default-trigger = "default-on";
+			retain-state-shutdown;
+		};
 	};
 
 	chosen {

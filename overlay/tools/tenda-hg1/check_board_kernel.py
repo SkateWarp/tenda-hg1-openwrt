@@ -232,6 +232,19 @@ def inspect(tree, config, overlay_source):
           and len(power) == 3 and power == [disable[0], 0, 1]
           and 'realtek,luna-gpio' in strings(prop(gpio, 'compatible'))
           and cells(prop(gpio, 'reg')) == [0x18003300, 0x1c, 0x1b000048, 4])
+    lamp = cells(prop('/leds/power', 'gpios'))
+    lamp_gpio = phandles.get(lamp[0], '') if len(lamp) == 3 else ''
+    check('power_led_uses_standard_driver_and_separate_gpio_bank',
+          strings(prop('/leds', 'compatible')) == ['gpio-leds']
+          and strings(prop('/leds/power', 'label')) == ['green:power']
+          and len(lamp) == 3 and lamp[1:] == [9, 1]
+          and len(disable) == 3 and lamp[0] != disable[0]
+          and 'realtek,luna-gpio' in strings(prop(lamp_gpio, 'compatible'))
+          and cells(prop(lamp_gpio, 'reg')) == [0x1800331c, 0x1c, 0x1b00004c, 4]
+          and strings(prop('/leds/power', 'default-state')) == ['keep']
+          and strings(prop('/leds/power', 'linux,default-trigger')) == ['default-on']
+          and 'retain-state-shutdown' in tree.get('/leds/power', {})
+          and config.get('LEDS_GPIO') == 'm')
     check('nic_256_entry_ring', cells(prop('/ethernet@18012000', 'realtek,rx-ring-entries')) == [256])
     check('required_built_in_kernel_features', all(config.get(k) == 'y' for k in REQUIRED),
           {k: config.get(k, 'n') for k in REQUIRED})

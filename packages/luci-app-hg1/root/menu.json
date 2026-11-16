@@ -64,7 +64,7 @@
       ]
     }
   },
-  "admin/gpon/telemetry": {
+  "admin/services/telemetry": {
     "title": "Telemetry",
     "order": 50,
     "action": {
@@ -128,7 +128,19 @@
   "admin/services/hg1_telemetry": {
     "action": {
       "type": "alias",
-      "path": "admin/gpon/telemetry"
+      "path": "admin/services/telemetry"
+    },
+    "firstchild_ineligible": true,
+    "depends": {
+      "acl": [
+        "luci-app-hg1"
+      ]
+    }
+  },
+  "admin/gpon/telemetry": {
+    "action": {
+      "type": "alias",
+      "path": "admin/services/telemetry"
     },
     "firstchild_ineligible": true,
     "depends": {
