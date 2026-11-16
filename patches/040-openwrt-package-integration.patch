@@ -448,7 +448,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..2b81aa7a21951c4c271b6729d04eab2f67933002 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..399ebe72e1a81a0f2b0f71f249b45d70ded7315d 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
@@ -457,7 +457,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..2b81aa7a21951c4c271b6729d04eab2f
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=13
++PKG_RELEASE:=14
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -526,19 +526,20 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..2b81aa7a21951c4c271b6729d04eab2f
  
  $(eval $(call BuildPackage,gpon-provision))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702fe6f5789d 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e5d036052ee1a9815f757061df23ccf4bb251ab5 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
-@@ -6,6 +6,8 @@
+@@ -6,6 +6,9 @@
  
  START=09
  USE_PROCD=1
-+EXTRA_COMMANDS="recover"
-+EXTRA_HELP="    recover    Recover stopped optics with the staged identity and factory calibration"
++EXTRA_COMMANDS="recover identity_defaults"
++EXTRA_HELP="    recover    Recover stopped optics with the staged identity and factory calibration
++    identity_defaults    Read saved identity fallbacks without applying them"
  
  RTK=/usr/sbin/rtk_factory
  ENVFILE=/var/run/gpon.env
-@@ -22,9 +24,23 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
+@@ -22,9 +25,23 @@ WIFI_CAL_VERBS="wlan_cck_a wlan_cck_b wlan_ht40_a wlan_ht40_b wlan_thermal wlan_
  WIFI_CAL_DIR=/sys/module/rtl8192fe/parameters
  KMSG=/dev/kmsg
  GPON_HEALTH=/proc/gpon_health
@@ -562,7 +563,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702f
  
  # logd starts after this START=09 script, so syslog alone loses every boot-time line
  # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
-@@ -33,6 +49,361 @@ log() {
+@@ -33,6 +50,391 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -640,6 +641,36 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702f
 +		esac
 +	fi
 +	printf '%s' "$value"
++}
++
++# A separate read-only action for the identity form. The normal status poll
++# stays cached. Password values never cross this interface.
++identity_defaults() {
++	local part name value source=factory password_mode=stored
++	. /usr/share/libubox/jshn.sh
++	config_load gpon
++	config_get part storage config_part config
++	rtk_load "$part"
++	json_init
++	json_add_int schema 1
++	json_add_boolean available "$([ -n "$RTK_LOADED" ] && echo 1 || echo 0)"
++	json_add_object values
++	for name in sn vendor_id hw_ver model product_code loid sw_ver1 sw_ver2; do
++		value=$(hg1_identity_value "$name")
++		if hg1_identity_valid "$name" "$value"; then
++			json_add_string "$name" "$value"
++		fi
++	done
++	value=${RTK_mac:-}
++	if printf '%s' "$value" | grep -qE '^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$'; then
++		json_add_string mac "$value"
++	fi
++	json_close_object
++	json_add_object secrets
++	json_add_boolean ploam_passwd "$([ -n "${RTK_ploam_passwd:-}" ] && echo 1 || echo 0)"
++	json_add_boolean loid_passwd "$([ -n "${RTK_loid_passwd:-}" ] && echo 1 || echo 0)"
++	json_close_object
++	json_dump
 +}
 +
 +# Validate the entire effective identity before writing any driver field.
@@ -924,7 +955,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702f
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +741,17 @@ set_wifi_cal() {
+@@ -370,6 +772,17 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -942,7 +973,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4c19d03275770e68755f3b22b2f2702f
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -449,9 +831,21 @@ start_service() {
+@@ -449,9 +862,21 @@ start_service() {
  	procd_close_instance
  }
  

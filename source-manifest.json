@@ -355,14 +355,14 @@
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "53753d4b5e654ddc4c63078f281ebcb4d1cc5cadf0cbd2f6d50c228d52d42678"
+      "sha256": "5dc4d01834b810b634aaf37dbdeb4bcf38089d476deef83a07c8b3262d4b3f09"
     },
     {
-      "bytes": 33511,
+      "bytes": 34659,
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
-      "sha256": "7c915ae23190364baf6f05c511627b4fec03e2a6102c1b445b69951e8f729c29"
+      "sha256": "d3b96e6ac60550ca7e41e3e7a4cdb99620e98ae6aaafade8260514cb0fdf30b3"
     },
     {
       "bytes": 937,
@@ -452,7 +452,7 @@
       "bytes": 1156,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "35338b5691b44896b2f7952eea17e1ff0a8214ae8ac29ad053a36715e4922258",
+      "sha256": "c15a3746ff2b10af5e456c504676a91cc058f79b1833654d02ab1b72bd290513",
       "source": "packages/luci-app-hg1/Makefile"
     },
     {
@@ -463,10 +463,10 @@
       "source": "packages/luci-app-hg1/htdocs/network.js"
     },
     {
-      "bytes": 10335,
+      "bytes": 12794,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/htdocs/optics.js",
-      "sha256": "708690acd105a772d9fd18e7655fccec96fca45406bdce06152d4c8b64e86eec",
+      "sha256": "3bea1aee6cbd751d6fa00bf0af05f63d7c6729baf458eaafe6c9f8014c1d2e9a",
       "source": "packages/luci-app-hg1/htdocs/optics.js"
     },
     {
@@ -505,17 +505,17 @@
       "source": "packages/luci-app-hg1/root/95-hg1-luci"
     },
     {
-      "bytes": 714,
+      "bytes": 745,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/acl.json",
-      "sha256": "cdfb31d60298467c92d6a906a2c927c1459fd2b39a2a6470a6a6fa2da7c04686",
+      "sha256": "d9ec57908f85ed5aefeb366621e3816361e0a77e4b05fc6464bb70a94d2a340a",
       "source": "packages/luci-app-hg1/root/acl.json"
     },
     {
-      "bytes": 15014,
+      "bytes": 16379,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
-      "sha256": "66487d8700fece74e9daee7e943a81af4fd1caace2b44001a8e2693132fc9c56",
+      "sha256": "816732a6ba77f243fa437dbabc1239a447954535d1d2324f082127e37aac952c",
       "source": "packages/luci-app-hg1/root/hg1.uc"
     },
     {
@@ -953,25 +953,25 @@
       "sha256": "7ea46cd1149755dfea1db8867ae4a886dd9988ad4c46eee2547a41da49f69c17"
     },
     {
-      "bytes": 12330,
+      "bytes": 13298,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.c",
-      "sha256": "edf7f4e47dee3259d4665da8c1afc0fd7be9595a4caabaacbc91b07f9b1bb7bf",
+      "sha256": "12bfef0550bce337a7ae91e6e7c7de387e979b9d1fa5b3802ac368c964de7fd4",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.c"
     },
     {
-      "bytes": 3008,
+      "bytes": 4002,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.h",
-      "sha256": "93726fbbee6f134efea327e5a51a2dda066c1adf02b84c55c1a951a4d1623a75",
+      "sha256": "eefe90ec70308af676f3fef49444e8b7fa66c72b9ce5c0543232334a968034b0",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/hg1_nor_core.h"
     },
     {
-      "bytes": 14465,
+      "bytes": 19130,
       "mode": 420,
       "patch": "patches/020-hg1-platform-and-storage.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c",
-      "sha256": "056ca8a97aca9c3158ed1f20a37233597c22b4fdc8c1dd0d6711fd2fe3680c15"
+      "sha256": "06e9aeebde019fcaa5c43715cc2529d0db83498b5273371ebc176e41725492d2"
     },
     {
       "bytes": 11423,
@@ -1786,6 +1786,13 @@
       "source": "overlay/tools/tenda-hg1/nor_fixture.h"
     },
     {
+      "bytes": 8761,
+      "mode": 420,
+      "path": "tools/tenda-hg1/nor_program_test.c",
+      "sha256": "c72ea5d541cc7833b1d77a186fa4e9f863b0fc56030521473271681d434a2615",
+      "source": "overlay/tools/tenda-hg1/nor_program_test.c"
+    },
+    {
       "bytes": 30865,
       "mode": 420,
       "path": "tools/tenda-hg1/nor_test.c",
@@ -2199,10 +2206,10 @@
       "source": "overlay/tools/tenda-hg1/test_hg1_optics_backend.py"
     },
     {
-      "bytes": 19165,
+      "bytes": 21539,
       "mode": 420,
       "path": "tools/tenda-hg1/test_hg1_provision.py",
-      "sha256": "79e69c1cfc0fa46b39e29f5328daef96886ebfb1dbda07915c89f098f43f71e4",
+      "sha256": "8d04f107b3fb16d184b68e45587cff752fa035d69f164cd20b3b720eedbf8077",
       "source": "overlay/tools/tenda-hg1/test_hg1_provision.py"
     },
     {
@@ -2248,10 +2255,10 @@
       "source": "overlay/tools/tenda-hg1/test_luci_optical_reload.py"
     },
     {
-      "bytes": 14661,
+      "bytes": 16088,
       "mode": 420,
       "path": "tools/tenda-hg1/test_luci_rpc.py",
-      "sha256": "f364a93ec28dac7175a7ef1cea8d42589df63c46d4831b675c960a2a71e28e1f",
+      "sha256": "674fbb3676992407eb7e36a114bca21d7e2452f48eb3ef047c3668d14f9679b9",
       "source": "overlay/tools/tenda-hg1/test_luci_rpc.py"
     },
     {
@@ -2283,10 +2290,17 @@
       "source": "overlay/tools/tenda-hg1/test_nor.py"
     },
     {
-      "bytes": 4710,
+      "bytes": 2671,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_nor_program.py",
+      "sha256": "191183e15fba5cd5925a67ac0ce81ba3e04ea431094e71c78e5e09d084b9736b",
+      "source": "overlay/tools/tenda-hg1/test_nor_program.py"
+    },
+    {
+      "bytes": 5777,
       "mode": 420,
       "path": "tools/tenda-hg1/test_nor_transport.py",
-      "sha256": "61dc9747992bfd10771feee710456730d5b842b58c4b977651c2142fd30b9e4f",
+      "sha256": "06b20c5472d80cb4f8f1229a0a27d7509b5179e76408771f829b7e1bbe036681",
       "source": "overlay/tools/tenda-hg1/test_nor_transport.py"
     },
     {
@@ -2502,9 +2516,9 @@
       ]
     },
     {
-      "bytes": 18520,
+      "bytes": 23985,
       "path": "patches/020-hg1-platform-and-storage.patch",
-      "sha256": "db953835491467eb4bac8af4d316a34705714adb7a9e2a6651713e1db2b5bbc1",
+      "sha256": "b9e721430c3718ac407ec0735904e7dd97e59b855589d547f2e9b86986aa9a63",
       "targets": [
         "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr",
         "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh",
@@ -2552,9 +2566,9 @@
       ]
     },
     {
-      "bytes": 44750,
+      "bytes": 45929,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "cd4fe5aea76ab30ae4e37b9166d2aa5e3bbde44346fa4190552a734db268ca46",
+      "sha256": "995dc878380160f349252e39e4a94009e1ee32162ced4b33c8c5851feb6e0d43",
       "targets": [
         "package/kernel/linux/modules/netfilter.mk",
         "package/libs/mbedtls/Makefile",

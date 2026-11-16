@@ -19,6 +19,31 @@ function jsonfile(path, limit) {
     try { return json(text); } catch (e) { return null; }
 }
 
+// Read only on page load, never on the recurring optical status poll.
+// The fixed provisioner action shares the startup fallback rules and omits
+// secret values. Accept only bounded, printable fields from its JSON.
+function identity_defaults() {
+    let pipe = popen('/etc/init.d/gpon_provision identity_defaults', 'r');
+    if (!pipe) return { schema: 1, available: false, values: {}, secrets: {} };
+    let body = pipe.read(4097), rc = pipe.close(), input;
+    if (body == null || length(body) > 4096 || rc != 0)
+        return { schema: 1, available: false, values: {}, secrets: {} };
+    try { input = json(body); } catch (e) { input = null; }
+    let output = { schema: 1, available: input?.schema == 1 && input.available === true,
+        values: {}, secrets: {} };
+    let sizes = { sn: 12, vendor_id: 4, hw_ver: 14, model: 20,
+        product_code: 7, loid: 24, sw_ver1: 14, sw_ver2: 14, mac: 17 };
+    if (input?.schema != 1) return output;
+    for (let key, limit in sizes) {
+        let value = input.values?.[key];
+        if (type(value) == 'string' && length(value) <= limit &&
+            match(value, /^[ -~]*$/)?.[0] == value) output.values[key] = value;
+    }
+    for (let key in ['ploam_passwd', 'loid_passwd'])
+        output.secrets[key] = input.secrets?.[key] === true;
+    return output;
+}
+
 function status() {
     let c = cursor(), health = {}, runtime = jsonfile('/proc/hg1_optics', 4096);
     for (let line in split(textfile('/proc/gpon_health', 16384) || '', '\n')) {
@@ -274,5 +299,5 @@ function optical_recover(req) {
         { ok: false, error: 'Recovery was refused or failed. Check the optical status and saved settings.' };
 }
 
-return { hg1: { status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
+return { hg1: { identity_defaults: { call: identity_defaults }, status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
     telemetry_set: { args: { text: '' }, call: telemetry_set }, optical_recover: { call: optical_recover } } };

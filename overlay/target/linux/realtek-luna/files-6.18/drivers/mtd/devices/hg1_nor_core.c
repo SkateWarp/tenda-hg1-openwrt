@@ -233,33 +233,70 @@ static enum hg1_nor_error finish_write(struct hg1_nor *nor)
     if (sr1 & 2u) {nor->ready = 0; return HG1_NOR_WRITE_ENABLE;}
     return HG1_NOR_OK;
 }
+enum hg1_nor_error hg1_nor_program_page_report(struct hg1_nor *nor,
+    uint32_t offset, const uint8_t *source, size_t size,
+    struct hg1_nor_program_result *result)
+{
+    uint8_t original[HG1_NOR_PAGE], staged[HG1_NOR_PAGE];
+    struct hg1_nor_program_result local = {0};
+    enum hg1_nor_error error = usable(nor);
+    size_t i;
+    if (!result) result = &local;
+    memset(result, 0, sizeof(*result));
+    if (error) goto out;
+    if (!size || !buffer_ok(source, size, nor)) {
+        error = HG1_NOR_ARGUMENT;
+        goto out;
+    }
+    if (!in_flash(offset, size) || !in_window(nor, offset, size)) {
+        error = HG1_NOR_BOUNDS;
+        goto out;
+    }
+    if (size > HG1_NOR_PAGE || size > HG1_NOR_PAGE -
+        (offset & (HG1_NOR_PAGE - 1u))) {
+        error = HG1_NOR_ALIGNMENT;
+        goto out;
+    }
+    memcpy(staged, source, size);
+    result->phase = HG1_NOR_PROGRAM_READ_BEFORE;
+    error = hg1_nor_read(nor, offset, original, size);
+    if (error) goto out;
+    result->phase = HG1_NOR_PROGRAM_CHECK_BITS;
+    for (i = 0; i < size; ++i)
+        if ((original[i] & staged[i]) != staged[i]) {
+            error = HG1_NOR_NEEDS_ERASE;
+            goto out;
+        }
+    if (!memcmp(original, staged, size)) goto complete;
+    result->phase = HG1_NOR_PROGRAM_ENABLE;
+    error = write_enable(nor, offset, size);
+    if (error) goto out;
+    result->phase = HG1_NOR_PROGRAM_TRANSFER;
+    result->possible_mutation = 1;
+    error = exchange(nor, 0x02, 3, offset, staged, 0, size);
+    if (error) goto out;
+    result->phase = HG1_NOR_PROGRAM_WAIT;
+    error = finish_write(nor);
+    if (error) goto out;
+    result->phase = HG1_NOR_PROGRAM_READ_AFTER;
+    error = hg1_nor_read(nor, offset, original, size);
+    if (error) goto out;
+    result->phase = HG1_NOR_PROGRAM_COMPARE;
+    if (memcmp(original, staged, size)) {
+        nor->ready = 0;
+        error = HG1_NOR_READBACK;
+        goto out;
+    }
+complete:
+    result->phase = HG1_NOR_PROGRAM_COMPLETE;
+out:
+    result->error = error;
+    return error;
+}
 enum hg1_nor_error hg1_nor_program_page(struct hg1_nor *nor,
     uint32_t offset, const uint8_t *source, size_t size)
 {
-    uint8_t original[HG1_NOR_PAGE], staged[HG1_NOR_PAGE];
-    enum hg1_nor_error error = usable(nor);
-    size_t i;
-    if (error) return error;
-    if (!size || !buffer_ok(source, size, nor)) return HG1_NOR_ARGUMENT;
-    if (!in_flash(offset, size) || !in_window(nor, offset, size)) return HG1_NOR_BOUNDS;
-    if (size > HG1_NOR_PAGE || size > HG1_NOR_PAGE -
-        (offset & (HG1_NOR_PAGE - 1u))) return HG1_NOR_ALIGNMENT;
-    memcpy(staged, source, size);
-    error = hg1_nor_read(nor, offset, original, size);
-    if (error) return error;
-    for (i = 0; i < size; ++i)
-        if ((original[i] & staged[i]) != staged[i]) return HG1_NOR_NEEDS_ERASE;
-    if (!memcmp(original, staged, size)) return HG1_NOR_OK;
-    error = write_enable(nor, offset, size);
-    if (error) return error;
-    error = exchange(nor, 0x02, 3, offset, staged, 0, size);
-    if (error) return error;
-    error = finish_write(nor);
-    if (error) return error;
-    error = hg1_nor_read(nor, offset, original, size);
-    if (error) return error;
-    if (memcmp(original, staged, size)) {nor->ready = 0; return HG1_NOR_READBACK;}
-    return HG1_NOR_OK;
+    return hg1_nor_program_page_report(nor, offset, source, size, 0);
 }
 enum hg1_nor_error hg1_nor_erase(struct hg1_nor *nor,
     uint32_t offset, size_t size)

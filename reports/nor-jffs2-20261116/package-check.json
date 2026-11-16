@@ -1,0 +1,59 @@
+{
+  "artifacts": {
+    "hg1-stock-migration.bin": {
+      "bytes": 7905280,
+      "sha256": "1dd92b1d8001d15159cd0b501f5297f75cda9a6bc4dc0d1b053cb1630f471186"
+    },
+    "hg1-sysupgrade.bin": {
+      "bytes": 5284095,
+      "sha256": "b76c3df5d1c17be5b4c061e4386b7c3c6b41218c2b710e13fed809d624fecb8c"
+    }
+  },
+  "bootloader_included": false,
+  "checks": {
+    "exact_archive_members": true,
+    "factory_erased_gaps": true,
+    "factory_rootfs": true,
+    "factory_size_and_kernel": true,
+    "kernel_bss_below_loader_buffer": true,
+    "kernel_exact": true,
+    "kernel_stored_buffer_below_reserved_memory": true,
+    "layout": true,
+    "member_hashes": true,
+    "only_plain_files": true,
+    "openwrt_metadata_board": true,
+    "overlay_first_boot_marker": true,
+    "rootfs_exact": true,
+    "transfer_buffer_below_reserved_memory": true
+  },
+  "factory_crc32": "e6f5b35c",
+  "firmware_layout": "hg1-stock-single-v2",
+  "flash_write_offset": "0x76000",
+  "installation_instructions": {
+    "bytes": 3852,
+    "sha256": "2cd10384d888a267ca388e3196f4488da296f07186fdd5580347ced4f794ece6",
+    "template_sha256": "6d3a2b46e002b2f712f5181c960176140afe1c1ac1fbcb5d992bb43308e8bedf"
+  },
+  "kernel_load_spans": [
+    [
+      "0x80000000",
+      "0x805c6f0c"
+    ]
+  ],
+  "metadata": {
+    "compat_version": "1.0",
+    "metadata_version": "1.1",
+    "supported_devices": [
+      "tenda,hg1"
+    ],
+    "version": {
+      "board": "tenda_hg1",
+      "dist": "OpenWrt",
+      "revision": "r0-17e9e83",
+      "target": "realtek-luna/taroko",
+      "version": "SNAPSHOT"
+    }
+  },
+  "scope": "Offline component identity, stock-loader addresses and packaging. No physical install, optical or persistence test.",
+  "status": "PASS"
+}

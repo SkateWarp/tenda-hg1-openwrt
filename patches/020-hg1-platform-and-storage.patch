@@ -114,20 +114,48 @@ index a6ae7161cfd0dca402aa7b53a6b6619a07a8e58e..ad47bd5f0db572ffbbfba3a92602db9a
  
  
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
-index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc6629acfd 100644
+index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..1566981b4a8b3f416fc7b282d8b6a5de35a524e9 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/mtd/devices/luna_nor.c
-@@ -16,6 +16,9 @@
+@@ -16,6 +16,10 @@
  #include <linux/mutex.h>
  #include <linux/of.h>
  #include <linux/platform_device.h>
 +#include <linux/irqflags.h>
 +#include <linux/ktime.h>
++#include <linux/math64.h>
 +#include "hg1_nor_core.h"
  
  #define SFCSR			0x08
  #define SFCSR_CSB0		BIT(31)		/* chip select 0, active low */
-@@ -45,8 +48,40 @@ struct luna_nor {
+@@ -39,14 +43,71 @@
+ #define NOR_PAGE		256
+ #define NOR_BLOCK		SZ_64K
+ 
++enum luna_nor_transfer_failure {
++	LUNA_NOR_TRANSFER_OK,
++	LUNA_NOR_TRANSFER_DEADLINE_BEFORE,
++	LUNA_NOR_TRANSFER_COMMAND,
++	LUNA_NOR_TRANSFER_DEADLINE_AFTER
++};
++
++struct luna_nor_program_fault {
++	bool valid;
++	bool aperture_checked;
++	bool wip_possible;
++	u32 offset;
++	u16 length;
++	u16 mismatches;
++	u64 elapsed_ns;
++	struct hg1_nor_program_result core;
++	int transfer_error;
++	u8 transfer_opcode;
++	u8 transfer_phase;
++};
++
+ struct luna_nor {
+ 	struct mtd_info mtd;
+ 	void __iomem *window;
  	void __iomem *regs;
  	struct mutex lock;
  	u8 erase_op;
@@ -136,6 +164,10 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
 +	u64 transaction_deadline;
 +	u64 operation_deadline;
 +	struct hg1_nor checked;
++	int transfer_error;
++	u8 transfer_opcode;
++	u8 transfer_phase;
++	struct luna_nor_program_fault program_fault;
  };
  
 +/* The captured HG1 loader brackets PIO with Lexra BPCTL.RSOn clear/restore.
@@ -168,7 +200,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  /* readl/writel are native-endian on Luna (luna_wdt relies on it too); ioread32be swaps. */
  static u32 sfcsr_read(struct luna_nor *nor)
  {
-@@ -61,8 +96,12 @@ static void sfcsr_write(struct luna_nor *nor, u32 v)
+@@ -61,8 +122,12 @@ static void sfcsr_write(struct luna_nor *nor, u32 v)
  static int wait_bits(struct luna_nor *nor, u32 bits)
  {
  	u32 v;
@@ -182,7 +214,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  }
  
  /* End any cycle, including a memory-mapped read still holding CS low. */
-@@ -72,7 +111,7 @@ static int cs_release(struct luna_nor *nor)
+@@ -72,7 +137,7 @@ static int cs_release(struct luna_nor *nor)
  
  	sfcsr_write(nor, v & ~(SFCSR_CSB0 | SFCSR_CSB1));
  	ndelay(200);
@@ -191,7 +223,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  	ndelay(200);
  	return wait_bits(nor, SFCSR_CSB0_STS | SFCSR_CSB1_STS | SFCSR_RDY | SFCSR_IDLE);
  }
-@@ -84,17 +123,20 @@ static int put(struct luna_nor *nor, u32 word)
+@@ -84,17 +149,20 @@ static int put(struct luna_nor *nor, u32 word)
  }
  
  /* One command: opcode, optional 3-byte address, then len bytes out or in. */
@@ -215,7 +247,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  
  	sel = sfcsr_read(nor) & ~(SFCSR_CSB0 | SFCSR_LEN | SFCSR_IO_WIDTH);
  	sfcsr_write(nor, sel);
-@@ -108,7 +150,13 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+@@ -108,7 +176,13 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
  		ret = put(nor, (u32)addr << 8);
  		sfcsr_write(nor, sel);
  	}
@@ -229,7 +261,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  		if (out) {
  			ret = put(nor, (u32)out[i] << 24);
  		} else {
-@@ -116,13 +164,72 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
+@@ -116,13 +190,86 @@ static int nor_cmd(struct luna_nor *nor, u8 op, s64 addr, const u8 *out, u8 *in,
  			ret = wait_bits(nor, SFCSR_RDY | SFCSR_IDLE);
  		}
  	}
@@ -275,16 +307,30 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
 +{
 +	struct luna_nor *nor = context;
 +	int ret;
++	u8 failure = LUNA_NOR_TRANSFER_OK;
 +
-+	if (ktime_get_ns() >= nor->operation_deadline)
-+		return -ETIMEDOUT;
++	if (ktime_get_ns() >= nor->operation_deadline) {
++		ret = -ETIMEDOUT;
++		failure = LUNA_NOR_TRANSFER_DEADLINE_BEFORE;
++		goto out;
++	}
 +	if ((address_bytes != 0 && address_bytes != 3) || dummy > 1 || len > NOR_PAGE)
 +		return -EINVAL;
 +	ret = nor_cmd_xfer(nor, op, address_bytes ? address : -1LL, dummy, out, in, len);
++	if (ret)
++		failure = LUNA_NOR_TRANSFER_COMMAND;
 +	if (!ret && op == OP_RDSR && in && len == 1 && (in[0] & SR_WIP))
 +		usleep_range(50, 100);
-+	if (!ret && ktime_get_ns() >= nor->operation_deadline)
++	if (!ret && ktime_get_ns() >= nor->operation_deadline) {
 +		ret = -ETIMEDOUT;
++		failure = LUNA_NOR_TRANSFER_DEADLINE_AFTER;
++	}
++out:
++	if (ret && !nor->transfer_error) {
++		nor->transfer_error = ret;
++		nor->transfer_opcode = op;
++		nor->transfer_phase = failure;
++	}
  	return ret;
  }
  
@@ -305,7 +351,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  static int read_sr(struct luna_nor *nor, u8 *sr)
  {
  	return nor_cmd(nor, OP_RDSR, -1, NULL, sr, 1);
-@@ -161,15 +268,25 @@ static int wait_idle_atomic(struct luna_nor *nor, unsigned int timeout_us)
+@@ -161,15 +308,65 @@ static int wait_idle_atomic(struct luna_nor *nor, unsigned int timeout_us)
  }
  
  static int luna_nor_read(struct mtd_info *mtd, loff_t from, size_t len,
@@ -313,12 +359,6 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
 +                         size_t *retlen, u_char *buf)
  {
 -	struct luna_nor *nor = mtd->priv;
--
--	mutex_lock(&nor->lock);
--	memcpy_fromio(buf, nor->window + from, len);
--	mutex_unlock(&nor->lock);
--	*retlen = len;
--	return 0;
 +    struct luna_nor *nor = mtd->priv;
 +    int ret = 0;
 +
@@ -336,10 +376,55 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
 +    }
 +    mutex_unlock(&nor->lock);
 +    return ret;
++}
+ 
+-	mutex_lock(&nor->lock);
+-	memcpy_fromio(buf, nor->window + from, len);
+-	mutex_unlock(&nor->lock);
+-	*retlen = len;
+-	return 0;
++/* Preserve the first failure in RAM. Do not send diagnostic SPI commands or
++ * print flash contents. Aperture reads follow the same transport guard as the
++ * ordinary MTD read path. A match is evidence, never a substitute for success. */
++static void luna_nor_record_program_fault(struct luna_nor *nor, u32 offset,
++		const u8 *expected, size_t length, u64 started,
++		const struct hg1_nor_program_result *core)
++{
++	struct luna_nor_program_fault *fault = &nor->program_fault;
++	u8 observed[NOR_PAGE];
++	size_t i;
++
++	if (fault->valid)
++		return;
++	fault->valid = true;
++	fault->offset = offset;
++	fault->length = length;
++	fault->elapsed_ns = ktime_get_ns() - started;
++	fault->core = *core;
++	fault->transfer_error = nor->transfer_error;
++	fault->transfer_opcode = nor->transfer_opcode;
++	fault->transfer_phase = nor->transfer_phase;
++	/* A successful pre-read or completion wait established array idle.
++	 * Other phases may have left a program active: do not classify data
++	 * from an array whose WIP state is uncertain, even with a healthy bus. */
++	fault->wip_possible = core->phase != HG1_NOR_PROGRAM_CHECK_BITS &&
++		core->phase < HG1_NOR_PROGRAM_READ_AFTER;
++	if (!nor->transport_fault && !fault->wip_possible) {
++		memcpy_fromio(observed, nor->window + offset, length);
++		fault->aperture_checked = true;
++		for (i = 0; i < length; ++i)
++			fault->mismatches += observed[i] != expected[i];
++	}
++	dev_err(nor->mtd.dev.parent,
++		"first program fault: offset=0x%x length=%u core=%u phase=%u possible_mutation=%u elapsed_us=%llu transfer=%d opcode=0x%02x transfer_phase=%u wip_possible=%u aperture=%u mismatches=%u\n",
++		fault->offset, fault->length, core->error, core->phase,
++		core->possible_mutation, (unsigned long long)div_u64(fault->elapsed_ns, 1000),
++		fault->transfer_error, fault->transfer_opcode, fault->transfer_phase,
++		fault->wip_possible, fault->aperture_checked, fault->mismatches);
  }
  
  static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
-@@ -180,17 +297,26 @@ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
+@@ -180,17 +377,45 @@ static int program(struct luna_nor *nor, loff_t to, size_t len, size_t *retlen,
  	while (len && !ret) {
  		size_t chunk = min_t(size_t, len, NOR_PAGE - (to & (NOR_PAGE - 1)));
  
@@ -349,10 +434,29 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
 -		if (!ret)
 -			ret = in_panic ? wait_idle_atomic(nor, 20000) : wait_idle(nor, 20);
 +		if (nor->hg1) {
++			struct hg1_nor_program_result result;
++			u64 started;
++
 +			if (in_panic)
 +				return -EOPNOTSUPP;
-+			nor->operation_deadline = ktime_get_ns() + 100 * NSEC_PER_MSEC;
-+			ret = hg1_error(hg1_nor_program_page(&nor->checked, to, buf, chunk));
++			started = ktime_get_ns();
++			nor->operation_deadline = started + 100 * NSEC_PER_MSEC;
++			nor->transfer_error = 0;
++			nor->transfer_opcode = 0;
++			nor->transfer_phase = LUNA_NOR_TRANSFER_OK;
++			ret = hg1_error(hg1_nor_program_page_report(&nor->checked,
++					to, buf, chunk, &result));
++			if (ret) {
++				/* Deliberately count the attempted, unverified extent on
++				 * error so JFFS2 retires possibly programmed cells. This
++				 * is conservative retirement, not successful byte count.
++				 * Resumable writers must not resume from retlen after an
++				 * error. mtdchar propagates EIO; OpenWrt mtd aborts. */
++				if (result.possible_mutation)
++					*retlen += chunk;
++				luna_nor_record_program_fault(nor, to, buf, chunk,
++							      started, &result);
++			}
 +		} else {
 +			ret = nor_cmd(nor, OP_WREN, -1, NULL, NULL, 0);
 +			if (!ret)
@@ -371,7 +475,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  	}
  	return ret;
  }
-@@ -201,6 +327,10 @@ static int luna_nor_write(struct mtd_info *mtd, loff_t to, size_t len,
+@@ -201,14 +426,46 @@ static int luna_nor_write(struct mtd_info *mtd, loff_t to, size_t len,
  	struct luna_nor *nor = mtd->priv;
  	int ret;
  
@@ -382,7 +486,44 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  	mutex_lock(&nor->lock);
  	ret = program(nor, to, len, retlen, buf, false);
  	mutex_unlock(&nor->lock);
-@@ -228,13 +358,24 @@ static int luna_nor_erase(struct mtd_info *mtd, struct erase_info *instr)
+ 	if (ret)
+-		dev_err(&mtd->dev, "program at 0x%llx failed: %d\n", (u64)to, ret);
++		dev_err_ratelimited(mtd->dev.parent, "program at 0x%llx failed: %d\n", (u64)to, ret);
+ 	return ret;
+ }
+ 
++static ssize_t program_fault_show(struct device *dev,
++				 struct device_attribute *attr, char *buf)
++{
++	struct luna_nor *nor = dev_get_drvdata(dev);
++	struct luna_nor_program_fault fault;
++	unsigned ready, transport_fault;
++
++	mutex_lock(&nor->lock);
++	fault = nor->program_fault;
++	ready = nor->checked.ready;
++	transport_fault = nor->transport_fault;
++	mutex_unlock(&nor->lock);
++	return sysfs_emit(buf,
++		"fault: %u\ncore_ready: %u\ntransport_fault: %u\noffset: 0x%x\nlength: %u\ncore_error: %u\ncore_phase: %u\npossible_mutation: %u\nelapsed_us: %llu\ntransfer_error: %d\ntransfer_opcode: 0x%02x\ntransfer_phase: %u\nwip_possible: %u\naperture_checked: %u\nmismatches: %u\n",
++		fault.valid, ready, transport_fault, fault.offset, fault.length,
++		fault.core.error, fault.core.phase, fault.core.possible_mutation,
++		(unsigned long long)div_u64(fault.elapsed_ns, 1000), fault.transfer_error,
++		fault.transfer_opcode, fault.transfer_phase,
++		fault.wip_possible, fault.aperture_checked, fault.mismatches);
++}
++static DEVICE_ATTR(program_fault, 0400, program_fault_show, NULL);
++
++static struct attribute *luna_nor_attrs[] = {
++	&dev_attr_program_fault.attr,
++	NULL
++};
++ATTRIBUTE_GROUPS(luna_nor);
++
+ /*
+  * A panic owns the machine: no lock, only already-erased pages are programmed. An erase or a
+  * program it interrupted must end first, or the chip ignores the write and the record is lost.
+@@ -228,13 +485,24 @@ static int luna_nor_erase(struct mtd_info *mtd, struct erase_info *instr)
  	loff_t end = instr->addr + instr->len;
  	int ret = 0;
  
@@ -412,7 +553,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  	}
  	mutex_unlock(&nor->lock);
  	if (ret) {
-@@ -256,6 +397,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -256,6 +524,7 @@ static int luna_nor_probe(struct platform_device *pdev)
  	struct luna_nor *nor;
  	u8 sr;
  	int ret;
@@ -420,7 +561,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  
  	nor = devm_kzalloc(&pdev->dev, sizeof(*nor), GFP_KERNEL);
  	if (!nor)
-@@ -267,6 +409,7 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -267,6 +536,7 @@ static int luna_nor_probe(struct platform_device *pdev)
  	if (IS_ERR(nor->regs))
  		return PTR_ERR(nor->regs);
  	mutex_init(&nor->lock);
@@ -428,7 +569,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  
  	/* The rootfs lives on this flash: whatever the controller says, register it. */
  	ret = read_sr(nor, &sr);
-@@ -289,11 +432,27 @@ static int luna_nor_probe(struct platform_device *pdev)
+@@ -289,11 +559,27 @@ static int luna_nor_probe(struct platform_device *pdev)
  	nor->mtd.priv = nor;
  	nor->mtd.dev.parent = &pdev->dev;
  	nor->mtd._read = luna_nor_read;
@@ -458,6 +599,14 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..5465f7d9cb37b1d3f0c0daf9f364cffc
  		nor->mtd._erase = luna_nor_erase;
  	} else {
  		nor->mtd.type = MTD_ROM;
+@@ -335,6 +621,7 @@ static struct platform_driver luna_nor_driver = {
+ 	.driver = {
+ 		.name = "luna-spi-nor",
+ 		.of_match_table = luna_nor_of_match,
++		.dev_groups = luna_nor_groups,
+ 	},
+ };
+ module_platform_driver(luna_nor_driver);
 diff --git a/target/linux/realtek-luna/image/taroko.mk b/target/linux/realtek-luna/image/taroko.mk
 index 7b3a86620d23fb030d765a02a5a445d269696399..4dd95b623025ae2f0895960ac3fafc6ebc12fe00 100644
 --- a/target/linux/realtek-luna/image/taroko.mk

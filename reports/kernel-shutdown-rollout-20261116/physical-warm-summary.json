@@ -1,0 +1,66 @@
+{
+  "status": "THREE_WARM_TRANSITIONS_PASS_COLD_DEFERRED",
+  "scope": "Physical NOR image 76a120c17ebe4857d25b8e0cb900415a583273707091771b8c7c1e5986fa0ca8; fibre disconnected. No OLT registration or service traffic qualification. A later package update found a distinct NOR/JFFS2 write failure; firmware overall is not yet qualified stable.",
+  "cycles": [
+    {
+      "cycle": 1,
+      "status": "PASS_DIRECT_OPTICAL_START",
+      "started_utc": "2026-11-16T14:34:07.452998+00:00",
+      "completed_utc": "2026-11-16T14:36:12.475028+00:00",
+      "reconnected_seconds": 96.749,
+      "identity_unchanged": true,
+      "protected_factory_prefix_unchanged": true,
+      "exact_new_payload_partitions": true,
+      "startup_retry_count": 0,
+      "ETIMEDOUT_count": 0,
+      "panic_or_oops": false,
+      "original_uboot_seen": true,
+      "optical_terminal_shutdown_ok": true,
+      "MAC_terminal_shutdown_seen": true
+    },
+    {
+      "cycle": 2,
+      "status": "PASS_DIRECT_OPTICAL_START",
+      "started_utc": "2026-11-16T14:38:47.144473+00:00",
+      "completed_utc": "2026-11-16T14:40:53.176577+00:00",
+      "reconnected_seconds": 99.142,
+      "identity_unchanged": true,
+      "protected_factory_prefix_unchanged": true,
+      "exact_new_payload_partitions": true,
+      "startup_retry_count": 0,
+      "ETIMEDOUT_count": 0,
+      "panic_or_oops": false,
+      "original_uboot_seen": true,
+      "optical_terminal_shutdown_ok": true,
+      "MAC_terminal_shutdown_seen": true
+    },
+    {
+      "cycle": 3,
+      "status": "PASS_DIRECT_OPTICAL_START",
+      "started_utc": "2026-11-16T14:40:55.332933+00:00",
+      "completed_utc": "2026-11-16T14:43:02.946532+00:00",
+      "reconnected_seconds": 97.949,
+      "identity_unchanged": true,
+      "protected_factory_prefix_unchanged": true,
+      "exact_new_payload_partitions": true,
+      "startup_retry_count": 0,
+      "ETIMEDOUT_count": 0,
+      "panic_or_oops": false,
+      "original_uboot_seen": true,
+      "optical_terminal_shutdown_ok": true,
+      "MAC_terminal_shutdown_seen": true
+    }
+  ],
+  "first_observer_limitation": "Optional debugfs GPIO file was absent after substantive checks passed. Raw first observer failure is retained privately; console and state prove this first transition.",
+  "cold_power_cycle": "Not performed; user unavailable.",
+  "physical_installation": "Exact padded kernel/rootfs partitions, original U-Boot and protected prefix, saved configuration, JFFS2, SSH and authenticated HTTPS verified.",
+  "post_storage_fault_recovery_cycle": {
+    "cycle": 4,
+    "status": "PASS_DIRECT_OPTICAL_START",
+    "startup_retry_count": 0,
+    "ETIMEDOUT_count": 0,
+    "identity_unchanged": true,
+    "protected_factory_prefix_unchanged": true,
+    "exact_new_payload_partitions": true
+  }
+}

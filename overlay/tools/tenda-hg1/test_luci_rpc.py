@@ -33,6 +33,10 @@ export function cursor() { let data = json(readfile('uci.json')); return {
 }; }
 ''')
         self.uci = {'values': {}, 'rules': []}
+        self.defaults_reader = self.root/'identity-defaults-reader'
+        self.defaults_reader.write_text('#!/bin/sh\ncat identity-defaults-output\nexit 0\n')
+        self.defaults_reader.chmod(0o755)
+        (self.root/'identity-defaults-output').write_text('{}')
         self.renderer = self.root/'renderer'
         self.renderer.write_text('#!/bin/sh\ncat render-output\nexit "$(cat render-code)"\n')
         self.renderer.chmod(0o755)
@@ -42,6 +46,7 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         source = re.sub(r"'/(?:etc/ont|proc|tmp|var/run|sys)/",
                         lambda m: "'" + str(self.root) + m[0][1:], source)
         source = source.replace("'/bin/sync'", "'/bin/true'").replace('/usr/sbin/hg1-vlan render', str(self.renderer))
+        source = source.replace('/etc/init.d/gpon_provision identity_defaults', str(self.defaults_reader))
         self.plugin = self.root / 'hg1.uc'
         self.plugin.write_text(source)
         self.config = self.root / 'etc/ont/telemetry.conf'
@@ -55,6 +60,24 @@ export function cursor() { let data = json(readfile('uci.json')); return {
                                 cwd=self.root, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
+
+    def test_identity_defaults_accept_only_bounded_nonsecret_fields(self):
+        (self.root/'identity-defaults-output').write_text(json.dumps({
+            'schema':1, 'available':True, 'values':{'sn':'TEST01234567',
+            'sw_ver1':'OWRT-abcdef0', 'model':'x'*21, 'hw_ver':'bad\nline',
+            'loid_passwd':'SECRET', 'ploam_passwd':'SECRET', 'extra':'ignored'},
+            'secrets':{'loid_passwd':True,'ploam_passwd':'not-a-boolean'}}))
+        info=self.call('identity_defaults')
+        self.assertEqual(info['values'], {'sn':'TEST01234567','sw_ver1':'OWRT-abcdef0'})
+        self.assertEqual(info['secrets'], {'loid_passwd':True,'ploam_passwd':False})
+        self.assertNotIn('SECRET',json.dumps(info))
+
+    def test_identity_defaults_refuse_broken_and_oversized_output(self):
+        for body in ['{broken', 'x'*4097]:
+            (self.root/'identity-defaults-output').write_text(body)
+            info=self.call('identity_defaults')
+            self.assertFalse(info['available'])
+            self.assertEqual(info['values'],{})
 
     def test_missing_hardware_stays_unknown(self):
         status = self.call('status')

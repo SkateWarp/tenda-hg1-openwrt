@@ -1,0 +1,131 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Installed RPC reports unavailable saved identity and real firmware fallback",
+      "pass": true
+    },
+    {
+      "name": "Unauthenticated saved-default RPC is denied",
+      "pass": true
+    },
+    {
+      "name": "GPON serial number renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "GPON serial number identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "LOID renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "LOID identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "OMCI vendor ID renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "OMCI vendor ID identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Hardware version renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "Hardware version identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Equipment ID renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "Equipment ID identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Software version 0 renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "Software version 0 identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Software version 1 renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "Software version 1 identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Product code renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "Product code identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "LAN MAC address renders the saved fallback as placeholder",
+      "pass": true
+    },
+    {
+      "name": "LAN MAC address identifies the affected ME or local setting",
+      "pass": true
+    },
+    {
+      "name": "Existing hardware override remains a normal form value",
+      "pass": true
+    },
+    {
+      "name": "Empty software field remains empty despite its placeholder",
+      "pass": true
+    },
+    {
+      "name": "Password placeholder reports presence without exposing a saved password",
+      "pass": true
+    },
+    {
+      "name": "PLOAM help explains that authentication is outside OMCI",
+      "pass": true
+    },
+    {
+      "name": "Recurring status polls do not reread saved factory defaults",
+      "pass": true
+    },
+    {
+      "name": "LuCI confirms the apply transaction",
+      "pass": true
+    },
+    {
+      "name": "LuCI saves the explicit product override",
+      "pass": true
+    },
+    {
+      "name": "Saving does not materialize placeholder serial/software/LOID values",
+      "pass": true
+    },
+    {
+      "name": "Saving retains the existing hardware override",
+      "pass": true
+    },
+    {
+      "name": "Identity form fits a narrow screen",
+      "pass": true
+    },
+    {
+      "name": "No browser JavaScript exceptions",
+      "pass": true
+    }
+  ],
+  "javascript_errors": [],
+  "scope": "Exact UI14 rootfs on a separate Malta kernel. Actual authenticated RPC and unavailable factory read; explicit synthetic saved identity only for placeholder checks. No HG1 hardware emulation."
+}

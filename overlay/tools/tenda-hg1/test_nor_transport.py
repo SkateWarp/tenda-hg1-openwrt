@@ -22,15 +22,17 @@ typedef int64_t loff_t;typedef unsigned char u_char;
 #define FIELD_PREP(mask,v) ((v)<<__builtin_ctz(mask))
 #define NSEC_PER_USEC 1000ULL
 struct mtd_info { void *priv; u64 size; };
-struct luna_nor {void *regs,*window;bool transport_fault;u64 transaction_deadline;int lock;};
+struct luna_nor {void *regs,*window;bool transport_fault;u64 transaction_deadline,operation_deadline;int lock;
+ int transfer_error;u8 transfer_opcode,transfer_phase;};
 static u32 control,data[300];static unsigned data_n,reads,writes,mapped,entered,left,irq_depth,fail_at,ops;
-static bool stuck;static u64 clock_ns;
+static bool stuck;static u64 clock_ns,sleep_jump;
 static u64 ktime_get_ns(void){clock_ns+=10000;return clock_ns;}
 static void tick(void){if(++ops==fail_at)stuck=true;}
 static u32 readl(void *p){tick();reads++;if((uintptr_t)p==8)return stuck?0:control|0x08000c10;return 0xa5000000;}
 static void writel(u32 v,void *p){tick();writes++;if((uintptr_t)p==8){control=(v&~0xc00U)|((v>>20)&0xc00U);}
  else {assert(data_n<300);data[data_n++]=v;}}
 static void ndelay(unsigned n){}
+static void usleep_range(unsigned a,unsigned b){clock_ns+=sleep_jump;}
 static u32 luna_prediction_enter(void){entered++;return 0x1234;}
 static void luna_prediction_leave(u32 value){assert(value==0x1234);left++;}
 #define local_irq_save(flags) do{flags=irq_depth;irq_depth++;}while(0)
@@ -45,7 +47,7 @@ PRELUDE=PRELUDE.replace('control|0x08000c10','control|0x08000010')
 POST=r'''
 static struct luna_nor make_nor(unsigned fault){
  control=0xc8000c10;data_n=reads=writes=mapped=entered=left=irq_depth=ops=0;
- stuck=false;clock_ns=0;fail_at=fault;
+ stuck=false;clock_ns=sleep_jump=0;fail_at=fault;
  return (struct luna_nor){0};
 }
 int main(void){
@@ -69,6 +71,19 @@ int main(void){
  nor.transport_fault=true;assert(luna_nor_read(&mtd,0,1,&count,result)==-EIO&&!count&&mapped==1);
  assert(luna_nor_read(&mtd,-1,1,&count,result)==-EINVAL&&!count&&mapped==1);
  assert(luna_nor_read(&mtd,sizeof(out),1,&count,result)==-EINVAL&&!count&&mapped==1);
+ nor=make_nor(0);nor.operation_deadline=1;
+ assert(hg1_transfer(&nor,0x03,3,0,0,NULL,result,1)==-ETIMEDOUT);
+ assert(!ops&&nor.transfer_error==-ETIMEDOUT&&nor.transfer_opcode==0x03);
+ assert(nor.transfer_phase==LUNA_NOR_TRANSFER_DEADLINE_BEFORE);
+ nor=make_nor(0);nor.operation_deadline=100000000ULL;sleep_jump=200000000ULL;
+ assert(hg1_transfer(&nor,0x05,0,0,0,NULL,result,1)==-ETIMEDOUT);
+ assert(nor.transfer_error==-ETIMEDOUT&&nor.transfer_opcode==0x05);
+ assert(nor.transfer_phase==LUNA_NOR_TRANSFER_DEADLINE_AFTER&&!nor.transport_fault);
+ nor=make_nor(1);nor.operation_deadline=100000000ULL;
+ assert(hg1_transfer(&nor,0x03,3,0,0,NULL,result,1)==-ETIMEDOUT);
+ assert(nor.transfer_phase==LUNA_NOR_TRANSFER_COMMAND&&nor.transport_fault);
+ nor=make_nor(0);nor.operation_deadline=100000000ULL;
+ assert(!hg1_transfer(&nor,0x03,3,0,0,NULL,result,1)&&!nor.transfer_error);
  puts("PASS: actual PIO byte order, dummy/address cycles, bounded timeouts, CS cleanup, IRQ/prediction restore boundaries and faulted aperture refusal. Simulated MMIO.");
  return 0;
 }
@@ -76,9 +91,9 @@ int main(void){
 class NorTransportTests(unittest.TestCase):
  def test_actual_transport(self):
   source=SOURCE.read_text()
-  constants=source[source.index('#define SFCSR'):source.index('struct luna_nor {')]
-  funcs=source[source.index('static u32 sfcsr_read'):source.index('static int hg1_transfer')]
-  read=source[source.index('static int luna_nor_read'):source.index('static int program(')]
+  constants=source[source.index('#define SFCSR'):source.index('struct luna_nor_program_fault {')]
+  funcs=source[source.index('static u32 sfcsr_read'):source.index('static int hg1_error')]
+  read=source[source.index('static int luna_nor_read'):source.index('/* Preserve the first failure in RAM.')]
   with tempfile.TemporaryDirectory(prefix='hg1-nor-transport-') as name:
    p=Path(name);(p/'test.c').write_text(PRELUDE+constants+funcs+read+POST)
    subprocess.run(['cc','-O1','-g','-no-pie','-fsanitize=address,undefined',str(p/'test.c'),'-o',str(p/'test')],check=True)

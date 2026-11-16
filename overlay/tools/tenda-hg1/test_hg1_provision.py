@@ -12,7 +12,7 @@ INIT = Path(os.environ.get('HG1_PROVISION_SOURCE_TREE', str(ROOT))) / 'package/u
 
 
 class ProvisionTests(unittest.TestCase):
-    def stage(self, change=None, options=None):
+    def stage(self, change=None, options=None, defaults=False):
         with tempfile.TemporaryDirectory(prefix='hg1-staging-') as name:
             d = Path(name)
             params = d / 'params'
@@ -45,6 +45,7 @@ esac
             source = INIT.read_text().replace('. /lib/functions/gpon-cal.sh', ':')
             source = source.replace('. /lib/functions/onu-identity.sh', '. "$HG1_TEST/onu-identity.sh"')
             source = source.replace('. /lib/functions/onu-software-version.sh', '. "$HG1_TEST/onu-software-version.sh"')
+            source = source.replace('. /usr/share/libubox/jshn.sh', '. '+str(ROOT/'staging_dir/target-mips_mips32_musl/usr/share/libubox/jshn.sh'))
             (d / 'init').write_text(source)
             if change:
                 change(d, params)
@@ -72,11 +73,48 @@ config_get() {
 }
 hg1_stage_identity
 '''
-            result = subprocess.run(['/bin/sh', '-c', harness, 'test', name],
-                                    env=dict(os.environ, HG1_TEST=name), capture_output=True)
-            status = json.loads((d / 'status').read_text())
+            if defaults:
+                harness = harness.replace('hg1_stage_identity\n', 'identity_defaults\n')
+            result = subprocess.run((['/usr/bin/busybox', 'ash'] if defaults else ['/bin/sh']) + ['-c', harness, 'test', name],
+                                    env=dict(os.environ, HG1_TEST=name, PATH=str(ROOT/'staging_dir/host/bin')+os.pathsep+os.environ['PATH']), capture_output=True)
+            if defaults:
+                self.assertEqual(result.returncode, 0, result.stderr.decode())
+            status = json.loads(result.stdout) if defaults and result.returncode == 0 else json.loads((d / 'status').read_text())
             values = {p.name: p.read_text() for p in params.iterdir() if p.is_file()}
             return result.returncode, status, values
+
+    def test_defaults_follow_saved_fallbacks_without_applying_overrides(self):
+        rc, info, values = self.stage(options={'source': 'manual', 'sn': 'USER89abcdef',
+            'vendor_id': 'USER', 'sw_ver1': 'CUSTOM'}, defaults=True)
+        self.assertEqual(rc, 0)
+        self.assertTrue(info['available'])
+        self.assertEqual(info['values']['sn'], 'TEST01234567')
+        self.assertEqual(info['values']['vendor_id'], 'TEST')
+        self.assertEqual(info['values']['sw_ver1'], 'OWRT-abcdef0')
+        self.assertEqual(info['values']['sw_ver2'], 'OWRT-abcdef0')
+        self.assertTrue(all(v == 'untouched' or k in ('gpon_hold','laser_off','skip_bosa')
+                            for k,v in values.items()))
+
+    def test_defaults_do_not_export_password_values(self):
+        def change(d, params):
+            with (d/'identity').open('a') as stream:
+                stream.write('loid_passwd=SECRET-LOID\nploam_passwd=SECRET-PLOAM\nmac=02:00:00:12:34:56\n')
+        rc, info, values = self.stage(change, defaults=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(info['secrets'], {'loid_passwd':True,'ploam_passwd':True})
+        self.assertNotIn('SECRET', json.dumps(info))
+        self.assertEqual(info['values']['mac'], '02:00:00:12:34:56')
+        self.assertEqual(values['onu_sn'], 'untouched')
+
+    def test_defaults_never_invent_a_saved_identity_after_read_failure(self):
+        def change(d, params):
+            (d/'rtk').write_text('#!/bin/sh\nexit 3\n')
+        rc, info, values = self.stage(change, defaults=True)
+        self.assertEqual(rc, 0)
+        self.assertFalse(info['available'])
+        self.assertNotIn('sn', info['values'])
+        self.assertEqual(info['values']['sw_ver1'], 'OWRT-abcdef0')
+        self.assertEqual(values['onu_sn'], 'untouched')
 
     def test_valid_unit_stages_identity_and_never_laser_values(self):
         rc, status, values = self.stage()
