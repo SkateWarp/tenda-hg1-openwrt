@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-hg1
-PKG_RELEASE:=15
+PKG_RELEASE:=16
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
 
@@ -21,6 +21,8 @@ endef
 define Package/luci-app-hg1/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/hg1
 	$(INSTALL_DATA) ./htdocs/*.js ./htdocs/*.css $(1)/www/luci-static/resources/view/hg1/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/system/led-trigger
+	$(INSTALL_DATA) ./root/led-trigger/*.js $(1)/www/luci-static/resources/view/system/led-trigger/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode $(1)/usr/share/rpcd/acl.d $(1)/usr/share/luci/menu.d $(1)/etc/uci-defaults
 	$(INSTALL_DATA) ./root/hg1.uc $(1)/usr/share/rpcd/ucode/hg1
 	$(INSTALL_DATA) ./root/acl.json $(1)/usr/share/rpcd/acl.d/luci-app-hg1.json

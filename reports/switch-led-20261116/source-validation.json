@@ -1,0 +1,46 @@
+{
+  "status": "SOURCE_VALIDATED_TARGET_BUILD_PENDING",
+  "architecture_tests": [
+    "native ASan/UBSan",
+    "big-endian MIPS QEMU 4Kc"
+  ],
+  "test_log_sha256": "a082bf1d9c40694df19eec0986276378e92670a5c57eabe0063b95f629debb55",
+  "compiled_dt": {
+    "status": "PASS",
+    "compiled_dtb_sha256": "47732a6f3aeffc314f690987a380e4020073bf29bdcb7a3bb691e21ebaa17736",
+    "index": 1,
+    "source_type": 2,
+    "copper_port": 1,
+    "label": "lan",
+    "optical_channels_unchanged": true
+  },
+  "initial_review": {
+    "actual_provider": "opencode-go",
+    "actual_model": "glm-5.3",
+    "variant": "max",
+    "max_output_tokens": 131072,
+    "finish_reason": "stop",
+    "usage": {
+      "total": 46390,
+      "input": 9686,
+      "output": 3951,
+      "reasoning": 32753,
+      "cache": {
+        "write": 0,
+        "read": 0
+      }
+    }
+  },
+  "followup": {
+    "status": "SUPERVISOR_CANCELLED_NO_OUTPUT",
+    "at_utc": "2026-11-16T20:59:21.041568+00:00",
+    "elapsed_seconds": 3621,
+    "provider": "opencode-go",
+    "model": "glm-5.3",
+    "variant": "max",
+    "fallback_started": false,
+    "reason": "The active request had no completed message or text after one hour. The supervisor stopped that exact Go child and continued local review and testing."
+  },
+  "register_qualification": false,
+  "private_sdk_sent": false
+}

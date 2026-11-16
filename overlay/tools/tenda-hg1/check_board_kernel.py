@@ -219,6 +219,9 @@ def inspect(tree, config, overlay_source):
     check('optical_dt_inhibit_and_shared_gpon_enabled', 'realtek,laser-off' in tree.get('/gpon', {})
           and strings(prop('/gpon', 'status')) == ['okay'])
     check('board_panel_led_map', cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
+          and cells(prop('/gpon', 'realtek,port-led-ports')) == [1]
+          and strings(prop('/gpon', 'realtek,port-led-names')) == ['lan']
+          and config.get('LEDS_TRIGGERS') == 'y'
           and cells(prop('/gpon', 'realtek,pon-led')) == [6]
           and cells(prop('/gpon', 'realtek,los-led')) == [15]
           and 'realtek,pon-led-registration-only' in tree.get('/gpon', {})

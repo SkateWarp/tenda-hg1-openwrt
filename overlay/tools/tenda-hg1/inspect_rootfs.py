@@ -562,6 +562,7 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
     }
     for p in (hg1_luci / 'htdocs').glob('*'):
         matches['www/luci-static/resources/view/hg1/' + p.name] = 'htdocs/' + p.name
+    matches['www/luci-static/resources/view/system/led-trigger/switch-link.js'] = 'root/led-trigger/switch-link.js'
     check('hg1_luci_matches_sources', all(p in files and root_read(root, p) ==
           (hg1_luci / source).read_bytes() for p, source in matches.items()))
     overlay = root_read(root, 'lib/preinit/79_hg1_overlay').decode('utf-8')

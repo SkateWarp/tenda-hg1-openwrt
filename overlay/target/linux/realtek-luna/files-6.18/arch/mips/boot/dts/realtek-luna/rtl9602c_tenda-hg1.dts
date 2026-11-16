@@ -127,6 +127,8 @@
 	realtek,laser-off;
 	/* Panel outputs from V26. The Ethernet source is UTP1 (type 2). */
 	realtek,port-leds = <1 2>;
+	realtek,port-led-ports = <1>;
+	realtek,port-led-names = "lan";
 	realtek,pon-led = <6>;
 	realtek,los-led = <15>;
 	realtek,pon-led-registration-only;
