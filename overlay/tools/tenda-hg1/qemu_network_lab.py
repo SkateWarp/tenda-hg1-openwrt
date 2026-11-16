@@ -244,36 +244,40 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
                   rx.returncode == 0 and counts['missing'] == 0 and counts['modified'] == 0, **counts)
         # Exercise the installed target compiler and tc binary on real frames.
         # These manually configured rules do not synthesize an OLT association.
-        from vlan_packet_lab import suite
-        rules, pairs = suite('downstream')
-        reverse, _ = suite('upstream')
-        rules += reverse
-        config = []
-        for index, rule in enumerate(rules):
-            section = 'hg1.lab_vlan%d' % index
-            config.append('set '+section+'=vlan_rule')
-            config.extend('set '+section+'.'+key+'='+value for key,value in rule.items())
-        config.append('commit hg1')
-        vm.run("printf '%s\\n' " + ' '.join(shlex.quote(line) for line in config) + ' | uci batch', timeout=180)
-        vm.run('hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg1-vlan-plan; '
-               'tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094', timeout=90)
-        packet_file=output/'translation-packets.json'
-        packet_file.write_text(json.dumps(pairs))
-        packet_program=str(Path(__file__).with_name('vlan_packet_lab.py'))
-        for source,srcdev,dest,dstdev,label in ((ac,'ac0',client,'client0','translation-downstream'),
-                                               (client,'client0',ac,'ac0','translation-upstream')):
-            result=output/(label+'.json')
-            rx=spawn(nsargs(dest,sys.executable,packet_program,'rx',dstdev,str(packet_file),str(result)),label+'-rx')
-            wait_for(lambda:Path(str(result)+'.ready').exists())
-            ns(source,sys.executable,packet_program,'tx',srcdev,str(packet_file))
-            rx.wait(timeout=40)
-            counts=json.loads(result.read_text())
-            check(label+': retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames',
-                  rx.returncode==0 and counts['missing']==0 and counts['modified']==0,**counts)
-        vm.run('tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094')
-        cleanup=['delete hg1.lab_vlan%d' % index for index in range(len(rules))]+['commit hg1']
-        vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in cleanup)+' | uci batch; '
-               'hg1-vlan render > /tmp/hg1-vlan-empty; hg1-vlan apply /tmp/hg1-vlan-empty')
+        from vlan_packet_lab import multicast_suite, suite
+        for test_name, build_rules, description in (
+            ('translation', suite, 'retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames'),
+            ('multicast', multicast_suite, 'IPv4 and IPv6 multicast MAC, VLAN tags and unicast controls'),
+        ):
+            rules, pairs = build_rules('downstream')
+            reverse, _ = build_rules('upstream')
+            rules += reverse
+            config = []
+            for index, rule in enumerate(rules):
+                section = 'hg1.lab_vlan%d' % index
+                config.append('set '+section+'=vlan_rule')
+                config.extend('set '+section+'.'+key+'='+value for key,value in rule.items())
+            config.append('commit hg1')
+            vm.run("printf '%s\\n' " + ' '.join(shlex.quote(line) for line in config) + ' | uci batch', timeout=180)
+            vm.run('hg1-vlan render > /tmp/hg1-vlan-plan && hg1-vlan apply /tmp/hg1-vlan-plan; '
+                   'tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094', timeout=90)
+            packet_file=output/(test_name+'-packets.json')
+            packet_file.write_text(json.dumps(pairs))
+            packet_program=str(Path(__file__).with_name('vlan_packet_lab.py'))
+            for source,srcdev,dest,dstdev,label in ((ac,'ac0',client,'client0',test_name+'-downstream'),
+                                                   (client,'client0',ac,'ac0',test_name+'-upstream')):
+                result=output/(label+'.json')
+                rx=spawn(nsargs(dest,sys.executable,packet_program,'rx',dstdev,str(packet_file),str(result)),label+'-rx')
+                wait_for(lambda:Path(str(result)+'.ready').exists())
+                ns(source,sys.executable,packet_program,'tx',srcdev,str(packet_file))
+                rx.wait(timeout=40)
+                counts=json.loads(result.read_text())
+                check(label+': '+description,
+                      rx.returncode==0 and counts['missing']==0 and counts['modified']==0,**counts)
+            vm.run('tc -s filter show dev gpon0 ingress chain 4094; tc -s filter show dev gpon0 egress chain 4094')
+            cleanup=['delete hg1.lab_vlan%d' % index for index in range(len(rules))]+['commit hg1']
+            vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in cleanup)+' | uci batch; '
+                   'hg1-vlan render > /tmp/hg1-vlan-empty; hg1-vlan apply /tmp/hg1-vlan-empty')
         vm.run('uci set hg1.main.mode=router; uci commit hg1; /usr/sbin/hg1-network plan > /tmp/hg1-policy; '
                'uci batch < /tmp/hg1-policy; nft delete table bridge hg1_guard; /etc/init.d/network restart; '
                '/etc/init.d/firewall restart; /etc/init.d/dnsmasq restart', timeout=180)

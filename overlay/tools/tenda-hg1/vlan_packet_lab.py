@@ -55,6 +55,27 @@ def suite(direction):
     assert len(rules)==15
     return rules,pairs
 
+def multicast_suite(direction):
+    rules = [
+        dict(enabled='1', direction=direction, destination='ipv4_multicast',
+             depth='1', outer_proto='802.1Q', outer_vid='300', operation='retag_outer', new_vid='310'),
+        dict(enabled='1', direction=direction, destination='ipv6_multicast',
+             depth='2', outer_proto='802.1ad', outer_vid='301', inner_proto='802.1Q',
+             inner_vid='21', operation='retag_inner', new_vid='22'),
+    ]
+    pairs = []
+    for dest in ('01005e7f1234', '01005e801234', '333300001234', '020000000002', 'ffffffffffff'):
+        old4 = [(0x8100, 0xf000 | 300)]
+        new4 = [(0x8100, 0xf000 | 310)] if dest == '01005e7f1234' else old4
+        old6 = [(0x88a8, 0xa000 | 301), (0x8100, 0xb000 | 21)]
+        new6 = [(0x88a8, 0xa000 | 301), (0x8100, 0xb000 | 22)] if dest == '333300001234' else old6
+        for original, expected in ((old4,new4),(old6,new6)):
+            header = bytes.fromhex(dest + '020000000001')
+            payload = b'\x88\xb5HG1VLAN' + struct.pack('!I', len(pairs)) + bytes(70)
+            pairs.append([(header + b''.join(struct.pack('!HH', *tag) for tag in tags) + payload).hex()
+                          for tags in (original,expected)])
+    return rules, pairs
+
 def receive(iface, source, destination):
     pairs=json.loads(Path(source).read_text());expected={b for a,b in pairs};received=set();modified=0
     s=socket.socket(socket.AF_PACKET,socket.SOCK_RAW,socket.htons(3));s.setsockopt(263,8,1)

@@ -372,9 +372,49 @@ static void manual_receive_bounds(void)
     cases++;
 }
 
+static void mixed_endpoint_baseline(void)
+{
+    const u16 pbit_branches[8] = {2,2,2,2,2,2,2,2};
+
+    fresh(true);
+    bridge(2);
+    ctp(2,600,0x8001,3);
+    iw(266,2,2,1,2);
+    port(3,2,5,2);
+    port(4,2,1,0x101);
+    filter(1,100,0x10);
+    filter(3,200,0x10);
+    CHECK(!walk(64) && route_count == 2);
+    CHECK(omci_vlan_services(&onu,7,GPON_MCAST_GEM,requested,64) == 2);
+    CHECK(requested[0].vid == 100 && requested[0].gem_port == 500);
+    CHECK(requested[1].vid == 200 && requested[1].gem_port == 600);
+
+    luna_gpon_packet_enable(false);
+    luna_manual_receive_compile();
+    CHECK(luna_manual_receive_attributes(500) == 2 && !luna_manual_receive_attributes(600));
+    hg1_packet_uni = 11;
+    luna_manual_receive_compile();
+    CHECK(!luna_manual_receive_attributes(500) && luna_manual_receive_attributes(600) == 2);
+
+    /* The typed graph can also resolve a filter on a bridge's mapper port.
+     * The direct-IW compatibility selector cannot derive the same route. */
+    del(266,2);
+    del(47,3);
+    mapper(2,0xffff,0,pbit_branches);
+    iw(266,2,2,5,2);
+    port(3,2,3,2);
+    CHECK(!walk(64) && route_count == 2);
+    CHECK(omci_vlan_services(&onu,7,GPON_MCAST_GEM,requested,64) == 1);
+    CHECK(requested[0].vid == 100 && requested[0].gem_port == 500);
+    luna_manual_receive_compile();
+    CHECK(luna_manual_receive_attributes(600) == 2);
+    cases++;
+}
+
 int main(void)
 {
-    manual_receive_bounds();manual_receive_cases();downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
+    manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();
+    downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;
 }

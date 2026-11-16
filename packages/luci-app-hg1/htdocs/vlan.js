@@ -12,6 +12,12 @@ return view.extend({
         var o = s.option(form.Flag, 'enabled', _('Enabled')); o.default = '1'; o.rmempty = false;
         o = s.option(form.ListValue, 'direction', _('Direction'));
         o.value('downstream', _('GPON to local network')); o.value('upstream', _('Local network to GPON')); o.default = 'downstream'; o.rmempty = false;
+        o = s.option(form.ListValue, 'destination', _('Destination'));
+        o.value('any', _('Any Ethernet destination'));
+        o.value('ipv4_multicast', _('IPv4 multicast MAC'));
+        o.value('ipv6_multicast', _('IPv6 multicast MAC'));
+        o.default = 'any'; o.rmempty = false;
+        o.description = _('Match a multicast destination before translating the VLAN. Add an upstream rule for group reports that need the original service VLAN.');
         o = s.option(form.ListValue, 'depth', _('Received tags'));
         o.value('0', _('Untagged')); o.value('1', _('One VLAN')); o.value('2', _('Two VLANs (QinQ)')); o.default = '1'; o.rmempty = false;
         function tag(field, label, def) {
@@ -45,7 +51,7 @@ return view.extend({
         o.modalonly = true;
         o.description = _('Existing tags keep PCP and DEI when their VID changes. A newly added tag uses this PCP and DEI 0. A removed outer tag cannot be recovered automatically.');
         s.children.forEach(function(field) {
-            if (['direction','depth','operation'].indexOf(field.option) >= 0)
+            if (['direction','destination','depth','operation'].indexOf(field.option) >= 0)
                 field.textvalue = function(section) { var value = this.cfgvalue(section), index = this.keylist.indexOf(value); return index >= 0 ? this.vallist[index] : value; };
         });
         return m.render();

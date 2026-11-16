@@ -41,11 +41,24 @@ class VlanCompiler(unittest.TestCase):
             self.assertIn('vlan push protocol 802.1ad id 30 priority 7 pass',r.stdout)
         r=self.run_rules([self.rule(depth='1',operation='retag_outer')]);self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn('vlan modify protocol 802.1ad id 30 pass',r.stdout)
+    def test_multicast_destination_and_vlan_matches_share_one_rule(self):
+        r=self.run_rules([
+            self.rule(destination='ipv4_multicast', depth='1', outer_vid='100',
+                      operation='retag_outer', new_vid='200'),
+            self.rule(destination='ipv6_multicast', direction='upstream'),
+        ])
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('ingress chain 4094 pref 101 protocol 802.1ad flower skip_hw num_of_vlans 1 '
+                      'dst_mac 01:00:5e:00:00:00/ff:ff:ff:80:00:00 vlan_id 100 '
+                      'action vlan modify protocol 802.1ad id 200 pass', r.stdout)
+        self.assertIn('egress chain 4094 pref 102 protocol 802.1ad flower skip_hw num_of_vlans 2 '
+                      'dst_mac 33:33:00:00:00:00/ff:ff:00:00:00:00 vlan_id 100 vlan_ethtype 802.1Q cvlan_id 20',
+                      r.stdout)
     def test_invalid_configuration_never_emits_partial_batch(self):
         for mutation in ({'outer_vid':'4095'},{'outer_vid':'20;reboot'},{'direction':'both'},
                          {'depth':'3'},{'depth':'1'}, {'depth':'2','operation':'push_outer'},
                          {'outer_proto':'0x9100'},{'inner_vid':'-1'},{'new_vid':'1\nfilter del'},
-                         {'enabled':'yes'},{'depth':'0','operation':'pop_outer'},
+                         {'enabled':'yes'},{'destination':'broadcast'},{'depth':'0','operation':'pop_outer'},
                          {'depth':'1','operation':'push_outer','new_priority':'8'}):
             with self.subTest(mutation=mutation):
                 r=self.run_rules([self.rule(),self.rule(**mutation)])

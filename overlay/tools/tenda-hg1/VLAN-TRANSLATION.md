@@ -10,6 +10,14 @@ Changing a VID retains that tag's PCP and DEI. Removing an outer tag preserves t
 
 ## Router and OMCI service configuration
 
+Each rule can match any Ethernet destination, an IPv4 multicast MAC address or
+an IPv6 multicast MAC address. For a multicast service arriving on a tagged
+VLAN, select the downstream direction and the multicast destination, match
+the incoming VID and enter the local VID. An upstream rule can translate group
+reports from the local VLAN back to the service VLAN. These rules select and
+retag Ethernet frames. Group membership continues to follow the existing
+bridge and operator provisioning.
+
 The rules attach to GPON service ingress and egress on `gpon0`. In router mode they run before local VLAN demultiplexing and before transmitted frames reach the GPON driver. A local PPPoE interface can therefore use VLAN 20 while the provider uses VLAN 100. In passthrough mode the same hooks surround the CPU bridge. They do not modify the dedicated OMCC path, GPON credentials or an OLT's managed entities.
 
 The Identity and optics page separately exposes the provider-facing GPON service VLAN used by the OMCI model. When translation changes the outer provider VID, set this field to that provider VID; the WAN device remains the local VID. Empty retains automatic selection from the WAN device, and 0 requests untagged service. The upstream driver selects an available service GEM from the frame's resulting outer VID. No local rule can create a GEM or T-CONT that the OLT has not provisioned.

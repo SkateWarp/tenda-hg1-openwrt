@@ -3,6 +3,12 @@
 // Only validated numeric fields and fixed enum tokens enter the tc batch.
 'use strict';
 import { cursor } from 'uci';
+
+const multicast_mac = {
+    ipv4_multicast: '01:00:5e:00:00:00/ff:ff:ff:80:00:00',
+    ipv6_multicast: '33:33:00:00:00:00/ff:ff:00:00:00:00',
+};
+
 function number(value, max, field) {
     if (type(value) != 'string' || match(value, /^[0-9]{1,4}$/)?.[0] != value || int(value) > max)
         die('Invalid VLAN ' + field + '\n');
@@ -18,6 +24,7 @@ function compile(rules) {
         if (choice(r.enabled ?? '1', ['0', '1'], 'enabled') == '0') continue;
         if (++count > 32) die('At most 32 VLAN rules are supported\n');
         let hook = choice(r.direction, ['downstream', 'upstream'], 'direction') == 'downstream' ? 'ingress' : 'egress';
+        let destination = choice(r.destination ?? 'any', ['any', 'ipv4_multicast', 'ipv6_multicast'], 'destination');
         let depth = number(r.depth, 2, 'tag count');
         let op = choice(r.operation, ['retag_outer', 'pop_outer', 'retag_inner', 'pop_retag_inner', 'push_outer'], 'operation');
         if ((!depth && op != 'push_outer') || (depth == 2 && op == 'push_outer') ||
@@ -27,6 +34,7 @@ function compile(rules) {
         let outer = depth ? number(r.outer_vid, 4094, 'outer VID') : 0;
         let inner_proto = depth == 2 ? choice(r.inner_proto ?? '802.1Q', ['802.1Q', '802.1ad'], 'inner protocol') : '';
         let match_args = ' num_of_vlans ' + depth;
+        if (destination != 'any') match_args += ' dst_mac ' + multicast_mac[destination];
         if (depth) match_args += ' vlan_id ' + outer;
         if (depth == 2) {
             match_args += ' vlan_ethtype ' + inner_proto;
