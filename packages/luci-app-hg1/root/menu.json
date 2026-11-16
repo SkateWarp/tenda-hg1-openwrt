@@ -51,6 +51,20 @@
       ]
     }
   },
+  "admin/gpon/services": {
+    "title": "Routed services",
+    "order": 35,
+    "action": {
+      "type": "view",
+      "path": "hg1/services"
+    },
+    "depends": {
+      "acl": ["luci-app-hg1"],
+      "fs": {
+        "/etc/config/hg1_services": "file"
+      }
+    }
+  },
   "admin/gpon/vlan": {
     "title": "VLAN translation",
     "order": 40,

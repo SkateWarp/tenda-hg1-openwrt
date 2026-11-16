@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Check the service planner against a synthetic UCI database."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+UCODE = ROOT / 'staging_dir/hostpkg/bin/ucode'
+SOURCE = ROOT / 'package/utils/tenda-hg1-gateway-services/files/hg1-services-plan.uc'
+
+
+class GatewayServicePlan(unittest.TestCase):
+    def render(self, voice=None, iptv=None, *, mode='router', network=None, firewall=None):
+        with tempfile.TemporaryDirectory(prefix='hg1-services-') as temp:
+            path = Path(temp)
+            config = {'network': network or {'wan': {'.type': 'interface', 'device': 'gpon0.20'}},
+                      'firewall': firewall or {}, 'hg1_services': {'voice': voice, 'iptv': iptv}}
+            (path / 'uci.uc').write_text('let db = ' + json.dumps(config) + """; export function cursor() {
+                return { get_all: (p, s) => db[p]?.[s], get: (p, s, o) => o ?
+                    db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'] };
+            }""")
+            return subprocess.run([str(UCODE), '-L', temp+'/*.uc', str(SOURCE), mode],
+                                  capture_output=True, text=True)
+
+    def test_separate_services_do_not_change_pppoe_routes(self):
+        out = self.render(dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32']),
+                          dict(enabled='1', membership_vid='60', data_vid='70', proto='static',
+                               address='192.0.2.2/24'))
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for line in ('network.hg1_voice.device=gpon0.40', 'network.hg1_voice.ip4table=10400',
+                     'network.hg1_voice_guard_0.action=unreachable', 'network.hg1_voice_route_0.dest=203.0.113.8/32',
+                     'network.hg1_iptv_link.ports=gpon0.60', 'network.hg1_iptv_data.device=gpon0.70',
+                     'firewall.hg1_iptv_data.input=DROP', 'firewall.hg1_iptv_streams.dest_ip=224.0.0.0/4'):
+            self.assertIn('set ' + line, out.stdout)
+        self.assertNotIn('network.wan.', out.stdout)
+
+    def test_shared_iptv_vlan_uses_existing_control_interface(self):
+        result = self.render(iptv=dict(enabled='1', membership_vid='60', proto='dhcp'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('network.hg1_iptv_link.ports=gpon0.60', result.stdout)
+        self.assertNotIn('network.hg1_iptv_data', result.stdout)
+
+    def test_non_router_retires_only_its_managed_sections(self):
+        for mode in ('passthrough', 'half_bridge'):
+            result = self.render(mode=mode,
+              network={'hg1_iptv': {'.type': 'interface'}, 'wan': {'.type': 'interface'},
+                       'hg1_voice_guard_0': {'.type': 'rule'}},
+              firewall={'hg1_iptv_dhcp': {'.type': 'rule'}, 'custom': {'.type': 'rule'}})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(result.stdout.splitlines()), {'delete network.hg1_iptv',
+                'delete firewall.hg1_iptv_dhcp', 'delete network.hg1_voice_guard_0'})
+
+    def test_invalid_profiles_emit_no_uci_changes(self):
+        good = dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.0/24'])
+        for mutation in (dict(vid='20'), dict(vid='4095'), dict(route=['0.0.0.0/0']),
+                         dict(route=['203.0.113.256/32']), dict(vid='1\nset firewall')):
+            with self.subTest(mutation=mutation):
+                result = self.render(dict(good, **mutation))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, '')
+
+
+if __name__ == '__main__':
+    unittest.main()

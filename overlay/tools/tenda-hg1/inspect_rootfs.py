@@ -584,6 +584,7 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
         'usr/sbin/hg1-half-bridge': 'hg1-half-bridge',
         'etc/init.d/hg1-half-dhcp': 'hg1-half-dhcp.init',
         'etc/hotplug.d/iface/98-hg1-half-bridge': '98-hg1-half-bridge',
+        'lib/upgrade/keep.d/hg1-package-history': 'package-history.keep',
         'etc/config/hg1': 'hg1.config',
     }
     for part in ('chain', 'forward', 'srcnat', 'dstnat'):
@@ -593,6 +594,13 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
         ROOT / 'package/utils/tenda-hg1-port-policy/files' / source).read_bytes()
         for name, source in datapath_files.items())
     check('hg1_datapath_policy_matches_sources', datapath_match)
+    services = ROOT / 'package/utils/tenda-hg1-gateway-services/files'
+    check('hg1_gateway_services_matches_sources', all(name in files and
+          root_read(root, name) == (services / source).read_bytes() for name, source in {
+              'etc/config/hg1_services': 'hg1_services',
+              'etc/init.d/hg1-iptv': 'hg1-iptv.init',
+              'usr/libexec/hg1-services-plan.uc': 'hg1-services-plan.uc',
+          }.items()) and 'usr/libexec/hg1-omcproxy' in files)
     provision = root_read(root, 'etc/init.d/gpon_provision').decode('utf-8')
     check('hg1_per_unit_optical_provisioning', all(s in provision for s in (
           'hg1_optics_blocked()', 'if hg1_optics_blocked;', 'hg1_start_optics', 'hg1_optics_export', 'HG1_RUNTIME',

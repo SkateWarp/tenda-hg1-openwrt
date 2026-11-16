@@ -12,6 +12,7 @@ PACKAGES = {
     'package/utils/luci-app-hg1': 'luci-app-hg1',
     'package/utils/omci-mib': 'omci-mib',
     'package/utils/tenda-hg1-port-policy': 'tenda-hg1-port-policy',
+    'package/utils/tenda-hg1-gateway-services': 'tenda-hg1-gateway-services',
     'package/network/services/ont-mongoose': 'ont-mongoose',
 }
 OPTICS_PACKAGE = 'package/utils/gpon-provision/src'

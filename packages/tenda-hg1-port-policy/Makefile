@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=7
+PKG_RELEASE:=8
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -31,6 +31,8 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/10-hg1-validation $(1)/etc/uci-defaults/
 	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/usr/sbin
+	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
+	$(INSTALL_DATA) ./files/package-history.keep $(1)/lib/upgrade/keep.d/hg1-package-history
 	$(INSTALL_CONF) ./files/hg1.config $(1)/etc/config/hg1
 	$(INSTALL_BIN) ./files/hg1-network.init $(1)/etc/init.d/hg1-network
 	$(INSTALL_BIN) ./files/hg1-network $(1)/usr/sbin/hg1-network

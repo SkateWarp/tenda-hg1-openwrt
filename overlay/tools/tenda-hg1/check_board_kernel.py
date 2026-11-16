@@ -267,6 +267,8 @@ def inspect(tree, config, overlay_source):
     check('bridge_and_ipv6_available', all(config.get(k) in ('y', 'm') for k in ('BRIDGE', 'IPV6'))
           and (config.get('MODULES') == 'y' or not any(config.get(k) == 'm' for k in ('BRIDGE', 'IPV6'))))
     check('bridge_nft_management_guard_available', config.get('NF_TABLES_BRIDGE') in ('y', 'm'))
+    check('kernel_multicast_routing_available',
+          all(config.get(k) == 'y' for k in ('IP_MROUTE', 'IPV6_MROUTE')))
     outcomes = overlay_dispatch(overlay_source)
     check('persistent_overlay_dispatch', all(o['pass'] for o in outcomes), outcomes)
     facts['layout'] = strings(prop('/', 'firmware-layout'))

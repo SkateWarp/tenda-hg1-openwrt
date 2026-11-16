@@ -39,7 +39,7 @@ def wait_for(predicate, seconds=15):
     raise RuntimeError('Timed out waiting for lab state')
 
 
-def lab(kernel, output, parent_net, parent_mnt, half_bridge=False):
+def lab(kernel, output, parent_net, parent_mnt, half_bridge=False, gateway_services=False):
     if (os.geteuid() != 0 or os.getpid() != 1 or
             os.readlink('/proc/self/ns/net') == parent_net or
             os.readlink('/proc/self/ns/mnt') == parent_mnt):
@@ -212,6 +212,92 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
         wait_wan('198.51.100.43')
         check('Target PPPoE reconnects after server loss with a new address', True)
         check('New sessions use the new NAT address after reconnect', ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+
+        if gateway_services:
+            report['policy_scope'] = ('Concurrent PPPoE, dedicated voice routing and split VLAN IPTV '
+                                      'using the installed planner, netifd, firewall4, tc and omcproxy.')
+            provider_ports = ((40, '198.18.40.1/24'), (60, '198.18.60.1/24'), (70, '198.18.70.1/24'))
+            for vid, address in provider_ports:
+                name = 'ac0.' + str(vid)
+                ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', name, 'type', 'vlan', 'id', str(vid))
+                ns(ac, 'ip', 'addr', 'add', address, 'dev', name)
+                ns(ac, 'ip', 'link', 'set', name, 'up')
+            ns(ac, 'ip', 'addr', 'add', '198.18.41.8/32', 'dev', 'lo')
+            voice_server = udp_server.replace('203.0.113.8', '198.18.41.8')
+            voice_probe = udp_probe.replace('203.0.113.8', '198.18.41.8')
+            spawn(nsargs(ac, sys.executable, '-u', '-c', voice_server), 'voice-udp-server')
+
+            service_config = [
+                'set hg1_services.voice.enabled=1', 'set hg1_services.voice.vid=40',
+                'set hg1_services.voice.proto=static', 'set hg1_services.voice.address=198.18.40.2/24',
+                'set hg1_services.voice.gateway=198.18.40.1',
+                'add_list hg1_services.voice.route=198.18.41.8/32',
+                'set hg1_services.iptv.enabled=1', 'set hg1_services.iptv.membership_vid=60',
+                'set hg1_services.iptv.data_vid=70', 'set hg1_services.iptv.proto=static',
+                'set hg1_services.iptv.address=198.18.60.2/24', 'commit hg1_services',
+            ]
+            vm.run("printf '%s\\n' " + ' '.join(shlex.quote(line) for line in service_config) + ' | uci batch')
+            vm.run('set -e; /etc/init.d/network stop; hg1-network plan > /tmp/hg1-policy; '
+                   'uci batch < /tmp/hg1-policy; /etc/init.d/network start; /etc/init.d/firewall restart',
+                   timeout=180)
+            wait_wan('198.51.100.43')
+            vm.run("ip -4 route get 198.18.41.8 | grep -q 'dev gpon0.40' && "
+                   "ip -4 route get 203.0.113.8 | grep -q 'dev pppoe-wan'")
+            check('PPPoE and the voice service route concurrent LAN traffic on separate VLANs',
+                  ns(client, sys.executable, '-c', voice_probe).strip() == '198.18.40.2:hg1' and
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+
+            vm.run("for i in $(seq 1 25); do grep -q 'br-hg1-iptv' /proc/net/ip_mr_vif && break; sleep 1; done; "
+                   "grep -q 'br-hg1-iptv' /proc/net/ip_mr_vif && "
+                   "tc filter show dev gpon0.70 ingress | grep -Fq 'br-hg1-iptv' && "
+                   "ip -4 addr show dev br-hg1-iptv | grep -q '198.18.60.2'", timeout=43)
+            check('Netifd starts the real proxy and binds the multicast ingress filter', True)
+            for vid in (60, 70):
+                spawn(nsargs(ac, 'tcpdump', '-l', '-n', '-vv', '-i', 'ac0.'+str(vid), 'igmp'),
+                      'iptv-igmp-'+str(vid))
+            wait_for(lambda: all('listening on' in (output/('iptv-igmp-'+str(vid)+'.log')).read_text()
+                                 for vid in (60, 70)))
+            group = '239.76.54.31'
+            receiver = """import socket,sys,time
+group=sys.argv[1]
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+s.bind(('',9987))
+s.setsockopt(socket.IPPROTO_IP,socket.IP_ADD_MEMBERSHIP,socket.inet_aton(group)+socket.inet_aton('192.0.2.100'))
+s.settimeout(24)
+print('joined',flush=True)
+data,src=s.recvfrom(1024)
+print(src[0]+':'+data.decode(),flush=True)
+time.sleep(8)
+"""
+            decoder = spawn(nsargs(client, sys.executable, '-u', '-c', receiver, group), 'iptv-client')
+            wait_for(lambda: 'joined' in (output/'iptv-client.log').read_text())
+            wait_for(lambda: group in (output/'iptv-igmp-60.log').read_text(), seconds=25)
+            check('Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70',
+                  group not in (output/'iptv-igmp-70.log').read_text())
+            sender = """import socket,sys,time
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+s.setsockopt(socket.IPPROTO_IP,socket.IP_MULTICAST_IF,socket.inet_aton('198.18.70.1'))
+s.setsockopt(socket.IPPROTO_IP,socket.IP_MULTICAST_TTL,8)
+for i in range(16):
+    s.sendto(b'iptv-vlan-70',(sys.argv[1],9987))
+    time.sleep(.15)
+"""
+            ns(ac, sys.executable, '-c', sender, group)
+            wait_for(lambda: '198.18.70.1:iptv-vlan-70' in (output/'iptv-client.log').read_text(), seconds=6)
+            check('Multicast from data VLAN 70 is routed to the subscribed untagged LAN client',
+                  decoder.poll() is None)
+            vm.run("ip -4 mroute show | grep -F '239.76.54.31' && tc -s filter show dev gpon0.70 ingress")
+            vm.run('ifdown hg1_voice; for i in $(seq 1 25); do '
+                   'ip -4 route get 198.18.41.8 >/dev/null 2>&1 || break; sleep 1; done; '
+                   '! ip -4 route get 198.18.41.8 >/dev/null 2>&1', timeout=42)
+            check('Voice withdrawal keeps those destinations off the Internet uplink',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+            vm.reboot_to_exit()
+            check('No guest panic or OOM', not any(s in vm.output for s in
+                                                  (b'Kernel panic', b'Out of memory:', b'oom-kill:')))
+            report['status'] = 'PASS'
+            return
 
         if half_bridge:
             report['policy_scope'] = ('Exact installed half bridge hotplug, DHCP and nftables lifecycle. '
@@ -493,7 +579,9 @@ def main():
     parser.add_argument('--kernel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--isolated', nargs=2)
-    parser.add_argument('--half-bridge', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--half-bridge', action='store_true')
+    mode.add_argument('--gateway-services', action='store_true')
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit('Run as root: the runner creates isolated namespaces before touching networking.')
@@ -502,8 +590,10 @@ def main():
                              '--mount-proc', '--propagation', 'private', sys.executable, SELF,
                              '--kernel', str(args.kernel.resolve()), '--output', str(args.output.resolve()),
                              '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')] +
-                             (['--half-bridge'] if args.half_bridge else []))
-    lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge)
+                             (['--half-bridge'] if args.half_bridge else []) +
+                             (['--gateway-services'] if args.gateway_services else []))
+    lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge,
+        gateway_services=args.gateway_services)
 
 
 if __name__ == '__main__':

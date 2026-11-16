@@ -53,6 +53,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         const pages = [
             ['admin/gpon/overview', 'Connection overview', 'hg1-overview'],
             ['admin/gpon/internet', 'Internet connection', 'hg1-network'],
+            ['admin/gpon/services', 'Routed services', 'hg1-services'],
             ['admin/gpon/optics', 'Identity and optics', 'hg1-optics'],
             ['admin/gpon/vlan', 'VLAN translation', 'hg1-vlan'],
             ['admin/network/network', 'Interfaces', 'interfaces'],
@@ -86,7 +87,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         const gponMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^GPON$/})});
         const menuLabels = (await gponMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
         check('GPON navigation follows the setup workflow', JSON.stringify(menuLabels) === JSON.stringify([
-            'Connection overview', 'Identity and optics', 'Internet connection', 'VLAN translation'
+            'Connection overview', 'Identity and optics', 'Internet connection', 'Routed services', 'VLAN translation'
         ]), {menu: menuLabels});
         const servicesMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^Services$/})});
         const serviceLabels = (await servicesMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());

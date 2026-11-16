@@ -35,6 +35,12 @@ Half bridge terminates PPPoE on the configured WAN and assigns the negotiated IP
 
 The port policy package listens for netifd WAN and LAN lifecycle events. It keeps the PPP address on its interface and substitutes a main-table host route through the Ethernet bridge. A permanent neighbour binds that route to the selected MAC. Firewall4 forwards the handed-off address in both directions and exempts it from router NAT rules. When a session ends, the helper closes forwarding, retires its DHCP instance and deletes the route and neighbour. It restores the local route if the old PPP interface still owns the address. A reconnect programs the new address and uses a new two-minute DHCP lease. Saved router DHCP preferences resume when router mode returns.
 
+## Routed voice and IPTV
+
+The gateway services package applies its own named netifd and firewall4 objects in router mode. Voice routes use a separate IPv4 routing table. The selected destinations fail closed while the voice WAN is down. The Internet PPPoE interface retains its own default route.
+
+The IPTV proxy joins groups on a logical interface with the membership VLAN as its only bridge port. For a separate data VLAN, an ingress filter delivers IPv4 multicast to that same logical interface and closes the data VLAN to other traffic. Membership reports go out through the control port. The data VLAN stays outside the bridge. The proxy uses the OpenWrt omcproxy source and the kernel multicast routing table. [OpenWrt omcproxy](https://github.com/openwrt/omcproxy/tree/3abb601ab77f5e914a3203e5d0c8ae7fb1579bae) · [Broadband Forum TR-156](https://www.broadband-forum.org/pdfs/tr-156-4-0-0.pdf)
+
 ## Hardware changes
 
 The HG1 kernel includes the RTL9602C L34/TC backend and diagnostics. The larger single-slot kernel region allows the reference networking performance optimization to remain enabled. The implementation retains upstream PPPoE session-ID handling and the WAN `/32` CPU route, and programs the live WAN MTU into NETIF rather than assuming 1500.
