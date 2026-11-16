@@ -1,0 +1,134 @@
+{
+  "status": "COMPLETED_SOURCE_REVIEWS",
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "effective_output_cap": 131072,
+  "reviews": {
+    "design": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T06:10:00.470364+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-runtime-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 52972,
+        "input": 33826,
+        "output": 3186,
+        "reasoning": 15948,
+        "cache": {
+          "write": 0,
+          "read": 12
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 11724
+    },
+    "refinement": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T06:20:39.102734+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-runtime-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 67439,
+        "input": 22397,
+        "output": 1821,
+        "reasoning": 9384,
+        "cache": {
+          "write": 0,
+          "read": 33837
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 7332
+    },
+    "code": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T06:38:53.247258+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-runtime-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 120715,
+        "input": 39136,
+        "output": 2097,
+        "reasoning": 23249,
+        "cache": {
+          "write": 0,
+          "read": 56233
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 8623
+    },
+    "final": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T06:54:59.420314+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-runtime-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 167488,
+        "input": 47910,
+        "output": 1553,
+        "reasoning": 22657,
+        "cache": {
+          "write": 0,
+          "read": 95368
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 6536
+    },
+    "closure": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T07:06:08.509932+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-runtime-recovery-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 186833,
+        "input": 31784,
+        "output": 1058,
+        "reasoning": 10714,
+        "cache": {
+          "write": 0,
+          "read": 143277
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 4644
+    }
+  },
+  "accepted_fixes": [
+    "First-start fingerprint remains available after analog failure",
+    "Pre-analog provisioning retains service backoff",
+    "Manual recovery repeats previously failed shutdown without bypassing live checks",
+    "Unrecoverable reload retains pending reboot marker",
+    "Failed calibration export demotes validated status",
+    "Stopped same-serial staging marks registration dirty"
+  ],
+  "supervisor_corrections": [
+    "Actual I/O adapter and sequence both latch bus errors; equality-AND is deliberate",
+    "Actual FSM cannot consume serial token before activation readiness",
+    "Actual kernfs root chmod supports password hardening",
+    "Legacy raw hash is a same-boot migration fallback"
+  ],
+  "browser_finding_after_review": "The actual LuCI DOM implementation sets a disabled attribute even for false. The browser caught an enabled-action regression missed by the review; source a859545 removes the attribute when the request is allowed. Target rebuild and repeat browser qualification required.",
+  "scope": "Independent source opinions supervised against actual code and runtime checks. No proprietary SDK excerpts or credentials were sent. Physical reset sufficiency, laser pin behavior, optical accuracy and OLT interoperability remain unqualified."
+}

@@ -1,0 +1,60 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "a8595454946e0f5b03a963b1273e5cb40da18bca",
+  "source_manifest_sha256": "f380f6cb83aa976e2d2b93e98c8107b6ab0ce4c5a00bcc2f178effcfaecb934a",
+  "build_id": "2026-11-16T07:15:04.992476+00:00",
+  "checked_at_utc": "2026-11-16T07:21:30.829983+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1426183,
+      "path": "unsigned-kernel.bin",
+      "sha256": "cb1c9a74d793bc460172b6976f3e8931ba25490120e96f1d9993c12a82f3a5ea"
+    },
+    "rootfs": {
+      "bytes": 3842840,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "05493ffb5949763f15fb913801e2ee416ea72dd9c75bdcabf1b7c8dc75427d27"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "7b4abf5ab3524a39a2e8da8ba8b11807fbb574bc4995ea26a799617328f0f650"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "106d4c7dea249bdf030d708450680b21b46568fc201c1adf2316ab6697e6c3e9"
+    }
+  },
+  "factory_crc32": "c7de4881",
+  "gpon_provision_package": "1-r13",
+  "luci_package": "13",
+  "checks": {
+    "recovery_scenarios_per_arch": 4284,
+    "existing_optics_io_failure_positions": 4199,
+    "service_control_flow_cases": 26,
+    "actual_optical_worker_cases": 3,
+    "independent_old_owner_failures": 2,
+    "native_sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "freestanding_big_endian_mips": "PASS",
+    "export_files": 338,
+    "build_inputs_matched": 1138,
+    "staged_kernel_files": 257,
+    "packaging_checks": 14,
+    "signed_packages": 116,
+    "qemu_control_checks": 6,
+    "strict_packaged_mips_boot_checks": 2,
+    "browser_checks": 13,
+    "build_space_checks": 3
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "electrical_optical_recovery_qualified": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false
+}

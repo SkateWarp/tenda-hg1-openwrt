@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "logs": {
+    "runtime-final.log": {
+      "status": "PASS",
+      "sha256": "a48ed80577410366ec0c39d78bd83b9fc73f894c02d6da242396a9d853813a94"
+    },
+    "reload-final.log": {
+      "status": "PASS",
+      "sha256": "6e728a1607b00745f2c495289a6de2c6aad9b084078608afc3f2f87c7991e7da"
+    },
+    "nic-recovery.log": {
+      "status": "PASS",
+      "sha256": "0b935b969fc608dbacf58ee137d52db8e35aefaaefcbf90eeff16a7c16ced10e"
+    },
+    "nic-startup.log": {
+      "status": "PASS",
+      "sha256": "920ddedd96c6ab360e6d31614cf936eb0393357948abb841094cf9a328d849ff"
+    },
+    "tx-lifetime.log": {
+      "status": "PASS",
+      "sha256": "31fcd25b4b6d54ee8ebea2c7f6c67331bac4451257f3f9bb70ca888cc1be183c"
+    },
+    "offload-final.log": {
+      "status": "PASS",
+      "sha256": "efe8a89b76cc822a53bfb4e47ba2731803ff1d0e10fabd8b4aef44d47d5a3d2d"
+    },
+    "aes-same-serial.log": {
+      "status": "PASS",
+      "sha256": "bfde06f0c8efece8b1642d5640b8ed4548ad794d48e56f5c1aeffc46978db5b3"
+    },
+    "omci-services.log": {
+      "status": "PASS",
+      "sha256": "fa088e3c6d36e36ce733a77bbcd1e549ee66c0ba4e87c38a1f86e87741b1a9cf"
+    }
+  },
+  "native_sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "mips": "Freestanding big-endian MIPS on qemu-mips 4Kc; hardware boundary models",
+  "optical_recovery_scenarios": 4284,
+  "prior_runtime_io_failure_positions": 4199,
+  "service_control_flow_tests": 26,
+  "actual_optical_worker_cases": 3,
+  "same_serial_ploam_test": true,
+  "persistent_omci_user_model_reinit_test": true,
+  "scope": "Production functions and native service control flow. Native/MIPS checks preceded the UI-only attribute fix; recovery source, sequencer and tests are byte-identical in the compiled commit. Models do not establish analog electrical recovery, optical measurements or OLT registration."
+}

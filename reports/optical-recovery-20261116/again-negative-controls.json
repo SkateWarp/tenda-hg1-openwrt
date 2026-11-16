@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "stage": "DDMI",
+      "returncode": -6,
+      "latched_bus_fault_ignored": true,
+      "status": "OLD_SOURCE_FAILURE_REPRODUCED"
+    },
+    {
+      "stage": "FSU",
+      "returncode": -6,
+      "latched_bus_fault_ignored": true,
+      "status": "OLD_SOURCE_FAILURE_REPRODUCED"
+    }
+  ],
+  "owner_sha256": "c20603cabd32261654c33ab136683f6ccc5b44e4ae22c0f3cc8f5bda6ece2893",
+  "scope": "Actual owner and sequencer under synthetic bus callback EAGAIN. Current physical I2C adapter does not itself return EAGAIN. This protects the portable callback contract and is not a hardware observation."
+}

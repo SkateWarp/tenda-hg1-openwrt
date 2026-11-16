@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3842840,
+    "sha256": "05493ffb5949763f15fb913801e2ee416ea72dd9c75bdcabf1b7c8dc75427d27"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "boot1_procd_netifd_uhttpd_rpcd_jffs2",
+      "pass": true
+    },
+    {
+      "name": "boot1_luci_https_entry",
+      "pass": true,
+      "http_status": 403,
+      "bytes": 2803,
+      "sha256": "134d7842fab29646ee50b5e816c54cf10982ac8bb92c9dd1efcffb0aa3c605c8"
+    },
+    {
+      "name": "boot2_procd_netifd_uhttpd_rpcd_jffs2",
+      "pass": true
+    },
+    {
+      "name": "boot2_luci_https_entry",
+      "pass": true,
+      "http_status": 403,
+      "bytes": 2803,
+      "sha256": "134d7842fab29646ee50b5e816c54cf10982ac8bb92c9dd1efcffb0aa3c605c8"
+    },
+    {
+      "name": "generated_https_certificate_survives_reboot",
+      "pass": true,
+      "certificate_sha256": "b7e16654b5253037c69aaf1e47261ab3900a92617c4d7efb9b289fd6266afc74"
+    },
+    {
+      "name": "uci_survives_orderly_guest_reboot",
+      "pass": true
+    }
+  ],
+  "final_overlay": {
+    "bytes": 1048576,
+    "sha256": "30059013f66458f6f795e95860e5fb0be2ac0be8d01f7957ef71818dd422aa5a"
+  },
+  "finished_utc": "2026-11-16T07:21:05.926907+00:00"
+}

@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "ec2994c4b48290d1414db55c9cfbf60b036a0ce856b12ebce87a16e4afb9dfd8",
+  "symbols": [
+    "802505f0 00000520 t hg1_optics_recover_locked",
+    "8023ebb4 0000009c t hg1_optics_recovery_allowed_locked",
+    "80250b10 000003e0 t hg1_optics_set",
+    "805b4eb8 00000048 b hg1_recovery"
+  ],
+  "recovery_calls_present": [
+    "request_firmware_direct",
+    "hg1_seq_startup_validate",
+    "memcmp",
+    "hg1_optics_stop_locked",
+    "hg1_optics_inhibited",
+    "luna_upstream_closed",
+    "hg1_optics_read_tx_locked",
+    "luna_data_retire",
+    "luna_omci_identity_reset.constprop.0",
+    "gpon_ploam_set_sn",
+    "hg1_optics_start_attempt_locked"
+  ],
+  "disassembly_sha256": "12b279fcde5d7dcddfa7053a07fab24f331fca9c5849488343b168db330f5bbc",
+  "scope": "Actual linked HG1 ELF and matching staged source. No physical execution or PON drain proof.",
+  "final_linked_disassembly_revalidated": true
+}
