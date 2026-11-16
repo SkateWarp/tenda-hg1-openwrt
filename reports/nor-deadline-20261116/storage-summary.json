@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "guard_checks": 12,
+  "minimum_free_gib": 8,
+  "full_build_root_mount_required": true,
+  "minimum_windows_free_bytes": {
+    "C": 8637816832,
+    "E": 561791664128
+  },
+  "minimum_cache_free_bytes": 13722386432,
+  "preceding_attempt_refused_before_build": {
+    "status": "REFUSED_GUARD",
+    "error": "source free-space reserve is below 8 GiB",
+    "build_started": false,
+    "at_utc": "2026-11-16T16:27:05.165728+00:00"
+  },
+  "older_project_crash_dump_bytes_archived_and_verified": 519483392,
+  "scope": "Final successful guard checked actual Windows C/E and exact E-backed ext4 mounts every20seconds. Prior reserve refusal did not start a build. Archived file bytes are not a claim of WSL discard reclamation."
+}

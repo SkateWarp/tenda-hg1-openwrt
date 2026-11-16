@@ -1,0 +1,45 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_UPDATE_PENDING",
+  "at_utc": "2026-11-16T16:38:59.864997+00:00",
+  "source_commit": "544424242afb4c59a4c35028c83d24578d7dc4be",
+  "source_manifest_sha256": "38a9a93034ce416d35a60a21457ec8b388ece8896e443427f7ce255928a0f827",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt_version": "SNAPSHOT r0-17e9e83",
+  "linux_version": "6.18.63",
+  "images": {
+    "kernel": {
+      "bytes": 1429318,
+      "path": "unsigned-kernel.bin",
+      "sha256": "0ef8e5be8ff9c84347150729e4656c70096fe377b79a2fab03c463864cad67ae"
+    },
+    "rootfs": {
+      "bytes": 3844000,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "7e174f4e33224a102bf761a33599f7d70ee96a9e68de6052f5641928fcd0c1c8"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "f8489f34eab004aa0462f50ff5c8714c4a2d5cb904f6ae5c02183b75256af3ab"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "d61eae929656e8d6be5fe1c7db353d970ef305d6066f3d210335a065cd93f535"
+    }
+  },
+  "image_checks": 7,
+  "exported_source_files": 354,
+  "build_source_records": 1142,
+  "signed_packages": 116,
+  "qemu_control_checks": 6,
+  "strict_installed_mips_boot_checks": 2,
+  "ui_source_changed": false,
+  "previous_physical_browser_checks": 33,
+  "previous_physical_image": "b76c3df5d1c17be5b4c061e4386b7c3c6b41218c2b710e13fed809d624fecb8c",
+  "new_image_physically_installed": false,
+  "cold_power_cycle_tested": false,
+  "live_olt_tested": false,
+  "active_firmware_goal_complete": false,
+  "scope": "Fresh-status NOR fix including3000msprobe; actualcore/callback/MTDfaultmodels, linkedHG1ELF, independent source/feed reconstruction, exactSquashFS on separateMalta kernel. Physical package reinstall and warm restarts still required."
+}
