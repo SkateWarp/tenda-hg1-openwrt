@@ -156,8 +156,19 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         for (const mode of ['passthrough', 'router']) {
             await navigate('admin/gpon/internet', '#cbi-hg1');
             await page.getByLabel('Operating mode', {exact: true}).selectOption(mode);
+            const passthrough = page.getByLabel('Passthrough service endpoints', {exact: true});
+            if (mode === 'passthrough') {
+                check('Passthrough inherits Ethernet UNI when its preference has not been saved',
+                    await passthrough.inputValue() === '11');
+                await passthrough.selectOption({label: 'VEIP and Ethernet UNI'});
+            } else {
+                check('Router configuration hides the passthrough endpoint selector',
+                    !(await passthrough.isVisible()));
+            }
             await apply();
             const hg1 = await readConfig('hg1', 'main');
+            check('LuCI retains combined passthrough and independent router endpoint in ' + mode,
+                hg1.passthrough_endpoint === '65535' && hg1.omci_endpoint === '11');
             wan = await readConfig('network', 'wan');
             check('LuCI saves ' + mode + ' without deleting hidden WAN credentials',
                 hg1.mode === mode && wan.device === 'gpon0.20' && wan.proto === 'pppoe' &&
@@ -165,6 +176,37 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
                 { requested_mode: mode, saved_mode: hg1.mode, saved_protocol: wan.proto, saved_device: wan.device,
                     username_retained: wan.username === 'hg1-luci-lab', password_retained: wan.password === 'synthetic-luci-only' });
         }
+
+        console.log('Saving PPPoE half bridge through LuCI');
+        await navigate('admin/gpon/internet', '#cbi-hg1');
+        await page.getByLabel('WAN protocol', {exact: true}).selectOption('dhcp');
+        await apply();
+        check('Router is using its ordinary DHCP protocol before the mode change',
+            (await readConfig('network', 'wan')).proto === 'dhcp');
+        await navigate('admin/gpon/internet', '#cbi-hg1');
+        await page.getByLabel('Operating mode', {exact: true}).selectOption('half_bridge');
+        const clientMac = page.getByLabel('Ethernet client MAC', {exact: true});
+        await clientMac.fill('02:12:34:56:78:9a');
+        check('WAN PPPoE controls are available in half bridge',
+            await page.getByLabel('PPPoE username', {exact: true}).isVisible() &&
+            await page.getByLabel('WAN service VLAN', {exact: true}).isVisible() &&
+            !(await page.getByLabel('Forwarding acceleration', {exact: true}).isVisible()));
+        await apply();
+        let half = await readConfig('hg1', 'main');
+        wan = await readConfig('network', 'wan');
+        check('LuCI saves half bridge, its client MAC and PPPoE credentials',
+            half.mode === 'half_bridge' && half.half_bridge_mac === '02:12:34:56:78:9a' &&
+            wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
+            wan.password === 'synthetic-luci-only');
+        await page.getByText('Waiting for the PPPoE address.', {exact: true}).waitFor();
+        check('Half bridge shows a pending lease before the PPP session', true);
+        await navigate('admin/gpon/internet', '#cbi-hg1');
+        await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
+        check('Router mode hides the half bridge client selector', !(await clientMac.isVisible()));
+        await apply();
+        half = await readConfig('hg1', 'main');
+        check('Returning to router keeps the saved half bridge client',
+            half.mode === 'router' && half.half_bridge_mac === '02:12:34:56:78:9a');
 
         console.log('Saving optical identity through LuCI');
         await navigate('admin/gpon/optics', '#cbi-gpon');
@@ -219,6 +261,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         console.log('Saving VLAN translation through LuCI');
         await navigate('admin/gpon/vlan', '#cbi-hg1');
         await page.getByRole('button', {name: 'Add', exact: true}).click();
+        await page.locator('.modal').getByLabel('Destination', {exact: true}).selectOption('ipv4_multicast');
         await page.getByLabel('Received outer VID', {exact: true}).fill('100');
         await page.getByLabel('New VID', {exact: true}).fill('200');
         await page.locator('.modal').getByRole('button', {name: 'Save', exact: true}).click();
@@ -229,9 +272,10 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             return Object.values(all).filter(v => v['.type'] === 'vlan_rule');
         });
         check('LuCI commits a VLAN translation rule', vlanRules.length === 1 && vlanRules[0].direction === 'downstream' &&
-            vlanRules[0].outer_vid === '100' && vlanRules[0].new_vid === '200' && vlanRules[0].operation === 'retag_outer');
+            vlanRules[0].outer_vid === '100' && vlanRules[0].new_vid === '200' && vlanRules[0].operation === 'retag_outer' && vlanRules[0].destination === 'ipv4_multicast');
         await page.getByRole('button', {name: 'Add', exact: true}).click();
         await page.getByLabel('Direction', {exact: true}).selectOption('upstream');
+        await page.locator('.modal').getByLabel('Destination', {exact: true}).selectOption('ipv6_multicast');
         await page.getByLabel('Received tags', {exact: true}).selectOption('2');
         await page.getByLabel('Received outer VID', {exact: true}).fill('500');
         await page.getByLabel('Received inner VID', {exact: true}).fill('200');

@@ -55,6 +55,8 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
                      'test "$(uci get hg1.main.mode)" = router && '
                      'test "$(uci get hg1.main.omci_policy)" = auto && '
                      'test "$(uci get hg1.main.omci_endpoint)" = 11 && '
+                     'test "$(uci get hg1.main.passthrough_endpoint)" = 65535 && '
+                     'test "$(uci get hg1.main.half_bridge_mac)" = 02:12:34:56:78:9a && '
                      'test "$(uci get gpon.identity.sn)" = TEST01234567 && '
                      'test "$(uci get gpon.identity.vendor_id)" = TEST && '
                      'test "$(uci get gpon.identity.hw_ver)" = LabRev1 && '
@@ -70,6 +72,8 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
                      "test \"$(uci get hg1.@vlan_rule[1].operation)\" = retag_inner && "
                      "test \"$(uci get hg1.@vlan_rule[1].outer_vid)\" = 500 && "
                      "test \"$(uci get hg1.@vlan_rule[1].new_vid)\" = 20")
+        persisted += (' && test "$(uci get hg1.@vlan_rule[0].destination)" = ipv4_multicast'
+                      ' && test "$(uci get hg1.@vlan_rule[1].destination)" = ipv6_multicast')
         vm.run(persisted)
         vm.reboot_to_exit()
         if any(s in vm.output for s in (b'Kernel panic', b'Out of memory:', b'oom-kill:')):
