@@ -56,7 +56,8 @@ class NicStartupTests(unittest.TestCase):
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                      '-Wno-unused-parameter', '-ffunction-sections', '-fdata-sections',
                      '-Wl,--gc-sections', '-I'+str(tmp)]
-            if origin != ROOT:
+            if (origin != ROOT and
+                    'rtl9602c_soft_reset(ep)' not in function(source, 'rtl9602c_eth_hw_start')):
                 # Old startup does not call the reset read/delay adapters;
                 # keep the counterexample focused on its actual DMA free.
                 flags.extend(['-DHG1_STARTUP_BEFORE', '-Wno-unused-function'])

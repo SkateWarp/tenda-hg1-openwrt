@@ -74,6 +74,7 @@ static int begin_error;
 static unsigned long jiffies=17;
 static int bosa_lock;
 static bool bosa_mutex_held, luna_driver_ready=true, luna_stopping, luna_hg1=true;
+static bool stop_on_lock;
 static bool luna_aes_arm_valid, luna_aes_parked;
 static bool luna_nic_reset_pending, data_admitted, qos_active, restore_qos;
 static unsigned huawei_begins, quiesces;
@@ -110,6 +111,7 @@ static void optical_lock(void)
 {
     CHECK(!locked && !bosa_mutex_held); begins++;
     bosa_mutex_held=reset_held=true;
+    if(stop_on_lock) luna_stopping=true;
 }
 static void optical_unlock(void)
 {
@@ -259,7 +261,7 @@ static void reset(unsigned rotation)
     memcpy(old_tx,tx,sizeof(tx)); memcpy(old_otx,otx,sizeof(otx)); memcpy(old_rx,rx,sizeof(rx));
     locked=false; worker_mode=true; hardware_busy=true; irq_enabled=false; reset_held=false;
     CHECK(!bosa_mutex_held);
-    luna_driver_ready=luna_hg1=true; luna_stopping=luna_nic_reset_pending=false;
+    luna_driver_ready=luna_hg1=true; stop_on_lock=luna_stopping=luna_nic_reset_pending=false;
     luna_aes_arm_valid=luna_aes_parked=true;
     gpon_fsm_timer.active=data_admitted=qos_active=true; restore_qos=false;
     huawei_begins=quiesces=0;
@@ -323,9 +325,23 @@ static void reset_scope_cases(void)
     luna_gpon_nic_reset_end();
     CHECK(!bosa_mutex_held && !luna_nic_reset_pending && gpon_fsm_timer.active);
     CHECK(!data_admitted && qos_active && !restore_qos && ends==1); cases++;
-    for(unsigned reason=0;reason<3;reason++) {
+    for(unsigned ready=0;ready<2;ready++) for(unsigned pending=0;pending<2;pending++)
+    for(unsigned active=0;active<2;active++) for(unsigned late=0;late<2;late++) {
+        reset(0); worker_mode=false; begin_error=-EIO;
+        luna_driver_ready=ready; luna_nic_reset_pending=pending;
+        restore_qos=pending; qos_active=!pending;
+        gpon_fsm_timer.active=active;
+        luna_stopping=!late; stop_on_lock=late;
+        CHECK(luna_gpon_nic_reset_begin()==-ESHUTDOWN);
+        CHECK(luna_stopping && !bosa_mutex_held && !reset_held && begins==1);
+        CHECK(!quiesces && !huawei_begins && !ends);
+        CHECK(luna_nic_reset_pending==!!pending && restore_qos==!!pending && qos_active==!pending);
+        CHECK(gpon_fsm_timer.active==!!active && data_admitted);
+        CHECK(luna_aes_arm_valid && luna_aes_parked);
+        CHECK(!writes && !polls && !programs && !unmaps && !frees); cases++;
+    }
+    for(unsigned reason=1;reason<3;reason++) {
         reset(0); worker_mode=false;
-        if(reason==0) luna_stopping=true;
         if(reason==1) { luna_driver_ready=false; gpon_fsm_timer.active=false; }
         if(reason==2) luna_hg1=false;
         CHECK(!luna_gpon_nic_reset_begin());

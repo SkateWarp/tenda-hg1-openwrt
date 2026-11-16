@@ -1,0 +1,54 @@
+{
+  "status": "COMPONENT_CHECKS_PASS_FIRMWARE_BUILD_PENDING",
+  "parent_compiled_source_commit": "daf74ba5f8cf840ced0cb749305b8409ecaa2531",
+  "predecessor_production_inputs_match_compiled_manifest": 3,
+  "predecessor_fixture_inputs_match_source_commit": 2,
+  "production_inserted_lines": 5,
+  "reset_begin_body_sha256": "1a0382ebc7bcffb8f4f0c04b4687167188362b792741d8a3732414d3c4c28df6",
+  "source_manifest_sha256": "7978a51f3a1820963617e11e0ad59f5efb09903d9b4af855fdf2e1c6012760f5",
+  "tests": {
+    "recovery": {
+      "native": {
+        "assertions": 113718,
+        "scenarios": 64,
+        "asan_ubsan": true,
+        "sanitizer_recovery_disabled": true
+      },
+      "mips": {
+        "assertions": 113718,
+        "scenarios": 64,
+        "freestanding": true,
+        "cpu": "QEMU 4Kc, big-endian MIPS; not HG1 hardware"
+      }
+    },
+    "startup": {
+      "native": {
+        "assertions": 13162,
+        "scenarios": 31,
+        "asan_ubsan": true,
+        "sanitizer_recovery_disabled": true
+      },
+      "mips": {
+        "assertions": 13162,
+        "scenarios": 31,
+        "freestanding": true,
+        "cpu": "QEMU 4Kc, big-endian MIPS; not HG1 hardware"
+      }
+    }
+  },
+  "native_predecessor_semantic_failures": 2,
+  "fresh_preparation": {
+    "status": "PASS",
+    "exported_files": 344,
+    "removed_paths": 12,
+    "patch_groups": 4,
+    "modified_upstream_files": 67,
+    "prepared_gpon_source_matches": true
+  },
+  "firmware_rebuilt": false,
+  "new_image_flashed": false,
+  "kernel_shutdown_callbacks_implemented": false,
+  "physical_device_access": false,
+  "saved_identity_notification_pending": true,
+  "active_firmware_objective_complete": false
+}

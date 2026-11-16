@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "controls": [
+    {
+      "test": "test_nic_recovery.py",
+      "expected_expanded_assertion": "luna_gpon_nic_reset_begin()==-108",
+      "native_negative_control": true,
+      "semantic_assertion_failed": true
+    },
+    {
+      "test": "test_nic_startup.py",
+      "expected_expanded_assertion": "rtl9602c_eth_hw_start(&ep)==-108",
+      "exit_code": 1,
+      "native_negative_control": true,
+      "semantic_assertion_failed": true
+    }
+  ],
+  "current_startup_suite_rechecked_after_harness_change": true,
+  "scope": "Exact previous GPON reset body fails the terminal-stop contract natively; positive suites also execute as freestanding MIPS.",
+  "retained_initial_runs": [
+    "Recovery assertion uses expanded host errno 108, rather than the symbolic macro.",
+    "The initial alternate startup tree selected a historical compatibility branch with 28 assertions and zero normal scenarios. Capability-based selection now executes the full current contract for this modern predecessor."
+  ]
+}

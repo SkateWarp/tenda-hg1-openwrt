@@ -1,0 +1,60 @@
+{
+  "reviews": [
+    {
+      "review": "glm-reboot-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "max_output_tokens": 131072,
+      "completed": true,
+      "usage": {
+        "total": 291980,
+        "input": 246373,
+        "output": 4553,
+        "reasoning": 41044,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      },
+      "cli_exit_code": 0,
+      "cli_terminated_only_after_model_completion": false
+    },
+    {
+      "review": "glm-reboot-followup",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "max_output_tokens": 131072,
+      "completed": true,
+      "usage": {
+        "total": 380432,
+        "input": 344600,
+        "output": 5649,
+        "reasoning": 30173,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      },
+      "cli_exit_code": -15,
+      "cli_terminated_only_after_model_completion": true
+    }
+  ],
+  "accepted_source_findings": [
+    "The GPON reset helper did not reject a request that acquired bosa_lock after terminal stop.",
+    "The current GPON and NIC drivers lack corresponding graceful kernel shutdown hooks."
+  ],
+  "retracted_review_claims": [
+    "No measured assertion that every halt leaves the unit transmitting.",
+    "L34 and IPMC notifier cleanup is already devm-managed; duplicate unregisters would be wrong.",
+    "The supplied worker contains no demonstrated endless parked-OWN loop; a pending ownership bit does not make flush_work infinite.",
+    "free_netdev includes NAPI cleanup in the supplied kernel."
+  ],
+  "not_adopted": [
+    "The follow-up NIC sketch sets hw_quiesced before synchronizing and re-decides disarm from its negation; an ordinary armed instance would skip actual disarm.",
+    "A terminal core must handle repeated entry, IRQ ownership and initialization phases; the unmodified sketch is not ready to merge.",
+    "Reboot-notifier registration failure must never enable optics without an owner."
+  ],
+  "implemented_scope": "Only the reset-after-terminal-stop guard and production-body tests are implemented. Full shutdown/unbind proposals remain under review.",
+  "member_sdk_sources_shared": false,
+  "physical_access": false
+}

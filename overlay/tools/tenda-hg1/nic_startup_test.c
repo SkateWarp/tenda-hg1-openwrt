@@ -51,6 +51,7 @@ static int alloc_error, begin_error, switch_error, min_error, irq_error;
 static unsigned allocations, frees, programs, stops, resets, polls, elapsed, clear_after;
 static bool allocated, published, engine_busy, mutex_held, tx_locked;
 static bool luna_nic_reset_pending, luna_driver_ready=true, luna_stopping, luna_hg1=true;
+static bool stop_on_lock;
 static bool luna_aes_arm_valid, luna_aes_parked;
 static bool require_ring_exclusion=true;
 static int bosa_lock;
@@ -58,7 +59,10 @@ static unsigned begins, ends, huawei_begins;
 static bool restore_qos, qos_active;
 static struct timer_list gpon_fsm_timer;
 
-static void optical_lock(void) { CHECK(!mutex_held && !tx_locked); mutex_held=true; begins++; }
+static void optical_lock(void) {
+    CHECK(!mutex_held && !tx_locked); mutex_held=true; begins++;
+    if(stop_on_lock) luna_stopping=true;
+}
 static void optical_unlock(void) { CHECK(mutex_held && !tx_locked); mutex_held=false; }
 #define mutex_lock(p) do { (void)(p); optical_lock(); } while(0)
 #define mutex_unlock(p) do { (void)(p); optical_unlock(); } while(0)
@@ -201,7 +205,7 @@ static void reset(void)
     lan.carrier=true; alloc_error=begin_error=switch_error=min_error=irq_error=0;
     allocations=frees=programs=stops=resets=polls=elapsed=begins=ends=huawei_begins=0;
     allocated=published=engine_busy=luna_nic_reset_pending=restore_qos=false;
-    gpon_fsm_timer.active=qos_active=luna_driver_ready=luna_hg1=true; luna_stopping=false;
+    gpon_fsm_timer.active=qos_active=luna_driver_ready=luna_hg1=true; luna_stopping=stop_on_lock=false;
     clear_after=0; gmac_reset=true;
     luna_aes_arm_valid=luna_aes_parked=true;require_ring_exclusion=true;
 }
@@ -226,6 +230,18 @@ static void failures(void)
     reset(); begin_error=-EAGAIN;
     CHECK(rtl9602c_eth_hw_start(&ep)==-EAGAIN && !allocations && !frees && !mutex_held && !luna_nic_reset_pending);
     CHECK(gpon_fsm_timer.active && !resets && !published); cases++;
+    for(unsigned ready=0;ready<2;ready++) for(unsigned pending=0;pending<2;pending++)
+    for(unsigned late=0;late<2;late++) {
+        reset(); begin_error=-EIO; luna_driver_ready=ready;
+        luna_nic_reset_pending=restore_qos=pending; qos_active=!pending;
+        luna_stopping=!late; stop_on_lock=late;
+        CHECK(rtl9602c_eth_hw_start(&ep)==-ESHUTDOWN);
+        CHECK(luna_stopping && begins==1 && !mutex_held && !tx_locked);
+        CHECK(!allocations && !frees && !published && !programs && !stops && !resets);
+        CHECK(luna_nic_reset_pending==!!pending && restore_qos==!!pending && qos_active==!pending);
+        CHECK(gpon_fsm_timer.active && luna_aes_arm_valid && luna_aes_parked);
+        CHECK(!huawei_begins && !ends); cases++;
+    }
     reset(); switch_error=-ENODEV;
     CHECK(rtl9602c_eth_hw_start(&ep)==-ENODEV && frees==1 && !published && !resets);
     CHECK(!mutex_held && luna_nic_reset_pending && !gpon_fsm_timer.active && restore_qos && !ends);
