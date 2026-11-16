@@ -1,0 +1,31 @@
+{
+  "status": "OBSERVED_STATIC",
+  "inputs": {
+    "meter-descriptor": {
+      "source_sha256": "aeaf76d93e494b2fb9235f2558090460d58e6dcb30f6406975ba19d4d2f1b5c1",
+      "hardware_access": false
+    },
+    "meter-wrapper": {
+      "source_sha256": "c5503be586dd8a09477d5cbd67e2f9921db6efa3fcde5db7e38e304bf80b17f7",
+      "hardware_access": false
+    },
+    "me_00080000": {
+      "source_sha256": "612fb7d46e4ec733a998d0b3027c22f3ef96a8c7f8b356634a2bbc4e6cf3bb7b",
+      "hardware_access": false
+    }
+  },
+  "uni_call": {
+    "normal_pre_hook_conversion": "(peak_word & 0x1fffffff) >> 7",
+    "null_descriptor_internal_value": "0x000ffff8",
+    "hook": 51,
+    "downstream_call": "omci_wrapper_setUniPortRate"
+  },
+  "gem_call": {
+    "hook": 57,
+    "argument": "descriptor byte at +0x17 in factory userspace layout",
+    "downstream_call": "omci_wrapper_setGemFlowRate"
+  },
+  "no_bundled_vendor_code": true,
+  "physical_rate_tested": false,
+  "gpon_mode_changed": false
+}
