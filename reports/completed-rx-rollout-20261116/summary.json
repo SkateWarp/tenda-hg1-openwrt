@@ -1,0 +1,31 @@
+{
+  "status": "LOCAL_CONTROLLER_CHECKS_PASS_DEVICE_ACTIONS_PENDING",
+  "candidate": {
+    "status": "PASS",
+    "image": {
+      "bytes": 5284095,
+      "sha256": "1e1cbee7fb60969446f5b0a9b8f025330b0669ac6083b637da1cf6e1877cc176"
+    },
+    "source_commit": "daf74ba5f8cf840ced0cb749305b8409ecaa2531",
+    "qualification_commit": "f91e54b608bd72c2daa1b2bb6475972d5a8dac79",
+    "device_helpers_imported": false,
+    "device_access": false
+  },
+  "pending_status_control": {
+    "status": "PASS_EXPECTED_REFUSAL",
+    "action": "preflight",
+    "exit_code": 1,
+    "reason": "Identity-save notification is pending",
+    "before_device_helper_import": true,
+    "physical_access": false
+  },
+  "checks": 17,
+  "fresh_config_capture_scope": "Synthetic read-only configuration transport replaces stale UCI hashes while retaining immutable partition pins. No device snapshot has been taken.",
+  "device_backup_taken": false,
+  "serial_opened": false,
+  "sysupgrade_started": false,
+  "new_candidate_booted": false,
+  "live_olt_tested": false,
+  "firmware_changed": false,
+  "active_firmware_objective_complete": false
+}
