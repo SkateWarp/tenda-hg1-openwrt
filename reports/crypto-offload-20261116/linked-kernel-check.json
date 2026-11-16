@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "vmlinux_sha256": "8c8e9d82d0e46d78a0d2ec3b11b99062ee0a1593de948707c50d0fc09b02b710",
+  "symbols": [
+    "8023352c 00000148 t l34_lookup_set",
+    "80248d98 0000025c t luna_op_aes_arm_switch",
+    "80248ff4 00000234 t luna_op_aes_cancel_switch",
+    "802499c8 00000394 t luna_op_aes_stage_key",
+    "8023b328 000000e8 T rtl9602c_l34_inhibit",
+    "8023b6a4 00000104 t rtl9602c_offload_block_atomic",
+    "803f4c28 0000000c d rtl9602c_offload_ops"
+  ],
+  "ops_object_hex": "8023b5e8802316a88023b6a4",
+  "compiled_block_callback_pointer": "0x8023b6a4",
+  "engine_enable_function": "l34_engine_on.part.0",
+  "engine_enable_uses_locked_gate": true,
+  "atomic_callback_uses_inhibit_and_queues_work": true,
+  "scope": "Actual linked HG1 ELF, ops object and staged source. IRQ-exclusion and indirect MMIO are compiled, not physically executed. No active AES bank or pipeline-drain certificate."
+}

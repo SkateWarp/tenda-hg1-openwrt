@@ -1,0 +1,57 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "b966eaf3464a69dc4e485db2997f3f6ac05f5c92",
+  "source_manifest_sha256": "53694e8b4fd0b53effe43e6eebddfceaeb26c43cdb28fb6ecd9bd54ca7d7bb0c",
+  "build_id": "2026-11-16T08:02:40.150013+00:00",
+  "checked_at_utc": "2026-11-16T08:14:48.222278+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1426723,
+      "path": "unsigned-kernel.bin",
+      "sha256": "df2c59fcfd86ed61f6fb259fc211b486194d45e2cfd4c3f3b2288fd043be3ab8"
+    },
+    "rootfs": {
+      "bytes": 3842808,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "7da404d3ffff6858bacbcba1d445bd7ac9abd5fc4c0eae386b29db4792d6896d"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "f05b6a6745488851f81b60335a2f13d429da4dc9e68829c55b87e7e186b43ce5"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "2ec5ef9c5adf8f131e4d455d3d21ffe442e67320faa7e342d7a5a09d9b5f25d8"
+    }
+  },
+  "factory_crc32": "19debe16",
+  "gpon_provision_package": "1-r13",
+  "luci_package": "13",
+  "checks": {
+    "offload_native_per_config": 63,
+    "offload_mips_per_config": 62,
+    "offload_configurations": 2,
+    "aes_native_scenarios": 774,
+    "aes_mips_scenarios": 771,
+    "gem_scenarios_per_arch": 5425,
+    "predecessor_behavioral_failures": 2,
+    "export_files": 340,
+    "build_inputs_matched": 1139,
+    "staged_kernel_files": 258,
+    "packaging_checks": 14,
+    "signed_packages": 116,
+    "qemu_control_checks": 6,
+    "strict_packaged_mips_boot_checks": 2,
+    "browser_checks": 13,
+    "build_space_checks": 10
+  },
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "uncertain_rekey_restage_implemented": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false
+}

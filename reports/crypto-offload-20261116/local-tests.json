@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "logs": {
+    "offload-final-2.log": {
+      "status": "PASS",
+      "sha256": "58fddc26b6c493269143020f5a85aa03325b6fdcd74520ed0326166c722d83d1"
+    },
+    "aes-final.log": {
+      "status": "PASS",
+      "sha256": "b988ca4297f1821ca0a64ce988a1798fa8128528c7ea221c8613748e300143a9"
+    },
+    "gem-final.log": {
+      "status": "PASS",
+      "sha256": "ffaceecd0eca671e5f262a3515f7a22090b1ef58964cbf21fa03f89219ebfd26"
+    },
+    "services-final.log": {
+      "status": "PASS",
+      "sha256": "1e24eb5cab2158e9b2627a48814a054d73993e3c48266552f3b046df3a6588d2"
+    },
+    "datapath.log": {
+      "status": "PASS",
+      "sha256": "3f921531ba822979243225df75ea43f4f148c688269976224cf143f80248d9ee"
+    },
+    "optics.log": {
+      "status": "PASS",
+      "sha256": "0d72262eb3fd9c21bcb46f923dfb83f937a90f2eb1866baa08431f279740814c"
+    },
+    "nic-recovery.log": {
+      "status": "PASS",
+      "sha256": "5d20a894f75763660056ab99ea00963a6bd1f5f46f4849461bd7ca7e7092bb76"
+    },
+    "nic-startup.log": {
+      "status": "PASS",
+      "sha256": "2a27ba7ab27c1b7838c342f32934f94a9de2e0c2598ab1c9fb2f2a55791e7ee8"
+    },
+    "tx-lifetime.log": {
+      "status": "PASS",
+      "sha256": "26fa1bb5facbdb48a8643539b89e5ab4fde123a6ba7d579b5322758bc9d1562f"
+    }
+  },
+  "offload_native_cases_per_config": 63,
+  "offload_mips_cases_per_config": 62,
+  "offload_configs": 2,
+  "aes_native_assertions": 260428,
+  "aes_native_scenarios": 774,
+  "aes_mips_assertions": 260382,
+  "aes_mips_scenarios": 771,
+  "gem_assertions_per_arch": 468470,
+  "gem_scenarios_per_arch": 5425,
+  "scope": "Production functions under modeled hardware/kernel boundaries, with native ASan/UBSan and freestanding big-endian MIPS. No physical AES or L34 execution."
+}

@@ -1,0 +1,89 @@
+{
+  "status": "COMPLETED_SOURCE_REVIEWS",
+  "model": "opencode/glm-5.3",
+  "variant": "max",
+  "effective_output_cap": 131072,
+  "reviews": {
+    "design": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T07:34:56.057965+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-offload-fence-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 49225,
+        "input": 7960,
+        "output": 2789,
+        "reasoning": 36639,
+        "cache": {
+          "write": 0,
+          "read": 1837
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 11534
+    },
+    "patch": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T07:53:02.167988+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-offload-fence-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 110885,
+        "input": 49296,
+        "output": 1705,
+        "reasoning": 50088,
+        "cache": {
+          "write": 0,
+          "read": 9796
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 7215
+    },
+    "rekey": {
+      "returncode": 0,
+      "finished_at_utc": "2026-11-16T08:07:47.849239+00:00",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "maxOutputTokens": 131072,
+      "session_directory": "/home/anyelo/hg1-aes-offload-fence-20261116",
+      "model_completed": true,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 140931,
+        "input": 58453,
+        "output": 2743,
+        "reasoning": 20644,
+        "cache": {
+          "write": 0,
+          "read": 59091
+        }
+      },
+      "model_error": null,
+      "final_text_bytes": 11371
+    }
+  },
+  "accepted": [
+    "Synchronized master disable/enable and mirror",
+    "Optional atomic callback distinct from full cleanup",
+    "No repeated valid-park withdrawal",
+    "Gate before DS owner mutation; unrelated pending port regression",
+    "Shared IP multicast producer/callback predicate",
+    "Parking validation before and after stage gate",
+    "Expiry during closure documented and repeated-expired input bounded"
+  ],
+  "supervisor_limits": [
+    "No unconfirmed comparator mutation after refused gate",
+    "Counter passage is not an active-bank witness",
+    "GLM assertion that wrong-key data is guaranteed dropped by FCS before classification was not adopted; it lacks hardware and frame-format evidence"
+  ],
+  "remaining_issue": "Generation-aware recovery after an uncertain comparator write requires a separate follow-on change; the restage design is reviewed but not implemented in this candidate."
+}

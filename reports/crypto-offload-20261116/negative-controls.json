@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "predecessor_source_commit": "a8595454946e0f5b03a963b1273e5cb40da18bca",
+  "baseline_files_match_qualified_manifest": true,
+  "cases": [
+    {
+      "case": "Enable after inhibition in the reset-wait window",
+      "status": "OLD_FUNCTION_BEHAVIORAL_FAILURE_REPRODUCED",
+      "returncode": -6,
+      "old_function_sha256": "09f6e79cbbbe7d01d1759cac06b83d0535ffc523c66f99e9c61367c24b7eb17c",
+      "positive_control": "same relaxed MMIO boundary with corrected production function passes"
+    },
+    {
+      "case": "Comparator mutation despite refused independent producer gate",
+      "status": "OLD_FUNCTION_BEHAVIORAL_FAILURE_REPRODUCED",
+      "returncode": -6,
+      "old_function_sha256": "f2963f5353088ee92286f0e42c73ab78ecaa70619a6b5bba20d48b9f19d6bf4e",
+      "positive_control": "native and MIPS actual corrected AES suite passes"
+    }
+  ],
+  "scope": "Native ASan/UBSan with production functions and modeled register boundaries. Independent old functions are substituted into the same current fixture. No physical AES/L34 execution. Core dumps disabled."
+}

@@ -1,0 +1,150 @@
+
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/vmlinux:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+80248ff4 <luna_op_aes_cancel_switch>:
+80248ff4:	27bdffd0 	addiu	sp,sp,-48
+80248ff8:	afbf002c 	sw	ra,44(sp)
+80248ffc:	afb60028 	sw	s6,40(sp)
+80249000:	afb50024 	sw	s5,36(sp)
+80249004:	afb40020 	sw	s4,32(sp)
+80249008:	afb3001c 	sw	s3,28(sp)
+8024900c:	afb20018 	sw	s2,24(sp)
+80249010:	afb10014 	sw	s1,20(sp)
+80249014:	afb00010 	sw	s0,16(sp)
+80249018:	3c12805c 	lui	s2,0x805c
+8024901c:	9242cdb6 	lbu	v0,-12874(s2)
+80249020:	304200ff 	andi	v0,v0,0xff
+80249024:	1040007a 	beqz	v0,80249210 <luna_op_aes_cancel_switch+0x21c>
+80249028:	3c04805c 	lui	a0,0x805c
+8024902c:	9242cdb6 	lbu	v0,-12874(s2)
+80249030:	304200ff 	andi	v0,v0,0xff
+80249034:	10400006 	beqz	v0,80249050 <luna_op_aes_cancel_switch+0x5c>
+80249038:	3c11805c 	lui	s1,0x805c
+8024903c:	3c13805c 	lui	s3,0x805c
+80249040:	9262bb82 	lbu	v0,-17534(s3)
+80249044:	14400012 	bnez	v0,80249090 <luna_op_aes_cancel_switch+0x9c>
+80249048:	00000000 	nop
+8024904c:	3c11805c 	lui	s1,0x805c
+80249050:	3c10805c 	lui	s0,0x805c
+80249054:	2610a888 	addiu	s0,s0,-22392
+80249058:	8e020010 	lw	v0,16(s0)
+8024905c:	10400014 	beqz	v0,802490b0 <luna_op_aes_cancel_switch+0xbc>
+80249060:	3c13805c 	lui	s3,0x805c
+80249064:	24130001 	li	s3,1
+80249068:	a2130014 	sb	s3,20(s0)
+8024906c:	8c430008 	lw	v1,8(v0)
+80249070:	10600045 	beqz	v1,80249188 <luna_op_aes_cancel_switch+0x194>
+80249074:	8e040004 	lw	a0,4(s0)
+80249078:	0060f809 	jalr	v1
+8024907c:	00000000 	nop
+80249080:	14400048 	bnez	v0,802491a4 <luna_op_aes_cancel_switch+0x1b0>
+80249084:	8e23bb88 	lw	v1,-17528(s1)
+80249088:	10000009 	b	802490b0 <luna_op_aes_cancel_switch+0xbc>
+8024908c:	3c13805c 	lui	s3,0x805c
+80249090:	0c0917d8 	jal	80245f60 <luna_aes_park_valid.part.0>
+80249094:	00000000 	nop
+80249098:	1040ffec 	beqz	v0,8024904c <luna_op_aes_cancel_switch+0x58>
+8024909c:	3c11805c 	lui	s1,0x805c
+802490a0:	8e22bb88 	lw	v0,-17528(s1)
+802490a4:	30420005 	andi	v0,v0,0x5
+802490a8:	1440ffea 	bnez	v0,80249054 <luna_op_aes_cancel_switch+0x60>
+802490ac:	3c10805c 	lui	s0,0x805c
+802490b0:	3c16805c 	lui	s6,0x805c
+802490b4:	8ed0cdc0 	lw	s0,-12864(s6)
+802490b8:	0000000f 	sync
+802490bc:	3c158044 	lui	s5,0x8044
+802490c0:	8ea2aaf4 	lw	v0,-21772(s5)
+802490c4:	0040f809 	jalr	v0
+802490c8:	00000000 	nop
+802490cc:	8e101048 	lw	s0,4168(s0)
+802490d0:	0000000f 	sync
+802490d4:	2610ffff 	addiu	s0,s0,-1
+802490d8:	3c143fff 	lui	s4,0x3fff
+802490dc:	3694ffff 	ori	s4,s4,0xffff
+802490e0:	02148024 	and	s0,s0,s4
+802490e4:	24020001 	li	v0,1
+802490e8:	a262bb82 	sb	v0,-17534(s3)
+802490ec:	3c02805c 	lui	v0,0x805c
+802490f0:	ac50bb84 	sw	s0,-17532(v0)
+802490f4:	8ed6cdc0 	lw	s6,-12864(s6)
+802490f8:	0000000f 	sync
+802490fc:	8ea2aaf4 	lw	v0,-21772(s5)
+80249100:	0040f809 	jalr	v0
+80249104:	00000000 	nop
+80249108:	8ec63014 	lw	a2,12308(s6)
+8024910c:	0000000f 	sync
+80249110:	02068026 	xor	s0,s0,a2
+80249114:	02148024 	and	s0,s0,s4
+80249118:	02063026 	xor	a2,s0,a2
+8024911c:	24053014 	li	a1,12308
+80249120:	0c090c36 	jal	802430d8 <gpon_hwio_wr>
+80249124:	00002025 	move	a0,zero
+80249128:	9242cdb6 	lbu	v0,-12874(s2)
+8024912c:	304200ff 	andi	v0,v0,0xff
+80249130:	10400028 	beqz	v0,802491d4 <luna_op_aes_cancel_switch+0x1e0>
+80249134:	9262bb82 	lbu	v0,-17534(s3)
+80249138:	10400027 	beqz	v0,802491d8 <luna_op_aes_cancel_switch+0x1e4>
+8024913c:	8e23bb88 	lw	v1,-17528(s1)
+80249140:	0c0917d8 	jal	80245f60 <luna_aes_park_valid.part.0>
+80249144:	00000000 	nop
+80249148:	10400022 	beqz	v0,802491d4 <luna_op_aes_cancel_switch+0x1e0>
+8024914c:	8e23bb88 	lw	v1,-17528(s1)
+80249150:	2402fffa 	li	v0,-6
+80249154:	00621024 	and	v0,v1,v0
+80249158:	ae22bb88 	sw	v0,-17528(s1)
+8024915c:	00001025 	move	v0,zero
+80249160:	8fbf002c 	lw	ra,44(sp)
+80249164:	8fb60028 	lw	s6,40(sp)
+80249168:	8fb50024 	lw	s5,36(sp)
+8024916c:	8fb40020 	lw	s4,32(sp)
+80249170:	8fb3001c 	lw	s3,28(sp)
+80249174:	8fb20018 	lw	s2,24(sp)
+80249178:	8fb10014 	lw	s1,20(sp)
+8024917c:	8fb00010 	lw	s0,16(sp)
+80249180:	03e00008 	jr	ra
+80249184:	27bd0030 	addiu	sp,sp,48
+80249188:	8c420000 	lw	v0,0(v0)
+8024918c:	0040f809 	jalr	v0
+80249190:	00002825 	move	a1,zero
+80249194:	1040ffbc 	beqz	v0,80249088 <luna_op_aes_cancel_switch+0x94>
+80249198:	00000000 	nop
+8024919c:	a2130014 	sb	s3,20(s0)
+802491a0:	8e23bb88 	lw	v1,-17528(s1)
+802491a4:	34630001 	ori	v1,v1,0x1
+802491a8:	ae23bb88 	sw	v1,-17528(s1)
+802491ac:	8fbf002c 	lw	ra,44(sp)
+802491b0:	8fb60028 	lw	s6,40(sp)
+802491b4:	8fb50024 	lw	s5,36(sp)
+802491b8:	8fb40020 	lw	s4,32(sp)
+802491bc:	8fb3001c 	lw	s3,28(sp)
+802491c0:	8fb20018 	lw	s2,24(sp)
+802491c4:	8fb10014 	lw	s1,20(sp)
+802491c8:	8fb00010 	lw	s0,16(sp)
+802491cc:	03e00008 	jr	ra
+802491d0:	27bd0030 	addiu	sp,sp,48
+802491d4:	8e23bb88 	lw	v1,-17528(s1)
+802491d8:	a260bb82 	sb	zero,-17534(s3)
+802491dc:	2402fffb 	li	v0,-5
+802491e0:	34630001 	ori	v1,v1,0x1
+802491e4:	ae23bb88 	sw	v1,-17528(s1)
+802491e8:	8fbf002c 	lw	ra,44(sp)
+802491ec:	8fb60028 	lw	s6,40(sp)
+802491f0:	8fb50024 	lw	s5,36(sp)
+802491f4:	8fb40020 	lw	s4,32(sp)
+802491f8:	8fb3001c 	lw	s3,28(sp)
+802491fc:	8fb20018 	lw	s2,24(sp)
+80249200:	8fb10014 	lw	s1,20(sp)
+80249204:	8fb00010 	lw	s0,16(sp)
+80249208:	03e00008 	jr	ra
+8024920c:	27bd0030 	addiu	sp,sp,48
+80249210:	8c83bb88 	lw	v1,-17528(a0)
+80249214:	2402fff5 	li	v0,-11
+80249218:	34630001 	ori	v1,v1,0x1
+8024921c:	ac83bb88 	sw	v1,-17528(a0)
+80249220:	1000ffd0 	b	80249164 <luna_op_aes_cancel_switch+0x170>
+80249224:	8fbf002c 	lw	ra,44(sp)
+
+Disassembly of section .init.text:

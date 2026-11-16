@@ -1,0 +1,91 @@
+
+/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko/linux-6.18.63/vmlinux:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+8023352c <l34_lookup_set>:
+8023352c:	27bdffd0 	addiu	sp,sp,-48
+80233530:	afbf002c 	sw	ra,44(sp)
+80233534:	afb60028 	sw	s6,40(sp)
+80233538:	afb50024 	sw	s5,36(sp)
+8023353c:	afb40020 	sw	s4,32(sp)
+80233540:	afb3001c 	sw	s3,28(sp)
+80233544:	afb20018 	sw	s2,24(sp)
+80233548:	afb10014 	sw	s1,20(sp)
+8023354c:	afb00010 	sw	s0,16(sp)
+80233550:	00808025 	move	s0,a0
+80233554:	0c0e93fb 	jal	803a4fec <arch_local_irq_save>
+80233558:	00a08825 	move	s1,a1
+8023355c:	12200016 	beqz	s1,802335b8 <l34_lookup_set+0x8c>
+80233560:	00409025 	move	s2,v0
+80233564:	92020000 	lbu	v0,0(s0)
+80233568:	304200ff 	andi	v0,v0,0xff
+8023356c:	1040000e 	beqz	v0,802335a8 <l34_lookup_set+0x7c>
+80233570:	2413fff5 	li	s3,-11
+80233574:	0c0e9406 	jal	803a5018 <arch_local_irq_restore>
+80233578:	02402025 	move	a0,s2
+8023357c:	02601025 	move	v0,s3
+80233580:	8fbf002c 	lw	ra,44(sp)
+80233584:	8fb60028 	lw	s6,40(sp)
+80233588:	8fb50024 	lw	s5,36(sp)
+8023358c:	8fb40020 	lw	s4,32(sp)
+80233590:	8fb3001c 	lw	s3,28(sp)
+80233594:	8fb20018 	lw	s2,24(sp)
+80233598:	8fb10014 	lw	s1,20(sp)
+8023359c:	8fb00010 	lw	s0,16(sp)
+802335a0:	03e00008 	jr	ra
+802335a4:	27bd0030 	addiu	sp,sp,48
+802335a8:	92020001 	lbu	v0,1(s0)
+802335ac:	304200ff 	andi	v0,v0,0xff
+802335b0:	1440fff0 	bnez	v0,80233574 <l34_lookup_set+0x48>
+802335b4:	00000000 	nop
+802335b8:	8e130004 	lw	s3,4(s0)
+802335bc:	0000000f 	sync
+802335c0:	3c148044 	lui	s4,0x8044
+802335c4:	8e82aaf4 	lw	v0,-21772(s4)
+802335c8:	0040f809 	jalr	v0
+802335cc:	00000000 	nop
+802335d0:	3c020001 	lui	v0,0x1
+802335d4:	02629821 	addu	s3,s3,v0
+802335d8:	8e75106c 	lw	s5,4204(s3)
+802335dc:	0000000f 	sync
+802335e0:	12200022 	beqz	s1,8023366c <l34_lookup_set+0x140>
+802335e4:	2402fffe 	li	v0,-2
+802335e8:	36b50001 	ori	s5,s5,0x1
+802335ec:	8e130004 	lw	s3,4(s0)
+802335f0:	0000000f 	sync
+802335f4:	8e82aaf4 	lw	v0,-21772(s4)
+802335f8:	0040f809 	jalr	v0
+802335fc:	3c160001 	lui	s6,0x1
+80233600:	02769821 	addu	s3,s3,s6
+80233604:	ae75106c 	sw	s5,4204(s3)
+80233608:	8e130004 	lw	s3,4(s0)
+8023360c:	0000000f 	sync
+80233610:	8e82aaf4 	lw	v0,-21772(s4)
+80233614:	0040f809 	jalr	v0
+80233618:	02769821 	addu	s3,s3,s6
+8023361c:	8e62106c 	lw	v0,4204(s3)
+80233620:	0000000f 	sync
+80233624:	30430001 	andi	v1,v0,0x1
+80233628:	a2030015 	sb	v1,21(s0)
+8023362c:	1623ffd1 	bne	s1,v1,80233574 <l34_lookup_set+0x48>
+80233630:	2413fffb 	li	s3,-5
+80233634:	00009825 	move	s3,zero
+80233638:	0c0e9406 	jal	803a5018 <arch_local_irq_restore>
+8023363c:	02402025 	move	a0,s2
+80233640:	02601025 	move	v0,s3
+80233644:	8fbf002c 	lw	ra,44(sp)
+80233648:	8fb60028 	lw	s6,40(sp)
+8023364c:	8fb50024 	lw	s5,36(sp)
+80233650:	8fb40020 	lw	s4,32(sp)
+80233654:	8fb3001c 	lw	s3,28(sp)
+80233658:	8fb20018 	lw	s2,24(sp)
+8023365c:	8fb10014 	lw	s1,20(sp)
+80233660:	8fb00010 	lw	s0,16(sp)
+80233664:	03e00008 	jr	ra
+80233668:	27bd0030 	addiu	sp,sp,48
+8023366c:	1000ffdf 	b	802335ec <l34_lookup_set+0xc0>
+80233670:	02a2a824 	and	s5,s5,v0
+
+Disassembly of section .init.text:
