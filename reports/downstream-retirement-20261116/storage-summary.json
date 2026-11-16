@@ -1,0 +1,73 @@
+{
+  "status": "PASS",
+  "guard_checks": 9,
+  "minimum_free_gib": 8,
+  "minimum_windows_free_bytes": {
+    "C": 9667481600,
+    "E": 563956498432
+  },
+  "minimum_target_filesystem_free_bytes": 23182495744,
+  "bind_mount": {
+    "source": "/dev/loop0[/hg1-target-build-20261116]",
+    "fstype": "ext4",
+    "target": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl"
+  },
+  "first_symlink_guard_stopped_build": {
+    "at_utc": "2026-11-16T10:11:05.820751+00:00",
+    "status": "ABORTED_SPACE_GUARD",
+    "exit_code": -15
+  },
+  "cache_growth": {
+    "status": "PASS",
+    "at_utc": "2026-11-16T10:14:49.439067+00:00",
+    "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+    "old_logical_bytes": 17179869184,
+    "new_logical_bytes": 34359738368,
+    "before": {
+      "status": "MOUNTED",
+      "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+      "mountpoint": "/home/anyelo/hg1-work-cache",
+      "device": "/dev/loop0",
+      "filesystem": "ext4",
+      "available_bytes": 10146070528,
+      "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk."
+    },
+    "after": {
+      "status": "MOUNTED",
+      "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+      "mountpoint": "/home/anyelo/hg1-work-cache",
+      "device": "/dev/loop0",
+      "filesystem": "ext4",
+      "available_bytes": 26365071360,
+      "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk."
+    },
+    "resize_output": "Filesystem at /dev/loop0 is mounted on /home/anyelo/hg1-work-cache; on-line resizing required\nold_desc_blocks = 2, new_desc_blocks = 4\nThe filesystem on /dev/loop0 is now 8388608 (4k) blocks long.\n\nresize2fs 1.45.5 (07-Jan-2020)\n",
+    "scope": "Online expansion of existing E-backed ext4 cache; no WSL shutdown, reformat or device access."
+  },
+  "verified_move": {
+    "status": "PASS",
+    "source_mount": "/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl",
+    "target": "/home/anyelo/hg1-work-cache/hg1-target-build-20261116",
+    "backing_image": "/mnt/e/ONT/hg1-work-cache.ext4",
+    "entries": 152960,
+    "files": 139851,
+    "file_bytes": 2515942284,
+    "inventory_sha256": "72f088ea36b08c447930a21881ef31cdfa359ef6abcbe8403c662ed1403c1ecb",
+    "hashes_modes_and_symlinks_match": true,
+    "bind_mount_verified": true,
+    "original_backup_removed": true,
+    "scope": "Active architecture build cache moved after guard stopped the symlink-escaping build. No physical device or WSL shutdown."
+  },
+  "unmounted_target_refused": {
+    "status": "REFUSED_GUARD",
+    "error": "Command '['findmnt', '--json', '--mountpoint', '/home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/build_dir/target-mips_mips32_musl', '--output', 'SOURCE,FSTYPE,TARGET']' returned non-zero exit status 1.",
+    "build_started": false,
+    "at_utc": "2026-11-16T10:14:56.637875+00:00"
+  },
+  "mounted_target_accepted": {
+    "status": "PASS_CHECK_ONLY",
+    "build_started": false,
+    "at_utc": "2026-11-16T10:16:52.947620+00:00"
+  },
+  "scope": "Local cache relocation and guarded build. The first guard stopped an OpenWrt replacement of a symlink, before space exhaustion; the successful build uses its parent bind mount. No WSL shutdown or device access."
+}

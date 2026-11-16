@@ -1,0 +1,330 @@
+{
+  "checks": [
+    {
+      "name": "board_compatible",
+      "pass": true
+    },
+    {
+      "name": "single_fixed_partition_table",
+      "pass": true
+    },
+    {
+      "name": "flash_is_8MiB_checked_nor",
+      "pass": true
+    },
+    {
+      "name": "exact_single_slot_mtd_order",
+      "observed": [
+        {
+          "label": "boot",
+          "mtd_index": 0,
+          "read_only": true,
+          "reg": [
+            0,
+            262144
+          ]
+        },
+        {
+          "label": "env",
+          "mtd_index": 1,
+          "read_only": true,
+          "reg": [
+            262144,
+            8192
+          ]
+        },
+        {
+          "label": "env2",
+          "mtd_index": 2,
+          "read_only": true,
+          "reg": [
+            270336,
+            8192
+          ]
+        },
+        {
+          "label": "config",
+          "mtd_index": 3,
+          "read_only": true,
+          "reg": [
+            278528,
+            204800
+          ]
+        },
+        {
+          "label": "k0",
+          "mtd_index": 4,
+          "read_only": false,
+          "reg": [
+            483328,
+            2138112
+          ]
+        },
+        {
+          "label": "r0",
+          "mtd_index": 5,
+          "read_only": false,
+          "reg": [
+            2621440,
+            4718592
+          ]
+        },
+        {
+          "label": "rootfs_data",
+          "mtd_index": 6,
+          "read_only": false,
+          "reg": [
+            7340032,
+            1048576
+          ]
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "boot_env_factory_read_only_firmware_and_overlay_writable",
+      "pass": true
+    },
+    {
+      "name": "no_dt_subpartitions",
+      "pass": true
+    },
+    {
+      "name": "no_rootfs_autoselection_or_split_trigger",
+      "pass": true
+    },
+    {
+      "name": "single_declared_flash_device",
+      "observed": [
+        "/flash@14000000"
+      ],
+      "pass": true
+    },
+    {
+      "name": "ram_spans_30712KiB",
+      "pass": true
+    },
+    {
+      "name": "pbo_reservations_2056KiB_no_map",
+      "pass": true
+    },
+    {
+      "name": "pbo_upstream_downstream_order",
+      "pass": true
+    },
+    {
+      "name": "bootloader_retains_root_bank_selection",
+      "pass": true
+    },
+    {
+      "name": "optical_hold_and_ro_bootargs",
+      "pass": true
+    },
+    {
+      "name": "optical_dt_inhibit_and_shared_gpon_enabled",
+      "pass": true
+    },
+    {
+      "name": "board_panel_led_map",
+      "pass": true
+    },
+    {
+      "name": "dump_derived_optics_wiring",
+      "pass": true
+    },
+    {
+      "name": "nic_256_entry_ring",
+      "pass": true
+    },
+    {
+      "name": "required_built_in_kernel_features",
+      "observed": {
+        "BINFMT_ELF": "y",
+        "BINFMT_SCRIPT": "y",
+        "BLOCK": "y",
+        "CPU_BIG_ENDIAN": "y",
+        "CPU_MIPS32_R1": "y",
+        "GPIOLIB": "y",
+        "GPIO_LUNA": "y",
+        "GPON_CORE": "y",
+        "INET": "y",
+        "JFFS2_FS": "y",
+        "JFFS2_ZLIB": "y",
+        "LUNA_ETH_MIB": "y",
+        "LUNA_GPON": "y",
+        "LUNA_HG1_OPTICS": "y",
+        "MIPS_CMDLINE_DTB_EXTEND": "y",
+        "MIPS_RAW_APPENDED_DTB": "y",
+        "MTD": "y",
+        "MTD_BLOCK": "y",
+        "MTD_LUNA_NOR": "y",
+        "MTD_LUNA_NOR_WRITE": "y",
+        "MTD_OF_PARTS": "y",
+        "NET": "y",
+        "OF": "y",
+        "OF_RESERVED_MEM": "y",
+        "OVERLAY_FS": "y",
+        "PROC_FS": "y",
+        "REALTEK_LUNA": "y",
+        "RTL9602C_ETH": "y",
+        "SQUASHFS": "y",
+        "SQUASHFS_COMPILE_DECOMP_SINGLE": "y",
+        "SQUASHFS_DECOMP_SINGLE": "y",
+        "SQUASHFS_XZ": "y",
+        "SYSFS": "y",
+        "TMPFS": "y",
+        "TMPFS_XATTR": "y",
+        "UNIX": "y"
+      },
+      "pass": true
+    },
+    {
+      "name": "excluded_other_writers_and_bank_overrides",
+      "observed": {
+        "CMDLINE_BOOL": "n",
+        "CMDLINE_OVERRIDE": "n",
+        "GPIO_CDEV": "n",
+        "GPIO_CDEV_V1": "n",
+        "GPIO_SYSFS": "n",
+        "GPIO_SYSFS_LEGACY": "n",
+        "MIPS_CMDLINE_FROM_BOOTLOADER": "n",
+        "MIPS_CMDLINE_FROM_DTB": "n",
+        "MTD_BLOCK2MTD": "n",
+        "MTD_CFI": "n",
+        "MTD_CMDLINE_PARTS": "n",
+        "MTD_JEDECPROBE": "n",
+        "MTD_MTDRAM": "n",
+        "MTD_ONU_CRASHLOG": "n",
+        "MTD_PARTITIONED_MASTER": "n",
+        "MTD_PHRAM": "n",
+        "MTD_PHYSMAP": "n",
+        "MTD_RAM": "n",
+        "MTD_RAW_NAND": "n",
+        "MTD_ROM": "n",
+        "MTD_SLRAM": "n",
+        "MTD_UBI": "n",
+        "SECTION_MISMATCH_WARN_ONLY": "n",
+        "SQUASHFS_DECOMP_MULTI": "n",
+        "SQUASHFS_DECOMP_MULTI_PERCPU": "n"
+      },
+      "pass": true
+    },
+    {
+      "name": "bridge_and_ipv6_available",
+      "pass": true
+    },
+    {
+      "name": "bridge_nft_management_guard_available",
+      "pass": true
+    },
+    {
+      "name": "persistent_overlay_dispatch",
+      "observed": [
+        {
+          "arguments": [],
+          "board": "tenda,hg1",
+          "pass": true
+        },
+        {
+          "arguments": [
+            "start"
+          ],
+          "board": "tenda,hg1",
+          "pass": true
+        },
+        {
+          "arguments": [
+            "done"
+          ],
+          "board": "tenda,hg1",
+          "pass": true
+        },
+        {
+          "arguments": [],
+          "board": "test,other",
+          "pass": true
+        },
+        {
+          "arguments": [
+            "start"
+          ],
+          "board": "test,other",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "explicit_single_slot_layout",
+      "pass": true
+    },
+    {
+      "name": "rtl9602c_acceleration_and_diagnostics_compiled",
+      "pass": true
+    }
+  ],
+  "facts": {
+    "bank_boot_contract": {
+      "A": {
+        "bootloader_root": "31:5",
+        "rootfs_label": "r0"
+      },
+      "B": null,
+      "rootfs_descriptor_reserved_bytes": 0,
+      "rootfs_payload_max_bytes": 4718592,
+      "uimage_max_bytes": 2138112
+    },
+    "layout": [
+      "hg1-stock-single-v2"
+    ],
+    "optional_size_settings": {
+      "BLK_DEV_INITRD": "n",
+      "BRIDGE": "m",
+      "COREDUMP": "n",
+      "DEBUG_INFO": "n",
+      "DEBUG_INFO_NONE": "y",
+      "DEBUG_KERNEL": "y",
+      "EFI_PARTITION": "n",
+      "ELF_CORE": "n",
+      "GPON_FLOW_OFFLOAD": "y",
+      "HG1_SMALL_KERNEL": "n",
+      "IPV6": "m",
+      "LWTUNNEL": "n",
+      "MSDOS_PARTITION": "n",
+      "OF_PARTITION": "n",
+      "RFKILL": "y",
+      "RTL9602C_FLOWOFFLOAD": "y"
+    },
+    "ram": {
+      "physical_bytes": 33554432,
+      "reserved_bytes": 2105344,
+      "runtime_available_bytes": null,
+      "usable_dt_bytes": 31449088
+    }
+  },
+  "inputs": {
+    "dtb": {
+      "bytes": 3853,
+      "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+    },
+    "kernel_config": {
+      "bytes": 58001,
+      "sha256": "88279b87d23bf63d3b11161418a2f3cba046341e55071d66e9fb0a29147df349"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    }
+  },
+  "not_established": [
+    "hardware_boot",
+    "ethernet_or_pon_runtime",
+    "runtime_ram_margin",
+    "bank_fit",
+    "vendor_signature_acceptance",
+    "installed_module_dependency_closure"
+  ],
+  "pass": true,
+  "schema": 1,
+  "scope": "offline_compiled_dtb_and_effective_kernel_config"
+}

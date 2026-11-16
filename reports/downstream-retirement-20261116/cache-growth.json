@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-11-16T10:14:49.439067+00:00",
+  "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+  "old_logical_bytes": 17179869184,
+  "new_logical_bytes": 34359738368,
+  "before": {
+    "status": "MOUNTED",
+    "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+    "mountpoint": "/home/anyelo/hg1-work-cache",
+    "device": "/dev/loop0",
+    "filesystem": "ext4",
+    "available_bytes": 10146070528,
+    "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk."
+  },
+  "after": {
+    "status": "MOUNTED",
+    "image": "/mnt/e/ONT/hg1-work-cache.ext4",
+    "mountpoint": "/home/anyelo/hg1-work-cache",
+    "device": "/dev/loop0",
+    "filesystem": "ext4",
+    "available_bytes": 26365071360,
+    "scope": "Only cache writes below this verified mount use the selected backing image. Other WSL writes still use the distribution disk."
+  },
+  "resize_output": "Filesystem at /dev/loop0 is mounted on /home/anyelo/hg1-work-cache; on-line resizing required\nold_desc_blocks = 2, new_desc_blocks = 4\nThe filesystem on /dev/loop0 is now 8388608 (4k) blocks long.\n\nresize2fs 1.45.5 (07-Jan-2020)\n",
+  "scope": "Online expansion of existing E-backed ext4 cache; no WSL shutdown, reformat or device access."
+}

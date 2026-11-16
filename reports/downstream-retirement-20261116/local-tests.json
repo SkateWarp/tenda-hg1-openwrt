@@ -100,6 +100,19 @@
       "predecessor_exit": 1,
       "expected_lifetime_assertion": true,
       "core_dumps": false
+    },
+    "optical_recovery": {
+      "status": "PASS",
+      "log_sha256": "9472f0b760e1b042d3e339fc15fd631867ccbb12bd9262d8c82a12620a827a24",
+      "runtime_fault_cases": 4199,
+      "recovery_checks": [
+        "actual optical worker pending rearm and stop cancellation",
+        "full cold reset",
+        "immutable calibration file",
+        "attempt-rate history",
+        "configuration cancellation"
+      ],
+      "scope": "Actual production functions with simulated hardware boundaries on host and MIPS. No electrical fault injection."
     }
   },
   "physical_device_access": false,

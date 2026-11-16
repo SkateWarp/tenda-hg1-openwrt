@@ -1,0 +1,115 @@
+{
+  "status": "SOFTWARE_CHECKS_PASS_HARDWARE_PENDING",
+  "source_commit": "daf74ba5f8cf840ced0cb749305b8409ecaa2531",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt_version": "SNAPSHOT r0-17e9e83",
+  "linux_version": "6.18.63",
+  "firmware_layout": "hg1-stock-single-v2",
+  "qualified_at_utc": "2026-11-16T10:25:18.106034+00:00",
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "pending_user_identity_notification": true,
+  "last_known_physical_kernel_sha256": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
+  "artifacts": {
+    "bank_report": {
+      "bytes": 2028,
+      "path": "bank-fit.json",
+      "sha256": "c17a5866f29fc161b1450a8672082986ea438cad0b89c80d29c87658e70f3f49"
+    },
+    "board_report": {
+      "bytes": 7374,
+      "path": "board-kernel-check.json",
+      "sha256": "011dabee347fa2858a81daacf0a39fe0226d9b1af4bbe1ba4f14791f90791dc9"
+    },
+    "dtb": {
+      "bytes": 3853,
+      "path": "board.dtb",
+      "sha256": "86368059787472119a5703ba5d6872ce5b7d46f2651e6d4edf6710feea4714c6"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "45c8a8f86b5f8198bae06ae16551cb59866a169567d0021890251efe9aa2b20e"
+    },
+    "httpd": {
+      "bytes": 217221,
+      "path": "ont-httpd",
+      "sha256": "8872852b30a1e9cf85721af93fcd4a7d7ae57fb81c7f2d4abcac260636c6c4d6"
+    },
+    "installation_instructions": {
+      "bytes": 3852,
+      "path": "STOCK-UBOOT-INSTALL.txt",
+      "sha256": "d334532a82da522a84f178bf8b9308526e3ad391887b61fb58b2704db0599a53"
+    },
+    "kernel": {
+      "bytes": 1427327,
+      "path": "unsigned-kernel.bin",
+      "sha256": "339c2a467a483417dca115e66ac23bb643888fd23cb7b784d1d1f84cd0d66177"
+    },
+    "kernel_config": {
+      "bytes": 58001,
+      "path": "kernel.config",
+      "sha256": "88279b87d23bf63d3b11161418a2f3cba046341e55071d66e9fb0a29147df349"
+    },
+    "openwrt_config": {
+      "bytes": 176677,
+      "path": "openwrt.config",
+      "sha256": "8cb8cd5e135395a554846cec5e6480a7f1381f9699cb0c49f828089e78f74e9e"
+    },
+    "package_report": {
+      "bytes": 1729,
+      "path": "package-check.json",
+      "sha256": "407fcf7ac9174bd74eb49343a250e83ab883ad8546a2afc4e190cd0358ac2fa1"
+    },
+    "preinit": {
+      "bytes": 1016,
+      "path": "79_hg1_overlay",
+      "sha256": "5b064ca9168b734160393589e75cda512ed6975534c74152ebf45e4d3e329c54"
+    },
+    "rootfs": {
+      "bytes": 3842884,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "d84f5e9102ff204f1e883005601b5e9854b3b378d520e783a8210fbb758db996"
+    },
+    "rootfs_report": {
+      "bytes": 35651,
+      "path": "rootfs-inspection.json",
+      "sha256": "3c7bb2d1da01e5a4816b13567d0b59983f684bd26dec9daffe39daa4a8b7f09a"
+    },
+    "rtk_factory": {
+      "bytes": 49173,
+      "path": "rtk_factory",
+      "sha256": "161470be2d752661841362ff2a0c809016dfc71acec49cad6f75e089f16992b2"
+    },
+    "staging_report": {
+      "bytes": 74,
+      "path": "staged-sources.json",
+      "sha256": "af622847f7b43d6bacf349114cba68ea23981d52f700e1a68db5d9c8293cbde8"
+    },
+    "sysupgrade": {
+      "bytes": 5284095,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "1e1cbee7fb60969446f5b0a9b8f025330b0669ac6083b637da1cf6e1877cc176"
+    }
+  },
+  "factory_crc32": "7f9a4602",
+  "packaging_checks": 14,
+  "staged_kernel_files": 259,
+  "source_inputs": 1140,
+  "export_files": 344,
+  "signed_packages": 116,
+  "qemu_checks": 6,
+  "strict_rootfs_boot_checks": 2,
+  "browser_checks_repeated": false,
+  "UI_source_changed": false,
+  "GLM_MAX_reviews": 5,
+  "physical_tests_remaining": [
+    "electrical optical recovery after real bus faults",
+    "O5 and live OLT OMCI/AES interoperability",
+    "routed PPPoE/NAT traffic",
+    "old packets completing after the CPU retirement scan",
+    "complete downstream ASIC pipeline retirement",
+    "complete hardware acceleration"
+  ],
+  "active_firmware_objective_complete": false
+}

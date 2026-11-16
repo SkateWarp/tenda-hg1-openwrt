@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "reviews": [
+    {
+      "review": "initial-design",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "finish_reason": "stop",
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T09:19:14.182Z"
+      },
+      "tokens": {
+        "total": 70000,
+        "input": 18980,
+        "output": 2981,
+        "reasoning": 48029,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      }
+    },
+    {
+      "review": "rx-fence-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "finish_reason": "stop",
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T09:40:31.858Z"
+      },
+      "tokens": {
+        "total": 34851,
+        "input": 11719,
+        "output": 2537,
+        "reasoning": 20583,
+        "cache": {
+          "write": 0,
+          "read": 12
+        }
+      }
+    },
+    {
+      "review": "completed-mark-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "finish_reason": "stop",
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T09:55:27.478Z"
+      },
+      "tokens": {
+        "total": 39644,
+        "input": 8315,
+        "output": 3458,
+        "reasoning": 27861,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      }
+    },
+    {
+      "review": "implementation-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "finish_reason": "stop",
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T10:05:21.551Z"
+      },
+      "tokens": {
+        "total": 46908,
+        "input": 14606,
+        "output": 2824,
+        "reasoning": 29468,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      }
+    },
+    {
+      "review": "review-disposition",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "finish_reason": "stop",
+      "effective_parameters": {
+        "model": "glm-5.3",
+        "maxOutputTokens": 131072,
+        "reasoningEffort": "max",
+        "recordedAt": "2026-11-16T10:11:21.895Z"
+      },
+      "tokens": {
+        "total": 7939,
+        "input": 2490,
+        "output": 668,
+        "reasoning": 4771,
+        "cache": {
+          "write": 0,
+          "read": 10
+        }
+      }
+    }
+  ],
+  "supervisor_disposition": {
+    "rejected_initial_findings": [
+      "TX-only dirty check (actual code includes all ownership ledgers)",
+      "wrong traffic field width (actual msb/lsb clears bits4..0)"
+    ],
+    "rejected_designs": [
+      "wait for an OWN-set/empty ring boundary under continuous traffic",
+      "asynchronous unimplemented retirement backend that parks all services"
+    ],
+    "accepted_scope": "Mark completed ordinary PON descriptors, retain binding epoch enforcement on HG1, no physical-drain certificate",
+    "implementation_review_findings_withdrawn": [
+      "existing ndo_open guards already retain failed-reset buffers and ndo_stop does not free them",
+      "already admitted old-binding delivery is not replacement-binding misattribution; HG1 enforces binding at probe"
+    ],
+    "status_after_followup": "No concrete blocker in completed-only HG1 scope; post-scan and physical pipeline gaps remain open"
+  },
+  "member_SDK_source_supplied": false,
+  "physical_device_access": false
+}

@@ -1,12 +1,12 @@
 # Verification storage under WSL
 
-Temporary source reconstructions can consume Windows capacity even when Linux reports ample virtual disk space. Deleting a directory frees Linux blocks but does not establish how many bytes Windows reclaimed from the distribution's virtual disk. The host workflow checks the actual Windows backing drive with [check_host_space.py](tools/check_host_space.py). The private build worker also repeats that check during compilation and stops its process group if the configured reserve is no longer available. The qualified runs record measurements separately from filesystem trimming ranges.
+Temporary source reconstructions can consume Windows capacity even when Linux reports ample virtual disk space. Deleting a directory frees Linux blocks but does not establish how many bytes Windows reclaimed from the distribution's virtual disk. The host workflow checks the actual Windows backing drive with [check_host_space.py](tools/check_host_space.py). The [local build guard](tools/guarded_build.py) repeats the mount and capacity checks every 20 seconds during compilation and stops its process group if the target escapes the verified cache or a reserve becomes unavailable. The qualified runs record measurements separately from filesystem trimming ranges.
 
-Verification caches now have a separate ext4 image on E, mounted at `/home/anyelo/hg1-work-cache`. The selected filesystem preserves executable modes, relative links and Git/feed metadata while keeping its cache writes in the image on E. The active firmware build, SDK and device backups retain their current locations. This is a cache location for source verification; it is not a migration of the WSL distribution or a self-hosted CI service.
+Verification caches now have a separate ext4 image on E, mounted at `/home/anyelo/hg1-work-cache`. The selected filesystem preserves executable modes, relative links and Git/feed metadata while keeping its cache writes in the image on E. The current image was expanded online from 16 to 32 GiB. The active architecture build directory is also bound to a verified directory within that filesystem. The WSL distribution, SDK and device backups keep their existing locations; this local storage work is separate from the deferred CI service.
 
 The [cache utility](tools/wsl_cache.py) creates only a new image. It refuses to reformat an existing file, hide an occupied directory or overwrite a prepared checkout. It verifies the exact loop-device backing file before accepting a mount. Its `prepare` action establishes that mount before invoking the normal pinned-source preparer, with an 8 GiB reserve checked for the cache filesystem, C and the selected Windows backing drive. An absent mount is an error rather than a successful check of the distribution filesystem.
 
-For a new installation, create a dedicated image on a Windows filesystem that supports sparse files. The default capacity is 16 GiB. Sparse marking precedes extension, and ext4 uses nondiscard and lazy initialization so that creation does not require zero-filling the entire logical file through Windows file sharing. The first local cache was allocated before sparse creation was added; its 16 GiB capacity is already reserved on E. The final sparse creation path was tested with a separate empty image that was then unmounted and removed.
+For a new installation, create a dedicated image on a Windows filesystem that supports sparse files. The default capacity is 16 GiB. Sparse marking precedes extension, and ext4 uses nondiscard and lazy initialization so that creation does not require zero-filling the entire logical file through Windows file sharing. The first local cache was allocated before sparse creation was added and subsequently expanded online; its current logical capacity is 32 GiB. The final sparse creation path was tested with a separate empty image that was then unmounted and removed.
 
 ```sh
 python3 tools/wsl_cache.py create \
@@ -43,3 +43,26 @@ python3 tools/wsl_cache.py status \
 Creating or mounting the image invokes Linux root through the explicitly named WSL distribution. Commands operate on the selected image and mountpoint. A formatting timeout is an uncertain operation: inspect the formatter process and filesystem state before deciding what happened, and do not restart formatting merely because an observation expired. The initial local attempt was checked for formatter absence and an invalid superblock before its newly created empty file was retired. The corrected setup, fresh source preparation, full build-input comparison and refusal controls are recorded with the optical-gate qualification.
 
 Completed Linux reconstruction caches are archived to E and compared before removal. The cache utility does not delete SDK files, configuration backups or build dependencies. Other writes to the WSL distribution still require monitoring of C. Sparse images also depend on free capacity on their Windows backing drive; their virtual free space alone is insufficient evidence of host capacity.
+
+OpenWrt removes and recreates its kernel build directory during normal preparation. The first guarded build after moving that directory detected that the symlink had been replaced and stopped the job. Its replacement uses the architecture directory as the parent bind mount, so removing a kernel subdirectory continues to write to E. The copy was compared by hashes, modes and symlink targets before its old C copy was removed. The [downstream retirement report](reports/downstream-retirement-20261116/README.md) records the refused arrangement, verified copy, online expansion and successful guarded build separately.
+
+After a WSL restart, first mount and verify the backing image, then restore this existing target cache onto its empty original mountpoint. The example below applies to the already verified local cache. A new checkout can instead be prepared entirely within the verified cache using the earlier procedure. Set hg1_tree to the matching prepared source tree and select a new report directory for each run.
+
+```sh
+hg1_tree=/path/to/the/prepared/openwrt
+python3 tools/wsl_cache.py mount \
+    --image /mnt/e/ONT/hg1-work-cache.ext4 \
+    --mountpoint /home/anyelo/hg1-work-cache
+sudo mount --bind /home/anyelo/hg1-work-cache/hg1-target-build-20261116 \
+    "$hg1_tree/build_dir/target-mips_mips32_musl"
+python3 tools/guarded_build.py \
+    --source "$hg1_tree" \
+    --target-dir "$hg1_tree/build_dir/target-mips_mips32_musl" \
+    --cache-image /mnt/e/ONT/hg1-work-cache.ext4 \
+    --cache-mount /home/anyelo/hg1-work-cache \
+    --source-host-drive C \
+    --report-dir /mnt/e/ONT/next-local-build \
+    --jobs 8
+```
+
+The guard requires the architecture target directory to be a real mount of the same verified loop filesystem, and checks both the Linux cache capacity and the actual Windows C/E capacity. Its minimum is 8 GiB. An unmounted target is refused before a build starts. The guard and source tools are host utilities and are not installed on the ONT.
