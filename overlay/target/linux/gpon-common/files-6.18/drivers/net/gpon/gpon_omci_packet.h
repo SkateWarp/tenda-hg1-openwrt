@@ -31,6 +31,13 @@ struct gpon_vlan_program {
 	u8 row[GPON_EXT_VLAN_ROWS][GPON_EXT_VLAN_ROW_LEN];
 };
 
+/* ME 78, G.988 9.3.12. Its association codes and downstream operation
+ * differ from ME 171; retain a separate, bounded immutable program. */
+struct gpon_legacy_vlan_program {
+	u16 inst, tci;
+	u8 upstream_mode, downstream_mode;
+};
+
 enum gpon_packet_result {
 	GPON_PACKET_FORWARD,
 	GPON_PACKET_DISCARD,
@@ -48,6 +55,9 @@ bool gpon_vlan_program_valid(const struct gpon_vlan_program *program);
 /* The program must have passed gpon_vlan_program_valid() before publication. */
 enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *program,
 					      bool downstream, struct gpon_vlan_packet *packet);
+bool gpon_legacy_vlan_program_valid(const struct gpon_legacy_vlan_program *program);
+enum gpon_packet_result gpon_legacy_vlan_program_run(const struct gpon_legacy_vlan_program *program,
+						     bool downstream, struct gpon_vlan_packet *packet);
 bool gpon_packet_write(u8 *frame, unsigned int *length, unsigned int capacity,
 		       const struct gpon_vlan_packet *packet);
 u8 gpon_packet_priority(const struct gpon_vlan_packet *packet,

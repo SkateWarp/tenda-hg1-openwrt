@@ -20,6 +20,9 @@ class OmciServiceTests(unittest.TestCase):
     def test_packet_adapter_publication_and_owned_resources(self):
         self.run_service('packet_adapter_test.c')
 
+    def test_legacy_vlan_protocol_and_packet_policy(self):
+        self.run_service('omci_legacy_test.c')
+
     def test_huawei_managed_entities(self):
         self.run_service('omci_huawei_test.c')
 
@@ -99,6 +102,12 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 print(result.stdout)
                 result.check_returncode()
             records = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{')]
+            if filename == 'omci_legacy_test.c':
+                self.assertEqual(len(records), 1)
+                self.assertTrue(records[0]['compiled'])
+                self.assertFalse(records[0]['packet_engine_active'])
+                self.assertEqual(records[0]['legacy'], [dict(inst=42, tci=0xb1f4, upstream_mode=2, downstream_mode=1)])
+                self.assertEqual(records[0]['routes'][0]['legacy'], [0,None,None,None,None])
             if filename == 'omci_service_test.c' and not os.environ.get('HG1_SERVICE_MODELS_ONLY'):
                 self.assertEqual(len(records), 3)
                 self.assertTrue(records[0]['compiled'])

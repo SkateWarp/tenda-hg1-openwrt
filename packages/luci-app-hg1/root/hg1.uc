@@ -82,7 +82,7 @@ function service_snapshot() {
         type(input.compiled) != 'bool' || type(input.packet_engine_active) != 'bool' ||
         type(input.error) != 'int' || input.error > 0 || input.error < -4095) return null;
     let result = { available: input.available, compiled: input.compiled, error: input.error,
-        packet_engine_active: input.packet_engine_active, graph: {}, routes: [], programs: [], filters: [] };
+        packet_engine_active: input.packet_engine_active, graph: {}, routes: [], programs: [], filters: [], legacy: [] };
     for (let key in ['interworking_points', 'routes', 'unresolved', 'unsupported', 'conflicts', 'locked']) {
         if (!bounded_int(input.graph?.[key], 65535)) return null;
         result.graph[key] = input.graph[key];
@@ -96,6 +96,14 @@ function service_snapshot() {
     if (type(input.routes) != 'array' || length(input.routes) > 64 ||
         length(input.routes) != result.graph.routes || type(input.programs) != 'array' ||
         length(input.programs) > 4 || type(input.filters) != 'array' || length(input.filters) > 16) return null;
+    let legacy = input.legacy ?? [];
+    if (type(legacy) != 'array' || length(legacy) > 16) return null;
+    for (let v in legacy) {
+        if (!bounded_int(v.inst, 65535) || !bounded_int(v.tci, 65535) ||
+            !bounded_int(v.upstream_mode, 2) || !bounded_int(v.downstream_mode, 1)) return null;
+        push(result.legacy, { inst: v.inst, tci: v.tci,
+            upstream_mode: v.upstream_mode, downstream_mode: v.downstream_mode });
+    }
     for (let v in input.programs) {
         if (!bounded_int(v.inst, 65535) || !bounded_int(v.input_tpid, 65535) ||
             !bounded_int(v.output_tpid, 65535) || !bounded_int(v.downstream_mode, 8) ||
@@ -134,13 +142,17 @@ function service_snapshot() {
         }
         if (!bounded_int(r.installed ?? 0, 3) || ((r.installed ?? 0) & ~route.direction)) return null;
         route.installed = r.installed ?? 0;
-        for (let key in ['programs', 'filters']) {
-            if (type(r[key]) != 'array' || length(r[key]) != (key == 'programs' ? 5 : 2)) return null;
+        for (let key in ['programs', 'filters', 'legacy']) {
+            let indices = key == 'legacy' ? (r.legacy ?? [null, null, null, null, null]) : r[key];
+            if (type(indices) != 'array' || length(indices) != (key == 'filters' ? 2 : 5)) return null;
             route[key] = [];
-            for (let index in r[key]) {
+            for (let index in indices) {
                 if (index != null && !bounded_int(index, length(result[key]) - 1)) return null;
                 push(route[key], index);
             }
+        }
+        for (let stage = 0; stage < 5; stage++) {
+            if (route.programs[stage] != null && route.legacy[stage] != null && !(route.blocked & 1)) return null;
         }
         push(result.routes, route);
     }

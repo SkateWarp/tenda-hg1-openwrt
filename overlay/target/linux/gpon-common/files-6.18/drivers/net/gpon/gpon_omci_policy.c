@@ -9,6 +9,14 @@ static enum gpon_packet_result policy_stage(const struct omci_service_policy *p,
 {
 	u8 index = r->program[stage];
 
+	if (r->legacy_mask & (1u << stage)) {
+		u8 legacy = r->legacy[stage];
+
+		if (index != OMCI_POLICY_ABSENT || legacy >= p->legacy_programs ||
+		    legacy >= OMCI_POLICY_LEGACY_PROGRAMS)
+			return GPON_PACKET_INVALID;
+		return gpon_legacy_vlan_program_run(&p->legacy[legacy], downstream, packet);
+	}
 	if (index == OMCI_POLICY_ABSENT)
 		return GPON_PACKET_FORWARD;
 	if (index >= p->programs || index >= GPON_EXT_VLAN_MAX)

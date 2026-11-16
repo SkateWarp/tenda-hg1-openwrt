@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Packet semantics of G.988 9.3.10 and 9.3.13 (2022, Amd.2 2025).
+/* Packet semantics of G.988 9.3.10-9.3.13 (2022, Amd.2 2025).
  * No kernel objects, allocation or device access. The caller owns admission,
  * immutable policy publication and the eventual Ethernet-buffer mutation. */
 #include <linux/string.h>
@@ -407,6 +407,39 @@ enum gpon_packet_result gpon_vlan_program_run(const struct gpon_vlan_program *pr
 		}
 	return downstream && program->downstream_mode <= 4 ?
 		GPON_PACKET_FORWARD : GPON_PACKET_DISCARD;
+}
+
+bool gpon_legacy_vlan_program_valid(const struct gpon_legacy_vlan_program *p)
+{
+	return p && p->upstream_mode <= 2 && p->downstream_mode <= 1;
+}
+
+enum gpon_packet_result gpon_legacy_vlan_program_run(const struct gpon_legacy_vlan_program *p,
+						     bool downstream, struct gpon_vlan_packet *packet)
+{
+	if (!gpon_legacy_vlan_program_valid(p) || !packet || packet->tags > GPON_PACKET_TAGS)
+		return GPON_PACKET_INVALID;
+	if (downstream) {
+		if (p->downstream_mode && packet->tags) {
+			packet->tags--;
+			memmove(packet->tag, packet->tag + 1, packet->tags * sizeof(packet->tag[0]));
+			memset(&packet->tag[packet->tags], 0, sizeof(packet->tag[0]));
+		}
+	} else if (p->upstream_mode) {
+		if (p->upstream_mode == 1 && packet->tags) {
+			/* Overwrite the complete TCI, including PCP and DEI. Existing
+			 * TPIDs and any inner tags remain those of the received frame. */
+			packet->tag[0].tci = p->tci;
+		} else {
+			if (packet->tags == GPON_PACKET_TAGS)
+				return GPON_PACKET_DISCARD;
+			memmove(packet->tag + 1, packet->tag, packet->tags * sizeof(packet->tag[0]));
+			packet->tags++;
+			packet->tag[0].tpid = 0x8100;
+			packet->tag[0].tci = p->tci;
+		}
+	}
+	return GPON_PACKET_FORWARD;
 }
 
 bool gpon_packet_write(u8 *frame, unsigned int *length, unsigned int capacity,

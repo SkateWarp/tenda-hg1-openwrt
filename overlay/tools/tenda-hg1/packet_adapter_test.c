@@ -312,6 +312,42 @@ static void manual_receive_cases(void)
     CHECK(luna_manual_receive.error==-ENODEV&&!luna_manual_receive.count);cases++;
 }
 
+static void legacy_policy_owners(void)
+{
+    for(unsigned veip=0;veip<2;veip++) {
+        struct omci_packet_decision d,previous;u8 bytes[96];unsigned length;
+        fresh(veip);del(171,1);
+        legacy_vlan_create(42,veip?11:10,veip?OMCI_VEIP_INST:0x101,2,0xb1f4,1);
+        CHECK(luna_packet_compile(requested,64)==1);luna_packet_candidate_withdraw();
+        luna_data.armed.gem=500;luna_data.armed.alloc=1000;luna_data.armed.installed=true;
+        luna_rx_valid[1]=true;luna_rx_gem[1]=500;CHECK(luna_packet_publish());
+        frame(bytes,100);length=64;
+        CHECK(luna_gpon_packet_prepare(bytes,length,false,0,&d) && d.flow==1);
+        CHECK(d.packet.tags==2 && d.packet.tag[0].tci==0xb1f4 && d.packet.tag[1].tci==100);
+        CHECK(luna_gpon_packet_validate(&d) && gpon_packet_write(bytes,&length,sizeof(bytes),&d.packet));
+        CHECK(length==68 && bytes[12]==0x81 && bytes[14]==0xb1 && bytes[15]==0xf4);
+        CHECK(bytes[16]==0x81 && bytes[18]==0 && bytes[19]==100 && bytes[20]==0x88 && bytes[21]==0x8e);
+        CHECK(luna_gpon_packet_prepare(bytes,length,true,500,&d));
+        CHECK(d.packet.tags==1 && d.packet.tag[0].tci==100 && luna_gpon_packet_validate(&d));
+        CHECK(gpon_packet_write(bytes,&length,sizeof(bytes),&d.packet));
+        CHECK(length==64 && bytes[14]==0 && bytes[15]==100 && bytes[16]==0x88 && bytes[17]==0x8e);
+        previous=d;
+        const u8 changed[]={0,200};set(78,42,OMCI_ATTR_BIT(2),changed,2,OMCI_RC_OK);
+        CHECK(luna_packet_compile(requested,64)==1);luna_packet_candidate_withdraw();
+        CHECK(!luna_gpon_packet_validate(&previous));CHECK(luna_packet_publish());
+        CHECK(luna_gpon_packet_prepare(bytes,length,false,0,&d) && d.packet.tag[0].tci==200);
+        /* A conflicting operation withdraws this route without authorizing
+         * a stale decision prepared from the previous immutable snapshot. */
+        evto(1,veip?10:2,veip?OMCI_VEIP_INST:0x101);
+        CHECK(!luna_packet_compile(requested,64));luna_packet_candidate_withdraw();
+        CHECK(!luna_gpon_packet_validate(&d) && !luna_packet_publish());
+        del(171,1);del(78,42);
+        CHECK(luna_packet_compile(requested,64)==1);luna_packet_candidate_withdraw();CHECK(luna_packet_publish());
+        CHECK(luna_gpon_packet_prepare(bytes,length,false,0,&d) && d.packet.tags==1 && d.packet.tag[0].tci==100);
+        cases++;
+    }
+}
+
 static void manual_receive_bounds(void)
 {
     struct omci_service_route route={.uni_class=329,.uni_inst=0x101,.direction=2};
@@ -338,7 +374,7 @@ static void manual_receive_bounds(void)
 
 int main(void)
 {
-    manual_receive_bounds();manual_receive_cases();downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();
+    manual_receive_bounds();manual_receive_cases();downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;
 }

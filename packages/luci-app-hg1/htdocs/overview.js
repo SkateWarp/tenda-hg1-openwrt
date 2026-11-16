@@ -59,13 +59,15 @@ function serviceModel(route, active) {
     var running = installed === route.direction ? _('Policy active') :
         installed === 1 ? _('Upstream active; downstream pending') : _('Downstream active; upstream pending');
     var programs = (route.programs || []).filter(function(index) { return index != null; }).length;
+    var legacyPrograms = (route.legacy || []).filter(function(index) { return index != null; }).length;
+    programs += legacyPrograms;
     return {
         interfaceName: route.uni_class === 329 ? _('VEIP') : _('Ethernet UNI'),
         direction: route.direction === 1 ? '←' : route.direction === 2 ? '→' : '↔',
-        state: blocked ? _('Operation not supported') : locked ? _('Locked by the OLT') : active ? running : _('Provisioned; policy not installed'),
+        state: legacyPrograms && (route.blocked & 1) ? _('Conflicting VLAN operations') : blocked ? _('Operation not supported') : locked ? _('Locked by the OLT') : active ? running : _('Provisioned; policy not installed'),
         pending: blocked || locked || !active,
         allocation: route.alloc == null ? _('Allocation not assigned') : _('Allocation %s').format(route.alloc),
-        action: programs ? _('VLAN policies: %s').format(programs) : _('No extended VLAN operation'),
+        action: programs ? _('VLAN policies: %s').format(programs) : _('No VLAN operation'),
         priority: route.mapper == null ? null : Array.from({ length: 8 }, function(_, i) { return i; })
             .filter(function(i) { return route.pbit_mask & (1 << i); }).join(', ')
     };

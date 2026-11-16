@@ -8,8 +8,9 @@
 #define OMCI_POLICY_ROUTES 64
 #define OMCI_POLICY_MAPPERS 16
 #define OMCI_POLICY_FILTERS 16
+#define OMCI_POLICY_LEGACY_PROGRAMS 16
 #define OMCI_POLICY_ABSENT 0xff
-#define OMCI_POLICY_LEGACY_VLAN 1
+#define OMCI_POLICY_TAG_CONFLICT 1
 #define OMCI_POLICY_MAC_FILTER 2
 #define OMCI_POLICY_PREASSIGN 4
 #define OMCI_POLICY_FDB_REQUIRED 8
@@ -26,6 +27,7 @@ struct omci_policy_filter {
 struct omci_policy_route {
 	struct omci_service_route path;
 	u8 program[OMCI_SERVICE_STAGE_N];
+	u8 legacy[OMCI_SERVICE_STAGE_N], legacy_mask;
 	u8 mapper, filter[2], blocked; /* filter[0] UNI, filter[1] ANI */
 };
 
@@ -36,9 +38,10 @@ struct omci_service_policy {
 	struct omci_service_graph_stats graph;
 	struct omci_policy_route route[OMCI_POLICY_ROUTES];
 	struct gpon_vlan_program program[GPON_EXT_VLAN_MAX];
+	struct gpon_legacy_vlan_program legacy[OMCI_POLICY_LEGACY_PROGRAMS];
 	struct omci_policy_mapper mapper[OMCI_POLICY_MAPPERS];
 	struct omci_policy_filter filter[OMCI_POLICY_FILTERS];
-	u8 routes, programs, mappers, filters;
+	u8 routes, programs, mappers, filters, legacy_programs;
 	bool ready;
 };
 

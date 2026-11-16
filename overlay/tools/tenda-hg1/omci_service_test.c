@@ -480,6 +480,10 @@ static void evto(u16 inst,u8 type,u16 ptr)
 {
     u8 b[3]={type,ptr>>8,ptr};create(171,inst,b,3);
 }
+static void legacy_vlan_create(u16 inst,u8 association,u16 target,u8 up,u16 tci,u8 ds)
+{
+    u8 b[7]={up,tci>>8,tci,ds,association,target>>8,target};create(78,inst,b,7);
+}
 static void simple(bool veip)
 {
     reset();bridge(1);ctp(1,500,0x8001,3);iw(266,1,1,1,1);

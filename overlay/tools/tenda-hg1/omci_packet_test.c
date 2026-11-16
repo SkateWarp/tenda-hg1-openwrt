@@ -346,6 +346,77 @@ static void bridge_filters(void)
     }
     a.n=13;CHECK(gpon_vlan_admit_packet(&a,&p,true,false)==GPON_PACKET_INVALID);
 }
+static void legacy_vlan(void)
+{
+    struct gpon_legacy_vlan_program v={.tci=0xb1f4,.upstream_mode=1,.downstream_mode=1};
+    static const u8 replaced[]={0x88,0xa8,0xb1,0xf4,0x81,0,0x30,0x29,0x88,0x64};
+    static const u8 prepended[]={0x81,0,0xb1,0xf4,0x88,0xa8,0xa0,0x64,0x81,0,0x30,0x29,0x88,0x64};
+    static const u8 stripped[]={0x81,0,0x30,0x29,0x88,0x64};
+    for(unsigned mode=1;mode<=2;mode++) {
+        ethernet(2,0x8864);put16(frame+14,0xa064);put16(frame+18,0x3029);
+        struct gpon_vlan_packet p=parse();v.upstream_mode=mode;
+        CHECK(gpon_legacy_vlan_program_valid(&v));
+        CHECK(gpon_legacy_vlan_program_run(&v,false,&p)==GPON_PACKET_FORWARD);on_wire(&p);
+        CHECK(!memcmp(frame+12,mode==1?replaced:prepended,mode==1?sizeof(replaced):sizeof(prepended)));
+        scenarios++;
+    }
+    ethernet(2,0x8864);put16(frame+14,0xa064);put16(frame+18,0x3029);
+    struct gpon_vlan_packet p=parse();
+    /* Downstream strips any outer TCI, rather than filtering on v.tci. */
+    CHECK(gpon_legacy_vlan_program_run(&v,true,&p)==GPON_PACKET_FORWARD);on_wire(&p);
+    CHECK(!memcmp(frame+12,stripped,sizeof(stripped)));scenarios++;
+    for(unsigned up=0;up<=2;up++)for(unsigned ds=0;ds<=1;ds++)for(unsigned n=0;n<=4;n++) {
+        v.upstream_mode=up;v.downstream_mode=ds;
+        for(unsigned downstream=0;downstream<2;downstream++) {
+            ethernet(n,0x888e);p=parse();struct gpon_vlan_packet before=p;
+            enum gpon_packet_result rc=gpon_legacy_vlan_program_run(&v,downstream,&p);
+            if(!downstream && up==2 && n==4) {
+                CHECK(rc==GPON_PACKET_DISCARD && !memcmp(&p,&before,sizeof(p)));
+            } else {
+                CHECK(rc==GPON_PACKET_FORWARD);
+                if(downstream) {
+                    CHECK(p.tags==n-(ds&&n));
+                    for(unsigned i=0;i<p.tags;i++)CHECK(!memcmp(&p.tag[i],&before.tag[i+(ds&&n)],sizeof(p.tag[i])));
+                } else if(up==1 && n) {
+                    CHECK(p.tags==n && p.tag[0].tci==v.tci && p.tag[0].tpid==0x88a8);
+                    CHECK(!memcmp(p.tag+1,before.tag+1,sizeof(p.tag)-sizeof(p.tag[0])));
+                } else if(up) {
+                    CHECK(p.tags==n+1 && p.tag[0].tci==v.tci && p.tag[0].tpid==0x8100);
+                    CHECK(!memcmp(p.tag+1,before.tag,n*sizeof(p.tag[0])));
+                } else CHECK(!memcmp(&p,&before,sizeof(p)));
+                CHECK(p.ether_offset==before.ether_offset && p.ethertype==before.ethertype);
+                on_wire(&p);
+            }
+            scenarios++;
+        }
+    }
+    /* No VID, PCP or DEI bits may be interpreted as ME 171 sentinels. */
+    for(unsigned tci=0;tci<=65535;tci++) {
+        v.tci=tci;v.upstream_mode=1;v.downstream_mode=0;
+        ethernet(1,0x8863);p=parse();
+        CHECK(gpon_legacy_vlan_program_run(&v,false,&p)==GPON_PACKET_FORWARD);
+        CHECK(p.tags==1 && p.tag[0].tci==tci && p.tag[0].tpid==0x88a8);
+        v.upstream_mode=2;p.tags=0;
+        CHECK(gpon_legacy_vlan_program_run(&v,false,&p)==GPON_PACKET_FORWARD);
+        CHECK(p.tags==1 && p.tag[0].tci==tci && p.tag[0].tpid==0x8100);
+        scenarios++;
+    }
+    for(unsigned up=0;up<256;up++)for(unsigned ds=0;ds<3;ds++) {
+        v.upstream_mode=up;v.downstream_mode=ds;
+        if(up<=2 && ds<=1)continue;
+        struct gpon_vlan_packet before=p;
+        CHECK(!gpon_legacy_vlan_program_valid(&v));
+        CHECK(gpon_legacy_vlan_program_run(&v,false,&p)==GPON_PACKET_INVALID);
+        CHECK(gpon_legacy_vlan_program_run(&v,true,&p)==GPON_PACKET_INVALID);
+        CHECK(!memcmp(&p,&before,sizeof(p)));scenarios++;
+    }
+    v.upstream_mode=v.downstream_mode=0;p.tags=5;
+    CHECK(gpon_legacy_vlan_program_run(&v,false,&p)==GPON_PACKET_INVALID);
+    CHECK(!gpon_legacy_vlan_program_valid(NULL));
+    CHECK(gpon_legacy_vlan_program_run(NULL,false,&p)==GPON_PACKET_INVALID);
+    CHECK(gpon_legacy_vlan_program_run(&v,false,NULL)==GPON_PACKET_INVALID);
+}
+
 static void number(unsigned n)
 {
     char buf[16],*p=buf+sizeof(buf);*--p=0;
@@ -356,7 +427,7 @@ int main(void)
 #ifndef __mips__
     setbuf(stdout,NULL);
 #endif
-    directions();table_cases();priority_only_structure();all_vlans_and_priorities();classifiers();ip_and_dscp();boundaries();bridge_filters();
+    directions();table_cases();priority_only_structure();all_vlans_and_priorities();classifiers();ip_and_dscp();boundaries();bridge_filters();legacy_vlan();
     puts("Production OMCI packet interpreter: PASS; assertions / scenarios:");
     number(checks);number(scenarios);return 0;
 }

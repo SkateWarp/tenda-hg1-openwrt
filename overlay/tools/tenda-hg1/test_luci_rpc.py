@@ -176,6 +176,29 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertFalse(got['packet_engine_active'])
         self.assertEqual(got['routes'], [])
 
+    def test_legacy_vlan_programs_are_bounded_and_resolve_to_typed_stages(self):
+        data = self.service_fixture()
+        data['legacy'] = [dict(inst=42, tci=0xb1f4, upstream_mode=2, downstream_mode=1)]
+        data['routes'][0]['legacy'] = [None,None,None,None,0]
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        got = self.call('overview')['services']
+        self.assertEqual(got['legacy'], data['legacy'])
+        self.assertEqual(got['routes'][0]['legacy'], data['routes'][0]['legacy'])
+        for key,value in [('upstream_mode',3),('downstream_mode',2),('tci',65536),('inst',-1)]:
+            changed = json.loads(json.dumps(data))
+            changed['legacy'][0][key] = value
+            (self.root/'proc/gpon_services').write_text(json.dumps(changed))
+            self.assertIsNone(self.call('overview')['services'])
+        data['routes'][0]['legacy'] = [0,None,None,None,None]
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        self.assertIsNone(self.call('overview')['services'])
+        data['routes'][0]['blocked'] = 1
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        self.assertEqual(self.call('overview')['services']['routes'][0]['blocked'], 1)
+        data['routes'][0]['legacy'][0] = 1
+        (self.root/'proc/gpon_services').write_text(json.dumps(data))
+        self.assertIsNone(self.call('overview')['services'])
+
     def test_service_installation_preserves_direction_and_rejects_invalid_masks(self):
         for direction,installed in [(3,1),(3,2),(3,3),(1,1),(2,2)]:
             data=self.service_fixture()

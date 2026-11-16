@@ -445,7 +445,7 @@
       "bytes": 1155,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "a6fffc9c98542cdc18b7c46f6109761ee3b07566be1b7409a9005915a02cf51e",
+      "sha256": "ab50387c817c7f22d03761d4aa9e7a4e72760635df049cc7c21ac850420aeb4a",
       "source": "packages/luci-app-hg1/Makefile"
     },
     {
@@ -470,10 +470,10 @@
       "source": "packages/luci-app-hg1/htdocs/overview.css"
     },
     {
-      "bytes": 15126,
+      "bytes": 15328,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/htdocs/overview.js",
-      "sha256": "e3718bd101e62f32472c2897af28c9a77b1ef7831b7d8358a471a680a71807d6",
+      "sha256": "467dd8e9f6d274d8d66f6b5b8a2b6208eab3a3433f1885917b86e7e7bd6cb7d4",
       "source": "packages/luci-app-hg1/htdocs/overview.js"
     },
     {
@@ -505,10 +505,10 @@
       "source": "packages/luci-app-hg1/root/acl.json"
     },
     {
-      "bytes": 13844,
+      "bytes": 14591,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
-      "sha256": "f7cf36783d34a1f53365c22484b3e601e444d86035883a938fa7efd156963f2a",
+      "sha256": "3e718c119957fd0383f0cc42564eed7bc9fae1062b9ba757ce257b99f211e7a8",
       "source": "packages/luci-app-hg1/root/hg1.uc"
     },
     {
@@ -743,11 +743,11 @@
       "sha256": "1b21c0afb7598541cdaa4c2d1e3d1308cd8eedea7b2aeccb717fda233d326397"
     },
     {
-      "bytes": 26457,
+      "bytes": 26663,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
-      "sha256": "9a12513bcc7ced6369d59cb73be022b5c3c1c7c249689192f5332a3e74e7b5d5"
+      "sha256": "ae311f9a21944a63ee8f37d6525c497b0bfb5f41150465f4823681ecd0799aac"
     },
     {
       "bytes": 9059,
@@ -771,18 +771,25 @@
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_huawei.h"
     },
     {
-      "bytes": 133920,
+      "bytes": 2986,
+      "mode": 420,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_legacy.inc",
+      "sha256": "ae0020a3db0e8c9a12b1e39908770ed9c35b41a9a22d4f51d4370bc4d1fb0fa9",
+      "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_legacy.inc"
+    },
+    {
+      "bytes": 134217,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
-      "sha256": "f0c751cce60e14805b851e73a734f5d33448a74141c37b7012c236a33d30a3cf"
+      "sha256": "f7c7b99ca1e25b675ce38f1f9c80d74541ee6bd654b9f8b75e106a53fb1b7f6b"
     },
     {
-      "bytes": 44515,
+      "bytes": 44546,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
-      "sha256": "004c2989c5a1393cac1981acbadd5e51bd631a3c247cd02eb438450666455041"
+      "sha256": "6327ef6d60377325357acd18037177bfc6ee855b2732decb413d5eb370c1d17b"
     },
     {
       "bytes": 927,
@@ -806,31 +813,31 @@
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib_abi.h"
     },
     {
-      "bytes": 16534,
+      "bytes": 17719,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.c",
-      "sha256": "46f99de1d9ed9ef491e7b4323889ce5466dda0c4e73d47f7190073c9301e68d1",
+      "sha256": "f0ead25dbd5282ce195ab428b726b90454765758a5b49c0fd53594aaf61e1dee",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.c"
     },
     {
-      "bytes": 2383,
+      "bytes": 2864,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.h",
-      "sha256": "0580a30f3a37199230cc4a8bfad3b42d410ed0b037c3ac9625f72ea1cc21239f",
+      "sha256": "1278eb0c7db75b19e767b31face6bdc42b9c521f271046a8da51bfd4f2147400",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_packet.h"
     },
     {
-      "bytes": 4535,
+      "bytes": 4834,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.c",
-      "sha256": "8fa126997078c5df163c4e67280ee84aa2ab74ecb596507f2db01216329eb2bc",
+      "sha256": "af61e9d9dfa5b253197dca88e95cc1e94d67f8aa9e57aed8d877ad2bfea5180f",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.c"
     },
     {
-      "bytes": 2328,
+      "bytes": 2502,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.h",
-      "sha256": "6b0c8ea4251d320b6da69ef544888b9ed7a310335cbacdb2ddb2372525ba1511",
+      "sha256": "4242ae7d4a13d72b5ac74c9d67c9ce082a0715b4fb8b0ba5c2a46ae336efee1e",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_policy.h"
     },
     {
@@ -855,18 +862,18 @@
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.h"
     },
     {
-      "bytes": 15019,
+      "bytes": 14880,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc",
-      "sha256": "ed9a456b2ab8f1d0950f977444b64a623dacb91e4b9c2305f97100089f52225f",
+      "sha256": "888686eed8ba63af5322ba02e16d0b4d27435c88b89df9405b0ff8acad083592",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc"
     },
     {
-      "bytes": 47926,
+      "bytes": 48526,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h",
-      "sha256": "45efd0d1f862fdff285f7f9461585afb12a19115bc3edbbf4037d7ec84823fd3"
+      "sha256": "2226634a40b4ec6774474793ad1e58da270817a16dfb1b50eb28ade47b2227fa"
     },
     {
       "bytes": 40846,
@@ -1149,10 +1156,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_rx_binding.inc"
     },
     {
-      "bytes": 3595,
+      "bytes": 4127,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc",
-      "sha256": "ee4ad2170e4ba319540bfd253131c2d5c4e0247239f0b87fa520197a2a7c40f5",
+      "sha256": "f34eebd95f49eb0136d8a399161ce6785e6e791eea8f367c72343f4697b78a20",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc"
     },
     {
@@ -1296,6 +1303,13 @@
       "source": "overlay/tools/tenda-hg1/KERNEL-REVIEW.md"
     },
     {
+      "bytes": 4592,
+      "mode": 420,
+      "path": "tools/tenda-hg1/LEGACY-VLAN.md",
+      "sha256": "38b5d7ebbf7c33351f9d2c9269715089d3a1a422f4bf8d0ac07640f190d5c46a",
+      "source": "overlay/tools/tenda-hg1/LEGACY-VLAN.md"
+    },
+    {
       "bytes": 11564,
       "mode": 420,
       "path": "tools/tenda-hg1/LUCI.md",
@@ -1345,10 +1359,10 @@
       "source": "overlay/tools/tenda-hg1/OMCI-MIB.md"
     },
     {
-      "bytes": 15130,
+      "bytes": 15359,
       "mode": 420,
       "path": "tools/tenda-hg1/OMCI-SERVICE-POLICY.md",
-      "sha256": "1a25bad4c962341387209d551568b76c75673c7cad2dbba50fc2499ef422a3f9",
+      "sha256": "446ab43370bbd60b40f9e5961cd34400392518ffea90c0d1c59c7f7f15cfe406",
       "source": "overlay/tools/tenda-hg1/OMCI-SERVICE-POLICY.md"
     },
     {
@@ -1646,10 +1660,17 @@
       "source": "overlay/tools/tenda-hg1/omci_huawei_test.c"
     },
     {
-      "bytes": 18922,
+      "bytes": 11852,
+      "mode": 420,
+      "path": "tools/tenda-hg1/omci_legacy_test.c",
+      "sha256": "3ae820fd8fe2c06931abf6bfc1675e596726eb3caefbe0bfdaba12308f90a2bf",
+      "source": "overlay/tools/tenda-hg1/omci_legacy_test.c"
+    },
+    {
+      "bytes": 22869,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_packet_test.c",
-      "sha256": "28c9b40fe0ecb12760c09b661176d4867d973bf49ac0d94bf1439289f6a8f06c",
+      "sha256": "22c5989a3fd474df7141c28353ee3479ab85d39399d64be3911ef82eb5c3a730",
       "source": "overlay/tools/tenda-hg1/omci_packet_test.c"
     },
     {
@@ -1660,10 +1681,10 @@
       "source": "overlay/tools/tenda-hg1/omci_queue_test.c"
     },
     {
-      "bytes": 33336,
+      "bytes": 33508,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_service_test.c",
-      "sha256": "c4aef27b5d96656d4dcf7f03dde1afc2a9a6f5996eedeed529406877351d31fd",
+      "sha256": "6a4e899f60bfce865ebd2ef366e2a5a5fea4c29196bfd4dd7c6de41f059216a5",
       "source": "overlay/tools/tenda-hg1/omci_service_test.c"
     },
     {
@@ -1702,10 +1723,10 @@
       "source": "overlay/tools/tenda-hg1/package_image.py"
     },
     {
-      "bytes": 19135,
+      "bytes": 21537,
       "mode": 420,
       "path": "tools/tenda-hg1/packet_adapter_test.c",
-      "sha256": "adfee0772b5bbb7c6684c1b76618b3e106af8c9282d6885769dbc16b4ac62079",
+      "sha256": "7151ae4fc7adc60a9223dbc033245ef8ea7f66b1ad9bd158e794fcab73a85851",
       "source": "overlay/tools/tenda-hg1/packet_adapter_test.c"
     },
     {
@@ -2045,10 +2066,10 @@
       "source": "overlay/tools/tenda-hg1/test_jffs2_whiteout.c"
     },
     {
-      "bytes": 4383,
+      "bytes": 4882,
       "mode": 420,
       "path": "tools/tenda-hg1/test_luci_diagram.py",
-      "sha256": "a62bb1f1368cba2901696a70bd7525cb6c6ff10dee316e7bf4828d47bfd468b7",
+      "sha256": "40a257849690ad9f84d208c98f3c863b94afaff40bb8d46604d0e39f4dfe1630",
       "source": "overlay/tools/tenda-hg1/test_luci_diagram.py"
     },
     {
@@ -2059,10 +2080,10 @@
       "source": "overlay/tools/tenda-hg1/test_luci_optical_reload.py"
     },
     {
-      "bytes": 13234,
+      "bytes": 14661,
       "mode": 420,
       "path": "tools/tenda-hg1/test_luci_rpc.py",
-      "sha256": "89977012c20da457e0beeff7a79ec342b21936f3764b54d0d606c56bdf29abd0",
+      "sha256": "f364a93ec28dac7175a7ef1cea8d42589df63c46d4831b675c960a2a71e28e1f",
       "source": "overlay/tools/tenda-hg1/test_luci_rpc.py"
     },
     {
@@ -2122,10 +2143,10 @@
       "source": "overlay/tools/tenda-hg1/test_omci_queue.py"
     },
     {
-      "bytes": 7356,
+      "bytes": 7900,
       "mode": 420,
       "path": "tools/tenda-hg1/test_omci_services.py",
-      "sha256": "32c31982d464d9ac9b7bad3dd748d8ba1eef5ba06778705d67439a1bc15f6ee2",
+      "sha256": "26795e641413dc54f743977f6e06b27c7bbf3fe58fee4b51b7a8f3fad7ad1f1e",
       "source": "overlay/tools/tenda-hg1/test_omci_services.py"
     },
     {
@@ -2305,9 +2326,9 @@
       ]
     },
     {
-      "bytes": 274847,
+      "bytes": 276408,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "443c8d2f4b06a24d23f640a9f4dd254aeb1c3fa0888e07d0f9bd4fb3fe894d03",
+      "sha256": "6e1f5a364d3c1be7160c78dece9b365c0c275d488e3acd9da5b053cc519810c3",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c",

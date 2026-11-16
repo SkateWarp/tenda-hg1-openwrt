@@ -58,6 +58,15 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 			else
 				seq_printf(s, "%u", r->program[j]);
 		}
+		seq_puts(s, "],\"legacy\":[");
+		for (j = 0; j < OMCI_SERVICE_STAGE_N; j++) {
+			if (j)
+				seq_putc(s, ',');
+			if (!(r->legacy_mask & (1u << j)))
+				seq_puts(s, "null");
+			else
+				seq_printf(s, "%u", r->legacy[j]);
+		}
 		seq_puts(s, "],\"filters\":[");
 		for (j = 0; j < 2; j++) {
 			if (j)
@@ -82,6 +91,13 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 			seq_putc(s, '"');
 		}
 		seq_puts(s, "]}");
+	}
+	seq_puts(s, "],\"legacy\":[");
+	for (i = 0; i < p->legacy_programs; i++) {
+		const struct gpon_legacy_vlan_program *v = &p->legacy[i];
+
+		seq_printf(s, "%s{\"inst\":%u,\"tci\":%u,\"upstream_mode\":%u,\"downstream_mode\":%u}",
+			   i ? "," : "", v->inst, v->tci, v->upstream_mode, v->downstream_mode);
 	}
 	seq_puts(s, "],\"filters\":[");
 	for (i = 0; i < p->filters; i++) {

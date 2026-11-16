@@ -398,6 +398,8 @@ static int omci_policy_program(struct omci_policy_build *b, u16 inst)
 	return p->programs++;
 }
 
+#include "gpon_omci_legacy.inc"
+
 static int omci_policy_filter_copy(struct omci_policy_build *b, u16 inst)
 {
 	struct omci_service_policy *p = b->policy;
@@ -486,10 +488,9 @@ static int omci_policy_collect(void *ctx, const struct omci_service_route *path)
 				r->blocked |= OMCI_POLICY_FDB_REQUIRED;
 		}
 	}
-	/* Legacy ME 78 is a separate operation with different association rules.
-	 * Until its executor is available, do not silently skip it on this ONU. */
-	if (omci_mib_has_class(b->onu, OMCI_ME_VLAN_TAG_OP))
-		r->blocked |= OMCI_POLICY_LEGACY_VLAN;
+	index = omci_policy_legacy_collect(b, r);
+	if (index < 0)
+		return index;
 	p->routes++;
 	return 0;
 }
