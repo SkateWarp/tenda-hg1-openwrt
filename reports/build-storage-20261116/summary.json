@@ -1,0 +1,60 @@
+{
+  "status": "PASS_HOST_CACHE_RELOCATION",
+  "copy": {
+    "inventory": {
+      "sha256": "a0f4de6f1b50f581bb1249214307e9ddedc8b62c78eb61d738ede01ee8012df8",
+      "entries": 339308,
+      "files": 315121,
+      "bytes": 4921215471
+    },
+    "hashes_modes_owners_symlinks_hardlinks_match": true,
+    "source_unchanged_before_switch": true,
+    "architecture_cache_copied": false
+  },
+  "activation": {
+    "full_build_root_mounted_from_verified_image": true,
+    "architecture_child_mounted_from_verified_image": true,
+    "active_inventory_matches": true,
+    "old_generated_c_copy_removed_after_verification": true
+  },
+  "guard": {
+    "requires_full_build_root": true,
+    "before_mount_status": "REFUSED_GUARD",
+    "before_mount_build_started": false,
+    "after_mount_status": "PASS_CHECK_ONLY",
+    "after_mount_build_started": false,
+    "check_interval_during_build_seconds": 20,
+    "minimum_available_bytes": 8589934592,
+    "executed_scope": "New parent-mount option tested with real refusal and acceptance in check-only mode; no firmware rebuild or new build-bound monitoring run."
+  },
+  "cross_compiler": {
+    "staged_compiler_elf32_big_endian_mips": true,
+    "staged_compiler_object_sha256": "15b94c577125fcc220edb94a52c61472b89f8aa8a0407a67deca9590d682c1aa",
+    "relocated_build_tree_compiler_status": "PASS",
+    "relocated_build_tree_assembly_sha256": "f69be8ee0c403372b17c7ad8de4a536640a961d2758c732925844c526eadd5b5"
+  },
+  "artifact_recheck": {
+    "checked_at_utc": "2026-11-16T11:39:25.336574+00:00",
+    "checks": {
+      "bank_structure_and_fit": true,
+      "board_and_effective_kernel_config": true,
+      "rootfs_contents_and_expected_httpd": true,
+      "upgrade_package_and_installation_instructions": true
+    },
+    "status": "PASS",
+    "verified_build_id": "2026-11-16T10:17:07.179795+00:00"
+  },
+  "storage": {
+    "windows_c_before_trim_available_bytes": 9343152128,
+    "windows_c_after_trim_available_bytes": 9343152128,
+    "trim_exit_code": 0,
+    "reported_trim_ranges_are_not_windows_reclaim": true,
+    "windows_reclaim_measured_by_this_trim": 0
+  },
+  "firmware_source_manifest_sha256": "f81949dd93ac4c4adcca5485ab94973a3341893af0ac9199561717084f9f924f",
+  "firmware_source_changed": false,
+  "firmware_rebuilt": false,
+  "physical_device_access": false,
+  "saved_identity_notification_pending": true,
+  "active_firmware_objective_complete": false
+}

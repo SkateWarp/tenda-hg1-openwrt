@@ -2,7 +2,7 @@
 
 Temporary source reconstructions can consume Windows capacity even when Linux reports ample virtual disk space. Deleting a directory frees Linux blocks but does not establish how many bytes Windows reclaimed from the distribution's virtual disk. The host workflow checks the actual Windows backing drive with [check_host_space.py](tools/check_host_space.py). The [local build guard](tools/guarded_build.py) repeats the mount and capacity checks every 20 seconds during compilation and stops its process group if the target escapes the verified cache or a reserve becomes unavailable. The qualified runs record measurements separately from filesystem trimming ranges.
 
-Verification caches now have a separate ext4 image on E, mounted at `/home/anyelo/hg1-work-cache`. The selected filesystem preserves executable modes, relative links and Git/feed metadata while keeping its cache writes in the image on E. The current image was expanded online from 16 to 32 GiB. The active architecture build directory is also bound to a verified directory within that filesystem. The WSL distribution, SDK and device backups keep their existing locations; this local storage work is separate from the deferred CI service.
+Verification caches now have a separate ext4 image on E, mounted at `/home/anyelo/hg1-work-cache`. The selected filesystem preserves executable modes, relative links and Git/feed metadata while keeping its cache writes in the image on E. The current image was expanded online from 16 to 32 GiB. The active `build_dir`, including host tools and the cross-compiler build, is bound to a verified directory within that filesystem. Its architecture target retains a separate child bind mount. The WSL distribution, SDK and device backups keep their existing locations; this local storage work is separate from the deferred CI service.
 
 The [cache utility](tools/wsl_cache.py) creates only a new image. It refuses to reformat an existing file, hide an occupied directory or overwrite a prepared checkout. It verifies the exact loop-device backing file before accepting a mount. Its `prepare` action establishes that mount before invoking the normal pinned-source preparer, with an 8 GiB reserve checked for the cache filesystem, C and the selected Windows backing drive. An absent mount is an error rather than a successful check of the distribution filesystem.
 
@@ -46,13 +46,17 @@ Completed Linux reconstruction caches are archived to E and compared before remo
 
 OpenWrt removes and recreates its kernel build directory during normal preparation. The first guarded build after moving that directory detected that the symlink had been replaced and stopped the job. Its replacement uses the architecture directory as the parent bind mount, so removing a kernel subdirectory continues to write to E. The copy was compared by hashes, modes and symlink targets before its old C copy was removed. The [downstream retirement report](reports/downstream-retirement-20261116/README.md) records the refused arrangement, verified copy, online expansion and successful guarded build separately.
 
-After a WSL restart, first mount and verify the backing image, then restore this existing target cache onto its empty original mountpoint. The example below applies to the already verified local cache. A new checkout can instead be prepared entirely within the verified cache using the earlier procedure. Set hg1_tree to the matching prepared source tree and select a new report directory for each run.
+The later [host/toolchain relocation](reports/build-storage-20261116/README.md) extends that arrangement to the complete build root. It excludes the existing architecture mount from copying, verifies file contents, modes, owners, symlink targets and internal hardlinks, and checks that the original source remains unchanged. The original C copy is removed only after the active generated-tree inventory matches, the existing architecture child is mounted, and compiler and required-mount checks pass. This reduces future distribution-disk growth from host and cross-compiler rebuilds. `staging_dir`, source metadata and other distribution writes still require the C reserve; Linux block release alone is not reported as Windows capacity reclaimed.
+
+After a WSL restart, first mount and verify the backing image, then restore the full build root followed by its architecture child. The example below applies to the already verified local cache. A new checkout can instead be prepared entirely within the verified cache using the earlier procedure. Set hg1_tree to the matching prepared source tree and select a new report directory for each run.
 
 ```sh
 hg1_tree=/path/to/the/prepared/openwrt
 python3 tools/wsl_cache.py mount \
     --image /mnt/e/ONT/hg1-work-cache.ext4 \
     --mountpoint /home/anyelo/hg1-work-cache
+sudo mount --bind /home/anyelo/hg1-work-cache/hg1-build-root-20261116 \
+    "$hg1_tree/build_dir"
 sudo mount --bind /home/anyelo/hg1-work-cache/hg1-target-build-20261116 \
     "$hg1_tree/build_dir/target-mips_mips32_musl"
 python3 tools/guarded_build.py \
@@ -61,8 +65,9 @@ python3 tools/guarded_build.py \
     --cache-image /mnt/e/ONT/hg1-work-cache.ext4 \
     --cache-mount /home/anyelo/hg1-work-cache \
     --source-host-drive C \
+    --require-build-root-cache \
     --report-dir /mnt/e/ONT/next-local-build \
     --jobs 8
 ```
 
-The guard requires the architecture target directory to be a real mount of the same verified loop filesystem, and checks both the Linux cache capacity and the actual Windows C/E capacity. Its minimum is 8 GiB. An unmounted target is refused before a build starts. The guard and source tools are host utilities and are not installed on the ONT.
+The guard requires the architecture target directory to be a real mount of the same verified loop filesystem, and checks both the Linux cache capacity and the actual Windows C/E capacity. `--require-build-root-cache` additionally checks the parent `build_dir` mount on every pass. Use that option for this relocated local tree; an architecture-only mount cannot satisfy it. Its minimum is 8 GiB. An absent required mount is refused before a build starts. The guard and source tools are host utilities and are not installed on the ONT.

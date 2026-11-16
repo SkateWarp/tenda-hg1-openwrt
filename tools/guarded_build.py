@@ -22,6 +22,8 @@ def main():
     parser.add_argument('--report-dir', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=8)
     parser.add_argument('--check-only', action='store_true')
+    parser.add_argument('--require-build-root-cache', action='store_true',
+                        help='Also require build_dir itself to be mounted from the verified cache')
     args = parser.parse_args()
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     source = args.source.resolve()
@@ -49,15 +51,21 @@ def main():
             mount = mounted_image(image, cache)
             if not mount:
                 raise ValueError('cache image is not mounted')
-            found = subprocess.run(['findmnt', '--json', '--mountpoint', str(target),
-                                    '--output', 'SOURCE,FSTYPE,TARGET'],
-                                   check=True, capture_output=True, text=True, timeout=10)
-            mounts = json.loads(found.stdout)['filesystems']
-            if (len(mounts) != 1 or mounts[0]['fstype'] != 'ext4' or
-                    mounts[0]['source'].split('[', 1)[0] != mount['device'] or
-                    target.is_symlink() or target.stat().st_dev != cache.stat().st_dev):
-                raise ValueError('target directory is not mounted from the verified cache')
-            result['target_mount'] = mounts[0]
+
+            def cached_mount(directory):
+                found = subprocess.run(['findmnt', '--json', '--mountpoint', str(directory),
+                                        '--output', 'SOURCE,FSTYPE,TARGET'],
+                                       check=True, capture_output=True, text=True, timeout=10)
+                mounts = json.loads(found.stdout)['filesystems']
+                if (len(mounts) != 1 or mounts[0]['fstype'] != 'ext4' or
+                        mounts[0]['source'].split('[', 1)[0] != mount['device'] or
+                        directory.is_symlink() or directory.stat().st_dev != cache.stat().st_dev):
+                    raise ValueError(str(directory) + ' is not mounted from the verified cache')
+                return mounts[0]
+
+            result['target_mount'] = cached_mount(target)
+            if args.require_build_root_cache:
+                result['build_root_mount'] = cached_mount(source / 'build_dir')
             result['space'] = []
             for label, path, drive in (
                     ('source', source, args.source_host_drive),
