@@ -1,0 +1,60 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_DEPLOYMENT_PENDING",
+  "source_commit": "00d598153aedfad9859bef11bc40b8bbb84a4765",
+  "source_manifest_sha256": "3cbe6dcb6d876a2bd8c63d0e235c56434e48d413e51184389ff9c9b4fb2fbbee",
+  "checked_at_utc": "2026-11-16T03:05:53.167967+00:00",
+  "build_id": "2026-11-16T02:50:33.966267+00:00",
+  "images": {
+    "kernel": {
+      "bytes": 1424254,
+      "path": "unsigned-kernel.bin",
+      "sha256": "1732c23cc5cd89de8d0ad7d9a8e07b391c0700c654fbbefb8d879125f7a8ceb2"
+    },
+    "rootfs": {
+      "bytes": 3840992,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "d939bb8f8489a0a31d0938f9cf7e9e079b185ce1e2e07cee17c81824e1cda3ff"
+    },
+    "sysupgrade": {
+      "bytes": 5273855,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "33363b5d5aa6963cd807b617ce76cbb3b84e67254f331b8f8fd7199f0740b079"
+    },
+    "factory": {
+      "bytes": 7905280,
+      "path": "hg1-stock-migration.bin",
+      "sha256": "b21441606cfe2ea9b758c4f716150afd0738d935631df923deb1890398f3d65c"
+    }
+  },
+  "checks": {
+    "native_aes_assertions": 235357,
+    "native_aes_scenarios": 762,
+    "mips_aes_assertions": 235311,
+    "mips_aes_scenarios": 759,
+    "independent_previous_component_failures": 2,
+    "provisioner_tests": 26,
+    "staged_kernel_files": 255,
+    "reconstructed_build_inputs": 1135,
+    "packaging_checks": 14,
+    "qemu_control_checks": 6,
+    "signed_packages": 116,
+    "unchanged_rootfs_entries": 1126,
+    "package_size_only_changes": 26
+  },
+  "qemu_initial_attempt": "FAILED_REBOOT_WITH_FILESYSTEM_TEST_KERNEL_RECORDED_SEPARATELY",
+  "prior_userspace_evidence": {
+    "report": "../legacy-vlan-20261116/README.md",
+    "rootfs_sha256": "12545391d0b6efe9e45885e4ad2218ebf24700652697a303a09b8b90cfd2a180",
+    "status": "PRIOR_TEST_RESULTS_RETAINED_WITH_CONTENT_COMPARISON",
+    "browser_network_full_jffs2_and_package_upgrade_rerun_for_new_digest": false
+  },
+  "physical_hg1_kernel_booted": false,
+  "physical_access_this_milestone": false,
+  "new_image_flashed": false,
+  "live_olt_tested": false,
+  "active_aes_bank_qualified": false,
+  "physical_downstream_retirement_qualified": false,
+  "complete_asic_acceleration_qualified": false,
+  "last_installed_image_recorded_by_previous_milestone": "b08153d04a480f10dc94a928ab28ce0e250cb73767515018f16f36179f7c6afe",
+  "scope": "Production AES component tests, actual linked HG1 kernel inspection and exact new-rootfs QEMU control using a separate Malta kernel. No physical installation or optical operation. Earlier broad userspace tests retain their original image identity."
+}

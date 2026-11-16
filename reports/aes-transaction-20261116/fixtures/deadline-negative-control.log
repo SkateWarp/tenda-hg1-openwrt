@@ -1,0 +1,16 @@
+host: /home/anyelo/hg1-flash-preflight-20261114/l34-session-validation/timeout-investigation/mib-cli-firmware/tools/tenda-hg1/aes_key_lifecycle_test.c:324: final_completion_sample: Assertion `request()==6' failed.
+E
+======================================================================
+ERROR: test_wire_exchange_register_faults_and_retry (__main__.AesKeyLifecycleTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/tenda-hg1/test_aes_key_lifecycle.py", line 70, in test_wire_exchange_register_faults_and_retry
+    subprocess.run([str(host)], check=True, timeout=45, preexec_fn=no_core)
+  File "/usr/lib/python3.8/subprocess.py", line 516, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hg1-key-lifecycle-bh6t4nhn/host']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.858s
+
+FAILED (errors=1)

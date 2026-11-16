@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "checked_at_utc": "2026-11-16T02:59:13.614168+00:00",
+  "source_commit": "00d598153aedfad9859bef11bc40b8bbb84a4765",
+  "elf_sha256": "651e6d9812a8e729324ff845d0132e1325d3d92c30d2c2774f285c34ecf51eaf",
+  "symbols": [
+    "80248580 00000270 t luna_aes_proc_show"
+  ],
+  "aes_proc_handler_bytes": 624,
+  "full_proc_diagnostics_disabled": true,
+  "large_gpon_dump_handler_absent": true,
+  "small_aes_metadata_reader_linked": true,
+  "previous_elf_sections": {
+    "text": 4141012,
+    "data": 580812,
+    "bss": 224876
+  },
+  "candidate_elf_sections": {
+    "text": 4141416,
+    "data": 581112,
+    "bss": 224876
+  },
+  "section_delta": {
+    "text": 404,
+    "data": 300,
+    "bss": 0
+  },
+  "disassembly_sha256": "fcdcb3bbc09bbdabdcd53d9337e139e46c961196c1e3b12f4119efd8eaa831b1",
+  "scope": "Actual linked HG1 kernel, compiled with the small profile. This is a static inspection, not a boot of that kernel or a physical MMIO observation.",
+  "disassembled_register_read_offsets": [
+    "0x1048",
+    "0x3010",
+    "0x3020",
+    "0x3014",
+    "0x1048"
+  ],
+  "key_data_register_absent_from_reader": true
+}

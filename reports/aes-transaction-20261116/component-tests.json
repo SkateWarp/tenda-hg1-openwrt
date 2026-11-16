@@ -1,0 +1,78 @@
+{
+  "status": "PASS",
+  "source_commit": "00d598153aedfad9859bef11bc40b8bbb84a4765",
+  "checked_at_utc": "2026-11-16T03:01:20.908029+00:00",
+  "native": {
+    "assertions": 235357,
+    "scenarios": 762,
+    "address_and_undefined_sanitizers": true,
+    "production_proc_handler_and_formatter_executed": true
+  },
+  "big_endian_mips": {
+    "assertions": 235311,
+    "scenarios": 759,
+    "cpu_model": "QEMU 4Kc user emulation",
+    "freestanding_runtime": true,
+    "production_register_sampler_executed": true,
+    "proc_formatter_executed": false
+  },
+  "provisioner_tests": 26,
+  "negative_controls": {
+    "status": "PASS",
+    "checked_at_utc": "2026-11-16T02:52:03.038808+00:00",
+    "prior_source_commit": "cd7aced6c2b14d2aaa2d91c6f4873fa83dbd6138",
+    "baseline_files": {
+      "luna_aes.inc": {
+        "bytes": 3748,
+        "sha256": "98ecbe909863e870d36c57d86c7489ac2090cb459d4dc3bb75a0e7ad2aae4e46"
+      },
+      "luna_gpon.c": {
+        "bytes": 458451,
+        "sha256": "2e525a60cc513204582c6a72bd5c491ed755144dcb7f138a98ae9cf710e2bc3b"
+      }
+    },
+    "harness_sha256": "1c99c204b760d21771234422b34146f593aa17d3e14354e953ba1f5166afddb8",
+    "controls": [
+      {
+        "name": "rejected-negative-control",
+        "exit_code": 1,
+        "expected_assertions": [
+          "rejected_schedule",
+          "luna_gpon_data_ready()"
+        ],
+        "log_sha256": "d2683d067dc9b7644803842b62ff2b74457a157c36ac2ff1408b650eacf52562",
+        "status": "EXPECTED_REGRESSION_REPRODUCED"
+      },
+      {
+        "name": "deadline-negative-control",
+        "exit_code": 1,
+        "expected_assertions": [
+          "final_completion_sample",
+          "request()==6"
+        ],
+        "log_sha256": "77d320eeead902f19925767165da043aa5b33a1f3eeb0ad6c4b66eb2be73b523",
+        "status": "EXPECTED_REGRESSION_REPRODUCED"
+      }
+    ],
+    "scope": "Current harness with the unchanged previous transaction component and callbacks; current passive observer fallback permits compilation. Each independent host assertion reproduces the actual prior transaction bug, rather than a compilation error."
+  },
+  "logs": {
+    "aes-tests.log": {
+      "bytes": 218,
+      "sha256": "42943048c7e6225d35dc64062159a9da61db9c589716fd4206dbcf3b257a8824"
+    },
+    "provision-tests.log": {
+      "bytes": 125,
+      "sha256": "bee9d700d44d96f20e08b8456d7ff8b7254d0db9b558b407aaba7a6eb0baa77c"
+    },
+    "rejected-negative-control.log": {
+      "bytes": 1004,
+      "sha256": "d2683d067dc9b7644803842b62ff2b74457a157c36ac2ff1408b650eacf52562"
+    },
+    "deadline-negative-control.log": {
+      "bytes": 1000,
+      "sha256": "77d320eeead902f19925767165da043aa5b33a1f3eeb0ad6c4b66eb2be73b523"
+    }
+  },
+  "scope": "Actual production PLOAM core, Luna callbacks, AES transactions and passive observer. MMIO and kernel/packet services are explicit models; native-only formatting tests use seq/mutex/spinlock boundaries. No silicon AES-bank, GPON timing or decryption qualification."
+}

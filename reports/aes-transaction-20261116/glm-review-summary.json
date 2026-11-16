@@ -1,0 +1,80 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "00d598153aedfad9859bef11bc40b8bbb84a4765",
+  "reviews": [
+    {
+      "stage": "glm-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "max_output_tokens": 131072,
+      "returncode": 0,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 25026,
+        "input": 1896,
+        "output": 2356,
+        "reasoning": 18981,
+        "cache": {
+          "write": 0,
+          "read": 1793
+        }
+      },
+      "raw_transcript_sha256": "82d4ab3034b2652122f1ff5a37510e444c8ef4c2e02609782967fa60b9ca0fe0"
+    },
+    {
+      "stage": "glm-followup",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "max_output_tokens": 131072,
+      "returncode": 0,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 40048,
+        "input": 22112,
+        "output": 2226,
+        "reasoning": 12022,
+        "cache": {
+          "write": 0,
+          "read": 3688
+        }
+      },
+      "raw_transcript_sha256": "2815bd9c504686946e9ae72057d97e3aa14b92ed781284fefbf481ccaac932b9"
+    },
+    {
+      "stage": "glm-final-review",
+      "model": "opencode/glm-5.3",
+      "variant": "max",
+      "max_output_tokens": 131072,
+      "returncode": 0,
+      "finish_reason": "stop",
+      "usage": {
+        "total": 66659,
+        "input": 23300,
+        "output": 1307,
+        "reasoning": 16253,
+        "cache": {
+          "write": 0,
+          "read": 25799
+        }
+      },
+      "raw_transcript_sha256": "ee94b006e167bfe80f625870fffd31601795c851630138f9aa3b3be306519417"
+    }
+  ],
+  "accepted_findings": [
+    "Pre-write schedule validation must preserve the retained plan and valid parking; independently reproduced and fixed.",
+    "The final allowed completion-delay interval needs a last read; independently reproduced and fixed.",
+    "Keep the metadata reader independent of optional large diagnostic dumps."
+  ],
+  "rejected_or_corrected_findings": [
+    "Vendor active/inactive write roles are not established physical bank IDs; selector alternation was rejected and the second review withdrew it.",
+    "An attempted comparator write with old-value readback still has an uncertain hardware outcome. The implementation always faults after such an attempt; the final review wording about retaining the plan on a dropped write is not adopted.",
+    "GEM, PLOAM or OMCC counters alone cannot confirm active-key generation. Future evidence must identify an encrypted GEM and known payload continuity across rekeys."
+  ],
+  "review_scope": "Read-only external OpenCode GLM 5.3 at MAX, with a 131072-token output ceiling and concise final-answer instructions. Tools denied; no device access and no SDK source supplied. Register coordinates and vendor role behavior were summarized as facts. Reviews finished normally without output truncation; conclusions are advisory and independently checked.",
+  "remaining_hardware_limits": [
+    "Comparator behavior across counter reset, cancellation boundary and wrap.",
+    "KEY_USE_IND access and generation semantics, active/inactive role readback and completion freshness.",
+    "Physical encrypted traffic over successive rekeys.",
+    "Physical downstream packet retirement before SID reuse and complete independent ASIC-producer withdrawal."
+  ]
+}
