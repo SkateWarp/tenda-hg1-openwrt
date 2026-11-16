@@ -6,4 +6,8 @@ The saved optical startup preference remains enabled. Runtime quiesce verifies i
 
 The physical repeat is an offline reinstall of the exact two already installed release14 packages, followed by ordinary warm restarts and a bounded observation. It preserves the user's saved identity and collects only cached fault metadata publicly. Backups, authentication data, unit identities and serial captures remain private. A cold power cycle is unavailable; fibre may not be connected until Thursday night. Neither is inferred from software tests.
 
-All thirty-five local controls pass using the signed final inputs and synthetic device transport. They perform no device operation and import no device helper. Physical execution remains pending at this commit.
+All thirty-five local controls pass using the signed final inputs and synthetic device transport. They perform no device operation and import no device helper. Physical execution completed after this local qualification.
+
+The image is physically installed. Exact padded kernel/rootfs readback, all four protected-prefix partitions, the original U-Boot banner, seventeen saved files, native MIB access and authenticated HTTPS pass. The actual offline reinstall of the two signed release14 packages returns success in 8.075 seconds with running optics, no first NOR fault and identical configuration/authentication hashes. A preparation-only hash guard had first refused an old feed-metadata path before the APK command; the observer now verifies one final feed before device access.
+
+Both ordinary warm restarts pass direct optical startup with no ETIMEDOUT, startup retry, recovery attempt or kernel fault. Terminal optical shutdown returns zero. The saved identity and exact payload/protected partitions match after both boots. The thirty-minute observation is still running. A cold power cut and live OLT, OMCI/AES and routed GPON traffic remain untested.

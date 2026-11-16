@@ -1,0 +1,15 @@
+{
+  "status": "TWO_SOURCE_REVIEWS_COMPLETED_STOP",
+  "source_commit": "544424242afb4c59a4c35028c83d24578d7dc4be",
+  "model": "opencode/glm-5.3",
+  "reasoning_effort": "max",
+  "max_output_tokens": 131072,
+  "timer_self_rearm": "Ruled out: exact Linux6.18.63 __timer_delete_sync retries detachment after callback completion; all independent resume sites serialize with stop under bosa_lock.",
+  "recovery_cancel_in_spinlock": "Ruled out: only cached state writes under existing bosa_lock, no sleeping or work cancellation.",
+  "first_errno_preservation": "Deliberate policy; recovery eligibility unaffected. Recovery qualified retry currently does not retain a distinct second non-timeout error in cached diagnostics.",
+  "proposed_additive_diagnostic": "Retain first errno and expose failed retry errno separately, plus recovery initial/result log. Pending separate implementation and tests.",
+  "no_remaining_concrete_stability_bug_established": true,
+  "hardware_claim": false,
+  "sdk_or_unit_data_in_prompts": false,
+  "scope": "Community GPL sources and exact local GPL kernel dependencies only. No control over device or SDK access granted to reviewer. Follow-up CLI terminated only after recorded model stop completion."
+}

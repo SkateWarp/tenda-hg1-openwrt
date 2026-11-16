@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "method": "sysupgrade with saved enabled optical startup",
+  "bootloader_and_factory_prefix_sha256_match": true,
+  "exact_firmware_partitions": true,
+  "original_uboot_seen_on_serial": true,
+  "linux_version_verified_over_pinned_ssh": true,
+  "packages": [
+    "libmbedtls21-3.6.7-r1",
+    "rpcd-2026.10.04~d99f703e-r1",
+    "uhttpd-2026.11.05~93b05e0b-r1"
+  ],
+  "boot": {
+    "persistent_jffs2": true,
+    "configured_files_verified": 17,
+    "luci_https": true,
+    "wired_carrier": true,
+    "optical_stopped": false,
+    "factory_calibration_matches": true,
+    "original_uboot_binary_matches": true,
+    "kernel_and_rootfs_partition_hashes_match": true,
+    "gpon_mac_reset_seen": true,
+    "omci_mib_cli_reads_native_attribute": true,
+    "optical_running": true,
+    "optical_error": 0,
+    "optical_recovery_attempts": 0,
+    "nor_first_fault": 0,
+    "identity_defaults_read_only_rpc_available": true,
+    "application_version": "14"
+  },
+  "image": {
+    "bytes": 5284095,
+    "sha256": "f8489f34eab004aa0462f50ff5c8714c4a2d5cb904f6ae5c02183b75256af3ab"
+  },
+  "source": {
+    "reason": "valid",
+    "sha": "5d3404c8342b3bab188353ae0adee3dded725da0",
+    "verified": true
+  },
+  "backup_size": 8388608,
+  "verified_utc": "2026-11-16T16:49:22.619222+00:00"
+}
