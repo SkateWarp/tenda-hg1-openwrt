@@ -116,6 +116,7 @@ def helpers():
     installer.ARTIFACTS = ARTIFACTS
     installer.SIGNED = SIGNED
     installer.WATCH = HERE / 'serial'
+    installer.h.verify_boot = lambda client, facts, stage, **kwargs: verify_saved_boot(installer, client, facts, stage, **kwargs)
     installer.x.modern_ready = lambda client: modern_quiesced_ready(installer, client)
     installer.verify = lambda facts, previous, before, capture: verify_enabled_boot(installer, facts, previous, before, capture)
     return installer, backup
@@ -186,6 +187,54 @@ def preflight(installer):
     write(PRIVATE / 'preflight-private.json', {'boot_id': boot, 'remote': remote, 'image': EXPECTED})
     write(PRIVATE / 'installed-upgrade-check.json', {'status': 'PASS', 'image': EXPECTED,
           'method': 'Installed sysupgrade -T over pinned SSH; fresh saved configuration and all seven NOR hashes retained'})
+
+
+def verify_saved_boot(installer, client, facts, stage, *, require_unstarted_optics=True):
+    """Retain the original boot verifier's gates with enabled saved startup.
+
+    Runtime stop is checked independently by preflight; the post-update caller
+    requires running optics. Report the observed state without changing UCI.
+    """
+    h = installer.h
+    run = lambda command, timeout=30: installer.r.run(client, command, timeout=timeout)
+    cmdline = run('cat /proc/cmdline').split()
+    assert all(arg in cmdline for arg in h.BOOT['bootargs'].split())
+    assert not any(arg.startswith(('init=', 'rdinit=')) for arg in cmdline)
+    assert h.has_jffs2(run('cat /proc/mounts'))
+    h.check_parts(run('cat /proc/mtd'))
+    flag_paths = ' '.join('/sys/class/mtd/mtd%d/flags' % index for index in range(7))
+    flags = [int(flag, 16) for flag in run('cat ' + flag_paths).splitlines()]
+    assert len(flags) == 7 and not any(value & h.WRITABLE for value in flags[:4])
+    assert all(value & h.WRITABLE for value in flags[4:])
+    paths = ' '.join(shlex.quote('/' + name) for name in facts['runtime_files'])
+    saved = {name.lstrip('/'): sha for sha, name in
+             (line.split(None, 1) for line in run('sha256sum ' + paths).splitlines())}
+    assert saved == facts['runtime_files']
+    hashed = {name: sha for sha, name in (line.split() for line in
+              run('sha256sum /dev/mtd0 /dev/mtd3 /dev/mtd4 /dev/mtd5', timeout=75).splitlines())}
+    assert hashed == {'/dev/mtd0': facts['protected_partitions']['0'],
+                      '/dev/mtd3': facts['protected_partitions']['3'],
+                      '/dev/mtd4': facts['kernel_partition_sha256'],
+                      '/dev/mtd5': facts['rootfs_partition_sha256']}
+    assert run('uci -q get gpon.optical.enabled').strip() == '1'
+    optical = json.loads(run('cat /proc/hg1_optics'))
+    assert optical['running'] in (0, 1) and optical['error'] == 0
+    if optical['running'] == 0:
+        installer.t.panel.check_inhibit(client)
+    if require_unstarted_optics:
+        assert optical['attempted'] == 0
+    assert run('cat /sys/class/net/eth0/carrier').strip() == '1'
+    status = json.loads(run('ubus call hg1 status'))
+    assert status['persistent'] is True
+    assert '6.18.63' in run('uname -r')
+    assert not run("dmesg | grep -E 'Kernel panic|Oops:|Out of memory:|oom-kill:' || true").strip()
+    installer.t.board.check_web_ready(client, stage)
+    boot = run('cat /proc/sys/kernel/random/boot_id').strip()
+    reset = bool(run("dmesg | grep -F 'luna-gpon: MAC reset done' || true").strip())
+    return {'boot_id': boot, 'persistent_jffs2': True, 'configured_files_verified': len(saved),
+            'luci_https': True, 'wired_carrier': True, 'optical_stopped': optical['running'] == 0,
+            'factory_calibration_matches': True, 'original_uboot_binary_matches': True,
+            'kernel_and_rootfs_partition_hashes_match': True, 'gpon_mac_reset_seen': reset}
 
 
 def modern_quiesced_ready(installer, client):

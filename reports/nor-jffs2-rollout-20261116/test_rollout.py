@@ -126,7 +126,8 @@ def main():
     passed('rejected capture leaves no fresh-facts checkpoint')
     control = {'enabled': '1', 'running': 1, 'error': 0, 'pending': '',
                'fault': '0', 'changed_digest': False, 'hash_reads': 0,
-               'leak_secret': False, 'versions': True}
+               'leak_secret': False, 'versions': True, 'writable_boot': False,
+               'bad_saved': False, 'bad_root': False}
     live_commands = []
     def active_run(client, command, timeout=35):
         live_commands.append(command)
@@ -154,6 +155,19 @@ def main():
         if command == 'cat /proc/mtd': return 'synthetic-mtd'
         if command == 'cat /proc/mounts': return 'synthetic-jffs2'
         if command == 'cat /proc/sys/kernel/random/boot_id': return 'current-boot'
+        if command.startswith('cat /sys/class/mtd/mtd0/flags '):
+            return '\n'.join(['400' if control['writable_boot'] else '0']+['0']*3+['400']*3)
+        if command == 'sha256sum /dev/mtd0 /dev/mtd3 /dev/mtd4 /dev/mtd5':
+            return '\n'.join([fresh['protected_partitions']['0']+'  /dev/mtd0',
+                fresh['protected_partitions']['3']+'  /dev/mtd3', fresh['kernel_partition_sha256']+'  /dev/mtd4',
+                ('f'*64 if control['bad_root'] else fresh['rootfs_partition_sha256'])+'  /dev/mtd5'])
+        if command.startswith('sha256sum '):
+            return '\n'.join(('f'*64 if control['bad_saved'] else sha)+'  /'+name for name,sha in fresh['runtime_files'].items())
+        if command == 'cat /sys/class/net/eth0/carrier': return '1'
+        if command == 'ubus call hg1 status': return '{"persistent":true}'
+        if command == 'uname -r': return '6.18.63'
+        if command.startswith("dmesg | grep -E "): return ''
+        if command.startswith("dmesg | grep -F "): return 'luna-gpon: MAC reset done'
         raise AssertionError('Unexpected synthetic device command: '+command)
     def verify_boot(client, facts, phase, **kwargs):
         assert kwargs == {'require_unstarted_optics': False}
@@ -163,7 +177,7 @@ def main():
     metadata_checks=[]
     enabled_installer = SimpleNamespace(
         h=SimpleNamespace(connect=lambda facts: nullcontext(None), verify_boot=verify_boot,
-            BOOT={'bootargs':'console=ttyS0,115200 ro'},
+            BOOT={'bootargs':'console=ttyS0,115200 ro'}, WRITABLE=0x400,
             check_parts=lambda text: metadata_checks.append(text),
             has_jffs2=lambda text: text=='synthetic-jffs2'),
         x=SimpleNamespace(facts=fresh), r=SimpleNamespace(run=active_run, nor_hashes=lambda client: parts),
@@ -203,6 +217,34 @@ def main():
     control['fault'] = '0'; control['running'] = 0; assert_refused('stopped optics cannot qualify an enabled startup')
     control['running'] = 1; control['versions'] = False; assert_refused('old application cannot pass the new boot check')
     control['versions'] = True; control['leak_secret'] = True; assert_refused('password-valued default RPC prevents qualification')
+    control['leak_secret'] = False
+    verified = controller.verify_saved_boot(enabled_installer,None,fresh,'synthetic-active',require_unstarted_optics=False)
+    assert verified['optical_stopped'] is False and verified['configured_files_verified']==4
+    passed('full saved-boot verifier reports active optics while checking all configuration and payload hashes')
+    control['running'] = 0
+    verified = controller.verify_saved_boot(enabled_installer,None,fresh,'synthetic-stop',require_unstarted_optics=False)
+    assert verified['optical_stopped'] is True
+    passed('full saved-boot verifier accepts inhibited runtime with unchanged enabled configuration')
+    for field,name in [('writable_boot','writable protected partition is refused'),
+                       ('bad_saved','changed saved configuration is refused'),
+                       ('bad_root','wrong installed rootfs hash is refused')]:
+        control[field]=True
+        try: controller.verify_saved_boot(enabled_installer,None,fresh,'synthetic-invalid',require_unstarted_optics=False)
+        except AssertionError: passed(name)
+        else: raise AssertionError(name+' accepted')
+        control[field]=False
+
+    marker.write_text(json.dumps({'status':'saved_by_user','source':'explicit_user_notification'}))
+    original_loader=controller.load_module
+    fake_backup=SimpleNamespace()
+    controller.load_module=lambda name,path: enabled_installer if name=='completed_receive_installer' else fake_backup
+    try:
+        loaded,_=controller.helpers()
+        loaded.h.verify_boot(None,fresh,'synthetic-bound',require_unstarted_optics=False)
+        assert loaded.x.modern_ready(None)=='current-boot'
+        passed('helper integration binds the enabled-state verifiers without importing a device helper')
+    finally:
+        controller.load_module=original_loader
 
     report = {'status': 'PASS', 'checks': checks, 'check_count': len(checks), 'device_access': False,
               'device_helpers_imported': False, 'scope': 'Actual signed-input controls and synthetic saved-configuration transport; no device backup, serial open, sysupgrade or reboot.'}
