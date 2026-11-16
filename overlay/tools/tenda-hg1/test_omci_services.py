@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 import os
 import resource
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -51,6 +52,10 @@ typedef int32_t s32; typedef int64_t s64;
 #define fallthrough __attribute__((fallthrough))
 int scnprintf(char *buf, size_t size, const char *fmt, ...);
 ''')
+            if filename == 'omci_mib_dump_test.c':
+                header = tmp / 'linux/kernel.h'
+                selected = '' if os.environ.get('HG1_MIB_DUMP_NO_HUAWEI') else '#define CONFIG_OLT_HUAWEI 1\n'
+                header.write_text(header.read_text() + '\n#undef CONFIG_OLT_HUAWEI\n' + selected)
             (tmp / 'linux/string.h').write_text('#include <string.h>\n')
             # Linux's non-reflected CRC primitive; protocol framing and MIC
             # selection/stamping remain the production implementations.
@@ -93,8 +98,11 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 flags += ['-I' + str(CURRENT_GPON.parent / 'flowcore')]
                 sources += [str(eth / 'rtl9602c_uni_qos.c')]
             host = tmp / 'host'
-            subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+            host_flags = ['-pthread'] if filename == 'mib_device_test.c' else []
+            subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined', *host_flags,
                             *flags, *sources, '-o', str(host)], check=True)
+            if filename == 'mib_device_test.c' and os.environ.get('HG1_MIB_DEVICE_BINARY'):
+                shutil.copy2(host, os.environ['HG1_MIB_DEVICE_BINARY'])
             result = subprocess.run([str(host)], timeout=45, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True,
                                     preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))

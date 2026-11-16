@@ -175,7 +175,10 @@ static int hg1_optics_recover_locked(bool automatic)
 		int initial = ret;
 
 		ret = hg1_optics_start_attempt_locked(fw, deadline, &can_retry);
+		pr_info("luna-gpon: HG1 optical recovery cold restart initial=%d result=%d\n",
+			initial, ret);
 		if (ret) {
+			hg1_opt.retry_error = ret;
 			hg1_opt.error = initial;
 			luna_optical_init_error = bosa_cal_error = initial;
 			ret = initial;

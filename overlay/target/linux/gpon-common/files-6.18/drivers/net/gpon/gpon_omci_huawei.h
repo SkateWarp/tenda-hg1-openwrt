@@ -62,4 +62,10 @@ u8 omci_huawei_set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,
 		   u16 *unsupported, u16 *failed);
 unsigned int omci_huawei_upload_masks(u16 cls, u16 masks[16]);
 
+/* The concrete managed instances, in (class, instance) order: the smallest
+ * key strictly after (*cls, *inst), false at the end.  Enumerates the
+ * actual huawei_me[] objects; whether a class is managed on this ONU is
+ * the caller's existing policy (omci_huawei_managed). */
+bool omci_huawei_inst_next(u16 *cls, u16 *inst);
+
 #endif

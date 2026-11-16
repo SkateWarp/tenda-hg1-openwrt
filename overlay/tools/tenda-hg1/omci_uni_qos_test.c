@@ -81,7 +81,7 @@ struct kernel_param { int unused; };
 struct kernel_param_ops { int (*set)(const char *, const struct kernel_param *); };
 struct seq_file { int unused; };
 struct timespec64 { long long tv_sec; long tv_nsec; };
-struct work_struct { void (*run)(struct work_struct *); bool pending; };
+struct work_struct { void (*run)(struct work_struct *); bool pending, disabled; };
 
 #define lockdep_assert_held(lock) assert(*(lock))
 #define READ_ONCE(value) (value)
@@ -101,12 +101,22 @@ static void seq_printf(struct seq_file *s, const char *format, ...) {}
 
 static void schedule_work(struct work_struct *work)
 {
-	work->pending = true;
+	if (!work->disabled)
+		work->pending = true;
 }
 
 static void cancel_work_sync(struct work_struct *work)
 {
 	work->pending = false;
+}
+
+static bool disable_work_sync(struct work_struct *work)
+{
+	bool pending = work->pending;
+
+	work->disabled = true;
+	cancel_work_sync(work);
+	return pending;
 }
 
 static void dispatch_work(struct work_struct *work)
@@ -304,6 +314,14 @@ static void check_omci_updates(void)
 	hg1_huawei_detach_locked();
 	mutex_unlock(&luna_omci_lock);
 	assert(!hg1_huawei.available && hg1_huawei_failed());
+
+	/* Shutdown drains pending work and rejects later scheduling. */
+	schedule_work(&hg1_huawei_work);
+	assert(hg1_huawei_work.pending);
+	hg1_huawei_shutdown();
+	assert(hg1_huawei_work.disabled && !hg1_huawei_work.pending);
+	schedule_work(&hg1_huawei_work);
+	assert(!hg1_huawei_work.pending);
 }
 
 int main(void)

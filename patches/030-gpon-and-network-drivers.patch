@@ -537,19 +537,18 @@ index 09d25b29bc790c8facc56d9760c02801af2f376b..9e89b3964fe0ca600da6923b093ec4e9
  /* Byte-equality, so a caller can tell "the edge moved" from "nothing changed"
   * without re-deriving what any individual field means. */
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
-index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a413324c503 100644
+index ae27534e5b58de42f162ca7d628adcabf71f4c57..9c39e859190a69055f87acbaea6e6517ea9fa45a 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
-@@ -9,6 +9,8 @@
+@@ -9,6 +9,7 @@
  #include "gpon_omci_core.h"
  #include "gpon_omci_me.h"	/* struct omci_onu + the ME model / dynamic store */
  #include "gpon_omci_mic.h"
 +#include "gpon_omci_mib.h"
-+#include "gpon_omci_mib.inc"
  
  /* MIC (bytes 44..47) = the I.363.5 / AAL5 CRC-32 over bytes ...
   * dev/MEASURED-gpon_omci_core.c.md sec 2. */
-@@ -62,6 +64,14 @@ static u8 omci_get_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -62,6 +63,14 @@ static u8 omci_get_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  	u16 rmask = 0, known = 0, unsup, failed;
  	u8 rc;
  
@@ -564,7 +563,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  	/* An absent instance of a class the MIB holds is 0x05, as stock (the X111W's
  	 * own stock binary and a Huawei stock, 2026-10-03); ME 2 is never uploaded
  	 * and is instance 0 only. */
-@@ -99,6 +109,7 @@ static u8 omci_get_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -99,6 +108,7 @@ static u8 omci_get_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  		known = mask;
  	}
  
@@ -572,7 +571,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  	omci_put_be16(resp + 9, rmask);
  	unsup = (u16)(mask & ~known);
  	failed = (u16)(mask & known & ~rmask);
-@@ -119,6 +130,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -119,6 +129,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  	 * dev/MEASURED-gpon_omci_core.c.md sec 7. */
  	if ((class_id == OMCI_ME_TCONT || class_id == OMCI_ME_PPTP_ETH_UNI ||
  	     class_id == OMCI_ME_UNI_G || class_id == OMCI_ME_ANI_G ||
@@ -580,7 +579,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  	     class_id == OMCI_ME_MAC_BRIDGE_TABLE ||
  	     class_id == OMCI_ME_MAC_BRIDGE_FILTER ||
  	     class_id == OMCI_ME_PREASSIGN_FILTER) &&
-@@ -129,9 +141,33 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -129,9 +140,33 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  	case OMCI_MT_CREATE:
  		if (e)
  			return OMCI_RC_INST_EXISTS;
@@ -615,7 +614,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		/* The bridge port's own table ME, ATOMICALLY: a store with no
  		 * room for the companion undoes the port too, rather than
  		 * leaving a bridge port whose ME 50 the OLT can never Get. */
-@@ -139,7 +175,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -139,7 +174,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  		    !omci_store_put(o, OMCI_ME_MAC_BRIDGE_TABLE, inst,
  				    NULL, 0)) {
  			omci_store_del(o, class_id, inst);
@@ -624,7 +623,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		}
  		/* and its filter pre-assign table, the same way and for the
  		 * dev/MEASURED-gpon_omci_core.c.md sec 20. */
-@@ -148,7 +184,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -148,7 +183,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  				       NULL, 0)) {
  			omci_store_del(o, OMCI_ME_MAC_BRIDGE_TABLE, inst);
  			omci_store_del(o, class_id, inst);
@@ -633,7 +632,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		}
  		/* and its MAC filter table, the third companion. Through ...
  		 * dev/MEASURED-gpon_omci_core.c.md sec 8. */
-@@ -158,7 +194,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -158,7 +193,7 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  			omci_store_del(o, OMCI_ME_PREASSIGN_FILTER, inst);
  			omci_store_del(o, OMCI_ME_MAC_BRIDGE_TABLE, inst);
  			omci_store_del(o, class_id, inst);
@@ -642,7 +641,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		}
  		break;
  	case OMCI_MT_DELETE:
-@@ -190,10 +226,11 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -190,10 +225,11 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  					OMCI_RC_UNKNOWN_INST :
  					OMCI_RC_UNKNOWN_ME;
  		mask = ((u16)msg[8] << 8) | msg[9];
@@ -656,7 +655,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  
  			/* Set response masks immediately follow the result byte;
  			 * Get reserves its masks at 36/38 instead. */
-@@ -204,6 +241,8 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
+@@ -204,10 +240,16 @@ static u8 omci_config_apply(struct omci_onu *o, u8 mt, u16 class_id, u16 inst,
  		} else if (IS_ENABLED(CONFIG_OLT_CTC) && class_id == OMCI_ME_CTC_EXT_MOP &&
  			   mask == OMCI_ATTR_BIT(16)) {
  			/* the HSGQ G008's per-ONT multicast untag; any other 65531 Set stays ACKed unmodelled */
@@ -665,7 +664,15 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  			if (!omci_ctc_mop_ds_tci_set(o, inst, msg + 10))
  				return OMCI_RC_ATTR_FAILED;
  		} else if (e && mask) {
-@@ -290,6 +329,36 @@ static bool omci_profile_answer(const struct omci_onu *o, const u8 *msg, u8 *res
++			u8 old_length = e->blen;
++
+ 			omci_store_merge(e, msg + 10, (int)(len - 10));
++			if (e->blen != old_length)
++				o->mib_epoch = omci_mib_generation_next(o->mib_epoch);
+ 		}
+ 		/* An OLT Set of ME2 attr-1 is an explicit resync write: take
+ 		 * its byte first, then this Set's own +1 still applies. */
+@@ -290,6 +332,36 @@ static bool omci_profile_answer(const struct omci_onu *o, const u8 *msg, u8 *res
  	return false;
  }
  
@@ -702,7 +709,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  		      u8 *resp, struct omci_accepted *accepted)
  {
-@@ -351,12 +420,23 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -351,12 +423,23 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  	resp[6] = msg[6];			/* instance echo */
  	resp[7] = msg[7];
  
@@ -726,7 +733,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		memset(o->store, 0, sizeof(o->store));
  		o->store_n = 0;
  		omci_me_reset_values(o);
-@@ -374,7 +454,11 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -374,7 +457,11 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  	case OMCI_MT_MIB_UPLOAD:
  		/* Row count at contents[8..9], NO result byte (a result byte
  		 * here made the OLT read count=0 and never walk, proven). */
@@ -739,7 +746,15 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		break;
  	case OMCI_MT_GET:
  		if (len < 10)	/* mask missing: a shorter GET would read
-@@ -420,12 +504,18 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -399,6 +486,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+ 			o->audit_reads = 0;
+ 			o->mds_tries = 0;
+ 			o->provisioned = true;
++			o->mib_value_gen = omci_mib_generation_next(o->mib_value_gen);
+ 		}
+ 		break;
+ 	case OMCI_MT_GET_ALL_ALARMS:
+@@ -420,12 +508,18 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  	case OMCI_MT_MIB_UPLOAD_NX: {
  		/* Request seq at msg[8..9]; reply = class[8..9] + inst[10..11]
  		 * + attr-mask[12..13] + values[14..39], NO result byte. */
@@ -758,7 +773,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  		if (seq < o->nrows) {
  			const struct omci_mib_row *r = &o->rows[seq];
  
-@@ -434,11 +524,12 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -434,11 +528,12 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  			omci_me_fill(o, r->class_id, r->inst, r->mask, false,
  				     resp + 14, resp + 40, &wmask, &wknown);
  			omci_put_be16(resp + 12, wmask);
@@ -773,7 +788,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  
  			if (e) {
  				omci_put_be16(resp + 8, e->class_id);
-@@ -446,7 +537,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -446,7 +541,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  				/* ★ EVERY DENSE CLASS, not just ME 268. A row that announces ...
  				 * dev/MEASURED-gpon_omci_core.c.md sec 14. */
  				if (omci_me_dense_len(e->class_id)) {
@@ -782,7 +797,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  						     resp + 14, resp + 40, &wmask, &wknown);
  					omci_put_be16(resp + 12, wmask);
  				}
-@@ -477,16 +568,24 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -477,16 +572,24 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  		 * the OLT's provisioning FSM completes */
  		resp[8] = OMCI_RC_OK;
  		break;
@@ -811,7 +826,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  	default:
  		/* A message type with no ONU-side action. Answer result 0x00 ...
  		 * dev/MEASURED-gpon_omci_core.c.md sec 16. */
-@@ -501,6 +600,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -501,6 +604,7 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  	    resp[8] == OMCI_RC_UNKNOWN_ME && omci_profile_answer(o, msg, resp))
  		o->profile_hits++;
  
@@ -819,7 +834,7 @@ index ae27534e5b58de42f162ca7d628adcabf71f4c57..195513b4dd13d97e7af0e9a230a04a41
  	/* Acceptance describes a committed request, independently of AR and
  	 * response delivery. The replay path above never reaches this point. */
  	if (accepted && accepted->kind != OMCI_ACCEPT_NONE) {
-@@ -510,6 +610,8 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
+@@ -510,6 +614,8 @@ int omci_onu_input_ex(struct omci_onu *o, const u8 *msg, unsigned int len,
  		if (mt == OMCI_MT_SET)
  			accepted->applied_mask = ((u16)msg[8] << 8) | msg[9];
  	}
@@ -841,7 +856,7 @@ index 6b22621688fd3a420434b67f908768e29454430a..167f0e32745a089c5a9263eae6c3e6c4
  #define OMCI_RC_PARAM_ERROR	0x03
  #define OMCI_RC_UNKNOWN_ME	0x04
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
-index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b4963442d 100644
+index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..470f218e6a2b82bdd084545e52a10229857e683a 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 @@ -7,6 +7,8 @@
@@ -904,7 +919,23 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  /* Insert one OLT-created instance. Returns false when the ...
   * dev/MEASURED-gpon_omci_me.c.md sec 2. */
  bool omci_store_put(struct omci_onu *o, u16 class_id, u16 inst,
-@@ -165,12 +211,13 @@ OMCI_ID_ASSERT(operator_id, 4);		/* CTC #1 */
+@@ -77,6 +123,7 @@ bool omci_store_put(struct omci_onu *o, u16 class_id, u16 inst,
+ 		memcpy(e->body, body, blen);
+ 		e->blen = (u8)blen;
+ 	}
++	o->mib_epoch = omci_mib_generation_next(o->mib_epoch);
+ 	return true;
+ }
+ 
+@@ -121,6 +168,7 @@ void omci_store_del(struct omci_onu *o, u16 class_id, u16 inst)
+ 		e->used = false;
+ 		if (o->store_n)
+ 			o->store_n--;
++		o->mib_epoch = omci_mib_generation_next(o->mib_epoch);
+ 	}
+ }
+ 
+@@ -165,12 +213,13 @@ OMCI_ID_ASSERT(operator_id, 4);		/* CTC #1 */
  OMCI_ID_ASSERT(omcc_version, 1);	/* ONU2-G #2 */
  OMCI_ID_ASSERT(farend, 8);
  OMCI_ID_ASSERT(wan_vlan, 2);
@@ -923,7 +954,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  
  /* Where a descriptor row takes its value bytes from. */
  enum omci_attr_src {
-@@ -721,7 +768,7 @@ static const struct omci_attr omci_attrs[] = {
+@@ -721,7 +770,7 @@ static const struct omci_attr omci_attrs[] = {
  	A_ST(130,  8, 2, 14, 7),	/* #8  P-bit 6             IwTpPtrPbit6 */
  	A_ST(130,  9, 2, 16, 7),	/* #9  P-bit 7             IwTpPtrPbit7 */
  	A_ST(130, 10, 1, 18, 7),	/* #10 unmarked frame opt  UnmarkFrmOpt */
@@ -932,7 +963,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  					/* #11 DSCP -> P-bit map   DscpMap2Pbit */
  	A_ST(130, 12, 1, 19, 7),	/* #12 default P-bit mark  DefPbitMark */
  	A_ST(130, 13, 1, 20, 7),	/* #13 TP type             TPType */
-@@ -737,7 +784,7 @@ static const struct omci_attr omci_attrs[] = {
+@@ -737,7 +786,7 @@ static const struct omci_attr omci_attrs[] = {
  	A_TBL(171, 6, GPON_EXT_VLAN_ROW_LEN, OMCI_TBL_EXT_VLAN_ROW, 3),
  					/* #6  the ROW TABLE       RxFrameVlanTagOperTable */
  	A_ST(171, 7, 2, 6, 7),		/* #7  associated ME ptr   AssociatedMePoint */
@@ -941,7 +972,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  					/* #8  DSCP -> P-bit map   DscpToPbitMapping */
  
  	/* ---- ME 131 OLT-G: what the OLT writes, stock's values until it does */
-@@ -864,13 +911,13 @@ static const struct omci_attr omci_attrs[] = {
+@@ -864,13 +913,13 @@ static const struct omci_attr omci_attrs[] = {
  					/* #10 IPv6 multicast addr IPv6MCastAddrTable */
  
  	/* ---- ME 329 VEIP (inst 0x0601) — the HGU marker ---- */
@@ -959,7 +990,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  
  	/* ---- ME 253 loop detection (mib_LoopDetect), one per PPTP Ethernet UNI, never asked by an OLT;
  	 * origin: stock MIB upload of X100DG V2801RGW X111W G24W X400AXF (2026-10-30), all zero.  Widths
-@@ -1200,6 +1247,7 @@ bool omci_me_mutable(u16 class_id)
+@@ -1200,6 +1249,7 @@ bool omci_me_mutable(u16 class_id)
  	case OMCI_ME_PPTP_ETH_UNI:
  	case OMCI_ME_TCONT:
  	case OMCI_ME_UNI_G:
@@ -967,7 +998,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	/* The WAN service spine.  ME 50 is here with no modelled attribute:
  	 * its INSTANCES are tracked (the ONU creates one per bridge port), so a
  	 * Get must still validate the instance rather than answer about a
-@@ -1313,11 +1361,11 @@ static const struct omci_farend_profile {
+@@ -1313,11 +1363,11 @@ static const struct omci_farend_profile {
  	const char *name;
  	u8 vendor[4];		/* the OLT-G / identity vendor that selects it */
  	u8 omcc_version;	/* ONU2-G #2 when the identity leaves it to the far end */
@@ -981,7 +1012,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  #ifdef CONFIG_OLT_ZTE
  	/* AXS's ZTE OLT (DC3, 2026-10-17) Sets ME 138 #0 and ME 340 on the VEIP of a
  	 * ZTE F670L, whose own binaries announce OMCC 0xa2 (V1.1.20P3N4D/P3N6B). */
-@@ -1328,23 +1376,81 @@ static const struct omci_farend_profile {
+@@ -1328,23 +1378,81 @@ static const struct omci_farend_profile {
  		{ { OMCI_ME_VOIP_CONFIG, 0 }, { OMCI_ME_TR069_SERVER, OMCI_VEIP_INST } }, true,
  		{ 65319, OMCI_ATTR_BIT(6) } },
  #endif
@@ -1065,7 +1096,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  bool omci_farend_alloc_by_omci(const struct omci_onu *o)
  {
  	return o && o->farend < OMCI_FAREND_N && omci_farends[o->farend].alloc_by_omci;
-@@ -1363,8 +1469,13 @@ int omci_farend_fmt(const struct omci_onu *o, char *out, size_t sz)
+@@ -1363,8 +1471,13 @@ int omci_farend_fmt(const struct omci_onu *o, char *out, size_t sz)
  	int pos = scnprintf(out, sz, "omci_farend: %s\nomci_farends:",
  			    o ? omci_farend_name(o) : "-");
  
@@ -1080,7 +1111,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	if (o && o->olt_vendor_seen[0])
  		return pos + scnprintf(out + pos, sz - pos, "\nomci_olt_vendor: %.4s\n",
  				       (const char *)o->olt_vendor_seen);
-@@ -1458,6 +1569,7 @@ bool omci_id_set(struct omci_identity *id, enum omci_id_field f,
+@@ -1458,6 +1571,7 @@ bool omci_id_set(struct omci_identity *id, enum omci_id_field f,
  	if ((unsigned int)f >= OMCI_ID_FIELDS || len > omci_id_fields[f].size ||
  	    (omci_id_fields[f].numeric && len != omci_id_fields[f].size) ||
  	    (f == OMCI_ID_OMCC_VERSION && val[0] && !omci_omcc_baseline(val[0])) ||
@@ -1088,7 +1119,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	    (f == OMCI_ID_FAREND && !omci_farend_known(val, len)))
  		return false;
  	if (!id)
-@@ -1570,6 +1682,10 @@ void omci_me_reset_values(struct omci_onu *o)
+@@ -1570,8 +1684,13 @@ void omci_me_reset_values(struct omci_onu *o)
  	o->anig_threshold[0] = o->anig_threshold[1] = 0xff;
  	o->anig_threshold[2] = o->anig_threshold[3] = 0x81;
  	omci_anig_alarms_refresh(o);
@@ -1098,8 +1129,11 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 +#endif
  	omci_farend_refresh(o);
  	o->omcc_farend = o->farend;
++	o->mib_epoch = omci_mib_generation_next(o->mib_epoch);
  }
-@@ -1609,6 +1725,18 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+ 
+ /* How many octets of DENSE attribute body @class_id's ...
+@@ -1609,6 +1728,18 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
  	u8 dlen = omci_me_dense_len(class_id);
  	unsigned int pos = 0;
  
@@ -1118,7 +1152,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	if (!dlen)
  		return omci_store_put(o, class_id, inst, body,
  				      blen > sizeof(dense) ? (int)sizeof(dense)
-@@ -1630,7 +1758,14 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -1630,7 +1761,14 @@ bool omci_store_create(struct omci_onu *o, u16 class_id, u16 inst,
  		memcpy(dense + a->v, body + pos, a->size);
  		pos += a->size;
  	}
@@ -1134,7 +1168,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  }
  
  /* Can this ONU actually realise the value the OLT asks for in ...
-@@ -1641,6 +1776,30 @@ static bool omci_set_value_realisable(const struct omci_onu *o, int pptp_slot,
+@@ -1641,6 +1779,30 @@ static bool omci_set_value_realisable(const struct omci_onu *o, int pptp_slot,
  	u32 want = 0;
  	unsigned int i;
  
@@ -1165,7 +1199,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	/* ME 11, G.988 writable: #1 autosense (0) or the type this port is, #8
  	 * any size the datapath carries whole, #10 any pause time. */
  	if (a->class_id == OMCI_ME_PPTP_ETH_UNI && a->attr == 1)
-@@ -1744,8 +1903,16 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -1744,8 +1906,16 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  			omci_uni_slot(&o->uni_g, inst) : -1;
  	u8 dlen = omci_me_dense_len(class_id);
  	u16 known = 0, writable = 0;
@@ -1183,7 +1217,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	for (a = first; a && a->class_id == class_id; a++) {
  		u16 bit;
  
-@@ -1759,7 +1926,7 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -1759,7 +1929,7 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  		     * dev/MEASURED-gpon_omci_me.c.md sec 26. */
  		    (pptp_slot >= 0 && (a->attr == 1 || a->attr == 5 ||
  					a->attr == 8 || a->attr == 10)) ||
@@ -1192,7 +1226,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  		    (class_id == OMCI_ME_TCONT && inst >= 0x8000 &&
  		     inst < 0x8000 + o->cap.tcont_n && a->attr == 1))
  			writable |= bit;
-@@ -1778,18 +1945,36 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -1778,18 +1948,36 @@ u8 omci_me_set(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  		*failed = (u16)(mask & known);
  		return OMCI_RC_ATTR_FAILED;
  	}
@@ -1230,7 +1264,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	for (a = first, pos = 0; a && a->class_id == class_id; a++) {
  		if (!a->attr || !(mask & OMCI_ATTR_BIT(a->attr)))
  			continue;
-@@ -1846,7 +2031,8 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -1846,7 +2034,8 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst)
  {
  	/* Served by Get and never uploaded, as stock's: CTC LoID authentication,
  	 * ZTE's 65319 #0 and 247 #0, and a described vendor ME the OLT created. */
@@ -1240,7 +1274,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	       !(IS_ENABLED(CONFIG_OLT_ZTE) && !inst &&
  		 (class_id == 65319 || class_id == 247)) &&
  	       !omci_row_listed(o, class_id, inst) &&
-@@ -1934,6 +2120,14 @@ static const u8 *omci_attr_bytes(struct omci_onu *o,
+@@ -1934,6 +2123,14 @@ static const u8 *omci_attr_bytes(struct omci_onu *o,
  {
  	u32 val;
  
@@ -1255,7 +1289,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	switch (a->src) {
  	case OMCI_SRC_ANIG_THRESHOLD:
  		return o->anig_threshold + a->v;
-@@ -2093,13 +2287,13 @@ static u32 omci_tbl_len(const struct omci_onu *o, const struct omci_attr *a,
+@@ -2093,13 +2290,13 @@ static u32 omci_tbl_len(const struct omci_onu *o, const struct omci_attr *a,
  	return 0;		/* accepted, not held: gpon_vlan_model.attr_owed */
  }
  
@@ -1273,7 +1307,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	const u8 *raw = a->v == OMCI_TBL_EXT_VLAN_ROW ?
  			gpon_ext_vlan_raw(&o->vlan, inst, row) :
  			gpon_mac_filter_raw(&o->vlan, inst, row);
-@@ -2109,6 +2303,26 @@ static u8 omci_tbl_byte(const struct omci_onu *o, const struct omci_attr *a,
+@@ -2109,6 +2306,26 @@ static u8 omci_tbl_byte(const struct omci_onu *o, const struct omci_attr *a,
  
  /* the ONE generic attribute filler ---- Shared by GET and ...
   * dev/MEASURED-gpon_omci_me.c.md sec 28. */
@@ -1300,7 +1334,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  u8 omci_me_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  		bool table_size, u8 *v, const u8 *end, u16 *rmask_out,
  		u16 *known_out)
-@@ -2117,6 +2331,11 @@ u8 omci_me_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
+@@ -2117,6 +2334,11 @@ u8 omci_me_fill(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
  	u16 rmask = 0, known = 0;
  	bool over = false;
  
@@ -1312,7 +1346,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	*rmask_out = 0;
  	*known_out = 0;
  	if (!a)
-@@ -2258,8 +2477,14 @@ static u16 omci_mi_count(const struct omci_onu *o, u8 from)
+@@ -2258,8 +2480,14 @@ static u16 omci_mi_count(const struct omci_onu *o, u8 from)
  		return (u16)(8 * o->cap.dsq_n + (o->cap.usq ? omci_usq_total(o) : 0));
  	case OMCI_MI_EXTRA:
  		return o->extra_me_n;
@@ -1329,7 +1363,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	default:
  		return 1;
  	}
-@@ -2328,6 +2553,16 @@ static void omci_pack_rows(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -2328,6 +2556,16 @@ static void omci_pack_rows(struct omci_onu *o, u16 class_id, u16 inst)
  	unsigned int used = 0;
  	u16 mask = 0;
  
@@ -1346,7 +1380,32 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	for (a = omci_me_find(class_id); a && a->class_id == class_id; a++) {
  		if (!a->attr || (a->access & OMCI_ACCESS_HIDDEN))
  			continue;
-@@ -3055,6 +3290,11 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+@@ -2377,6 +2615,7 @@ static void omci_build_mib(struct omci_onu *o)
+ 			o->rows[j] = o->rows[j - 1];
+ 		o->rows[j] = r;
+ 	}
++	o->mib_epoch = omci_mib_generation_next(o->mib_epoch);
+ }
+ 
+ bool omci_onu_declare_unis(struct omci_onu *o,
+@@ -2988,6 +3227,8 @@ void omci_onu_declare_panel(struct omci_onu *o, omci_prop_fn prop, void *ctx,
+ 
+ void omci_onu_set_wan_mac(struct omci_onu *o, const u8 mac[6])
+ {
++	if (!o->wan_mac_set || memcmp(o->wan_mac, mac, sizeof(o->wan_mac)))
++		o->mib_value_gen = omci_mib_generation_next(o->mib_value_gen);
+ 	memcpy(o->wan_mac, mac, sizeof(o->wan_mac));
+ 	o->wan_mac_set = true;
+ }
+@@ -3041,6 +3282,7 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+ 	 * the whole reason it is not the same function as omci_onu_init(). */
+ 	struct omci_uni_inv pptp = o->pptp_eth_uni, unig = o->uni_g;
+ 	struct omci_identity id = o->id;	/* the unit's, not the session's */
++	u32 mib_epoch = o->mib_epoch, mib_value_gen = o->mib_value_gen;
+ 	struct omci_slot slots[OMCI_SLOT_MAX];
+ 	u8 slots_n = o->slots_n;
+ 	u16 ip_host[OMCI_IP_HOST_MAX];
+@@ -3055,6 +3297,11 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
  	u8 cap[OMCI_UNI_MAX], type[OMCI_UNI_MAX];
  	const u8 *profile = o->profile;		/* the shell's, not the session's */
  	u32 profile_n = o->profile_n;
@@ -1358,7 +1417,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  
  	memcpy(cap, o->uni_g_mgmt_cap, sizeof(cap));
  	/* ★ THE TYPE IS CARRIED TOO.  It is the panel's, not the session's: an
-@@ -3082,6 +3322,7 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+@@ -3082,6 +3329,7 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
  	o->wan_mac_set = wan_mac_set;
  	o->profile = profile;
  	o->profile_n = profile_n;
@@ -1366,7 +1425,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	/* ⚠ UNCONDITIONALLY, INCLUDING WITH BOTH LISTS EMPTY.  Guarding this on
  	 * "something was declared" made a board that legally declares no UNI at
  	 * all come back with the default 0x0101 on both classes -- an instance
-@@ -3089,7 +3330,22 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
+@@ -3089,15 +3337,33 @@ void omci_onu_reinit(struct omci_onu *o, const u8 sn[8], u8 mds_seed)
  	omci_onu_declare_unis(o, pptp.inst, type, pptp.n, unig.inst, cap, unig.n);
  	omci_uni_carry_obligations(&o->pptp_eth_uni, &pptp);
  	omci_uni_carry_obligations(&o->uni_g, &unig);
@@ -1374,8 +1433,11 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 +	if (huawei)
 +		omci_onu_attach_huawei(o, huawei, huawei_apply);
 +#endif
-+}
-+
++	/* A live reset cannot reuse cold-init's deterministic generation values. */
++	o->mib_epoch = omci_mib_generation_next(mib_epoch);
++	o->mib_value_gen = mib_value_gen;
+ }
+ 
 +#ifdef CONFIG_OLT_HUAWEI
 +void omci_onu_attach_huawei(struct omci_onu *o, struct omci_huawei *state,
 +			    const struct omci_huawei_apply *apply)
@@ -1384,12 +1446,12 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 +	o->huawei_apply = apply;
 +	omci_huawei_reset(state, o->id.equipment_id, sizeof(o->id.equipment_id));
 +	omci_farend_refresh(o);
- }
++}
 +#endif
- 
++
  /* Does this ONU's MIB hold any instance of the class: an upload row or one the
   * OLT created?  Then a Get on another instance is answered "unknown instance". */
-@@ -3097,7 +3353,7 @@ bool omci_mib_has_class(struct omci_onu *o, u16 class_id)
+ bool omci_mib_has_class(struct omci_onu *o, u16 class_id)
  {
  	u16 i;
  
@@ -1398,7 +1460,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  		return true;
  	for (i = 0; i < o->nrows; i++)
  		if (o->rows[i].class_id == class_id)
-@@ -3113,6 +3369,10 @@ bool omci_inst_exists(struct omci_onu *o, u16 class_id, u16 inst)
+@@ -3113,6 +3379,10 @@ bool omci_inst_exists(struct omci_onu *o, u16 class_id, u16 inst)
  {
  	u16 i;
  
@@ -1409,7 +1471,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  	if (omci_vendor_class(class_id) && !omci_absent_until_created(class_id) &&
  	    !omci_inventory_class(class_id))
  		return true;
-@@ -3240,14 +3500,42 @@ static bool omci_ctp_alloc(const struct omci_onu *o, const struct omci_me_inst *
+@@ -3240,14 +3510,42 @@ static bool omci_ctp_alloc(const struct omci_onu *o, const struct omci_me_inst *
  static bool omci_ctp_td(const struct omci_onu *o, const struct omci_me_inst *ctp, unsigned int off,
  			struct gpon_gem_td *td)
  {
@@ -1454,7 +1516,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
  }
  
  int omci_meter_init(struct omci_meter *m, const struct omci_meter_ops *ops, void *sh)
-@@ -3489,95 +3777,71 @@ static bool omci_store_attr(struct omci_onu *o, u16 class_id, u16 inst,
+@@ -3489,95 +3787,74 @@ static bool omci_store_attr(struct omci_onu *o, u16 class_id, u16 inst,
  	return false;
  }
  
@@ -1466,7 +1528,14 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 -
 -	for (k = 0; k < OMCI_STORE_MAX; k++) {
 -		u32 got;
--
++/* The legacy single-path view must not hide multiple service paths. New
++ * consumers use omci_service_graph_walk() and preserve every typed route. */
++struct omci_legacy_service {
++    struct omci_onu *onu;
++    struct omci_service_path *path;
++    unsigned int matches;
++};
+ 
 -		if (!o->store[k].used || o->store[k].class_id != class_id)
 -			continue;
 -		if (omci_store_attr(o, class_id, o->store[k].inst, attr, &got) &&
@@ -1476,77 +1545,6 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 -		}
 -	}
 -	return false;
--}
--
--u8 omci_service_resolve(struct omci_onu *o, u16 gem_port,
--			struct omci_service_path *p)
--{
--	u32 v;
--
--	if (!o || !p)
--		return 0;
--	memset(p, 0, sizeof(*p));
--	p->gem_port = gem_port;
--
--	if (!omci_store_by_attr(o, OMCI_ME_GEM_CTP, 1, gem_port, &p->gem_ctp))
--		return p->have;
--	p->have |= OMCI_SVC_GEM_CTP;
--
--	if (!omci_store_by_attr(o, OMCI_ME_GEM_IW_TP, 1, p->gem_ctp, &p->iw_tp))
--		return p->have;
--	p->have |= OMCI_SVC_IW_TP;
--	if (omci_store_attr(o, OMCI_ME_GEM_IW_TP, p->iw_tp, 2, &v))
--		p->iw_option = (u16)v;
--	if (omci_store_attr(o, OMCI_ME_GEM_IW_TP, p->iw_tp, 7, &v)) {
--		p->gal_prof = (u16)v;
--		if (omci_store_attr(o, OMCI_ME_GAL_ETH_PROF, p->gal_prof, 1, &v)) {
--			p->gal_payload = (u16)v;
--			p->have |= OMCI_SVC_GAL;
--		}
--	}
--
--	if (!omci_store_by_attr(o, OMCI_ME_MAC_BRIDGE_PORT, 4, p->iw_tp,
--				&p->bridge_port)) {
--		/* ★ THE MAPPER ROUTE.  No bridge port names this ME 266
--		 *   directly, so look for an 802.1p mapper service profile that
--		 *   does: ME 130's eight P-bit pointers are attributes #2..#9,
--		 *   and a bridge port then points at the MAPPER instead. */
--		u8 pbit;
--
--		for (pbit = 2; pbit <= 9; pbit++)
--			if (omci_store_by_attr(o, OMCI_ME_PBIT_MAPPER, pbit,
--					       p->iw_tp, &p->mapper))
--				break;
--		if (pbit > 9 ||
--		    !omci_store_by_attr(o, OMCI_ME_MAC_BRIDGE_PORT, 4,
--					p->mapper, &p->bridge_port)) {
--			p->mapper = 0;
--			return p->have;
--		}
--		p->pbit = (u8)(pbit - 2);	/* #2 is P-bit 0 */
--		p->have |= OMCI_SVC_PBIT_MAPPER;
--	}
--	p->have |= OMCI_SVC_BRIDGE_PORT;
--	if (omci_store_attr(o, OMCI_ME_MAC_BRIDGE_PORT, p->bridge_port, 3, &v))
--		p->tp_type = (u16)v;
-+/* The legacy single-path view must not hide multiple service paths. New
-+ * consumers use omci_service_graph_walk() and preserve every typed route. */
-+struct omci_legacy_service {
-+    struct omci_onu *onu;
-+    struct omci_service_path *path;
-+    unsigned int matches;
-+};
- 
--	if (!omci_store_attr(o, OMCI_ME_MAC_BRIDGE_PORT, p->bridge_port, 1, &v))
--		return p->have;
--	p->bridge = (u16)v;
--	/* ★ THE BRIDGE MUST EXIST, not merely be POINTED AT.  An ME 47 whose
--	 *   bridge-ID pointer names an ME 45 the OLT never created is a dangling
--	 *   link, and reporting it as a resolved bridge would be this model
--	 *   asserting a service the OLT has not finished expressing. */
--	if (omci_store_find(o, OMCI_ME_MAC_BRIDGE_SVC, p->bridge))
--		p->have |= OMCI_SVC_BRIDGE;
--	return p->have;
 +static int omci_legacy_service_route(void *ctx, const struct omci_service_route *r)
 +{
 +    struct omci_legacy_service *l = ctx;
@@ -1598,21 +1596,87 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..ccb9450f033a1bde26f9c3eb29fa6e7b
 +    return p->have;
  }
  
- u16 omci_service_bridge_of_gem(struct omci_onu *o, u16 gem_port)
+-u8 omci_service_resolve(struct omci_onu *o, u16 gem_port,
+-			struct omci_service_path *p)
++u16 omci_service_bridge_of_gem(struct omci_onu *o, u16 gem_port)
  {
--	struct omci_service_path p;
+-	u32 v;
+-
+-	if (!o || !p)
+-		return 0;
+-	memset(p, 0, sizeof(*p));
+-	p->gem_port = gem_port;
+-
+-	if (!omci_store_by_attr(o, OMCI_ME_GEM_CTP, 1, gem_port, &p->gem_ctp))
+-		return p->have;
+-	p->have |= OMCI_SVC_GEM_CTP;
+-
+-	if (!omci_store_by_attr(o, OMCI_ME_GEM_IW_TP, 1, p->gem_ctp, &p->iw_tp))
+-		return p->have;
+-	p->have |= OMCI_SVC_IW_TP;
+-	if (omci_store_attr(o, OMCI_ME_GEM_IW_TP, p->iw_tp, 2, &v))
+-		p->iw_option = (u16)v;
+-	if (omci_store_attr(o, OMCI_ME_GEM_IW_TP, p->iw_tp, 7, &v)) {
+-		p->gal_prof = (u16)v;
+-		if (omci_store_attr(o, OMCI_ME_GAL_ETH_PROF, p->gal_prof, 1, &v)) {
+-			p->gal_payload = (u16)v;
+-			p->have |= OMCI_SVC_GAL;
+-		}
+-	}
+-
+-	if (!omci_store_by_attr(o, OMCI_ME_MAC_BRIDGE_PORT, 4, p->iw_tp,
+-				&p->bridge_port)) {
+-		/* ★ THE MAPPER ROUTE.  No bridge port names this ME 266
+-		 *   directly, so look for an 802.1p mapper service profile that
+-		 *   does: ME 130's eight P-bit pointers are attributes #2..#9,
+-		 *   and a bridge port then points at the MAPPER instead. */
+-		u8 pbit;
+-
+-		for (pbit = 2; pbit <= 9; pbit++)
+-			if (omci_store_by_attr(o, OMCI_ME_PBIT_MAPPER, pbit,
+-					       p->iw_tp, &p->mapper))
+-				break;
+-		if (pbit > 9 ||
+-		    !omci_store_by_attr(o, OMCI_ME_MAC_BRIDGE_PORT, 4,
+-					p->mapper, &p->bridge_port)) {
+-			p->mapper = 0;
+-			return p->have;
+-		}
+-		p->pbit = (u8)(pbit - 2);	/* #2 is P-bit 0 */
+-		p->have |= OMCI_SVC_PBIT_MAPPER;
+-	}
+-	p->have |= OMCI_SVC_BRIDGE_PORT;
+-	if (omci_store_attr(o, OMCI_ME_MAC_BRIDGE_PORT, p->bridge_port, 3, &v))
+-		p->tp_type = (u16)v;
 +    struct omci_service_path p;
 +    u8 have = omci_service_resolve(o, gem_port, &p);
+ 
+-	if (!omci_store_attr(o, OMCI_ME_MAC_BRIDGE_PORT, p->bridge_port, 1, &v))
+-		return p->have;
+-	p->bridge = (u16)v;
+-	/* ★ THE BRIDGE MUST EXIST, not merely be POINTED AT.  An ME 47 whose
+-	 *   bridge-ID pointer names an ME 45 the OLT never created is a dangling
+-	 *   link, and reporting it as a resolved bridge would be this model
+-	 *   asserting a service the OLT has not finished expressing. */
+-	if (omci_store_find(o, OMCI_ME_MAC_BRIDGE_SVC, p->bridge))
+-		p->have |= OMCI_SVC_BRIDGE;
+-	return p->have;
++    return (have & OMCI_SVC_BRIDGE) && !(have & OMCI_SVC_AMBIGUOUS) ? p.bridge : 0;
+ }
+ 
+-u16 omci_service_bridge_of_gem(struct omci_onu *o, u16 gem_port)
+-{
+-	struct omci_service_path p;
++#include "gpon_omci_service.inc"
  
 -	if (omci_service_resolve(o, gem_port, &p) & OMCI_SVC_BRIDGE)
 -		return p.bridge;
 -	return 0;
-+    return (have & OMCI_SVC_BRIDGE) && !(have & OMCI_SVC_AMBIGUOUS) ? p.bridge : 0;
- }
-+
-+#include "gpon_omci_service.inc"
+-}
++/* MIB views share the model descriptors; the wire engine uses mib.h. */
++#include "gpon_omci_mib.inc"
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
-index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa370ca0b327 100644
+index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..ef171641c62b5b1793df467843d4b8152746559b 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
 @@ -43,6 +43,7 @@
@@ -1641,7 +1705,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  
  enum omci_id_field {
  #define OMCI_ID_ENUM(id, name, member, numeric) OMCI_ID_##id,
-@@ -229,9 +232,15 @@ struct omci_uni_inv {
+@@ -229,10 +232,18 @@ struct omci_uni_inv {
  	u8	changed;
  };
  
@@ -1655,9 +1719,12 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
 +	const struct omci_huawei_apply *huawei_apply;
 +#endif
  	u8	mds;			/* ME 2 attr 1: MIB-Data-Sync */
++	/* Diagnostic generations are separate from protocol MIB-Data-Sync. */
++	u32	mib_epoch, mib_value_gen;
  	/* The two UNI inventories. ⚠ EACH WAS A SINGLE u8 FOR ONE ...
  	 * dev/MEASURED-gpon_omci_me.h.md sec 4. */
-@@ -289,6 +298,9 @@ struct omci_onu {
+ 	struct omci_uni_inv	pptp_eth_uni;	/* ME 11, attribute 5 */
+@@ -289,6 +300,9 @@ struct omci_onu {
  	u16	mds_adapt_reads;
  	u16	nrows;			/* static MIB row count */
  	u16	store_n;		/* provisioned-ME count */
@@ -1667,7 +1734,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  	struct omci_mib_row	rows[OMCI_MIB_ROWS_MAX];
  	struct omci_me_inst	store[OMCI_STORE_MAX];
  	struct omci_pool_attr	pool[OMCI_POOL_MAX];
-@@ -307,6 +319,7 @@ struct omci_onu {
+@@ -307,6 +321,7 @@ struct omci_onu {
  	/* spy counters (dump/probe capability is first-class, project rule) */
  	u32	unhandled;		/* DS message types with no ONU action */
  	u32	dup_replay;		/* retransmissions served from the cache */
@@ -1675,7 +1742,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  	/* the clone fallback, omci_onu_set_profile(): the shell's memory */
  	const u8	*profile;
  	u32	profile_n;
-@@ -401,6 +414,9 @@ enum omci_farend {
+@@ -401,6 +416,9 @@ enum omci_farend {
  	OMCI_FAREND_GENERIC,
  #ifdef CONFIG_OLT_ZTE
  	OMCI_FAREND_ZTE,
@@ -1685,7 +1752,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  #endif
  	OMCI_FAREND_N
  };
-@@ -481,6 +497,7 @@ extern const char *const omci_id_names[OMCI_ID_FIELDS];
+@@ -481,6 +499,7 @@ extern const char *const omci_id_names[OMCI_ID_FIELDS];
  					 * DSCP half gets a command of its own */
  #define OMCI_ME_OLT_G		131
  #define OMCI_ME_IP_HOST		134
@@ -1693,7 +1760,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  #define OMCI_ME_PPTP_POTS_UNI	53
  #define OMCI_ME_LCT_UNI		83
  #define OMCI_ME_POWER_SHED	133
-@@ -721,12 +738,23 @@ bool omci_uni_apply_run(const struct omci_uni_apply_ops *ops, void *sh,
+@@ -721,12 +740,23 @@ bool omci_uni_apply_run(const struct omci_uni_apply_ops *ops, void *sh,
  struct omci_me_inst *omci_store_find(struct omci_onu *o, u16 class_id, u16 inst);
  bool omci_store_has_class(struct omci_onu *o, u16 class_id);
  struct omci_me_inst *omci_store_nth(struct omci_onu *o, u16 idx);
@@ -1717,7 +1784,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  bool omci_get_checks_inst(u16 class_id);
  /* octets of DENSE attribute body this class's descriptor rows describe, 0 when
   * its Create body is kept opaque */
-@@ -763,9 +791,11 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst);
+@@ -763,9 +793,11 @@ bool omci_vendor_absent(struct omci_onu *o, u16 class_id, u16 inst);
  /* is (class, inst) a MIB instance this ONU holds? */
  bool omci_inst_exists(struct omci_onu *o, u16 class_id, u16 inst);
  bool omci_mib_has_class(struct omci_onu *o, u16 class_id);
@@ -1729,7 +1796,7 @@ index a0a4da5dbaad6de39f5385caf23b58b0acdd4e12..6d128bac8417f31d6571ff343f1aaa37
  #define OMCI_SVC_GEM_CTP	0x01	/* an ME 268 carries this Port-ID */
  #define OMCI_SVC_IW_TP		0x02	/* an ME 266 interworks that CTP */
  #define OMCI_SVC_BRIDGE_PORT	0x04	/* an ME 47 points at that ME 266 */
-@@ -783,8 +813,7 @@ struct omci_service_path {
+@@ -783,8 +815,7 @@ struct omci_service_path {
  	u16	gal_prof;	/* ME 266 #7 */
  	u16	gal_payload;	/* ME 272 #1 */
  	u16	bridge_port;	/* ME 47 instance */
@@ -3068,7 +3135,7 @@ index 12e5cff4c4a2f794dfa77a090872c02dd5847687..da0730085e0bac7ad0763c172d86ad82
  			return -EOPNOTSUPP;
  		if (!e->provisioned || !gpon_edge_same_iface(&edge, &e->edge)) {
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890c6d3ed4f 100644
+index b0e62d02bac67f68200d4c2e5bf8802785be8612..62d94eee25d4c9212cda3a8a44fbfbeea62fb145 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 @@ -6,15 +6,21 @@
@@ -3911,11 +3978,13 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	/* PON-IP SID-valid + OMCI-SID, confirmed against live stock at O5. SID_Q_MAP_DS
  	 * is 0 on stock: DS OMCI reaches the CPU purely via the GMAC CPU-tag trap, not
-@@ -6742,11 +6745,15 @@ struct luna_omci_frame {
+@@ -6742,11 +6745,17 @@ struct luna_omci_frame {
  };
  static_assert(sizeof(struct luna_omci_frame) == 50);
  static DEFINE_SPINLOCK(luna_omci_lock);
 +static struct gpon_mib_profile *luna_mib_profile;
++/* Protected by luna_omci_lock; survives replacement of the ONU allocation. */
++static u32 luna_mib_incarnation;
  static struct {
  	struct omci_onu *onu;
  	void *cookie;
@@ -3928,7 +3997,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	int (*uni_admin_set)(void *, unsigned int, bool);
  	struct luna_omci_frame queue[LUNA_OMCI_QUEUE_LEN];
  	u64 rx_ns[LUNA_OMCI_QUEUE_LEN];		/* when each queued request arrived */
-@@ -6754,26 +6761,73 @@ static struct {
+@@ -6754,26 +6763,73 @@ static struct {
  	struct omci_data_binding binding;
  	u16 head, count;
  	u8 seed;
@@ -4004,7 +4073,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  /* The control flow exists only beside a dedicated data T-CONT: on the OMCC's queue
   * there is no second queue of ours to give it. */
  static bool luna_ctrl_flow_wanted(void)
-@@ -6783,23 +6837,63 @@ static bool luna_ctrl_flow_wanted(void)
+@@ -6783,23 +6839,63 @@ static bool luna_ctrl_flow_wanted(void)
  
  bool luna_gpon_ctrl_flow_ready(void)
  {
@@ -4070,7 +4139,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	luna_resume_poll();
  	mutex_unlock(&bosa_lock);
  }
-@@ -7073,15 +7167,21 @@ void luna_omci_set_wan_mac(const u8 *mac)
+@@ -7073,15 +7169,21 @@ void luna_omci_set_wan_mac(const u8 *mac)
  }
  EXPORT_SYMBOL(luna_omci_set_wan_mac);
  
@@ -4097,7 +4166,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return -EINVAL;
  	mutex_lock(&bosa_lock);
  	spin_lock_irqsave(&luna_omci_lock, flags);
-@@ -7089,16 +7189,21 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
+@@ -7089,16 +7191,22 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
  		rc = -EBUSY;
  	} else {
  		omci_onu_init(onu, gpon_sn_bytes, seed);
@@ -4109,6 +4178,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		luna_omci_declare_uni_panel(onu);
  		luna_omci_unit_capacity(onu);
 +		hg1_huawei_attach_locked(onu);
++		luna_mib_incarnation = omci_mib_generation_next(luna_mib_incarnation);
  		luna_omci.onu = onu;
  		luna_omci.cookie = cookie;
  		luna_omci.tx = tx;
@@ -4120,7 +4190,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		luna_omci.uni_admin_set = uni_admin_set;
  		luna_omci.seed = seed;
  		luna_omci.head = luna_omci.count = 0;
-@@ -7108,6 +7213,17 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
+@@ -7108,6 +7216,17 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
  	mutex_unlock(&bosa_lock);
  	return rc;
  }
@@ -4138,7 +4208,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  EXPORT_SYMBOL(luna_omci_attach);
  
  void luna_omci_detach(void *cookie)
-@@ -7122,10 +7238,20 @@ void luna_omci_detach(void *cookie)
+@@ -7122,10 +7241,21 @@ void luna_omci_detach(void *cookie)
  	spin_lock_irqsave(&luna_omci_lock, flags);
  	if (luna_omci.cookie == cookie) {
  		WRITE_ONCE(luna_data_admitted, false);
@@ -4150,6 +4220,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
 +			luna_omci.onu->mib_upload_profile = NULL;
 +		}
  		luna_omci.onu = NULL;
++		luna_mib_incarnation = omci_mib_generation_next(luna_mib_incarnation);
  		luna_omci.cookie = NULL;
  		luna_omci.tx = NULL;
 -		luna_omci.tx_fence = NULL;
@@ -4160,7 +4231,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		luna_omci.uni_admin_set = NULL;
  		luna_omci.count = 0;
  		memset(&luna_omci.binding, 0, sizeof(luna_omci.binding));
-@@ -7175,9 +7301,12 @@ int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)
+@@ -7175,9 +7305,12 @@ int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)
  		rc = -ENOSPC;
  	} else {
  		f = &luna_omci.queue[(luna_omci.head + luna_omci.count) % LUNA_OMCI_QUEUE_LEN];
@@ -4175,7 +4246,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		luna_omci.rx_ns[f - luna_omci.queue] = ktime_get_ns();
  		luna_omci.count++;
  		luna_omci.queued++;
-@@ -7333,12 +7462,16 @@ static void luna_omci_identity_reset(const u8 sn[8])
+@@ -7333,12 +7466,16 @@ static void luna_omci_identity_reset(const u8 sn[8])
  
  	/* Caller has stopped the timer under bosa_lock before publishing the SN. */
  	WRITE_ONCE(luna_data_admitted, false);
@@ -4193,7 +4264,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	memset(&luna_omci.binding, 0, sizeof(luna_omci.binding));
  	spin_unlock_irqrestore(&luna_omci_lock, flags);
  	/* The reinit carries the panel and resets the administrative state, so
-@@ -7359,114 +7492,12 @@ static int gpon_avc_sent;	/* OMCI oper-state AVCs emitted this O5 (reset on re-r
+@@ -7359,114 +7496,12 @@ static int gpon_avc_sent;	/* OMCI oper-state AVCs emitted this O5 (reset on re-r
   * four data allocs, one per service, and deactivated the ONU ~37 s into every O5
   * while only the WAN's was bound: an alloc granted and never burst on is an ONU
   * fault to that OLT. An alloc this ONU carries no flow on goes to a T-CONT of
@@ -4203,9 +4274,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
 -static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
 -{
 -	unsigned int i, k, m = 0;
-+ * this pool, which answers its grants with idle GEM. The primary and auxiliary
-+ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
- 
+-
 -	for (k = 0; k < n; k++)
 -		for (i = 0; i < LUNA_IDLE_TCONT_N && m < LUNA_SVC_VIDS; i++)
 -			if (luna_svc_gem[i] && luna_svc_gem[i] == svc[k].gem_port)
@@ -4238,7 +4307,9 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
 -static void luna_svc_teardown_all(void)
 -{
 -	unsigned int i;
--
++ * this pool, which answers its grants with idle GEM. The primary and auxiliary
++ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
+ 
 -	for (i = 0; i < LUNA_IDLE_TCONT_N; i++)
 -		luna_svc_teardown(i);
 -}
@@ -4313,7 +4384,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  #define LUNA_QID_RATE_MAX	0x3ffffu	/* 8 kbit/s granules; the unmetered PIR every queue resets to */
  
-@@ -7492,8 +7523,8 @@ static int luna_meter_set(void *sh, u16 gem, enum omci_meter_dir dir, const stru
+@@ -7492,8 +7527,8 @@ static int luna_meter_set(void *sh, u16 gem, enum omci_meter_dir dir, const stru
  		return td ? -EOPNOTSUPP : 0;
  	if (gem == gpon_data_gem_port && luna_data.armed.installed)
  		qid = luna_data.armed.rides_omcc ? -EBUSY : luna_data_qid;
@@ -4324,7 +4395,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  			qid = luna_svc_qid(i);
  	if (qid < 0)
  		return td ? qid : 0;
-@@ -7519,77 +7550,14 @@ u8 luna_gpon_svc_flow(int vid)
+@@ -7519,77 +7554,14 @@ u8 luna_gpon_svc_flow(int vid)
  }
  EXPORT_SYMBOL(luna_gpon_svc_flow);
  
@@ -4404,7 +4475,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return;
  	}
  	bind = gpon_gem_us_tcont_decide(alloc, luna_ploam.onu_id,
-@@ -7730,6 +7698,8 @@ static void luna_omci_poll(void)
+@@ -7730,6 +7702,8 @@ static void luna_omci_poll(void)
  			luna_omci.accepted++;
  			if (accepted.kind == OMCI_ACCEPT_RESET) {
  				luna_omci.resets++;
@@ -4413,7 +4484,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  				gpon_avc_sent = luna_ploam.avc_sent = 0;
  			}
  			omci_data_binding_snapshot(luna_omci.onu, gpon_omcc_gem_port,
-@@ -7737,6 +7707,8 @@ static void luna_omci_poll(void)
+@@ -7737,6 +7711,8 @@ static void luna_omci_poll(void)
  		}
  		spin_unlock_irqrestore(&luna_omci_lock, flags);
  		luna_mon_frame(GPON_MON_OMCI, 0, frame.msg, frame.len);
@@ -4422,7 +4493,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		if (n > 0) {
  			luna_omci_send(response, n);
  			luna_omci_turnaround(rx_ns);
-@@ -7782,18 +7754,23 @@ int gpon_install_data_gem(void)
+@@ -7782,18 +7758,23 @@ int gpon_install_data_gem(void)
  	if (!luna_ploam.omcc_installed)
  		return -EAGAIN;
  
@@ -4453,7 +4524,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	/* US GEM-port map: the data flow -> the OLT's gem, the gem-id stamped on US
  	 * data frames. Same shared gpon_gtc_us_gem_stamp() as the OMCC stamp, and the
  	 * 12-bit wire mask is gpon_gem_us_port_id(), the one spelling. */
-@@ -7821,17 +7798,13 @@ int gpon_install_data_gem(void)
+@@ -7821,17 +7802,13 @@ int gpon_install_data_gem(void)
  		pi_packed_set(PI_PON_SID_Q_MAP_DS, GPON_CTRL_FLOW, 2, 0);
  	}
  
@@ -4474,7 +4545,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	/* Data-flow SID classify commit -- the flow-1 US half-boot fix
  	 * dev/MEASURED-luna_gpon.c.md sec 216. */
  	if (relatch_us) {
-@@ -7984,23 +7957,43 @@ static char *onu_omci_id[OMCI_ID_FIELDS];
+@@ -7984,23 +7961,50 @@ static char *onu_omci_id[OMCI_ID_FIELDS];
  static int onu_omci_id_param_set(const char *val, const struct kernel_param *kp)
  {
  	enum omci_id_field f = (char **)kp->arg - onu_omci_id;
@@ -4510,8 +4581,15 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
 +	if (hg1) {
 +		hg1_optics_config_changed_locked();
 +		luna_hg1_identity_staged = false;
-+	} else if (luna_omci.onu)
++	} else if (luna_omci.onu) {
++		if (memcmp(&luna_omci.onu->id, &luna_omci_id, sizeof(luna_omci_id))) {
++			luna_omci.onu->mib_epoch =
++				omci_mib_generation_next(luna_omci.onu->mib_epoch);
++			luna_omci.onu->mib_value_gen =
++				omci_mib_generation_next(luna_omci.onu->mib_value_gen);
++		}
  		luna_omci.onu->id = luna_omci_id;
++	}
  	spin_unlock_irqrestore(&luna_omci_lock, flags);
 -	return 0;
 +out:
@@ -4521,7 +4599,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  static const struct kernel_param_ops onu_omci_id_ops = {
  	.set = onu_omci_id_param_set,
-@@ -8081,6 +8074,9 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8081,6 +8085,9 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  {
  	int rc;
  
@@ -4531,7 +4609,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	if (tcont == GPON_OMCC_TCONT) {
  		rc = luna_data_retire();
  		if (rc)
-@@ -8089,15 +8085,19 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8089,15 +8096,19 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  
  	/* The alloc CAM's own registers and 5-bit index mask come from luna_gpon_chip;
  	 * the transaction is the same shared helper as the three DS GEM-port binds. */
@@ -4555,7 +4633,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	/* PON-MAC US scheduler activation. The GTC alloc CAM above ...
  	 * dev/MEASURED-luna_gpon.c.md sec 218. */
-@@ -8116,22 +8116,12 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8116,22 +8127,12 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  			pr_err("luna-gpon: qid %u drain-out failed (%d)\n", qid, drain_rc);
  			return drain_rc;
  		}
@@ -4579,7 +4657,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		/* Re-issue the OMCC classifier's SID-valid bit NOW, after the ...
  		 * dev/MEASURED-luna_gpon.c.md sec 221. */
  		if (sidvalid_last && qid == GPON_OMCC_PHYS_QID) {
-@@ -8153,6 +8143,11 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8153,6 +8154,11 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  			 * on a 0->1 edge. NO clear: a momentary 0 can drop an in-flight US burst. */
  			pi_packed_set(PI_PON_SIDVALID, GPON_OMCC_FLOW, 1, 1);	/* re-issue = 1 (RMW strobe) */
  		}
@@ -4591,7 +4669,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		/* PON_SCH_CTRL is NOT written here: PIR_DROP is cleared for rev-A in
  		 * rtl9602c_datapath_tables_init(), and this board's own stock k0 binary
  		 * confirms rev-A clears it "due to the tcont 16". */
-@@ -8177,6 +8172,11 @@ static bool luna_data_dirty(void)
+@@ -8177,6 +8183,11 @@ static bool luna_data_dirty(void)
  static void luna_data_suspend(void)
  {
  	WRITE_ONCE(luna_data_admitted, false);
@@ -4603,7 +4681,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	luna_data.armed.installed = false;
  	gpon_data_installed = false;
  	gpon_ploam_set_data_installed(&luna_ploam, false);
-@@ -8188,11 +8188,23 @@ static int luna_data_retire(void)
+@@ -8188,11 +8199,23 @@ static int luna_data_retire(void)
  	int rc;
  
  	luna_data_suspend();
@@ -4632,7 +4710,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	if (luna_data.sid_dirty) {
  		pi_packed_set(PI_PON_SIDVALID, GPON_DATA_FLOW, 1, 0);
  		pi_packed_set(PI_PON_SIDVALID, GPON_CTRL_FLOW, 1, 0);
-@@ -8201,61 +8213,58 @@ static int luna_data_retire(void)
+@@ -8201,61 +8224,58 @@ static int luna_data_retire(void)
  			return -EIO;
  		luna_data.sid_dirty = false;
  	}
@@ -4732,7 +4810,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	memset(&luna_data.armed, 0, sizeof(luna_data.armed));
  	gpon_data_tcont_installed = false;
  	luna_ploam.data_tcont_installed = false;
-@@ -8291,7 +8300,7 @@ static void luna_gem_diag_report(const struct gpon_data_armed *armed,
+@@ -8291,7 +8311,7 @@ static void luna_gem_diag_report(const struct gpon_data_armed *armed,
  static void luna_data_reconcile(void)
  {
  	struct omci_data_binding binding;
@@ -4741,7 +4819,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	unsigned int nsvc = 0;
  	static struct gpon_data_settle settle;
  	struct gpon_data_armed visible = luna_data.armed;
-@@ -8309,10 +8318,16 @@ static void luna_data_reconcile(void)
+@@ -8309,10 +8329,16 @@ static void luna_data_reconcile(void)
  		nsvc = omci_vlan_services(luna_omci.onu, gpon_omcc_gem_port, GPON_MCAST_GEM,
  					  svc, ARRAY_SIZE(svc));
  	}
@@ -4759,7 +4837,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		luna_ploam.state == GPON_O5_OPERATION && luna_ploam.omcc_installed;
  	want.gem = binding.gem_present ? binding.gem_port : 0;
  	want.alloc = binding.alloc_id;
-@@ -8342,16 +8357,18 @@ static void luna_data_reconcile(void)
+@@ -8342,16 +8368,18 @@ static void luna_data_reconcile(void)
  		WRITE_ONCE(luna_data_admitted, false);
  		goto out;
  	}
@@ -4782,7 +4860,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		rc = gpon_install_tcont(GPON_DATA_TCONT, want.alloc);
  		if (rc)
  			goto out;
-@@ -8369,19 +8386,36 @@ static void luna_data_reconcile(void)
+@@ -8369,19 +8397,36 @@ static void luna_data_reconcile(void)
  		WRITE_ONCE(luna_data_admitted, true);
  	}
  out:
@@ -4820,7 +4898,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	luna_data_reconcile();
  	luna_omci_report_selftest();
  	if (!(luna_ploam.ticks % LUNA_OMCI_ALARM_TICKS))
-@@ -8470,11 +8504,104 @@ static void luna_vlan_service_show(struct seq_file *s)
+@@ -8470,11 +8515,104 @@ static void luna_vlan_service_show(struct seq_file *s)
  		 "vlan_service: refused = this family was ASKED and said no (no Luna rule encoding is measured for these shapes); undecided = the CORE could not represent the row\n");
  }
  
@@ -4926,7 +5004,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	spin_lock_irqsave(&luna_omci_lock, flags);
  	if (luna_omci.onu) {
-@@ -8487,19 +8614,22 @@ static void luna_omci_seq_show(struct seq_file *s)
+@@ -8487,19 +8625,22 @@ static void luna_omci_seq_show(struct seq_file *s)
  	count = luna_omci.count;
  	overflow = luna_omci.overflow;
  	closed = luna_omci.closed;
@@ -4953,7 +5031,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  
  
-@@ -8623,10 +8753,6 @@ static void gpon_cdr_reseat(void)
+@@ -8623,10 +8764,6 @@ static void gpon_cdr_reseat(void)
  	sw_field(WSDS_DIG_1D, 16, 16, 1);
  }
  
@@ -4964,7 +5042,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  
  /* The REGISTER CLUSTER alone, and the split is the core's ...
-@@ -8756,10 +8882,10 @@ static void gpon_cdr_reset_worker(struct work_struct *w)
+@@ -8756,10 +8893,10 @@ static void gpon_cdr_reset_worker(struct work_struct *w)
  
  /* THIS FSM IS THE DUPLICATE. DO NOT EXTEND IT (2026-08-27). ...
   * dev/MEASURED-luna_gpon.c.md sec 233. */
@@ -4977,7 +5055,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  
  static void luna_op_arm_dying_gasp(void *sh, const u8 m[GPON_PLOAM_US_LEN])
-@@ -8811,6 +8937,11 @@ static void luna_op_set_hw_state(void *sh, enum gpon_ostate st)
+@@ -8811,6 +8948,11 @@ static void luna_op_set_hw_state(void *sh, enum gpon_ostate st)
  static void luna_op_set_hw_onu_id(void *sh, u8 onu_id)
  {
  	(void)sh;
@@ -4989,7 +5067,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	/* BOTH registers. The ONU-ID lives in two places on this GTC
  	 * dev/MEASURED-luna_gpon.c.md sec 235. */
  	gpon_field(GPON_GTC_DS_ONU_ID_STATUS, 15, 8, onu_id);
-@@ -8848,18 +8979,39 @@ static void luna_op_cdr_reseat(void *sh)
+@@ -8848,18 +8990,39 @@ static void luna_op_cdr_reseat(void *sh)
  	schedule_work(&gpon_cdr_reset_work);
  }
  
@@ -5034,7 +5112,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  
  static void luna_op_omci_report_oper_up(void *sh)
-@@ -8893,10 +9045,16 @@ static void luna_op_o3_feed_reset(void *sh)
+@@ -8893,10 +9056,16 @@ static void luna_op_o3_feed_reset(void *sh)
  	gpon_o3_feed_unpark();
  }
  
@@ -5053,7 +5131,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  
  static int luna_op_install_omcc(void *sh, u16 gem)
-@@ -8937,7 +9095,7 @@ static const struct gpon_ploam_cfg luna_ploam_cfg __maybe_unused = {
+@@ -8937,7 +9106,7 @@ static const struct gpon_ploam_cfg luna_ploam_cfg __maybe_unused = {
  	.omcc_alloc_override	= 0,
  	.omcc_tcont		= GPON_OMCC_TCONT,	/* 16 on Luna */
  	.omcc_tcont_alt		= GPON_OMCC_TCONT_ALT,	/* 1, only when alt_bind */
@@ -5062,7 +5140,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  };
  
  /* The core's events, spoken out loud. `trace` is the ONE ...
-@@ -9070,6 +9228,7 @@ static unsigned int luna_bwcap_raw_n;
+@@ -9070,6 +9239,7 @@ static unsigned int luna_bwcap_raw_n;
  
  static void luna_bwcap_arm(void)
  {
@@ -5070,7 +5148,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	gpon_wr(GPON_BWMAP_CTRL, 0);
  	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_CLR | LUNA_BWCAP_FRAMES);
  	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_EN | LUNA_BWCAP_FRAMES);
-@@ -9090,6 +9249,8 @@ static void luna_o5_window_sample(void)
+@@ -9090,6 +9260,8 @@ static void luna_o5_window_sample(void)
  	unsigned int i, n = 0, pl = 0;
  	u32 first0 = 0, first1 = 0;
  
@@ -5079,7 +5157,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	for (i = 0; i < GPON_BWMAP_ENTRIES; i++) {
  		u32 w0 = gpon_rd(BWMAP_DATA(2 * i));
  
-@@ -9154,7 +9315,7 @@ static void luna_bwcap_harvest(void)
+@@ -9154,7 +9326,7 @@ static void luna_bwcap_harvest(void)
  /* Called once per FSM poll, before the DS-PLOAM drain. */
  static void luna_bwcap_poll(void)
  {
@@ -5088,7 +5166,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return;
  	if (gpon_fsm_state >= 5) {
  		luna_bwcap_armed = false;	/* re-armed (with CLR) on the next activation */
-@@ -9172,7 +9333,7 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
+@@ -9172,7 +9344,7 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
  	char line[256];
  	u32 cpu, auto_;
  
@@ -5097,7 +5175,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return;
  	d.valid      = GPON_PDIAG_HAS_ALL;
  	d.ploam_acpt = gpon_rd(GPON_GTC_DS_MISC_CNTR_PLOAM_ACPT);
-@@ -9227,11 +9388,16 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
+@@ -9227,11 +9399,16 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
  static void luna_op_trace(void *sh, enum gpon_ploam_ev ev, u32 a, u32 b)
  {
  	const char *nm = NULL;
@@ -5117,7 +5195,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	if (ev != GPON_PLOAM_EV_STATE && luna_ev_is_decisive(ev))
  		o5loss_event(ev, a, b);
  	if (!core_trace)
-@@ -9276,6 +9442,12 @@ static void luna_op_unsupported(void *sh, const char *kind, int cls, u32 val,
+@@ -9276,6 +9453,12 @@ static void luna_op_unsupported(void *sh, const char *kind, int cls, u32 val,
  #endif
  }
  
@@ -5130,7 +5208,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
  	.ploam_tx	= luna_op_ploam_tx,
  	.boh_write	= luna_op_boh_write,
-@@ -9295,9 +9467,11 @@ static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
+@@ -9295,9 +9478,11 @@ static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
  	.analog_relock	= luna_op_analog_relock,
  	.o3_feed_reset	= luna_op_o3_feed_reset,
  	.aes_stage_key	= luna_op_aes_stage_key,
@@ -5142,7 +5220,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	.arm_dying_gasp	= luna_op_arm_dying_gasp,
  	.trace		= luna_op_trace,
  	.unsupported	= luna_op_unsupported,
-@@ -9509,6 +9683,7 @@ static void luna_gpon_irq_request(void)
+@@ -9509,6 +9694,7 @@ static void luna_gpon_irq_request(void)
  		luna_gpon_irq = 0;
  		return;
  	}
@@ -5150,7 +5228,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	gpon_wr(GPON_INTR_MASK, GPON_INTR_GTC_DS);
  	sw_wr(SW_INTR_IMS, SW_INTR_GPON);
  	sw_field(SW_INTR_IMR, 10, 10, 1);
-@@ -9630,7 +9805,7 @@ drain_downstream:
+@@ -9630,7 +9816,7 @@ drain_downstream:
  			gpon_omci_rx_cnt(),
  			gpon_us_misc_cnt(2), gpon_us_misc_cnt(4),
  			gpon_rd(GEM_US_STAT(GPON_OMCC_FLOW)), gpon_rd(TCONT_IDLE_STAT(16)),
@@ -5159,7 +5237,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	/* US-OMCI egress stall localizer, SAFE reads only (no pi_rd, ...
  	 * dev/MEASURED-luna_gpon.c.md sec 251. */
  	if (trace && gpon_fsm_state == 5 && (gpon_fsm_ticks % 150) == 0) {
-@@ -9788,17 +9963,32 @@ static bool board_gpio_pads_set;
+@@ -9788,17 +9974,32 @@ static bool board_gpio_pads_set;
  static int luna_health_show(struct seq_file *s, void *v)
  {
  	bool active;
@@ -5195,7 +5273,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	mutex_unlock(&bosa_lock);
  	return 0;
  }
-@@ -9808,6 +9998,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9808,6 +10009,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
  	static unsigned long optical_next;
  	static u32 o5_seen;
  	u32 o5 = READ_ONCE(gpon_o5_entry_tick);
@@ -5203,7 +5281,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	if (o5 != o5_seen) {
  		o5_seen = o5;
-@@ -9816,7 +10007,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9816,7 +10018,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
  	}
  	mutex_lock(&bosa_lock);
  	if (luna_driver_ready && !luna_stopping) {
@@ -5212,7 +5290,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  			if (bosa_laser_up && xchg(&luna_laser_restrobe_owed, 0) &&
  			    (laser_bias || laser_mod))
  				luna_laser_dac_apply();
-@@ -9839,22 +10030,27 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9839,22 +10041,27 @@ static void gpon_optical_work_fn(struct work_struct *w)
  				}
  			}
  		}
@@ -5245,7 +5323,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  }
  
  /* An absent property is a board without that pin; any other error is fatal. */
-@@ -9887,7 +10083,7 @@ static int __init luna_laser_gpio_from_dt(void)
+@@ -9887,7 +10094,7 @@ static int __init luna_laser_gpio_from_dt(void)
  	u32 v;
  
  	if (!np)
@@ -5254,7 +5332,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	laser_tx_dis = luna_laser_gpio_get(np, "tx-disable", &err);
  	laser_tx_pwr = luna_laser_gpio_get(np, "tx-power", &err);
  	board_gpio_pads_set = !of_property_read_u32_array(np, "realtek,gpio-pads",
-@@ -9906,6 +10102,10 @@ static int __init luna_laser_gpio_from_dt(void)
+@@ -9906,6 +10113,10 @@ static int __init luna_laser_gpio_from_dt(void)
  		optics_self_managed ? "self-managed" : "host-calibrated");
  	if (err)
  		luna_laser_gpio_put();
@@ -5265,7 +5343,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	return err;
  }
  
-@@ -9925,108 +10125,116 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
+@@ -9925,108 +10136,116 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
  	return ret;
  }
  
@@ -5460,7 +5538,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	/* The op table is checked BEFORE any hardware is touched. C ...
  	 * dev/MEASURED-luna_gpon.c.md sec 256. */
-@@ -10072,7 +10280,6 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10072,7 +10291,6 @@ static int __init rtl9602c_gpon_init(void)
  	swcore_base = ioremap(SWCORE_PHYS_BASE, SWCORE_REG_SIZE);
  	if (!swcore_base) {
  		pr_err("luna-gpon: ioremap 0x%08x failed\n", SWCORE_PHYS_BASE);
@@ -5468,7 +5546,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return -ENOMEM;
  	}
  
-@@ -10099,6 +10306,10 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10099,6 +10317,10 @@ static int __init rtl9602c_gpon_init(void)
  		goto fail_maps;
  	luna_led_map_from_dt();
  	ret = luna_gpio_drive(laser_tx_dis, true, "TX_DISABLE inhibit");
@@ -5479,7 +5557,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	if (ret)
  		goto fail_maps;
  	pr_info("luna-gpon: SWCORE map = %s (io_mode_en=0x%05x i2c_en_bus0=%u oem_en=%u gpio_en=0x%05x fib_status=0x%05x sds_reg0=0x%05x)\n",
-@@ -10106,8 +10317,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10106,8 +10328,9 @@ static int __init rtl9602c_gpon_init(void)
  		swc->io_gpio_en, swc->sds_fib_status, swc->sds_reg0);
  
  	/* IO_MODE_EN.OEM_EN routes the optical front-end pads -- ...
@@ -5491,7 +5569,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		u32 before = sw_rd(SOC_IO_MODE_EN);
  
  		sw_field(SOC_IO_MODE_EN, swc->io_oem_en, swc->io_oem_en, 1);
-@@ -10156,8 +10368,6 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10156,8 +10379,6 @@ static int __init rtl9602c_gpon_init(void)
  	ponip_base = ioremap(PONIP_PHYS_BASE, PONIP_REG_SIZE);
  	if (!ponip_base) {
  		pr_err("luna-gpon: ioremap 0x%08x failed\n", PONIP_PHYS_BASE);
@@ -5500,7 +5578,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		return -ENOMEM;
  	}
  
-@@ -10328,7 +10538,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10328,7 +10549,9 @@ static int __init rtl9602c_gpon_init(void)
  			pr_info("luna-gpon: PON SerDes up (%s, analog ready)\n", via);
  		/* Stock powers the laser driver as the LAST step of its PON-MAC
  		 * mode set, i.e. right here, once the SerDes is up. */
@@ -5511,7 +5589,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  		if (ret)
  			goto fail_maps;
  
-@@ -10410,18 +10622,38 @@ skip_bosa_init:
+@@ -10410,18 +10633,38 @@ skip_bosa_init:
  		pi_rd(PI_PONIP_CTL_US), pi_rd(PI_PONIP_CTL_DS));
  
  	/* With the SerDes clock present, soft-reset the GPON MAC so its RST_DONE
@@ -5553,7 +5631,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	gpon_ds_mc_filter_clear();
  
  	/* Optical loss-of-signal monitoring, inverted polarity. The downstream framer
-@@ -10433,6 +10665,23 @@ skip_bosa_init:
+@@ -10433,6 +10676,23 @@ skip_bosa_init:
  	pr_info("luna-gpon: optical-LOS monitor enabled (los_cfg=0x%08x)\n",
  		gpon_rd(GPON_GTC_DS_LOS_CFG_STS));
  
@@ -5577,7 +5655,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	/* Now that the PON-IP/MAC (and thus the SerDes TX clock) are running, run
  	 * the laser APC offset calibration so the laser actually biases. */
  	mutex_lock(&bosa_lock);
-@@ -10444,22 +10693,31 @@ skip_bosa_init:
+@@ -10444,22 +10704,31 @@ skip_bosa_init:
  
  	if (omci_meter_init(&luna_meter, &luna_meter_ops, NULL))
  		pr_err("luna-gpon: the OMCI core refused the meter table, ME 280 is not applied\n");
@@ -5623,7 +5701,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  
  	/* Upstream burst CONFIG + laser-enable timing. The GTC MAC ...
  	 * dev/MEASURED-luna_gpon.c.md sec 264. */
-@@ -10590,8 +10848,14 @@ skip_bosa_init:
+@@ -10590,8 +10859,14 @@ skip_bosa_init:
  	INIT_DELAYED_WORK(&gpon_optical_work, gpon_optical_work_fn);
  
  	timer_setup(&gpon_fsm_timer, gpon_fsm_poll, 0);
@@ -5638,7 +5716,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..98d45b5201a8ad70d96e9d1143d38890
  	bosa_cal_error = luna_activate_locked(false);
  	if (bosa_cal_error)
  		pr_info("luna-gpon: upstream inhibited, activation pending: %d\n", bosa_cal_error);
-@@ -10599,75 +10863,26 @@ skip_bosa_init:
+@@ -10599,75 +10874,26 @@ skip_bosa_init:
  	mutex_unlock(&bosa_lock);
  	luna_gpon_irq_request();
  	luna_health_proc = proc_create_single("gpon_health", 0444, NULL, luna_health_show);

@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omci-mib
 PKG_VERSION:=1
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=GPL-2.0-only
 
 GPON_MIB_ABI:=$(TOPDIR)/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib_abi.h

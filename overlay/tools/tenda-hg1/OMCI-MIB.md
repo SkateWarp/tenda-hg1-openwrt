@@ -6,6 +6,10 @@ Identify a managed entity by its class and instance IDs in decimal or hexadecima
 
 `create` adds an instance to the local MIB. `set` writes a scalar and `table` writes a complete table as hex. Use a dash for an empty table. `delete` hides the named attribute or instance in the local view. `revert` removes the rule for the same key and exposes the underlying MIB again. `list` prints the persisted rules. `get` reads the effective bytes from the kernel and shows their source. Large tables can be read in pages by giving a byte offset after the attribute number.
 
+`omci-mib dump` enumerates the kernel's declared and stored instances, locally created instances and concrete managed Huawei objects. Give a class to limit the view, for example `omci-mib dump 256` or `omci-mib dump 0x100`. Each instance reports its sources and known attribute mask. Scalars, complete retained tables and opaque stored bodies carry their bytes; masked fields, unavailable counter backends and tables that the engine only counts have explicit state labels. An opaque body can contain up to 32 retained bytes even though a baseline wire Get carries at most 25. Vendor wildcard addressing does not declare an instance inventory and is identified as excluded in the footer. A specific wildcard key can still be read with `get`.
+
+The dump holds one device session across metadata, scalar reads and table captures. Controller replacement, a structural MIB change or a changed local profile invalidates that session and ends the command with an incomplete footer and a nonzero exit status. Each retained table is frozen before its pages are read, including a valid empty table. Scalar values are sampled over time; the footer reports the starting and ending value generations. Dropped MIB upload rows produce a truncated footer and a nonzero status. Missing values remain visible as unavailable and are counted separately from successfully read values. The dump command requires the additive kernel enumeration interface; existing profile and attribute commands retain their current layouts.
+
 ```sh
 omci-mib create 4048 1
 omci-mib set 4048 1 1 0015

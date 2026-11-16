@@ -27,6 +27,7 @@ _Static_assert(sizeof(struct gpon_mib_query) == 272, "OMCI query ABI size");
 static void usage(FILE *out)
 {
 	fputs("Usage: omci-mib list | reload\n"
+	      "       omci-mib dump [CLASS]\n"
 	      "       omci-mib get CLASS INSTANCE ATTRIBUTE [OFFSET]\n"
 	      "       omci-mib create CLASS INSTANCE\n"
 	      "       omci-mib set CLASS INSTANCE ATTRIBUTE HEX\n"
@@ -360,6 +361,8 @@ static int get_attribute(int argc, char **argv)
 	return 0;
 }
 
+#include "omci-mib-dump.inc"
+
 int main(int argc, char **argv)
 {
 	struct gpon_mib_profile *profile;
@@ -376,6 +379,8 @@ int main(int argc, char **argv)
 	argv++;
 	if (!strcmp(argv[0], "get"))
 		return get_attribute(argc, argv);
+	if (!strcmp(argv[0], "dump"))
+		return dump_mib(argc, argv);
 	list = argc == 1 && !strcmp(argv[0], "list");
 	reload = argc == 1 && !strcmp(argv[0], "reload");
 	profile = calloc(1, sizeof(*profile) + GPON_MIB_MAX_DATA);

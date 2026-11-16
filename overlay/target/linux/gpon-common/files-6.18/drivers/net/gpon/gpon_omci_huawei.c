@@ -52,6 +52,26 @@ bool omci_huawei_instance(u16 cls, u16 inst)
 	return me && me->inst == inst;
 }
 
+bool omci_huawei_inst_next(u16 *cls, u16 *inst)
+{
+	const struct huawei_me *best = NULL;
+	unsigned int i;
+
+	for (i = 0; i < sizeof(huawei_me) / sizeof(huawei_me[0]); i++) {
+		const struct huawei_me *m = &huawei_me[i];
+
+		if ((m->cls > *cls || (m->cls == *cls && m->inst > *inst)) &&
+		    (!best || m->cls < best->cls ||
+		     (m->cls == best->cls && m->inst < best->inst)))
+			best = m;
+	}
+	if (!best)
+		return false;
+	*cls = best->cls;
+	*inst = best->inst;
+	return true;
+}
+
 void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len)
 {
 	/* Both Tenda versions use these initialized fields. The product string

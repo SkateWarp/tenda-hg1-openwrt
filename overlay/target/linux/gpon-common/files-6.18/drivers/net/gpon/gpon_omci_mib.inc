@@ -410,3 +410,7 @@ void omci_mib_query(struct omci_onu *o, struct gpon_mib_query *query)
 			memmove(query->value, query->value + offset, width - offset);
 	}
 }
+
+/* Read-only dump metadata and snapshot freeze.  Same translation unit as
+ * the ME model: gpon_omci_me.c owns this file's compilation. */
+#include "gpon_omci_dump.inc"

@@ -1,0 +1,83 @@
+{
+  "at_utc": "2026-11-16T19:31:16.740145+00:00",
+  "source_manifest_sha256": "b3d441a786fb73a32466112310ef6a8cbf073dfc6613310650114c4dc06b13a7",
+  "source_files": 364,
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "tests": [
+    {
+      "name": "public_abi",
+      "command": "python3 -s tools/tenda-hg1/test_mib_abi.py",
+      "log": "abi-tests-r4.log",
+      "log_sha256": "c3d9e9a8ca7369c6b0c1af44da14c2d439b758d7cc00a8e6e212db8232bfc943",
+      "log_bytes": 241,
+      "tests": 1,
+      "seconds": 0.273,
+      "status": "PASS"
+    },
+    {
+      "name": "dump_core",
+      "command": "python3 -s tools/tenda-hg1/test_omci_mib_dump.py",
+      "log": "dump-core-tests-r5.log",
+      "log_sha256": "97b56626b0d8fc4792bcca0c4c2671dda193eba0debc90545417a229a26557f5",
+      "log_bytes": 577,
+      "tests": 2,
+      "seconds": 17.75,
+      "status": "PASS"
+    },
+    {
+      "name": "device_and_cli",
+      "command": "python3 -s tools/tenda-hg1/test_omci_mib_device.py",
+      "log": "cli-device-tests-r3.log",
+      "log_sha256": "0b5ea97733e692f63031018828e644acc64c4d08f78dc88c9bf4d53734952d5e",
+      "log_bytes": 317,
+      "tests": 9,
+      "seconds": 8.935,
+      "status": "PASS"
+    },
+    {
+      "name": "legacy_cli",
+      "command": "python3 -s tools/tenda-hg1/test_omci_mib_cli.py",
+      "log": "legacy-cli-tests-r1.log",
+      "log_sha256": "1e2e124399692c05a21d3eb865e94e4b2af1813d946400b6ecaf7acbb10a7a64",
+      "log_bytes": 102,
+      "tests": 3,
+      "seconds": 28.396,
+      "status": "PASS"
+    },
+    {
+      "name": "existing_services",
+      "command": "python3 -s tools/tenda-hg1/test_omci_services.py",
+      "log": "omci-services-r4.log",
+      "log_sha256": "f6141204fef385615e42f4d999fc9ed99279696cfd2bcf5930518ed83c20ac39",
+      "log_bytes": 757,
+      "tests": 5,
+      "seconds": 44.116,
+      "status": "PASS"
+    },
+    {
+      "name": "optical_retry_diagnostic",
+      "command": "python3 -s tools/tenda-hg1/test_optics_runtime.py",
+      "log": "retry-diagnostic-tests.log",
+      "log_sha256": "08d0087380b920775acfc941aa93ffa8277cd0010778acf7da7c303a573de764",
+      "log_bytes": 1243,
+      "tests": 1,
+      "seconds": 5.396,
+      "status": "PASS"
+    }
+  ],
+  "reconstruction": {
+    "status": "PASS",
+    "source_files": 364,
+    "source_manifest_sha256": "b3d441a786fb73a32466112310ef6a8cbf073dfc6613310650114c4dc06b13a7",
+    "trees": [
+      "/home/anyelo/hg1-work-cache/mib-dump-source-20261116",
+      "/home/anyelo/hg1-work-cache/mib-reconstruction-20261116"
+    ],
+    "fixture_followup": "The only change after the fresh prepare is the exported Huawei shutdown test. All source hashes and modes were checked again.",
+    "mismatches": []
+  },
+  "target_build_complete": false,
+  "candidate_installed": false,
+  "fibre_tested": false,
+  "scope": "Actual production sources and ioctl/CLI handlers with modeled Linux and hardware boundaries. Native ASan/UBSan, MIPS QEMU 4Kc and real UAPI compilation do not qualify the HG1 kernel or optical hardware."
+}

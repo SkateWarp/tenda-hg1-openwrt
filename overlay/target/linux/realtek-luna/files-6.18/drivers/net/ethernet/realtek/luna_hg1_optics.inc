@@ -33,7 +33,7 @@ static struct {
 	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
 	u64 deadline;
 	bool attempted, running;
-	int error;
+	int error, retry_error;
 	u64 initial_power_deadline;
 	u64 tx_prepare_deadline;
 	enum hg1_optics_timeout_source timeout_source;
@@ -468,6 +468,8 @@ static int hg1_optics_start_locked(void)
 
 		pr_info("luna-gpon: HG1 optical cold restart initial=%d result=%d\n", ret, retry);
 		if (retry) {
+			/* Preserve the first failure and expose the failed retry separately. */
+			hg1_opt.retry_error = retry;
 			hg1_opt.error = ret;
 			luna_optical_init_error = bosa_cal_error = ret;
 		} else {
@@ -591,14 +593,15 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 	unsigned i, valid;
 	mutex_lock(&bosa_lock);
 	valid = hg1_optics_valid();
-	seq_printf(s, "{\"schema\":1,\"attempted\":%u,\"running\":%u,\"error\":%d,"
+	seq_printf(s, "{\"schema\":1,\"attempted\":%u,\"running\":%u,\"error\":%d,\"retry_error\":%d,"
 		"\"restart_allowed\":%u,\"cold_configured\":%u,\"post_cold_configured\":%u,"
 		"\"fsu_pending\":%u,"
 		"\"supervision\":\"polled\",\"valid_channels\":%u,\"temperature_q8\":%d,"
 		"\"vcc_100uv\":%d,\"bias_2ua\":%d,\"tx_power_01uw\":%u,\"rx_power_01uw\":%u,"
 		"\"tx_cdbm\":%d,\"rx_cdbm\":%d,\"worker_runs\":%u,\"event_cycles\":%u,"
 		"\"bandwidth_cycles\":%u,\"ddm_cycles\":%u,\"age_ms\":[",
-		hg1_opt.attempted, hg1_opt.running, hg1_opt.error, hg1_optics_restart_allowed(),
+		hg1_opt.attempted, hg1_opt.running, hg1_opt.error, hg1_opt.retry_error,
+		hg1_optics_restart_allowed(),
 		hg1_opt.sequence.cold_configured, hg1_opt.sequence.post_cold_configured,
 		hg1_opt.sequence.fsu_pending, valid, hg1_opt.sample.temperature,
 		hg1_opt.sample.vcc, hg1_opt.sample.bias, hg1_opt.sample.tx_power, hg1_opt.sample.rx_power,

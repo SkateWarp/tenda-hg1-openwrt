@@ -222,6 +222,8 @@ static int gpiod_set_raw_value(int pin,int level) {
  if (level && tx_fault==TX_RESTORE_HIGH) power_level=1;
  return 0;
 }
+static u64 optical_deadline_us(void);
+static unsigned recovery_fault_after_final;
 static int luna_gpio_drive(int pin,bool level,const char *what) {
  if(gpio_error) return -EIO;
  if(pin==laser_tx_pwr) {
@@ -231,14 +233,14 @@ static int luna_gpio_drive(int pin,bool level,const char *what) {
   power_output=true;
   if(level && tx_fault==TX_ADC_TIMEOUT_SHUTDOWN) offload_error=-EBUSY;
   if(level && gate_shutdown_error && gate_busy_polls) offload_error=-EBUSY;
-  if (level && final_power_requests==1) {
+  if (level && final_power_requests==recovery_fault_after_final+1) {
    switch (recovery_fault) {
    case RECOVERY_STOP_OFFLOAD: offload_error=-EBUSY; break;
    case RECOVERY_POWER_LOW: power_level=0; break;
    case RECOVERY_TIMER_PENDING: gpon_fsm_timer=true; break;
    case RECOVERY_EXPIRED: bus.elapsed=15000000; break;
    case RECOVERY_BUDGET_TIGHT:
-    if (bus.elapsed<14999000) bus.elapsed=14999000;
+    if (bus.elapsed<optical_deadline_us()-1000) bus.elapsed=optical_deadline_us()-1000;
     break;
    default: break;
    }
@@ -359,6 +361,7 @@ static void seq_puts(struct seq_file *s,const char *str) { seq_printf(s,"%s",str
 #include "luna_hg1_optics.h"
 #include "luna_activation.inc"
 #include "luna_hg1_optics.inc"
+static u64 optical_deadline_us(void) { return hg1_opt.deadline/1000; }
 #ifdef HG1_OPTICAL_RECOVERY
 /* Execute the actual shared worker. Its other optical backends are outside
  * this fixture; attempting one is a failure rather than an emulated device. */
@@ -407,7 +410,7 @@ static void reset(unsigned fail) {
  gate_fault=GATE_OK;gate_low_at=0;memset(gate_intervals,0,sizeof(gate_intervals));
  initial_power_requests=initial_power_delay_us=bosa_resets=0;
  final_power_requests=high_final_readbacks=firmware_requests=firmware_releases=0;
- recovery_fault=RECOVERY_OK;gpon_fsm_timer=false;
+ recovery_fault=RECOVERY_OK;recovery_fault_after_final=0;gpon_fsm_timer=false;
  initial_power_settles_at=0;initial_power_error=0;
  initial_power_requires_reset=false;
  power_output=generic_bosa=optics_self_managed=false;generic_calibrations=0;
@@ -615,6 +618,7 @@ static void test_cold_restart(void)
  assert(bosa_resets==2 && final_power_requests==2 && activation_calls==1);
  assert(firmware_requests==1 && firmware_releases==1);
  assert(hg1_opt.running && !hg1_opt.error && !bosa_cal_error && !luna_optical_init_error);
+ assert(!hg1_opt.retry_error);
 
  assert(!hg1_optics_set("stop", NULL));
  high_final_readbacks=1;
@@ -637,6 +641,7 @@ static void test_cold_restart(void)
   recovery_fault=fault;
   assert(hg1_optics_set("start", NULL)==-EIO);
   assert(bosa_resets==1 && final_power_requests==1 && !activation_calls);
+  assert(!hg1_opt.retry_error);
   assert(!hg1_opt.running && disable_level && luna_upstream_closed());
  }
 
@@ -648,13 +653,14 @@ static void test_cold_restart(void)
  assert(hg1_opt.sequence.error==-ETIMEDOUT && hg1_opt.deadline==15000000000ULL);
  assert(hg1_opt.timeout_source==HG1_TIMEOUT_OPERATION && !hg1_opt.timeout_register);
  assert(!hg1_opt.running && hg1_opt.error==-EIO && bosa_cal_error==-EIO && luna_optical_init_error==-EIO);
+ assert(hg1_opt.retry_error==-ETIMEDOUT);
  assert(power_level && disable_level && luna_upstream_closed());
 
  reset(0);
  tx_fault=TX_ADC_TIMEOUT_ONCE;
  assert(!hg1_optics_set("start", NULL));
  assert(bosa_resets==2 && initial_power_requests==2 && final_power_requests==1);
- assert(hg1_opt.running && !hg1_opt.error && activation_calls==1);
+ assert(hg1_opt.running && !hg1_opt.error && activation_calls==1 && !hg1_opt.retry_error);
  assert(hg1_opt.deadline==15000000000ULL && !hg1_opt.tx_prepare_deadline);
  assert(firmware_requests==1 && firmware_releases==1);
 
@@ -664,6 +670,27 @@ static void test_cold_restart(void)
  assert(hg1_opt.timeout_source==HG1_TIMEOUT_TX_PREPARE && offload_error==-EBUSY);
  assert(bosa_resets==1 && !final_power_requests && !activation_calls);
  assert(power_level && disable_level && luna_upstream_closed());
+ assert(!hg1_opt.retry_error);
+#ifdef HG1_OPTICAL_RECOVERY
+ /* Real recovery wrapper: E1 remains public while a distinct failed retry
+  * E2 is cached and rendered. A later successful attempt clears E2. */
+ reset(0);assert(!hg1_optics_start_locked());
+ (void)runtime_fault(-EIO);assert(!hg1_opt.running && hg1_opt.error==-EIO);
+ unsigned resets=bosa_resets;
+ recovery_fault_after_final=final_power_requests;
+ high_final_readbacks=1;recovery_fault=RECOVERY_BUDGET_TIGHT;
+ assert(hg1_optics_set("recover",NULL)==-EIO);
+ assert(bosa_resets==resets+2 && hg1_opt.error==-EIO && hg1_opt.retry_error==-ETIMEDOUT);
+ assert(hg1_recovery.last_result==-EIO && !hg1_opt.running && power_level && disable_level);
+#ifndef HG1_RUNTIME_MIPS
+ struct seq_file diagnostic={0};char expected[64];unsigned before=bus.calls;
+ hg1_optics_show(&diagnostic,NULL);
+ snprintf(expected,sizeof(expected),"\"retry_error\":%d",-ETIMEDOUT);
+ assert(strstr(diagnostic.text,expected) && bus.calls==before);
+#endif
+ recovery_fault=RECOVERY_OK;high_final_readbacks=0;
+ assert(!hg1_optics_set("recover",NULL) && hg1_opt.running && !hg1_opt.error && !hg1_opt.retry_error);
+#endif
 }
 
 static void test_adc_gate_wait(void)
