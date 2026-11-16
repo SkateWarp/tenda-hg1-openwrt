@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the production HG1 RX loop with DMA/stack boundaries and real OMCI."""
 from pathlib import Path
+from test_tx_lifetime import function
 import os
 import resource
 import subprocess
@@ -22,7 +23,15 @@ class RxIngressTests(unittest.TestCase):
         end = driver.index('\n}\n', start) + 3
         with tempfile.TemporaryDirectory(prefix='hg1-rx-ingress-') as name:
             tmp = Path(name)
-            (tmp / 'driver_rx.inc').write_text(driver[start:end])
+            retire = ''
+            if 'static void rtl9602c_eth_rx_retire_completed(' in driver:
+                rstart = driver.index('static void rtl9602c_eth_rx_retire_completed(')
+                rend = driver.index('\n}\n', rstart) + 3
+                retire = driver[rstart:rend]
+            publish=function(driver,'rtl9602c_eth_rx_return') if retire else ''
+            (tmp / 'driver_rx.inc').write_text(publish + retire + driver[start:end])
+            family=(ROOT/ETH/'luna_eth_regs.h').read_text()
+            (tmp/'rx_publish.inc').write_text(function(family,'luna_rx_rearm')+function(family,'luna_rx_arm'))
             (tmp / 'linux').mkdir()
             (tmp / 'linux/types.h').write_text('''#pragma once
 #include <stdint.h>
@@ -67,6 +76,8 @@ static inline u32 crc32_le(u32 crc,const u8 *p,size_t n) {
                      '-I'+str(kernel/'include'), '-include', 'linux/kernel.h']
             if source_root != ROOT:
                 flags.append('-DHG1_RX_BEFORE')
+            if retire:
+                flags.append('-DHG1_RX_RETIRE')
             sources = [str(ROOT/'tools/tenda-hg1/rx_ingress_test.c'),
                        str(source_root/FLOW/'luna_gmac_logic.c'),
                        str(source_root/FLOW/'rtl9602c_l34_logic.c'),
@@ -75,6 +86,7 @@ static inline u32 crc32_le(u32 crc,const u8 *p,size_t n) {
                                                         'gpon_omci_huawei.c')]
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                            '-fno-sanitize-recover=all',
                             '-pthread', '-DHG1_RX_THREADS',
                             *flags, *sources, '-o', str(host)], check=True)
             def no_core():

@@ -56,6 +56,7 @@ class NicRecoveryTests(unittest.TestCase):
             test = ROOT/'tools/tenda-hg1/nic_recovery_test.c'
             host = tmp/'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                            '-fno-sanitize-recover=all',
                             *flags, str(test), '-o', str(host)], check=True)
 
             def no_core():

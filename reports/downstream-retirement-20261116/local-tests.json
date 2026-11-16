@@ -1,0 +1,109 @@
+{
+  "status": "PASS",
+  "checked_at_utc": "2026-11-16T10:10:17.095166+00:00",
+  "checks": {
+    "receive": {
+      "status": "PASS",
+      "log_sha256": "a83b34a94d826d9b4091aac9740f1c5ca339c63b0382615a8deb71f11698142c",
+      "counts": [
+        {
+          "assertions": 895097,
+          "scenarios": 19365
+        },
+        {
+          "assertions": 724090,
+          "scenarios": 19364
+        }
+      ],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "CAM_and_crypto": {
+      "status": "PASS",
+      "log_sha256": "c5576dfc40ecf0dcc38a0a09cc85f486485265ff4112cb3fb0521813dfcb77a2",
+      "counts": [
+        {
+          "assertions": 517587,
+          "scenarios": 5562
+        },
+        {
+          "assertions": 517587,
+          "scenarios": 5562
+        }
+      ],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "service_ownership": {
+      "status": "PASS",
+      "log_sha256": "3ac9b933237469bbd3be4aa6478f5e9538a337ec20655116f1fbb851c7d30dc2",
+      "counts": [],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "downstream_observer": {
+      "status": "PASS",
+      "log_sha256": "727fd39a935414496901921662dcdd6b579c8a8024ba07c328adf4ada99b8465",
+      "counts": [
+        {
+          "assertions": 213126,
+          "scenarios": 8228
+        },
+        {
+          "assertions": 213069,
+          "scenarios": 8225
+        }
+      ],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "NIC_startup": {
+      "status": "PASS",
+      "log_sha256": "666fe8542e1b2ef753f298a7ef026c8f391aa960754f6b85d9a635d4ce085692",
+      "counts": [
+        {
+          "assertions": 13090,
+          "scenarios": 23
+        },
+        {
+          "assertions": 13090,
+          "scenarios": 23
+        }
+      ],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "NIC_recovery": {
+      "status": "PASS",
+      "log_sha256": "8e30256736221103e2ff3663c0be93f405682c0cec29e435fd6ca3e2197017aa",
+      "counts": [
+        {
+          "assertions": 113572,
+          "scenarios": 49
+        },
+        {
+          "assertions": 113572,
+          "scenarios": 49
+        }
+      ],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "OMCI_queue": {
+      "status": "PASS",
+      "log_sha256": "641df9484fb1ea8060fc01e509f30282e91eb4978ba5e80cdd573cbf1b6339c2",
+      "counts": [],
+      "scope": "Host and MIPS production-code boundary test; not hardware execution"
+    },
+    "CAM_negative": {
+      "status": "PASS_NEGATIVE_CONTROL",
+      "predecessor_exit": 1,
+      "expected_assertion": true,
+      "core_dumps": false
+    },
+    "startup_negative": {
+      "status": "PASS_NEGATIVE_CONTROL",
+      "predecessor_exit": 1,
+      "expected_lifetime_assertion": true,
+      "core_dumps": false
+    }
+  },
+  "physical_device_access": false,
+  "core_dumps_enabled": false,
+  "sanitizer_errors_fatal_for_changed_tests": true,
+  "scope": "Local production function tests, synthetic boundaries. Initial fixture compile/UB failures are retained privately and superseded by these successful corrected runs."
+}

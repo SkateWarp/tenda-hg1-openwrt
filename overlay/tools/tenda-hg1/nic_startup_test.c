@@ -51,6 +51,8 @@ static int alloc_error, begin_error, switch_error, min_error, irq_error;
 static unsigned allocations, frees, programs, stops, resets, polls, elapsed, clear_after;
 static bool allocated, published, engine_busy, mutex_held, tx_locked;
 static bool luna_nic_reset_pending, luna_driver_ready=true, luna_stopping, luna_hg1=true;
+static bool luna_aes_arm_valid, luna_aes_parked;
+static bool require_ring_exclusion=true;
 static int bosa_lock;
 static unsigned begins, ends, huawei_begins;
 static bool restore_qos, qos_active;
@@ -86,10 +88,14 @@ static void tx_unlock(void) { CHECK(tx_locked); tx_locked=false; }
 #define spin_lock_irqsave(p,f) do { (void)(p); (f)=0; tx_lock(); } while(0)
 #define spin_unlock_irqrestore(p,f) do { (void)(p); (void)(f); tx_unlock(); } while(0)
 static int rtl9602c_eth_alloc_rings(struct rtl9602c_eth *e)
-{ CHECK(!allocated); allocated=true; allocations++; return alloc_error; }
+{
+    if(require_ring_exclusion)CHECK(mutex_held && !gpon_fsm_timer.active && luna_nic_reset_pending);
+    CHECK(!allocated); allocated=true; allocations++; return alloc_error;
+}
 static void rtl9602c_eth_free_rings(struct rtl9602c_eth *e)
 {
-    CHECK(allocated && !mutex_held && (!published || !engine_busy));
+    CHECK(allocated && (!published || !engine_busy));
+    if(require_ring_exclusion)CHECK(mutex_held && !gpon_fsm_timer.active && luna_nic_reset_pending);
     allocated=published=false; frees++;
 }
 static void rtl9602c_hw_stop(struct rtl9602c_eth *e)
@@ -162,8 +168,13 @@ struct luna_eth {
 static struct luna_eth family, *survey_ep;
 static int luna_gphy_lock;
 static unsigned backstop_ms=100, diag_count, diag_ms;
-static int eth_alloc_rings(struct luna_eth *e) { return rtl9602c_eth_alloc_rings(&ep); }
-static void eth_free_rings(struct luna_eth *e) { rtl9602c_eth_free_rings(&ep); }
+static int eth_alloc_rings(struct luna_eth *e) {
+    require_ring_exclusion=false;int rc=rtl9602c_eth_alloc_rings(&ep);
+    require_ring_exclusion=true;return rc;
+}
+static void eth_free_rings(struct luna_eth *e) {
+    require_ring_exclusion=false;rtl9602c_eth_free_rings(&ep);require_ring_exclusion=true;
+}
 static void eth_hw_stop(struct luna_eth *e) { CHECK(mutex_held && !published); }
 static void eth_ipsel_cycle(void) { CHECK(!published); }
 static int eth_switch_init(struct luna_eth *e) { return switch_error; }
@@ -192,6 +203,7 @@ static void reset(void)
     allocated=published=engine_busy=luna_nic_reset_pending=restore_qos=false;
     gpon_fsm_timer.active=qos_active=luna_driver_ready=luna_hg1=true; luna_stopping=false;
     clear_after=0; gmac_reset=true;
+    luna_aes_arm_valid=luna_aes_parked=true;require_ring_exclusion=true;
 }
 static void success(void)
 {
@@ -201,6 +213,7 @@ static void success(void)
         CHECK(ep.hw_up && !ep.closing && allocated && published && engine_busy);
         CHECK(ep.napi.enabled && ep.poll_timer.active && !mutex_held && !luna_nic_reset_pending);
         CHECK(!resets && !frees && ends==1 && gpon_fsm_timer.active && qos_active);
+        CHECK(!luna_aes_arm_valid && !luna_aes_parked);
         CHECK(!rtl9602c_eth_stop(&lan) && lan.stopped && !lan.carrier);
         CHECK(!resets && !frees && stops==cold && allocated && ep.hw_up); cases++;
     }
@@ -208,9 +221,10 @@ static void success(void)
 static void failures(void)
 {
     reset(); alloc_error=-ENOMEM;
-    CHECK(rtl9602c_eth_hw_start(&ep)==-ENOMEM && frees==1 && !begins && !resets); cases++;
+    CHECK(rtl9602c_eth_hw_start(&ep)==-ENOMEM && frees==1 && begins==1 && !resets);
+    CHECK(!mutex_held && luna_nic_reset_pending && !gpon_fsm_timer.active); cases++;
     reset(); begin_error=-EAGAIN;
-    CHECK(rtl9602c_eth_hw_start(&ep)==-EAGAIN && frees==1 && !mutex_held && !luna_nic_reset_pending);
+    CHECK(rtl9602c_eth_hw_start(&ep)==-EAGAIN && !allocations && !frees && !mutex_held && !luna_nic_reset_pending);
     CHECK(gpon_fsm_timer.active && !resets && !published); cases++;
     reset(); switch_error=-ENODEV;
     CHECK(rtl9602c_eth_hw_start(&ep)==-ENODEV && frees==1 && !published && !resets);

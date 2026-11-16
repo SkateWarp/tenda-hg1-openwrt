@@ -14,7 +14,8 @@ GPON = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 
 class GemEncryptionTests(unittest.TestCase):
     def test_wire_policy_register_failures_and_activation_lifetime(self):
-        driver = (ETH / 'luna_gpon.c').read_text()
+        origin=Path(os.environ.get('HG1_GEM_SOURCE_TREE',ROOT))
+        driver = (origin / ETH.relative_to(ROOT) / 'luna_gpon.c').read_text()
         self.assertRegex(driver, r'\.port_encrypt\s*=\s*luna_op_port_encrypt')
         self.assertEqual(driver.count('luna_ds_crypto_reset();'), 1)
         with tempfile.TemporaryDirectory(prefix='hg1-gem-crypto-') as name:
@@ -48,6 +49,7 @@ typedef uint64_t u64; typedef int32_t s32;
                        str(GPON / 'gpon_gem_us.c')]
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                            '-fno-sanitize-recover=all',
                             *flags, *sources, '-o', str(host)], check=True)
             subprocess.run([str(host)], check=True, timeout=45)
             cc = ROOT / 'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'

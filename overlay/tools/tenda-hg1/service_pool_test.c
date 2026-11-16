@@ -230,6 +230,8 @@ static int gpon_ds_cam_clean(unsigned int f);
 /* Resource ownership is isolated here; gate refusal and real callback
  * ordering execute in the GEM-encryption and offload suites. */
 static int luna_data_offload_block(void) { return 0; }
+/* The ingress suite executes the real NIC callback against both RX rings. */
+static void luna_nic_retire_completed(u8 flow) { assert(flow < 128); }
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "luna_downstream_pool.inc"

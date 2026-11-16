@@ -83,6 +83,18 @@ static bool luna_receive_admitted;
 #include "rx_binding_test_boundary.h"
 #include "luna_ds_crypto.inc"
 static bool hg1_huawei_failed(void) { return false; }
+/* The NIC callback and descriptor lifecycle execute in the ingress suite. */
+static unsigned rx_retire_calls;
+static void luna_nic_retire_completed(u8 flow)
+{
+    CHECK(flow < 128 && !cam[flow] && cam_read_seen[flow]);
+    CHECK(!(gpon_rd(GPON_GTC_DS_TRAFFIC_CFG+flow*DS_TRAFFIC_CFG_STRIDE)&0x1f));
+    CHECK(luna_ds_crypto.state[flow]==LUNA_DS_UNUSED ||
+          luna_ds_crypto.state[flow]==LUNA_DS_RETIRING);
+    struct luna_rx_binding binding;
+    CHECK(!rx_snapshot_now(flow,&binding));
+    rx_retire_calls++;
+}
 #include "driver_crypto.inc"
 
 static int tx(void *sh, u8 queue, const u8 *m)
@@ -114,6 +126,7 @@ static void reset(void)
     steps = fault_at = fault_mode = writes = tx_count = 0;
     gate_calls=0;gate_error=0;lookup_open=true;
     gate_error_once=false;memset(cam_read_seen,0,sizeof(cam_read_seen));
+    rx_retire_calls=0;
     cases++;
 }
 static void notify(u16 port, u8 bits, u8 destination)
@@ -333,6 +346,26 @@ static void identity_encoding(void)
     CHECK(!memcmp(password, expected_password, sizeof(password)));
 }
 
+static void completed_rx_boundary(void)
+{
+    for(unsigned flow=0;flow<128;flow++) {
+        reset();CHECK(!luna_ds_port_install(flow,flow,3));
+        CHECK(!gpon_ds_cam_clean(flow) && rx_retire_calls==1);
+        CHECK(luna_ds_crypto.state[flow]==LUNA_DS_UNUSED);
+    }
+    /* No callback before CAM no-hit and checked attribute withdrawal. A
+     * failed transaction retains ownership; retry crosses the boundary. */
+    for(unsigned mode=1;mode<=3;mode++) for(unsigned step=1;step<=3;step++) {
+        reset();CHECK(!luna_ds_port_install(85,4095,3));
+        steps=0;fault_at=step;fault_mode=mode;
+        int rc=gpon_ds_cam_clean(85);
+        CHECK(rx_retire_calls==(unsigned)(rc==0));
+        if(rc)CHECK(luna_ds_crypto.state[85]==LUNA_DS_RETIRING);
+        fault_at=0;CHECK(!gpon_ds_cam_clean(85));
+        CHECK(rx_retire_calls==1+(unsigned)(rc==0));
+    }
+}
+
 static void number(unsigned n)
 {
     char out[16]; unsigned i = sizeof(out) - 1; out[i] = 0;
@@ -390,6 +423,7 @@ int main(void)
     independent_gate();
     wire_and_lifetime(); shared_and_reset(); failure_recovery(); receive_bindings();
     identity_encoding();
+    completed_rx_boundary();
     puts("GPON GEM encryption: PASS; assertions / scenarios:");
     number(checks); number(cases); return 0;
 }

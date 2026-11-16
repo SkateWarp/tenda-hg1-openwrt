@@ -39,7 +39,7 @@ struct net_device {
 };
 struct sk_buff { bool freed; };
 struct descriptor { u32 opts1, addr, opts2, opts3; };
-struct rtl9602c_rxq { struct descriptor *ring; unsigned n, head; };
+struct rtl9602c_rxq { struct descriptor *ring; unsigned n, head; u8 *retired; };
 struct rtl9602c_eth {
     struct work_struct recover_work;
     struct net_device *ndev, *wan_ndev;
@@ -62,6 +62,7 @@ static struct rtl9602c_eth ep, *ep_ptr=&ep;
 static struct net_device lan, wan;
 static struct descriptor tx[TX_RING_SIZE], otx[OTX_RING_SIZE], rx[2][4];
 static struct descriptor old_tx[TX_RING_SIZE], old_otx[OTX_RING_SIZE], old_rx[2][4];
+static u8 retired_flags[2][4];
 static struct sk_buff packets[3];
 static u8 mmio[0x1440];
 static bool locked, worker_mode, hardware_busy, irq_enabled, reset_held;
@@ -209,11 +210,21 @@ static void rtl9602c_hw_program(struct rtl9602c_eth *e)
     for(unsigned i=0;i<OTX_RING_SIZE;i++) CHECK(otx[i].opts1==(i==OTX_RING_SIZE-1?D_EOR:0));
     for(unsigned k=0;k<e->n_rxq;k++) {
         CHECK(!e->rxq[k].head);
-        for(unsigned i=0;i<4;i++) CHECK(rx[k][i].opts1==(D_OWN|RX_BUF_SIZE|(i==3?D_EOR:0)));
+        for(unsigned i=0;i<4;i++) { CHECK(rx[k][i].opts1==(D_OWN|RX_BUF_SIZE|(i==3?D_EOR:0))); CHECK(!retired_flags[k][i]); }
     }
     programs++;
 }
 static void rtl9602c_tx_align(struct rtl9602c_eth *e) { CHECK(locked && programs==1); aligns++; }
+/* The ingress suite executes this helper's actual body and DMA barrier.
+ * This boundary checks the reset worker reaches it only after DMA stops. */
+static void rtl9602c_eth_rx_return(struct rtl9602c_eth *e,struct rtl9602c_rxq *q,
+                                 unsigned i,struct sk_buff *fresh,dma_addr_t dma)
+{
+    CHECK(locked && bosa_mutex_held && !gpon_fsm_timer.active && !hardware_busy);
+    CHECK(!e->napi.enabled && !e->poll_timer.active && !fresh && !dma && i<q->n);
+    q->retired[i]=0;
+    q->ring[i].opts1=D_OWN|RX_BUF_SIZE|(i==q->n-1?D_EOR:0);
+}
 static void gpon_pbo_init(void) { CHECK(!locked && programs==1); pbos++; }
 static void *netdev_priv(struct net_device *d) { return d->priv; }
 static int rtl9602c_eth_hw_start(struct rtl9602c_eth *e) { starts++; e->hw_up=true; return 0; }
@@ -243,7 +254,8 @@ static void reset(unsigned rotation)
     ep.tx_skb[a]=&packets[0]; ep.tx_skb[b]=&packets[1]; ep.otx_skb[c]=&packets[2];
     ep.tx_buf_dma[a]=1; ep.tx_buf_dma[b]=2; ep.otx_buf_dma[c]=3;
     ep.tx_buf_len[a]=65; ep.tx_buf_len[b]=66; ep.otx_buf_len[c]=67;
-    for(unsigned k=0;k<2;k++) ep.rxq[k]=(struct rtl9602c_rxq){rx[k],4,2};
+    memset(retired_flags,1,sizeof(retired_flags));
+    for(unsigned k=0;k<2;k++) ep.rxq[k]=(struct rtl9602c_rxq){rx[k],4,2,retired_flags[k]};
     memcpy(old_tx,tx,sizeof(tx)); memcpy(old_otx,otx,sizeof(otx)); memcpy(old_rx,rx,sizeof(rx));
     locked=false; worker_mode=true; hardware_busy=true; irq_enabled=false; reset_held=false;
     CHECK(!bosa_mutex_held);
@@ -257,6 +269,7 @@ static void reset(unsigned rotation)
 }
 static void retained(void)
 {
+    for(unsigned k=0;k<2;k++) for(unsigned i=0;i<4;i++) CHECK(retired_flags[k][i]==1);
     CHECK(live_dma==7 && !unmaps && !frees && !programs && !aligns && !ends && !arms && !wakes);
     CHECK(!memcmp(old_tx,tx,sizeof(tx)) && !memcmp(old_otx,otx,sizeof(otx)) && !memcmp(old_rx,rx,sizeof(rx)));
     CHECK(ep.tx_dirty==TX_RING_SIZE-1 && ep.tx_head==TX_RING_SIZE+1);

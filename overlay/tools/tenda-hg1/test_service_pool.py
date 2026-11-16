@@ -47,6 +47,7 @@ class ServicePoolTests(unittest.TestCase):
             test = str(ROOT / 'tools/tenda-hg1/service_pool_test.c')
             host = tmp / 'host'
             subprocess.run(['cc', '-no-pie', '-fsanitize=address,undefined',
+                            '-fno-sanitize-recover=all',
                             *flags, test, '-o', str(host)], check=True)
             subprocess.run([str(host)], check=True, timeout=45)
             cc = ROOT / 'staging_dir/toolchain-mips_mips32_gcc-14.3.0_musl/bin/mips-openwrt-linux-musl-gcc'

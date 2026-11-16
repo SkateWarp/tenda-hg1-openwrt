@@ -4,18 +4,27 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdbool.h>
+#ifdef HG1_RX_THREADS
+#include <pthread.h>
+typedef pthread_mutex_t spinlock_t;
+#else
+typedef bool spinlock_t;
+#endif
 #include "gpon_omci_me.h"
 #include "luna_gmac_logic.h"
 #include "rtl9602c_l34_logic.h"
 
 #define BIT(n) (1u << (n))
 #define D_OWN BIT(31)
+#define D_EOR BIT(30)
 #define D_FS BIT(29)
 #define D_LS BIT(28)
 #define RXD_CRCERR BIT(27)
 #define RXD_RCDF BIT(24)
 #define RXD_LEN_MASK 0x1fff
 #define RX_BUF_SIZE 2048
+#define DMA_BUS_WINDOW 0x20000000u
 #define DMA_FROM_DEVICE 0
 #define GPON_VLAN_RX 0
 #define pr_info(...) ((void)0)
@@ -34,6 +43,7 @@ struct rtl9602c_rxq {
     struct rx_desc *ring;
     struct sk_buff **skb;
     dma_addr_t *buf_dma;
+    u8 *retired;
     unsigned head, n;
 };
 struct luna_sw_map { const struct luna_rx_layout *rx_layout; unsigned pon_port, omci_cpu_reason; };
@@ -43,11 +53,15 @@ struct rtl9602c_eth {
     const struct luna_sw_map *swm;
     struct napi_struct napi;
     bool omci_trap_on, rx_binding_required;
+    struct rtl9602c_rxq rxq[2];
+    unsigned n_rxq;
+    spinlock_t rx_retire_lock;
     unsigned host_port;
     u32 dbg_filled, dbg_err, dbg_good, dbg_omci_rx, dbg_omci_rxlen, dbg_rxlen;
     u8 dbg_omci_rxbuf[48], dbg_rxbuf[48];
     u32 dbg_rx_opts2, dbg_rx_opts3, dbg_rx_control_closed, dbg_rx_unknown_source;
     u32 dbg_rx_binding_unavailable, dbg_rx_binding_revoked;
+    u32 dbg_rx_retired;
 };
 static struct {
     struct sk_buff skb;
@@ -56,10 +70,16 @@ static struct {
 } pool[12];
 static struct net_device lan, wan;
 static struct rtl9602c_eth ep;
+static struct rtl9602c_eth *const test_ep=&ep;
 static struct rx_desc descriptors[RING];
 static struct sk_buff *buffers[RING];
 static dma_addr_t mappings[RING];
-static struct rtl9602c_rxq ring = {descriptors, buffers, mappings, 0, RING};
+static u8 retired_flags[RING];
+static struct rx_desc control_descriptors[RING];
+static struct sk_buff *control_buffers[RING];
+static dma_addr_t control_mappings[RING];
+static u8 control_retired[RING];
+#define dataq (ep.rxq[0])
 static const struct luna_sw_map map = {&luna_rx_layout_rtl9602c, 2, 246};
 static struct omci_onu onu;
 static unsigned alloc_fail, unmaps, rearms, barriers, consumed, omci_frames, replies;
@@ -77,15 +97,48 @@ static u32 publish_opts2, publish_opts3;
 static u8 delivered[RX_BUF_SIZE], omci_delivered[OMCI_LEN];
 static unsigned delivered_len, omci_len;
 #define CHECK(x) do { checks++; assert(x); } while (0)
+static unsigned rx_lock_depth;
+#ifdef HG1_RX_RETIRE
+static void rtl9602c_eth_rx_retire_completed(void *cookie, u8 flow);
+#endif
+
+/* The binding publisher keeps its own real host mutex. NIC leaf locking
+ * additionally checks that no allocation, stack or OMCI call occurs inside. */
+#undef spin_lock_irqsave
+#undef spin_unlock_irqrestore
+#ifdef HG1_RX_THREADS
+#define spin_lock_irqsave(lock, flags) do { \
+    (flags)=0; CHECK((lock)==&test_ep->rx_retire_lock && !rx_lock_depth); \
+    CHECK(!pthread_mutex_lock(lock)); rx_lock_depth++; \
+} while (0)
+#define spin_unlock_irqrestore(lock, flags) do { \
+    (void)(flags); CHECK((lock)==&test_ep->rx_retire_lock && rx_lock_depth==1); \
+    rx_lock_depth--; CHECK(!pthread_mutex_unlock(lock)); \
+} while (0)
+#else
+#define spin_lock_irqsave(lock, flags) do { \
+    (flags)=0; CHECK((lock)==&test_ep->rx_retire_lock && !rx_lock_depth && !*(lock)); \
+    *(lock)=true; rx_lock_depth++; \
+} while (0)
+#define spin_unlock_irqrestore(lock, flags) do { \
+    (void)(flags); CHECK((lock)==&test_ep->rx_retire_lock && rx_lock_depth==1 && *(lock)); \
+    *(lock)=false; rx_lock_depth--; \
+} while (0)
+#endif
 
 static u64 read_once(const void *ptr, unsigned size)
 {
-    if (ptr == &descriptors[ring.head].opts1) {
-        barrier_pending = true;
-        if (binding_change == 7) luna_rx_binding_set(85,3000,true);
+    for(unsigned k=0;k<ep.n_rxq;k++) for(unsigned i=0;i<ep.rxq[k].n;i++) {
+        struct rx_desc *d=&ep.rxq[k].ring[i];
+        if (ptr == &d->opts1) {
+#ifdef HG1_RX_RETIRE
+            CHECK(rx_lock_depth==1);
+#endif
+            barrier_pending = true;
+            if (binding_change == 7) luna_rx_binding_set(85,3000,true);
+        }
+        if (ptr == &d->opts2 || ptr == &d->opts3) CHECK(!barrier_pending);
     }
-    if (ptr == &descriptors[ring.head].opts2 || ptr == &descriptors[ring.head].opts3)
-        CHECK(!barrier_pending);
     if (size == 1) return *(const u8 *)ptr;
     CHECK(size == 4);
     return *(const u32 *)ptr;
@@ -99,8 +152,8 @@ static void dma_rmb(void)
     if (binding_change == 6) luna_rx_binding_set(85,3000,true);
     if (binding_change == 8) luna_rx_binding_set(7,0,false);
     if (metadata_after_barrier) {
-        descriptors[ring.head].opts2 = publish_opts2;
-        descriptors[ring.head].opts3 = publish_opts3;
+        descriptors[dataq.head].opts2 = publish_opts2;
+        descriptors[dataq.head].opts3 = publish_opts3;
     }
 }
 static struct sk_buff *allocate(void)
@@ -122,15 +175,24 @@ static void dev_kfree_skb_any(struct sk_buff *skb)
 }
 static struct sk_buff *luna_rx_alloc(struct net_device *n, void *d, unsigned len, dma_addr_t *dma)
 {
+    CHECK(!rx_lock_depth);
     CHECK(len == RX_BUF_SIZE);
     if (alloc_fail) return NULL;
     if (binding_change == 1) luna_rx_binding_set(85, 0, false);
     if (binding_change == 2) luna_rx_binding_set(85, 3000, true);
     if (binding_change == 5) luna_rx_binding_set(7, 0, false);
+#ifdef HG1_RX_RETIRE
+    if (binding_change == 9) {
+        luna_rx_binding_set(85,0,false);
+        rtl9602c_eth_rx_retire_completed(&ep,85);
+        luna_rx_binding_set(85,3000,true);
+    }
+#endif
     *dma = magic; return allocate();
 }
 static void dma_unmap_single(void *d, dma_addr_t address, unsigned len, unsigned direction)
 {
+    CHECK(!rx_lock_depth);
     CHECK(len == RX_BUF_SIZE && address == magic && direction == DMA_FROM_DEVICE);
     unmaps++;
     if (binding_change == 3) {
@@ -139,20 +201,36 @@ static void dma_unmap_single(void *d, dma_addr_t address, unsigned len, unsigned
     }
     if (binding_change == 4) luna_rx_binding_set(85, 3000, true);
     if (invalidate_after_unmap) {
-        descriptors[ring.head].opts2 = 0;
-        descriptors[ring.head].opts3 = 0;
+        descriptors[dataq.head].opts2 = 0;
+        descriptors[dataq.head].opts3 = 0;
     }
 }
-static void luna_rx_rearm(struct rx_desc *r, unsigned i, unsigned n, unsigned size)
+static bool publish_barrier;
+static void dma_wmb(void)
 {
-    CHECK(i < n && n == RING && size == RX_BUF_SIZE);
-    r[i].opts1 = D_OWN | size; rearms++;
+#ifdef HG1_RX_RETIRE
+    CHECK(rx_lock_depth==1);
+#endif
+    CHECK(!publish_barrier);publish_barrier=true;
 }
-static void luna_rx_arm(struct rx_desc *r, struct sk_buff **skbs, dma_addr_t *dmas,
-                        unsigned i, unsigned n, unsigned size, struct sk_buff *s, dma_addr_t dma)
+static void descriptor_publish(u32 *target,u32 value)
 {
-    skbs[i]=s; dmas[i]=dma; luna_rx_rearm(r,i,n,size);
+    CHECK(publish_barrier);publish_barrier=false;
+    bool found=false;
+    for(unsigned k=0;k<ep.n_rxq;k++) for(unsigned i=0;i<ep.rxq[k].n;i++) {
+        struct rtl9602c_rxq *q=&ep.rxq[k];struct rx_desc *d=&q->ring[i];
+        if(target!=&d->opts1)continue;
+        CHECK(!found && !d->opts2 && !d->opts3);
+#ifdef HG1_RX_RETIRE
+        CHECK(rx_lock_depth==1 && !q->retired[i]);
+#endif
+        CHECK(value==(D_OWN|RX_BUF_SIZE|(i==q->n-1?D_EOR:0)));
+        found=true;
+    }
+    CHECK(found);*target=value;rearms++;
 }
+#define WRITE_ONCE(x,value) descriptor_publish(&(x),(value))
+#include "rx_publish.inc"
 static void skb_put(struct sk_buff *s, unsigned n)
 { CHECK(s->len+n <= s->capacity); s->len+=n; }
 static void skb_pull(struct sk_buff *s, unsigned n)
@@ -167,6 +245,8 @@ static unsigned eth_type_trans(struct sk_buff *s, struct net_device *d)
 { CHECK(s->len >= 14); s->dev=d; return (unsigned)s->data[12]<<8 | s->data[13]; }
 static void received(struct sk_buff *s)
 {
+    CHECK(!rx_lock_depth);
+    CHECK(!publish_barrier);
     CHECK(s->dev==&lan || s->dev==&wan);
     if (s->dev==&lan) lan_frames++; else wan_frames++;
     delivered_len=s->len; memcpy(delivered,s->data,s->len); dev_kfree_skb_any(s);
@@ -178,6 +258,7 @@ static void luna_mcast_untag(struct sk_buff *s, struct net_device *n) { CHECK(n=
 static void luna_rx_len_note(const u8 *data, unsigned len, bool wan) {}
 static void rtl9602c_eth_omci_input(struct rtl9602c_eth *e, const u8 *data, unsigned len)
 {
+    CHECK(!rx_lock_depth);
     u8 response[OMCI_LEN];
     struct omci_accepted accepted;
     omci_frames++; omci_len=len;
@@ -191,15 +272,28 @@ static void rtl9602c_eth_omci_input(struct rtl9602c_eth *e, const u8 *data, unsi
 
 static void reset(void)
 {
+#ifdef HG1_RX_THREADS
+    static bool initialized;
+    if (initialized) CHECK(!pthread_mutex_destroy(&ep.rx_retire_lock));
+#endif
     memset(pool,0,sizeof(pool)); memset(&lan,0,sizeof(lan)); memset(&wan,0,sizeof(wan));
     memset(&ep,0,sizeof(ep)); memset(descriptors,0,sizeof(descriptors));
+    memset(retired_flags,0,sizeof(retired_flags));
+    memset(control_retired,0,sizeof(control_retired));
+    memset(control_descriptors,0,sizeof(control_descriptors));
+    CHECK(!rx_lock_depth);
+#ifdef HG1_RX_THREADS
+    CHECK(!pthread_mutex_init(&ep.rx_retire_lock,NULL)); initialized=true;
+#endif
+    dataq=(struct rtl9602c_rxq){descriptors,buffers,mappings,retired_flags,0,RING};
+    ep.n_rxq=1;
     lan.running=wan.running=true;
     memcpy(wan.dev_addr,(u8[]){0x02,0x12,0x34,0x0a,0x56,0x78},6);
     ep.ndev=&lan; ep.wan_ndev=&wan; ep.swm=&map; ep.host_port=0xff; ep.omci_trap_on=true;
     ep.rx_binding_required=true;
     rx_binding_reset(); binding_change=0;
     for(unsigned i=0;i<LUNA_RX_BINDING_FLOWS;i++) luna_rx_binding_set(i,2000+i,true);
-    ring.head=0;
+    dataq.head=0;
     for(unsigned i=0;i<RING;i++) { buffers[i]=allocate(); mappings[i]=magic; descriptors[i].opts1=D_OWN; }
     alloc_fail=unmaps=rearms=barriers=consumed=omci_frames=replies=0;
     notes=untags=lan_frames=wan_frames=delivered_len=omci_len=0;
@@ -210,21 +304,24 @@ static void reset(void)
     omci_onu_init(&onu,(const u8 *)"TEST0000",0);
     scenarios++;
 }
-static void packet(const u8 *data, unsigned n, u32 flags, unsigned source, unsigned reason, unsigned stream)
+static void packet_on(struct rtl9602c_rxq *q, const u8 *data, unsigned n,
+                      u32 flags, unsigned source, unsigned reason, unsigned stream)
 {
-    struct rx_desc *d=&descriptors[ring.head];
+    struct rx_desc *d=&q->ring[q->head];
     CHECK(n+6 <= RX_BUF_SIZE);
-    memcpy(buffers[ring.head]->data+2,data,n);
-    memset(buffers[ring.head]->data+2+n,0x91,4); /* independent Ethernet FCS bytes */
+    memcpy(q->skb[q->head]->data+2,data,n);
+    memset(q->skb[q->head]->data+2+n,0x91,4); /* independent Ethernet FCS bytes */
     d->opts1=D_FS|D_LS|flags|(n+4);
     d->opts2=0x80010000u|(stream<<20)|0xabc;
     d->opts3=(source<<28)|(reason<<13);
 }
+static void packet(const u8 *data, unsigned n, u32 flags, unsigned source, unsigned reason, unsigned stream)
+{ packet_on(&dataq,data,n,flags,source,reason,stream); }
 static void drain(bool napi)
 {
-    unsigned head=ring.head;
-    CHECK(rtl9602c_eth_rx(&ep,&ring,1,napi)==1);
-    CHECK(ring.head==(head+1)%RING && (descriptors[head].opts1&D_OWN));
+    unsigned head=dataq.head;
+    CHECK(rtl9602c_eth_rx(&ep,&dataq,1,napi)==1);
+    CHECK(dataq.head==(head+1)%RING && (descriptors[head].opts1&D_OWN));
     CHECK(rearms==1 && (alloc_fail?unmaps==0:unmaps==1));
 }
 static void ethernet(u8 *p)
@@ -301,7 +398,7 @@ static void descriptor_lifetime(void)
     u8 frame[96],req[OMCI_LEN];
     reset();ethernet(frame);packet(frame,96,0,0,0,0);alloc_fail=1;drain(true);
     CHECK(!consumed && !omci_frames && !wan_frames && !lan_frames && lan.stats.rx_dropped==1);
-    reset();CHECK(!rtl9602c_eth_rx(&ep,&ring,4,true));
+    reset();CHECK(!rtl9602c_eth_rx(&ep,&dataq,4,true));
     CHECK(!barriers && !rearms && !consumed && !unmaps);
     reset();ethernet(frame);packet(frame,96,0,2,0,85);
     publish_opts2=descriptors[0].opts2;publish_opts3=descriptors[0].opts3;
@@ -335,6 +432,88 @@ static void descriptor_lifetime(void)
     }
     CHECK(lan_frames==97);
 }
+
+#ifdef HG1_RX_RETIRE
+static void control_ring(void)
+{
+    ep.rxq[1]=(struct rtl9602c_rxq){control_descriptors,control_buffers,
+                                 control_mappings,control_retired,0,RING};
+    ep.n_rxq=2;
+    for(unsigned i=0;i<RING;i++) {
+        control_buffers[i]=allocate(); control_mappings[i]=magic;
+        control_descriptors[i].opts1=D_OWN;
+    }
+}
+static void retire_identity(unsigned flow)
+{
+    luna_rx_binding_set(flow,0,false);
+    rtl9602c_eth_rx_retire_completed(&ep,flow);
+    luna_rx_binding_set(flow,3000,true);
+}
+static void completed_retirement(void)
+{
+    u8 frame[96],request[OMCI_LEN];
+
+    /* Every SID, either physical RX ring, every slot, both RX callers.
+     * The binding is already replaced before RX first observes OWN. */
+    for(unsigned napi=0;napi<2;napi++) for(unsigned flow=0;flow<128;flow++)
+    for(unsigned k=0;k<2;k++) for(unsigned slot=0;slot<RING;slot++) {
+        reset(); control_ring(); ethernet(frame);
+        struct rtl9602c_rxq *q=&ep.rxq[k]; q->head=slot;
+        packet_on(q,frame,96,0,2,0,flow);
+        retire_identity(flow);
+        CHECK(q->retired[slot] && !rx_lock_depth);
+        CHECK(rtl9602c_eth_rx(&ep,q,1,napi)==1);
+        CHECK(!q->retired[slot] && (q->ring[slot].opts1&D_OWN));
+        CHECK(ep.dbg_rx_retired==1 && !wan_frames && !lan_frames && !omci_frames);
+        CHECK(!notes && !untags && !ep.dbg_rx_binding_unavailable && !ep.dbg_rx_binding_revoked);
+        /* A reused slot must accept a fresh frame for the new binding. */
+        q->head=slot; packet_on(q,frame,96,0,2,0,flow);
+        CHECK(rtl9602c_eth_rx(&ep,q,1,napi)==1 && wan_frames==1);
+        CHECK(!q->retired[slot] && ep.dbg_rx_retired==1);
+    }
+    /* A full CPU-owned ring needs no ring-empty observation or future frame
+     * to preserve marks, including a repeated retirement for another SID. */
+    reset();control_ring();ethernet(frame);
+    for(unsigned k=0;k<2;k++) for(unsigned slot=0;slot<RING;slot++) {
+        ep.rxq[k].head=slot;packet_on(&ep.rxq[k],frame,96,0,2,0,85);
+    }
+    retire_identity(85);rtl9602c_eth_rx_retire_completed(&ep,86);
+    for(unsigned k=0;k<2;k++) {
+        ep.rxq[k].head=0;
+        for(unsigned slot=0;slot<RING;slot++)CHECK(ep.rxq[k].retired[slot]);
+        CHECK(rtl9602c_eth_rx(&ep,&ep.rxq[k],RING,true)==RING);
+    }
+    CHECK(ep.dbg_rx_retired==2*RING && !wan_frames);
+
+    /* Unrelated LAN, OMCI and another data SID retain their own handling. */
+    for(unsigned kind=0;kind<4;kind++) for(unsigned k=0;k<2;k++) {
+        reset();control_ring();ethernet(frame);omci_create(request);
+        struct rtl9602c_rxq *q=&ep.rxq[k];
+        if(kind==0)packet_on(q,frame,96,0,0,0,85);
+        if(kind==1)packet_on(q,request,48,0x4000,2,246,64);
+        if(kind==2)packet_on(q,frame,96,0,2,0,86);
+        if(kind==3)packet_on(q,frame,96,0,2,0,85),q->ring[0].opts1|=D_OWN;
+        retire_identity(85);CHECK(!q->retired[0]);
+        CHECK(rtl9602c_eth_rx(&ep,q,1,true)==(kind!=3));
+        CHECK(lan_frames==(kind==0) && omci_frames==(kind==1) && wan_frames==(kind==2));
+    }
+    /* No buffers can be dereferenced by the callback after delivery/free. */
+    reset();ethernet(frame);packet(frame,96,0,2,0,85);binding_change=9;
+    drain(true);CHECK(ep.dbg_rx_binding_revoked==1 && !wan_frames && !retired_flags[0]);
+    binding_change=0;packet(frame,96,0,2,0,85);rearms=unmaps=0;drain(true);
+    CHECK(wan_frames==1);
+
+    /* Allocation failure consumes the old descriptor without replacing its
+     * buffer and clears the mark before returning OWN to the engine. */
+    reset();ethernet(frame);packet(frame,96,0,2,0,85);retire_identity(85);alloc_fail=1;
+    drain(false);CHECK(!retired_flags[0] && !unmaps && !consumed && !wan_frames);
+    alloc_fail=0;dataq.head=0;packet(frame,96,0,2,0,85);rearms=unmaps=0;drain(false);
+    CHECK(wan_frames==1);
+    reset();ep.n_rxq=2;ep.rxq[0].ring=ep.rxq[1].ring=NULL;
+    rtl9602c_eth_rx_retire_completed(&ep,85);CHECK(!rx_lock_depth);
+}
+#endif
 
 static void binding_paths(void)
 {
@@ -538,6 +717,9 @@ int main(void)
 #ifndef HG1_RX_BEFORE
     stream_fields(); admission_paths();
     policy_receive_cases();
+#endif
+#ifdef HG1_RX_RETIRE
+    completed_retirement();
 #endif
     puts("HG1 actual RX packet and OMCI boundary: PASS; assertions / scenarios:");
     number(checks); number(scenarios);
