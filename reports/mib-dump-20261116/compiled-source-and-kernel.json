@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-11-16T19:57:09.747558+00:00",
+  "source_commit": "f71dd5ff7fd5dd3ca9502e626f4a1742e903ad00",
+  "source_manifest_sha256": "189a3241adeda75bc8cacb616f9807feeb6c197c8f3ec3064ffd0b529244e26c",
+  "exported_source_files": 364,
+  "reconstruction_and_build_match": true,
+  "actual_staging": {
+    "checked_files": 264,
+    "mismatched_or_missing": [],
+    "pass": true
+  },
+  "linked_kernel_sha256": "a8dcfc31c8e3be0883b31be7e2a40a553d1fdb4dc621016f97905eee8a368b4d",
+  "linked_symbols": {
+    "omci_mib_dump_meta": [
+      "8026e194 0000045c T omci_mib_dump_meta"
+    ],
+    "omci_mib_snapshot_copy": [
+      "8026e5f0 00000514 T omci_mib_snapshot_copy"
+    ],
+    "omci_huawei_inst_next": [
+      "8026ec4c 00000118 T omci_huawei_inst_next"
+    ],
+    "luna_mib_ioctl": [
+      "8024d124 00000964 t luna_mib_ioctl"
+    ]
+  },
+  "images": {
+    "kernel": {
+      "bytes": 1432502,
+      "path": "unsigned-kernel.bin",
+      "sha256": "92b5372d90d0760fcbb8059bb0641d18a8d5240a4c157e41ac5bca4f153be958"
+    },
+    "rootfs": {
+      "bytes": 3847464,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "790839a9c54260f52d2a4fef1b9b1029e6cb0bce65dd760ea02c049fd0173955"
+    },
+    "sysupgrade": {
+      "bytes": 5294335,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "6652bafb6d4e62e41b6b7f828b42e77a61d8946cbbc353bccff27f519982fe63"
+    }
+  },
+  "scope": "Completed actual HG1 build and artifact inspection. Exact source files, source modes, actual staging and linked ELF checked; no physical installation claim."
+}

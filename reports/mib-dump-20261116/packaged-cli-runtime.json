@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "rootfs": {
+    "bytes": 3847464,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "790839a9c54260f52d2a4fef1b9b1029e6cb0bce65dd760ea02c049fd0173955"
+  },
+  "checks": [
+    {
+      "boot": 1,
+      "failure_detection": true,
+      "installed_cli": "1-r2",
+      "dump_usage_present": true,
+      "invalid_class_exit_2": true,
+      "missing_driver_dump_exit_1": true,
+      "no_invented_complete_inventory": true,
+      "hex_filter_supported": true,
+      "actual_cli_local_profile_edits": true,
+      "persistent_profile_sha256": "e11b7f17d2959498e23861547d4e4bc11adc32617c2c705617aee11633f04512",
+      "kernel_enumeration_emulated": false
+    },
+    {
+      "boot": 2,
+      "failure_detection": true,
+      "installed_cli": "1-r2",
+      "dump_usage_present": true,
+      "invalid_class_exit_2": true,
+      "missing_driver_dump_exit_1": true,
+      "no_invented_complete_inventory": true,
+      "hex_filter_supported": true,
+      "actual_cli_local_profile_edits": true,
+      "persistent_profile_sha256": "e11b7f17d2959498e23861547d4e4bc11adc32617c2c705617aee11633f04512",
+      "kernel_enumeration_emulated": false
+    }
+  ],
+  "scope": "Exact packaged MIPS userspace on a separate Malta kernel. No HG1 misc device or GPON hardware is emulated. The matching ioctl and common model have separate native/MIPS fixture coverage; this run verifies target libc, packaging, failure paths, CLI edits and ordinary guest persistence."
+}

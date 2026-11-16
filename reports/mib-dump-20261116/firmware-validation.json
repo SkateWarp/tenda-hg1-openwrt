@@ -1,0 +1,43 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_UPDATE_PENDING",
+  "at_utc": "2026-11-16T20:19:17.574506+00:00",
+  "source_commit": "f71dd5ff7fd5dd3ca9502e626f4a1742e903ad00",
+  "source_manifest_sha256": "189a3241adeda75bc8cacb616f9807feeb6c197c8f3ec3064ffd0b529244e26c",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "openwrt": "SNAPSHOT r0-17e9e83",
+  "linux": "6.18.63",
+  "images": {
+    "kernel": {
+      "bytes": 1432502,
+      "path": "unsigned-kernel.bin",
+      "sha256": "92b5372d90d0760fcbb8059bb0641d18a8d5240a4c157e41ac5bca4f153be958"
+    },
+    "rootfs": {
+      "bytes": 3847464,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "790839a9c54260f52d2a4fef1b9b1029e6cb0bce65dd760ea02c049fd0173955"
+    },
+    "sysupgrade": {
+      "bytes": 5294335,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "6652bafb6d4e62e41b6b7f828b42e77a61d8946cbbc353bccff27f519982fe63"
+    }
+  },
+  "image_checks": 7,
+  "exported_source_files": 364,
+  "staged_source_files": 264,
+  "signed_packages": 117,
+  "qemu_startup_https_persistence_checks": 6,
+  "packaged_cli_boot_checks": 2,
+  "browser_checks": 41,
+  "browser_configuration_survived_reboot": true,
+  "initial_hash_comparison_invalidated": true,
+  "corrected_hash_comparison_passed": true,
+  "candidate_physically_installed": false,
+  "power_led_physically_tested": false,
+  "ethernet_led_control_implemented": false,
+  "cold_power_cycle_tested": false,
+  "live_olt_tested": false,
+  "firmware_goal_complete": false,
+  "scope": "Completed actual target build, source and staging checks, linked kernel, exact SquashFS on a separate Malta kernel, signed matching packages and browser validation. Physical misc-device execution and new LED binding remain to be tested. The same rootfs bytes can retain these userspace results if a later kernel-only candidate is built."
+}
