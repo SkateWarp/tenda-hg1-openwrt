@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "source_commit": "9e892fc5b00ebac88da0a713602dbad298366aa7",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "staged_files": 265,
+  "sources_verified": 368,
+  "linked_kernel_sha256": "99f7ededa96bc16d5eff5c3f2156416a610bf241956a72c4ea546ccd7ed0571d",
+  "linked_symbols": {
+    "luna_switch_led_trigger": [
+      "8045e0b4 00000028 d luna_switch_led_trigger"
+    ],
+    "luna_switch_led_activate": [
+      "80247b78 00000080 t luna_switch_led_activate"
+    ],
+    "luna_switch_led_get": [
+      "8024712c 000000c8 t luna_switch_led_get"
+    ],
+    "luna_switch_led_set": [
+      "80247c98 000000f8 t luna_switch_led_set"
+    ],
+    "omci_mib_dump_meta": [
+      "8026e4bc 0000045c T omci_mib_dump_meta"
+    ]
+  },
+  "space_checks_passed": 11,
+  "image": {
+    "kernel": {
+      "bytes": 1432996,
+      "path": "unsigned-kernel.bin",
+      "sha256": "702d1543c85713d2de745bcf9e13f761fda25f6f84e7e95698a354ecb3eedf50"
+    },
+    "rootfs": {
+      "bytes": 3847584,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "3c9fca4125a803a90044649b5d44d893a5f75cb50dc7a135164a725696d09a93"
+    },
+    "sysupgrade": {
+      "bytes": 5294335,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "642f4f44ad873e460b91dbd65dcd329b997a4dbfc81e71d16f461d4463a20f39"
+    }
+  },
+  "installed": false,
+  "scope": "Actual HG1 build and linked kernel; user settings and GPON hardware are not exercised by image inspection."
+}

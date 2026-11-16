@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3847584,
+    "sha256": "3c9fca4125a803a90044649b5d44d893a5f75cb50dc7a135164a725696d09a93"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "synthetic_led_class": true,
+  "physical_led_tested": false,
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "Real LED RPC finds both fixture devices",
+        "pass": true
+      },
+      {
+        "name": "Only the LAN device advertises the switch trigger",
+        "pass": true
+      },
+      {
+        "name": "Standard form saves LAN automatic switch mode",
+        "pass": true
+      },
+      {
+        "name": "Standard form saves the power LED trigger",
+        "pass": true
+      }
+    ],
+    "scope": "Actual installed LuCI and UCI, with synthetic LED class files in Malta."
+  },
+  "settings_persisted_after_reboot": true
+}
