@@ -245,6 +245,8 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
         # Exercise the installed target compiler and tc binary on real frames.
         # These manually configured rules do not synthesize an OLT association.
         from vlan_packet_lab import multicast_suite, suite
+        vm.run("set -e; tc qdisc show dev gpon0 | grep -q 'qdisc clsact ' || tc qdisc add dev gpon0 clsact; "
+               "tc chain add dev gpon0 ingress chain 19")
         for test_name, build_rules, description in (
             ('translation', suite, 'retag, QinQ pop/inner rewrite, push, PCP/DEI and unmatched frames'),
             ('multicast', multicast_suite, 'IPv4 and IPv6 multicast MAC, VLAN tags and unicast controls'),
@@ -278,6 +280,11 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
             cleanup=['delete hg1.lab_vlan%d' % index for index in range(len(rules))]+['commit hg1']
             vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in cleanup)+' | uci batch; '
                    'hg1-vlan render > /tmp/hg1-vlan-empty; hg1-vlan apply /tmp/hg1-vlan-empty')
+            vm.run("set -e; ingress=$(tc -j chain show dev gpon0 ingress); egress=$(tc -j chain show dev gpon0 egress); "
+                   "printf '%s' \"$ingress\" | jsonfilter -e '@[*].chain' | grep -qx 19; "
+                   "! printf '%s\\n%s\\n' \"$ingress\" \"$egress\" | grep -Eq '\"chain\"[[:space:]]*:[[:space:]]*4094([^0-9]|$)'")
+            check(test_name+': replacing rules removes the owned chains and keeps the independent chain',True)
+        vm.run('tc chain del dev gpon0 ingress chain 19')
         vm.run('uci set hg1.main.mode=router; uci commit hg1; /usr/sbin/hg1-network plan > /tmp/hg1-policy; '
                'uci batch < /tmp/hg1-policy; nft delete table bridge hg1_guard; /etc/init.d/network restart; '
                '/etc/init.d/firewall restart; /etc/init.d/dnsmasq restart', timeout=180)

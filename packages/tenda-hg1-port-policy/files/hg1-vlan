@@ -22,7 +22,8 @@ for hook in ingress egress; do
     if tc filter show dev gpon0 "$hook" pref 49152 | grep -q 'filter'; then
         tc filter del dev gpon0 "$hook" pref 49152 protocol all handle 1 matchall
     fi
-    if tc chain show dev gpon0 "$hook" | grep -q '^chain 4094'; then
+    chains=$(tc -j chain show dev gpon0 "$hook")
+    if printf '%s\n' "$chains" | jsonfilter -e '@[*].chain' | grep -qx 4094; then
         tc chain del dev gpon0 "$hook" chain 4094
     fi
 done
