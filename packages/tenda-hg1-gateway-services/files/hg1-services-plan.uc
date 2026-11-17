@@ -3,6 +3,7 @@
 'use strict';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
+import { ipv4, voice_sip } from 'hg1_sip';
 
 const config = cursor();
 const plan = [];
@@ -20,21 +21,6 @@ function vlan(value, label) {
         int(value) < 1 || int(value) > 4094)
         die('Invalid ' + label + '\n');
     return 'gpon0.' + int(value);
-}
-
-function ipv4(value, prefix, label) {
-    if (type(value) != 'string')
-        die('Missing ' + label + '\n');
-    let parts = split(value, '/');
-    let octets = split(parts[0], '.');
-    if (length(octets) != 4 || length(parts) != (prefix ? 2 : 1))
-        die('Invalid ' + label + '\n');
-    for (let part in octets)
-        if (match(part, /^(0|[1-9][0-9]{0,2})$/)?.[0] != part || int(part) > 255)
-            die('Invalid ' + label + '\n');
-    if (prefix && (match(parts[1], /^[1-9][0-9]?$/)?.[0] != parts[1] || int(parts[1]) > 32))
-        die('Invalid ' + label + ' prefix length\n');
-    return value;
 }
 
 function section(package, id, kind, options) {
@@ -77,13 +63,24 @@ function allow_dhcp(id, zone_name) {
 }
 
 function voice_service(profile, dev) {
-    let prefixes = profile.route ?? [];
-    if (type(prefixes) != 'array' || !length(prefixes) || length(prefixes) > 16)
+    let sip = voice_sip(profile);
+    let saved = profile.route ?? [];
+    if (type(saved) != 'array' || length(saved) > 16 ||
+        (!length(saved) && !sip && profile.sip_mode != 'proxy'))
         die('Enter between one and sixteen IPv4 voice destinations\n');
-    for (let index, prefix in prefixes) {
-        prefix = ipv4(prefix, true, 'voice destination');
-        if (index && length(filter(slice(prefixes, 0, index), p => p == prefix)))
+    if (!length(saved) && !sip)
+        return;
+    let prefixes = [];
+    for (let entry in saved) {
+        let prefix = ipv4(entry, true, 'voice destination');
+        if (index(prefixes, prefix) >= 0)
             die('Duplicate voice destination\n');
+        push(prefixes, prefix);
+    }
+    if (sip)
+        for (let prefix in [sip.server + '/32', sip.media])
+            if (index(prefixes, prefix) < 0) push(prefixes, prefix);
+    for (let index, prefix in prefixes) {
         section('network', 'hg1_voice_route_' + index, 'rule', {
             dest: prefix, lookup: voice_table, priority: 12000 + 2 * index
         });
@@ -96,6 +93,16 @@ function voice_service(profile, dev) {
         { masq: flag(profile.masq ?? '1', 'voice masquerading') });
     allow_dhcp('hg1_voice_dhcp', 'hg1voice');
     section('firewall', 'hg1_lan_voice', 'forwarding', { src: 'lan', dest: 'hg1voice' });
+    if (sip) {
+        section('firewall', 'hg1_sip_signal', 'rule', {
+            name: 'SIP-from-registrar', src: 'hg1voice', src_ip: sip.server + '/32',
+            proto: 'udp', dest_port: sip.listen, family: 'ipv4', target: 'ACCEPT'
+        });
+        section('firewall', 'hg1_sip_media', 'rule', {
+            name: 'RTP-from-voice-network', src: 'hg1voice', src_ip: sip.media,
+            proto: 'udp', dest_port: sip.rtp_min + '-' + sip.rtp_max, family: 'ipv4', target: 'ACCEPT'
+        });
+    }
 }
 
 function iptv_service(profile, membership, data) {
@@ -120,11 +127,12 @@ function iptv_service(profile, membership, data) {
 
 for (let id in ['hg1_voice', 'hg1_iptv', 'hg1_iptv_link', 'hg1_iptv_data'])
     remove('network', id);
-for (let index = 0; index < 16; index++) {
+for (let index = 0; index < 18; index++) {
     remove('network', 'hg1_voice_route_' + index);
     remove('network', 'hg1_voice_guard_' + index);
 }
-for (let id in ['hg1_voice', 'hg1_voice_dhcp', 'hg1_lan_voice', 'hg1_iptv', 'hg1_iptv_data',
+for (let id in ['hg1_voice', 'hg1_voice_dhcp', 'hg1_lan_voice', 'hg1_sip_signal', 'hg1_sip_media',
+                'hg1_iptv', 'hg1_iptv_data',
                 'hg1_iptv_dhcp', 'hg1_iptv_igmp', 'hg1_iptv_streams'])
     remove('firewall', id);
 

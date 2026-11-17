@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omcproxy
-PKG_RELEASE:=6
+PKG_RELEASE:=7
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=$(PROJECT_GIT)/project/omcproxy.git
 PKG_SOURCE_DATE:=2026-03-07
@@ -41,6 +41,8 @@ define Package/tenda-hg1-gateway-services/install
 	$(INSTALL_CONF) ./files/hg1_services $(1)/etc/config/
 	$(call Hg1/InstallFactoryFile,$(1),/etc/config/hg1_services,tenda-hg1-gateway-services)
 	$(INSTALL_BIN) ./files/hg1-services-plan.uc $(1)/usr/libexec/
+	$(INSTALL_DIR) $(1)/usr/share/ucode
+	$(INSTALL_DATA) ./files/hg1_sip.uc $(1)/usr/share/ucode/
 endef
 
 define Package/tenda-hg1-iptv/install

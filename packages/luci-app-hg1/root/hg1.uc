@@ -2,7 +2,7 @@
 // Fixed, bounded GPON endpoints. Status never reads the full GPON dump or
 // touches optical registers. Recovery delegates to the provisioner's checks.
 'use strict';
-import { open, rename, unlink, chmod, popen } from 'fs';
+import { open, rename, unlink, chmod, popen, access } from 'fs';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
 
@@ -77,6 +77,7 @@ function status() {
         driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),
         half_bridge: jsonfile('/var/run/hg1-half-bridge/status.json', 256),
         iptv: { installed: iptv.installed, conflict: iptv.conflict },
+        sip_proxy_installed: access('/usr/libexec/hg1-siproxd.xz', 'r') === true,
         health: health,
         optical: optical,
         runtime: runtime,

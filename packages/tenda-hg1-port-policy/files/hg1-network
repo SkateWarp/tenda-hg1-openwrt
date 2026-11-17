@@ -310,7 +310,9 @@ rollback() {
                 /etc/init.d/network start || restored=0
                 /etc/init.d/dnsmasq restart || restored=0
                 /etc/init.d/odhcpd restart || restored=0
-                [ ! -x /etc/init.d/hg1-iptv ] || /etc/init.d/hg1-iptv restart || restored=0
+                for service in hg1-iptv hg1-sip-proxy; do
+                    [ ! -x "/etc/init.d/$service" ] || "/etc/init.d/$service" restart || restored=0
+                done
             fi
         fi
         if [ "$restored" = 1 ]; then
@@ -333,9 +335,11 @@ trap 'exit 1' HUP INT TERM
 # driver mode and management protection cannot be observed half-applied.
 if [ -d /var/run/hg1-half-bridge ]; then /usr/sbin/hg1-half-bridge stop; fi
 if [ "$action" = apply ]; then
-    if [ -x /etc/init.d/hg1-iptv ] && /etc/init.d/hg1-iptv running; then
-        /etc/init.d/hg1-iptv stop
-    fi
+    for service in hg1-iptv hg1-sip-proxy; do
+        if [ -x "/etc/init.d/$service" ] && "/etc/init.d/$service" running; then
+            "/etc/init.d/$service" stop
+        fi
+    done
     /etc/init.d/network stop
 fi
 if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
@@ -360,7 +364,9 @@ if [ "$action" = apply ]; then
     /etc/init.d/firewall reload
     /etc/init.d/dnsmasq restart
     /etc/init.d/odhcpd restart
-    [ ! -x /etc/init.d/hg1-iptv ] || /etc/init.d/hg1-iptv restart
+    for service in hg1-iptv hg1-sip-proxy; do
+        [ ! -x "/etc/init.d/$service" ] || "/etc/init.d/$service" restart
+    done
 fi
 if [ "$mode" != passthrough ] && nft list table bridge hg1_guard >/dev/null 2>&1; then
     nft delete table bridge hg1_guard

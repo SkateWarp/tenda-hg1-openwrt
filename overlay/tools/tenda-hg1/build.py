@@ -100,6 +100,7 @@ def source_records():
                       'package/utils/omci-mib',
                       'package/utils/tenda-hg1-factory-reset',
                       'package/utils/tenda-hg1-gateway-services',
+                      'package/utils/tenda-hg1-sip-proxy',
                       'package/utils/tenda-hg1-port-policy/files',
                       'target/linux/realtek-luna/files-6.18',
                       'target/linux/realtek-luna/patches-6.18',
@@ -164,7 +165,8 @@ def configure():
                      'CONFIG_PACKAGE_uhttpd-mod-ubus=y', 'CONFIG_PACKAGE_rpcd=y',
                      'CONFIG_KERNEL_IPV6=m', 'CONFIG_KERNEL_IP_MROUTE=y',
                      'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m',
-                     'CONFIG_PACKAGE_tenda-hg1-iptv=m'):
+                     'CONFIG_PACKAGE_tenda-hg1-iptv=m',
+                     'CONFIG_PACKAGE_tenda-hg1-sip-proxy=m', 'CONFIG_BUSYBOX_CONFIG_UNXZ=y'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)
     for excluded in ('CONFIG_PACKAGE_onu-cwmp',):

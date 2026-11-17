@@ -464,7 +464,8 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     check('factory_mac_initialization', root_read(root, 'etc/init.d/factory-mac') == init.read_bytes()
           and 'lib/functions/onu-identity.sh' in files)
     optional = ('gpon-provision', 'kmod-hg1-gpon', 'omci-mib', 'luci-app-hg1',
-                'ont-mongoose', 'tenda-hg1-gateway-services', 'tenda-hg1-iptv')
+                'ont-mongoose', 'tenda-hg1-gateway-services', 'tenda-hg1-iptv',
+                'tenda-hg1-sip-proxy')
     optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
     check('optional_software_absent', not optional_installed, installed=optional_installed)
     iptv_policy = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'

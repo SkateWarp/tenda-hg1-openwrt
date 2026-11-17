@@ -13,6 +13,7 @@ return view.extend({
 
     render: function(data) {
         var iptvStatus = data[2].iptv || {};
+        var hasSipProxy = data[2].sip_proxy_installed;
         var map = new form.Map('hg1_services', _('Routed services'),
             _('Connect voice and IPTV services alongside the Internet connection in router mode.'));
 
@@ -58,11 +59,45 @@ return view.extend({
         var voice = service('voice', _('Voice'));
         vlan(voice, 'vid', _('Voice VLAN'), _('Local VLAN for the voice service after operator VLAN treatment.'));
         addresses(voice);
+        if (hasSipProxy) {
+            var handling = voice.option(form.ListValue, 'sip_mode', _('Voice handling'));
+            handling.value('route', _('Route voice traffic'));
+            handling.value('proxy', _('SIP proxy'));
+            handling.default = 'route';
+            handling.depends('enabled', '1');
+            handling.retain = true;
+            handling.rmempty = false;
+
+            function sipField(name, title, datatype, initial) {
+                var field = voice.option(form.Value, name, title);
+                field.depends({ enabled: '1', sip_mode: 'proxy' });
+                field.datatype = datatype;
+                field.placeholder = initial;
+                field.retain = true;
+                return field;
+            }
+
+            sipField('sip_client', _('SIP client IPv4 address'), 'ip4addr').rmempty = false;
+            sipField('sip_server', _('Registrar IPv4 address'), 'ip4addr').rmempty = false;
+            sipField('sip_server_port', _('Registrar UDP port'), 'range(1,65535)', '5060');
+            sipField('sip_listen_port', _('Local SIP UDP port'), 'range(1024,65535)', '5060');
+            var media = sipField('sip_media', _('RTP media network'), 'cidr4');
+            media.description = _('Leave empty to accept media from the registrar’s IPv4 address.');
+            sipField('sip_rtp_min', _('First RTP port'), 'range(1024,65534)', '16384');
+            sipField('sip_rtp_max', _('Last RTP port'), 'range(1025,65535)', '16447');
+        }
+
         var destinations = voice.option(form.DynamicList, 'route', _('Voice destinations'),
-            _('Enter the operator’s IPv4 networks or a /32 for an individual server.'));
+            _('Use IPv4 networks or a /32 for a single server. The SIP proxy adds its registrar and media network.'));
         destinations.datatype = 'cidr4';
         destinations.depends('enabled', '1');
-        destinations.rmempty = false;
+        destinations.rmempty = true;
+        destinations.validate = function(section, value) {
+            if (!L.toArray(value).filter(Boolean).length &&
+                (!hasSipProxy || handling.formvalue(section) !== 'proxy'))
+                return _('Enter at least one voice destination.');
+            return true;
+        };
         destinations.retain = true;
         var nat = voice.option(form.Flag, 'masq', _('Masquerade voice traffic'));
         nat.default = '1';

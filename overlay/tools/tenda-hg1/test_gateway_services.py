@@ -10,11 +10,13 @@ ROOT = Path(__file__).resolve().parents[2]
 UCODE = ROOT / 'staging_dir/hostpkg/bin/ucode'
 SOURCE = ROOT / 'package/utils/tenda-hg1-gateway-services/files/hg1-services-plan.uc'
 IPTV = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
+SIP = SOURCE.with_name('hg1_sip.uc')
+PROXY = ROOT / 'package/utils/tenda-hg1-sip-proxy/files/hg1-sip-proxy.uc'
 
 
 class GatewayServicePlan(unittest.TestCase):
     def render(self, voice=None, iptv=None, *, mode='router', network=None, firewall=None,
-               installed=True, bridges=None):
+               installed=True, bridges=None, sip_installed=False, args=None):
         with tempfile.TemporaryDirectory(prefix='hg1-services-') as temp:
             path = Path(temp)
             config = {'hg1': {'main': {'mode': mode, 'bridge_vlan': bridges}},
@@ -24,12 +26,56 @@ class GatewayServicePlan(unittest.TestCase):
             if installed:
                 proxy.touch(mode=0o700)
             (path / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
+            sip = path / 'siproxd.xz'
+            if sip_installed:
+                sip.touch()
+            (path / 'hg1_sip.uc').write_text(SIP.read_text().replace('/usr/libexec/hg1-siproxd.xz', str(sip)))
             (path / 'uci.uc').write_text('let db = ' + json.dumps(config) + """; export function cursor() {
                 return { get_all: (p, s) => db[p]?.[s], get: (p, s, o) => o ?
                     db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'] };
             }""")
-            return subprocess.run([str(UCODE), '-L', temp+'/*.uc', str(SOURCE), mode],
+            command = [str(SOURCE), mode] if args is None else [str(PROXY), *args]
+            return subprocess.run([str(UCODE), '-L', temp+'/*.uc', *command],
                                   capture_output=True, text=True)
+
+    def sip_voice(self, **overrides):
+        return dict(dict(enabled='1', vid='40', proto='dhcp', sip_mode='proxy',
+                         sip_client='192.0.2.52', sip_server='198.18.40.1',
+                         sip_media='198.18.41.0/24'), **overrides)
+
+    def test_sip_proxy_routes_and_filters_use_the_same_profile(self):
+        voice = self.sip_voice(sip_listen_port='15050', sip_server_port='15060')
+        result = self.render(voice, sip_installed=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for line in ('network.hg1_voice_route_0.dest=198.18.40.1/32',
+                     'network.hg1_voice_route_1.dest=198.18.41.0/24',
+                     'firewall.hg1_sip_signal.src_ip=198.18.40.1/32',
+                     'firewall.hg1_sip_signal.dest_port=15050',
+                     'firewall.hg1_sip_media.src_ip=198.18.41.0/24',
+                     'firewall.hg1_sip_media.dest_port=16384-16447'):
+            self.assertIn('set ' + line + '\n', result.stdout)
+        result = self.render(voice, sip_installed=True, args=['br-lan', 'gpon0.40'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hosts_allow_reg = 192.0.2.52/32\n', result.stdout)
+        self.assertIn('outbound_proxy_port = 15060\n', result.stdout)
+
+    def test_sip_proxy_withdrawal_keeps_explicit_routes_only(self):
+        firewall = {name: {'.type': 'rule'} for name in ('hg1_sip_signal', 'hg1_sip_media')}
+        result = self.render(self.sip_voice(), firewall=firewall)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(result.stdout.splitlines()), {f'delete firewall.{name}' for name in firewall})
+        result = self.render(self.sip_voice(route=['198.18.42.1/32']), firewall=firewall)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('set network.hg1_voice_route_0.dest=198.18.42.1/32\n', result.stdout)
+        self.assertNotIn('set firewall.hg1_sip_', result.stdout)
+
+    def test_invalid_sip_profile_is_rejected_before_changing_routes(self):
+        for bad in (dict(sip_server='198.18.40.1\nset firewall'), dict(sip_rtp_min='16385'),
+                    dict(sip_rtp_max='16513'), dict(sip_listen_port='16390')):
+            with self.subTest(bad=bad):
+                result = self.render(self.sip_voice(**bad), sip_installed=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, '')
 
     def test_separate_services_do_not_change_pppoe_routes(self):
         out = self.render(dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32']),

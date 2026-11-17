@@ -1,0 +1,60 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+START=98
+STOP=15
+USE_PROCD=1
+
+archive=/usr/libexec/hg1-siproxd.xz
+run=/var/run/hg1-sip-proxy
+
+prepare_binary() {
+    local checksum temporary
+    checksum=$(sha256sum "$archive") || return 1
+    checksum=${checksum%% *}
+    if [ -x "$run/siproxd" ] && [ "$(cat "$run/sha256" 2>/dev/null)" = "$checksum" ]; then
+        return 0
+    fi
+    temporary=$(mktemp "$run/siproxd.XXXXXX") || return 1
+    if ! busybox unxz -c "$archive" > "$temporary" ||
+       ! chmod 755 "$temporary" || ! mv "$temporary" "$run/siproxd"; then
+        rm -f "$temporary"
+        return 1
+    fi
+    printf '%s\n' "$checksum" > "$run/sha256"
+}
+
+start_service() {
+    local inbound outbound ip temporary
+    [ "$(uci -q get hg1.main.mode)" = router ] &&
+        [ "$(uci -q get hg1_services.voice.enabled)" = 1 ] &&
+        [ "$(uci -q get hg1_services.voice.sip_mode)" = proxy ] || return 0
+    . /lib/functions/network.sh
+    network_is_up lan && network_get_device inbound lan &&
+        network_get_ipaddr ip lan || return 0
+    network_is_up hg1_voice && network_get_device outbound hg1_voice &&
+        network_get_ipaddr ip hg1_voice || return 0
+
+    mkdir -p "$run/state" && chown nobody:nogroup "$run/state" || return 1
+    temporary=$(mktemp "$run/config.XXXXXX") || return 1
+    if ! /usr/libexec/hg1-sip-proxy.uc "$inbound" "$outbound" > "$temporary" ||
+       ! [ -s "$temporary" ] || ! chmod 644 "$temporary" || ! mv "$temporary" "$run/siproxd.conf"; then
+        rm -f "$temporary"
+        return 1
+    fi
+    prepare_binary || return 1
+
+    procd_open_instance
+    procd_set_param command "$run/siproxd" -c "$run/siproxd.conf"
+    procd_set_param user nobody
+    procd_set_param file "$run/siproxd.conf" "$archive"
+    procd_set_param netdev "$inbound" "$outbound"
+    procd_set_param stderr 1
+    procd_set_param respawn
+    procd_close_instance
+}
+
+service_triggers() {
+    procd_add_reload_trigger hg1 hg1_services
+    procd_add_interface_trigger "interface.*" lan /etc/init.d/hg1-sip-proxy start
+    procd_add_interface_trigger "interface.*" hg1_voice /etc/init.d/hg1-sip-proxy start
+}
