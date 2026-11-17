@@ -430,6 +430,19 @@ index c6e0b210c5a8ba770fcc7ff4b0ac686c980a447e..f7b32394139943080f1a63014d42e7ae
  	append_arg "$cfg" max_connections "-N"
  
  	append_bool "$cfg" no_ubusauth "-a" 0
+diff --git a/package/system/fstools/Makefile b/package/system/fstools/Makefile
+index ab10da8dbfdf5649104102718a86feb51d58a61c..89aeb0213f99ac1be23592de8922872f67a202db 100644
+--- a/package/system/fstools/Makefile
++++ b/package/system/fstools/Makefile
+@@ -8,7 +8,7 @@
+ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=fstools
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+ 
+ PKG_SOURCE_PROTO:=git
+ PKG_SOURCE_URL=$(PROJECT_GIT)/project/fstools.git
 diff --git a/package/system/rpcd/Makefile b/package/system/rpcd/Makefile
 index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b956350a6c7d35 100644
 --- a/package/system/rpcd/Makefile
@@ -448,21 +461,23 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..399ebe72e1a81a0f2b0f71f249b45d70ded7315d 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d1a10c145 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
-@@ -6,8 +6,8 @@ include $(TOPDIR)/rules.mk
+@@ -6,17 +6,18 @@ include $(TOPDIR)/rules.mk
  
  PKG_NAME:=gpon-provision
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=14
++PKG_RELEASE:=15
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
  include $(INCLUDE_DIR)/package.mk
-@@ -16,7 +16,7 @@ define Package/gpon-provision
++include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
+ 
+ define Package/gpon-provision
    SECTION:=utils
    CATEGORY:=Utilities
    TITLE:=Per-board GPON ONU provisioning (MAC/SN from factory partition)
@@ -471,7 +486,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..399ebe72e1a81a0f2b0f71f249b45d70
  endef
  
  define Package/gpon-provision/description
-@@ -27,6 +27,10 @@ define Package/gpon-provision/description
+@@ -27,6 +28,10 @@ define Package/gpon-provision/description
    flash. The factory partition is only ever read here, never rewritten.
  endef
  
@@ -482,7 +497,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..399ebe72e1a81a0f2b0f71f249b45d70
  define Build/Prepare
  	mkdir -p $(PKG_BUILD_DIR)
  	$(CP) ./src/* $(PKG_BUILD_DIR)/
-@@ -34,27 +38,37 @@ endef
+@@ -34,27 +39,39 @@ endef
  
  define Build/Compile
  	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
@@ -521,6 +536,8 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..399ebe72e1a81a0f2b0f71f249b45d70
 +	$(INSTALL_DATA) ./files/onu-software-version.sh $(1)/lib/functions/onu-software-version.sh
  	$(INSTALL_DIR) $(1)/etc/config
  	$(INSTALL_CONF) ./files/gpon.config $(1)/etc/config/gpon
++	$(call Hg1/InstallFactoryFile,$(1),/etc/config/gpon)
++	$(call Hg1/EnableFactoryServices,$(1),gpon_provision)
 +	$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),,$(call Package/gpon-provision/install-legacy-services,$(1)))
  endef
  

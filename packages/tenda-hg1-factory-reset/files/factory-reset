@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+. /lib/functions/hg1-factory-reset.sh
+
+yes= reboot_after=
+while getopts yrk flag; do
+	case "$flag" in
+		y) yes=1 ;;
+		r) reboot_after=1 ;;
+		k) ;; # Backups belonging to an unfinished upgrade are left in place.
+		*) exit 2 ;;
+	esac
+done
+shift "$((OPTIND - 1))"
+[ "$#" -eq 0 ] || exit 2
+
+if [ -z "$yes" ]; then
+	printf '%s\n' 'Restore the factory settings at the next boot and keep installed packages? [N/y]' >&2
+	read -r answer
+	[ "$answer" = y ] || exit 1
+fi
+
+hg1_reset_schedule || exit 1
+printf '%s\n' 'Factory settings will be restored on reboot. Installed packages will be kept.'
+[ -z "$reboot_after" ] || /sbin/reboot

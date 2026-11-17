@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: GPL-2.0-only
+HG1_RESET_PENDING=/overlay/.hg1-factory-reset
+
+hg1_reset_storage() {
+	local device
+	device=$(sed -n 's/^mtd\([0-9][0-9]*\): .* "rootfs_data"$/\/dev\/mtdblock\1/p' /proc/mtd)
+	[ -b "$device" ] &&
+		awk -v dev="$device" '
+			$1 == dev && $2 == "/overlay" && $3 == "jffs2" && $4 ~ /^rw(,|$)/ { upper = 1 }
+			$2 == "/rom" && $3 == "squashfs" && $4 ~ /^ro(,|$)/ { lower = 1 }
+			END { exit !(upper && lower) }
+		' /proc/mounts
+}
+
+hg1_reset_idle() {
+	[ ! -e /overlay/.hg1-config/ready ] &&
+		[ ! -e /sysupgrade.tgz ] && [ ! -e /tmp/sysupgrade.tar ]
+}
+
+hg1_reset_schedule() (
+	if ! hg1_reset_storage || ! hg1_reset_idle; then
+		echo 'Factory reset requires writable firmware storage and no pending firmware upgrade.' >&2
+		return 1
+	fi
+	exec 9<>/lib/apk/db/lock || return 1
+	if ! flock -n -x 9; then
+		echo 'Wait for the package manager to finish before resetting the configuration.' >&2
+		return 1
+	fi
+	[ -d "$HG1_RESET_PENDING" ] || mkdir -m 0700 "$HG1_RESET_PENDING" || return 1
+	sync
+)
+
+hg1_reset_path() {
+	case "$1" in
+		/etc/apk/world|/etc/apk/arch|/etc/modules.d/*|/etc/modules-boot.d/*) return 1 ;;
+	esac
+	printf '%s\n' "$1" | LC_ALL=C grep -Eq '^/etc/([A-Za-z0-9_.+-]+/)*[A-Za-z0-9_.+-]+$' &&
+		case "$1/" in */./*|*/../*) return 1 ;; esac
+}
+
+hg1_reset_parent() {
+	local path="${1%/*}"
+	while [ -n "$path" ]; do
+		[ ! -L "$path" ] || return 1
+		path=${path%/*}
+	done
+}
+
+hg1_reset_plan() {
+	local work="$1" list path owner defaults packaged service
+
+	# The package file lists distinguish a local UCI file from an optional package's settings.
+	for list in /lib/apk/packages/*.list; do
+		[ -f "$list" ] || continue
+		awk -v list="${list##*/}" '/^\/etc\/(config|uci-defaults)\// { print $0, list }' "$list" ||
+			return 1
+	done > "$work/owners"
+
+	for list in /lib/apk/packages/*.conffiles; do
+		[ -f "$list" ] || continue
+		cmp -s "${list}_static" "/rom${list}_static" || continue
+		while IFS= read -r path; do
+			hg1_reset_path "$path" || continue
+			[ ! -d "/rom$path" ] || continue
+			# Preserve package-created users and groups, including numeric IDs.
+			case "$path" in /etc/passwd|/etc/group|/etc/shadow) continue ;; esac
+			printf '%s %s\n' "$path" "/rom$path"
+		done < "$list"
+	done > "$work/plan"
+
+	for path in /etc/board.json /etc/dropbear /etc/ont/cert.pem /etc/ont/key.pem \
+		/etc/config/* /etc/uci-defaults/* /rom/etc/uci-defaults/*; do
+		[ -e "$path" ] || [ -L "$path" ] || continue
+		path=${path#/rom}
+		hg1_reset_path "$path" || continue
+		owner=$(awk -v path="$path" '$1 == path { print $2; exit }' "$work/owners") || return 1
+		if [ -e "/rom$path" ] && { [ -z "$owner" ] ||
+			cmp -s "/lib/apk/packages/$owner" "/rom/lib/apk/packages/$owner"; }; then
+			printf '%s %s\n' "$path" "/rom$path"
+		elif [ -z "$owner" ]; then
+			printf '%s -\n' "$path"
+		fi
+	done >> "$work/plan"
+
+	for path in /rom/etc/rc.d/[SK][0-9][0-9]*; do
+		[ -L "$path" ] || continue
+		service=${path##*/}
+		[ -x "/etc/init.d/${service#???}" ] || continue
+		printf '%s %s\n' "${path#/rom}" "$path"
+	done >> "$work/plan"
+
+	# The installed package's own defaults take precedence over the original image.
+	: > "$work/services" || return 1
+	for defaults in /usr/share/hg1/factory-defaults/*; do
+		[ -f "/lib/apk/packages/${defaults##*/}.list" ] || continue
+		if [ -f "$defaults/services" ]; then
+			cat "$defaults/services" >> "$work/services" || return 1
+		fi
+		[ -d "$defaults/etc" ] || continue
+		find "$defaults/etc" -type f > "$work/files" || return 1
+		while IFS= read -r packaged; do
+			path=${packaged#"$defaults"}
+			hg1_reset_path "$path" || return 1
+			printf '%s %s\n' "$path" "$packaged"
+		done < "$work/files"
+	done >> "$work/plan"
+
+	# Start with the original root password and lock other login passwords.
+	[ -f /rom/etc/shadow ] && [ -f /etc/shadow ] || return 1
+	awk -F: 'BEGIN { OFS = ":" }
+		FILENAME == ARGV[1] { entries[$1] = $0; next }
+		$1 in entries { print entries[$1]; next }
+		{ $2 = "!"; print }
+	' /rom/etc/shadow /etc/shadow > "$work/shadow" || return 1
+	chmod 0600 "$work/shadow" || return 1
+	printf '/etc/shadow %s\n' "$work/shadow" >> "$work/plan" || return 1
+
+	awk '{ source[$1] = $2 } END { for (path in source) print path, source[path] }' \
+		"$work/plan" > "$work/merged" &&
+		LC_ALL=C sort "$work/merged" > "$work/apply"
+}
+
+hg1_reset_apply() (
+	local work path source service
+	hg1_reset_storage && hg1_reset_idle || return 1
+	[ -d "$HG1_RESET_PENDING" ] && [ ! -L "$HG1_RESET_PENDING" ] || return 1
+	umask 077
+	work=$(mktemp -d /tmp/hg1-factory-reset.XXXXXX) || return 1
+	trap 'rm -rf "$work"' EXIT
+	hg1_reset_plan "$work" || return 1
+	while read -r path source; do
+		hg1_reset_parent "$path" || return 1
+	done < "$work/apply"
+	while IFS= read -r service; do
+		case "$service" in ''|*[!a-zA-Z0-9_-]*) return 1 ;; esac
+		[ -x "/etc/init.d/$service" ] || return 1
+	done < "$work/services"
+	while read -r path source; do
+		# Skip unchanged files to limit writes to the overlay.
+		if [ ! -L "$source" ] && [ ! -L "$path" ] && [ -f "$source" ] &&
+			[ -f "$path" ] && cmp -s "$source" "$path" &&
+			[ "$(stat -c '%a:%u:%g' "$path")" = "$(stat -c '%a:%u:%g' "$source")" ]; then
+			continue
+		fi
+		if [ -L "$source" ] && [ -L "$path" ] &&
+			[ "$(readlink "$path")" = "$(readlink "$source")" ]; then
+			continue
+		fi
+		rm -rf "$path" || return 1
+		if [ -e "$source" ] || [ -L "$source" ]; then
+			mkdir -p "${path%/*}" && cp -a "$source" "$path" || return 1
+		fi
+	done < "$work/apply"
+	while IFS= read -r service; do
+		"/etc/init.d/$service" enable || return 1
+	done < "$work/services"
+	sync
+	rmdir "$HG1_RESET_PENDING" || return 1
+	sync
+)

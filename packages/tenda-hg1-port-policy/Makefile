@@ -2,10 +2,11 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=9
+PKG_RELEASE:=10
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
+include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
 
 define Package/tenda-hg1-port-policy
   SECTION:=base
@@ -34,7 +35,10 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/package-history.keep $(1)/lib/upgrade/keep.d/hg1-package-history
 	$(INSTALL_CONF) ./files/hg1.config $(1)/etc/config/hg1
+	$(call Hg1/InstallFactoryFile,$(1),/etc/config/hg1)
+	$(call Hg1/InstallFactoryFile,$(1),/etc/uci-defaults/10-hg1-validation)
 	$(INSTALL_BIN) ./files/hg1-network.init $(1)/etc/init.d/hg1-network
+	$(call Hg1/EnableFactoryServices,$(1),hg1-network)
 	$(INSTALL_BIN) ./files/hg1-network $(1)/usr/sbin/hg1-network
 	$(INSTALL_BIN) ./files/hg1-half-bridge $(1)/usr/sbin/hg1-half-bridge
 	$(INSTALL_BIN) ./files/hg1-half-dhcp.init $(1)/etc/init.d/hg1-half-dhcp

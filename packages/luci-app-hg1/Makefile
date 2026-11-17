@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-hg1
-PKG_RELEASE:=22
+PKG_RELEASE:=23
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
+include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
 
 define Package/luci-app-hg1
   SECTION:=luci
@@ -28,6 +29,7 @@ define Package/luci-app-hg1/install
 	$(INSTALL_DATA) ./root/acl.json $(1)/usr/share/rpcd/acl.d/luci-app-hg1.json
 	$(INSTALL_DATA) ./root/menu.json $(1)/usr/share/luci/menu.d/luci-app-hg1.json
 	$(INSTALL_BIN) ./root/95-hg1-luci $(1)/etc/uci-defaults/95-hg1-luci
+	$(call Hg1/InstallFactoryFile,$(1),/etc/uci-defaults/95-hg1-luci)
 endef
 
 $(eval $(call BuildPackage,luci-app-hg1))

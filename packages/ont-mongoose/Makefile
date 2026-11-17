@@ -1,10 +1,11 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=ont-mongoose
 PKG_VERSION:=2026.11.12
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_BUILD_PARALLEL:=1
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
+include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
 
 define Package/ont-mongoose
   SECTION:=net
@@ -47,6 +48,9 @@ define Package/ont-mongoose/install
 	$(INSTALL_BIN) ./files/ont-mongoose.init $(1)/etc/init.d/ont-mongoose
 	$(INSTALL_CONF) ./files/ont_mongoose.config $(1)/etc/config/ont_mongoose
 	$(INSTALL_CONF) ./files/telemetry.conf $(1)/etc/ont/telemetry.conf
+	$(call Hg1/InstallFactoryFile,$(1),/etc/config/ont_mongoose)
+	$(call Hg1/InstallFactoryFile,$(1),/etc/ont/telemetry.conf)
+	$(call Hg1/EnableFactoryServices,$(1),ont-mongoose)
 	$(CP) ./www/* $(1)/www/ont/
 endef
 $(eval $(call BuildPackage,ont-mongoose))

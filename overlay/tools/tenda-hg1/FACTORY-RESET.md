@@ -1,0 +1,9 @@
+# Factory settings
+
+The factory reset action in LuCI, the reset button and the factoryreset command schedule the same operation. The next boot restores settings before starting services. Installed APKs, the package database, the requested package list and kernel modules stay on the writable filesystem. A reset works with the Ethernet link down and needs no package repository.
+
+The reset restores the image defaults for the base system, removes local UCI sections and files, clears Dropbear keys and restores the factory root password state. It retains the numeric IDs of package accounts and locks other passwords. It also restores settings and the default service startup state declared by the project packages. GPON then reads identity and calibration from its normal factory sources. This operation writes only to the existing OpenWrt settings and package volume.
+
+A package can register settings by calling `Hg1/InstallFactoryFile` after installing each configuration file. The package includes a copy of each registered default at `/usr/share/hg1/factory-defaults/<package>/etc`. A package can also register the init services that should be enabled after reset with `Hg1/EnableFactoryServices`. This lets a newly installed package or an upgraded package supply its own defaults. Templates remain part of the signed APK and are used with the installed version. An external package without registered defaults keeps its own optional configuration when the firmware image provides no matching copy.
+
+The reset marker lives outside the overlay's upper tree on the writable JFFS2 volume. It is removed once the configuration is written and synced. If the power is interrupted, the next boot can apply the operation again. The command schedules the reset only when persistent storage is mounted and the package manager is idle. The stock recovery operation `jffs2mark` is still a full erase of that volume.

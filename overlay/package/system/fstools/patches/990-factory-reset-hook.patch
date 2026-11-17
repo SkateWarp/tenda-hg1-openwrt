@@ -1,0 +1,15 @@
+--- a/factoryreset.c
++++ b/factoryreset.c
+@@ -105,5 +105,12 @@ int main(int argc, char **argv)
+ 	struct volume *v;
+ 	int ch, yes = 0, reset = 0, keep = 0;
+ 
++	if (strcmp(basename(argv[0]), "jffs2mark") &&
++	    access("/libexec/hg1-factory-reset", X_OK) == 0) {
++		execv("/libexec/hg1-factory-reset", argv);
++		ULOG_ERR("Could not start the factory reset helper: %m\n");
++		return 1;
++	}
++
+ 	if (!strcmp(basename(argv[0]), "jffs2reset"))
+ 		ULOG_ERR("jffs2reset will be deprected, please use factoryreset going forward\n");

@@ -3,13 +3,14 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omci-mib
 PKG_VERSION:=1
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=GPL-2.0-only
 
 GPON_MIB_ABI:=$(TOPDIR)/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib_abi.h
 PKG_FILE_DEPENDS:=$(GPON_MIB_ABI)
 
 include $(INCLUDE_DIR)/package.mk
+include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
 
 define Package/omci-mib
   SECTION:=utils
@@ -40,6 +41,8 @@ define Package/omci-mib/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/omci-mib $(1)/usr/sbin/
 	$(INSTALL_BIN) ./files/omci-mib.init $(1)/etc/init.d/omci-mib
 	$(INSTALL_CONF) ./files/omci-mib.conf $(1)/etc/omci-mib.conf
+	$(call Hg1/InstallFactoryFile,$(1),/etc/omci-mib.conf)
+	$(call Hg1/EnableFactoryServices,$(1),omci-mib)
 	echo '/etc/omci-mib.conf' > $(1)/lib/upgrade/keep.d/omci-mib
 endef
 
