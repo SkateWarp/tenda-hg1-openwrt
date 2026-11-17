@@ -60,6 +60,9 @@ elif name=='hg1-vlan':
  elif a[0]=='render':print(s.get('vlan_plan',''),end='')
  elif a[0]=='snapshot':Path(a[1]).write_text('previous vlan batch\n')
 elif name=='network':s['running']=a[0]=='start'
+elif name=='wan-param':
+ if s.get('wan_param_busy'):save();sys.exit(1)
+ Path(a[1]).write_text(a[0]+'\n')
 elif name=='ip':
  if a[:3]==['-d','-o','link']:
   print('7: gpon0.20@gpon0: <UP> vlan protocol 802.1Q id 20')
@@ -85,13 +88,18 @@ class PolicyTransaction(unittest.TestCase):
         self.state={'uci':{'hg1.main.mode':'passthrough','hg1.main.acceleration':'hardware',
                            'hg1.main.ipv6':'auto','network.wan.proto':'pppoe'},
                     'calls':{},'events':[],'failures':[],'running':True}
-        for command in ('uci','nft','logger','ip','hg1-vlan','network','firewall','dnsmasq','odhcpd'):
+        for command in ('uci','nft','logger','ip','hg1-vlan','network','firewall','dnsmasq','odhcpd','wan-param'):
             d='etc/init.d' if command in ('network','firewall','dnsmasq','odhcpd') else 'bin'
             p=self.root/d/command;p.write_text(ADAPTER);p.chmod(0o755)
         self.script=self.root/'policy.sh'
         source=SOURCE.read_text()
         source=re.sub(r'/sys/module/|/sys/class/net/|/proc/gpon_health|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
+        # The optical driver rejects identity writes while active, even for
+        # an identical value. Keep writable mode so the shell probes sysfs.
+        for value in ('wan_vid', 'old_vid'):
+            source = source.replace(f'''printf '%s\\n' "${value}" > "$wan_param"''',
+                                    f'''wan-param "${value}" "$wan_param"''')
         helper=self.root/'usr/sbin/hg1-half-bridge'
         source=source.replace('/usr/sbin/hg1-half-bridge',str(helper))
         helper.write_text('#!/bin/sh\ncase "$1" in validate) exec sh "$0.real" validate ;; '
@@ -148,6 +156,41 @@ class PolicyTransaction(unittest.TestCase):
         path.parent.mkdir(parents=True,exist_ok=True)
         path.write_text(value+'\n')
         return path
+
+    def test_active_optics_does_not_block_unchanged_service_vlan(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '0020'})
+        self.state['wan_param_busy'] = True
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.state['running'])
+        self.assertFalse(any(event.startswith('wan-param:') for event in self.state['events']))
+        self.assertEqual(parameter.read_text(), '20\n')
+
+    def test_active_optics_refusal_restores_running_network(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '0080'})
+        self.state['wan_param_busy'] = True
+        result = self.run_policy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.state['running'])
+        writes = [event for event in self.state['events'] if event.startswith('wan-param:')]
+        self.assertEqual(writes, [f'wan-param:80 {parameter}'])
+        self.assertEqual(parameter.read_text(), '20\n')
+
+    def test_late_failure_restores_a_changed_service_vlan(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '0080'})
+        self.state['failures'] = ['firewall:reload:1']
+        result = self.run_policy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.state['running'])
+        writes = [event for event in self.state['events'] if event.startswith('wan-param:')]
+        self.assertEqual(writes, [f'wan-param:80 {parameter}', f'wan-param:20 {parameter}'])
+        self.assertEqual(parameter.read_text(), '20\n')
 
     def test_automatic_and_manual_policy_apply_endpoint_and_offload_boundary(self):
         endpoint=self.endpoint_parameter()

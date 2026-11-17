@@ -501,7 +501,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..5723e750dfd8e043d61ca75ecc4eb68cb004942a 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..71f72d8be5f97e8ad586bcdc5814d1cace75a389 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,17 +6,27 @@ include $(TOPDIR)/rules.mk
@@ -510,7 +510,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5723e750dfd8e043d61ca75ecc4eb68c
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=17
++PKG_RELEASE:=18
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -605,7 +605,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5723e750dfd8e043d61ca75ecc4eb68c
  $(eval $(call BuildPackage,gpon-provision))
 +$(eval $(call BuildPackage,gpon-factory-data))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57a19f6bb1 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc838f0d0939 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -6,6 +6,9 @@
@@ -642,7 +642,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57
  
  # logd starts after this START=09 script, so syslog alone loses every boot-time line
  # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
-@@ -33,6 +50,391 @@ log() {
+@@ -33,6 +50,396 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -879,6 +879,11 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57
 +	fi
 +	for name in $HG1_ID_NAMES; do
 +		val=$(hg1_identity_value "$name")
++		if [ "$name" = wan_vlan ]; then
++			# The validated service VID is decimal, including a padded value.
++			val=$(printf '%s' "$val" | sed 's/^0*//')
++			val=${val:-0}
++		fi
 +		# Empty optional strings clear previous staged data on reload.
 +		if ! printf '%s\n' "$val" > "$OMCI_ID_DIR/onu_$name"; then
 +			hg1_status driver-rejected driver-rejected true false
@@ -1034,7 +1039,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +772,17 @@ set_wifi_cal() {
+@@ -370,6 +777,17 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -1052,7 +1057,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -449,9 +862,21 @@ start_service() {
+@@ -449,9 +867,21 @@ start_service() {
  	procd_close_instance
  }
  

@@ -63,17 +63,21 @@ wan_service_vlan() {
     local dev vid
     [ "$mode" != passthrough ] || { printf '0\n'; return 0; }
     vid=$(uci -q get gpon.identity.service_vlan || true)
-    if [ -n "$vid" ]; then
-        case "$vid" in *[!0-9]*) return 1 ;; esac
-        [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
-        printf '%s\n' "$vid"; return 0
+    if [ -z "$vid" ]; then
+        dev=$(uci -q get network.wan.device || echo gpon0)
+        case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) vid=0 ;; esac
     fi
-    dev=$(uci -q get network.wan.device || echo gpon0)
-    case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) printf '0\n'; return 0 ;; esac
     case "$vid" in ''|*[!0-9]*) return 1 ;; esac
-    [ "${#vid}" -le 4 ] && [ "$vid" -ge 0 ] && [ "$vid" -le 4094 ] || return 1
+    [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
+    # The OMCI identity parameter autodetects the integer base.
     vid=$(printf '%s' "$vid" | sed 's/^0*//')
     printf '%s\n' "${vid:-0}"
+}
+read_active_wan_service_vlan() {
+    active_vid=
+    # Keep the read in this shell so rollback can check it inside EXIT.
+    IFS= read -r active_vid < "$wan_param" || [ -n "$active_vid" ] || return 1
+    case "$active_vid" in ''|'(null)') active_vid=0 ;; esac
 }
 dhcp_value() {
     local field="$1" fallback="$2" value
@@ -292,8 +296,8 @@ old_endpoint=
 if [ -w "$endpoint_param" ]; then old_endpoint=$(cat "$endpoint_param"); fi
 old_vid=
 if [ -w "$wan_param" ]; then
-    old_vid=$(cat "$wan_param")
-    case "$old_vid" in ''|'(null)') old_vid=0 ;; esac
+    read_active_wan_service_vlan || { rm -rf "$backup"; fail 'cannot read GPON service VLAN'; }
+    old_vid=$active_vid
 fi
 old_guard=0
 if nft list table bridge hg1_guard > "$backup/guard" 2>/dev/null; then old_guard=1; fi
@@ -311,7 +315,13 @@ rollback() {
             cp "$backup/$pkg" "/etc/config/$pkg" || restored=0
         done
         printf '%s\n' "$current" > "$param" || restored=0
-        [ -z "$old_vid" ] || printf '%s\n' "$old_vid" > "$wan_param" || restored=0
+        if [ -n "$old_vid" ]; then
+            if ! read_active_wan_service_vlan; then
+                restored=0
+            elif [ "$active_vid" != "$old_vid" ]; then
+                printf '%s\n' "$old_vid" > "$wan_param" || restored=0
+            fi
+        fi
         [ -z "$old_endpoint" ] || printf '%s\n' "$old_endpoint" > "$endpoint_param" || restored=0
         {
             if nft list table bridge hg1_guard >/dev/null 2>&1; then
@@ -362,7 +372,9 @@ fi
 if [ "$change" = 1 ]; then printf '%s\n' "$want" > "$param"; fi
 hg1-vlan apply "$backup/vlan-policy"
 uci -q batch < "$backup/policy"
-[ -z "$old_vid" ] || printf '%s\n' "$wan_vid" > "$wan_param"
+if [ -n "$old_vid" ] && [ "$old_vid" != "$wan_vid" ]; then
+    printf '%s\n' "$wan_vid" > "$wan_param" || fail 'GPON service VLAN refused by the driver'
+fi
 [ -z "$old_endpoint" ] || printf '%s\n' "$endpoint" > "$endpoint_param"
 if [ "$mode" = passthrough ]; then
     retire_wan_vlan

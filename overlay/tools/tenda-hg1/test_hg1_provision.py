@@ -344,7 +344,7 @@ hg1_stage_identity
 
     def test_olt_mode_omcc_and_wan_vlan_reach_the_staged_model(self):
         rc, _, values = self.stage(options={'source': 'manual', 'farend': 'zte',
-                                            'omcc_version': '162', 'wan_device': 'gpon0.20'})
+                                            'omcc_version': '162', 'wan_device': 'gpon0.0020'})
         self.assertEqual(rc, 0)
         self.assertEqual(values['onu_farend'], 'zte\n')
         self.assertEqual(values['onu_omcc_version'], '162\n')
@@ -393,7 +393,7 @@ hg1_stage_identity
         self.assertEqual(values['hg1_olt_clock'], '0\n')
 
     def test_explicit_provider_service_vlan_is_independent_of_local_translation(self):
-        rc, _, values = self.stage(options={'source': 'factory', 'service_vlan': '100', 'wan_device': 'gpon0.20'})
+        rc, _, values = self.stage(options={'source': 'factory', 'service_vlan': '0100', 'wan_device': 'gpon0.20'})
         self.assertEqual(rc, 0)
         self.assertEqual(values['onu_wan_vlan'], '100\n')
         rc, status, values = self.stage(options={'service_vlan': '4095'})
