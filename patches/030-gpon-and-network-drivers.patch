@@ -7635,22 +7635,23 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  		unsigned int nu, no, ni;
  
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
-index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..1b293a92f1d1d613cc24c996c8f59e73500cf08c 100644
+index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4153c8b31 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
-@@ -26,6 +26,11 @@
+@@ -26,6 +26,12 @@
  #include "gpon_edge.h"	/* core: the router edge, read from the live kernel */
  #include "rtl9602c_l34_logic.h"	/* struct ipmc_sg, IPMC_VIFS */
  
 +/* The producer and its atomic-close fallback share one feature predicate. */
 +#define RTL9602C_IPMC_SUPPORTED \
-+	(IS_ENABLED(CONFIG_IP_MROUTE) && IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING) && \
++	(IS_REACHABLE(CONFIG_BRIDGE) && IS_ENABLED(CONFIG_IP_MROUTE) && \
++	 IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING) && \
 +	 IS_ENABLED(CONFIG_NET_SWITCHDEV))
 +
  /* Indirect table-access block (byte offsets within the ...
   * dev/MEASURED-rtl9602c_l34.h.md sec 7. */
  #define L34_CMD			0x800100	/* command/trigger register */
-@@ -214,6 +219,7 @@ struct rtl9602c_ipmc {
+@@ -214,6 +220,7 @@ struct rtl9602c_ipmc {
  	struct ipmc_sg		sg[IPMC_GROUPS];
  	unsigned int		n_sg;
  	bool			lost;		/* an (S,G) did not fit: route nothing */
@@ -7658,7 +7659,7 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..1b293a92f1d1d613cc24c996c8f59e73
  	/* the sync work's own (one work item never runs twice at once) */
  	struct ipmc_sg		snap[IPMC_GROUPS];
  	u8			vif_kind[IPMC_VIFS];
-@@ -234,10 +240,13 @@ struct rtl9602c_ipmc {
+@@ -234,10 +241,13 @@ struct rtl9602c_ipmc {
  };
  
  struct rtl9602c_l34 {
@@ -7673,7 +7674,7 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..1b293a92f1d1d613cc24c996c8f59e73
  	bool		provisioned;	/* the interface tables hold real values */
  	struct gpon_edge edge;		/* ...and THESE are the values they hold */
  	/* ★ AN INVALID HARDWARE ROW MAY STILL HAVE A LIVE OR PENDING OWNER, so
-@@ -314,16 +323,24 @@ struct rtl9602c_l34 {
+@@ -314,16 +324,24 @@ struct rtl9602c_l34 {
  	struct rtl9602c_ipmc ipmc;
  };
  
