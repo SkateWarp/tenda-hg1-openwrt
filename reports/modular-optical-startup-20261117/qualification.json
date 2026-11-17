@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "source_commit": "be7ce942904918d75fbe9d610945f507842271f7",
+  "physical_firmware_source": "9956bf6f4308f37a06fd64737015950187240801",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "artifacts": {
+    "rootfs": {
+      "bytes": 3698008,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "b26a14387bad765320f1709e4804448a63e936b0699132c8fd3e7ef58d99516b"
+    },
+    "kernel": {
+      "bytes": 1346770,
+      "path": "unsigned-kernel.bin",
+      "sha256": "5bbf85923afd5cc0fcafc97016261ee7992d20dead8b4620e08b36fdb7b4427e"
+    },
+    "sysupgrade": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "68b275ad0df336d8222479f8c937a4adc6834348df8d3b149f6bfa19ec1d55f4"
+    }
+  },
+  "feed_package_count": 126,
+  "optional_packages": {
+    "gpon-provision": "1-r17",
+    "luci-app-hg1": "28",
+    "kmod-hg1-gpon": "6.18.63-r1",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r2",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r9",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r9",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r4",
+    "libpthread": "1.2.5-r5",
+    "kmod-hg1-sip-nat": "6.18.63-r1"
+  },
+  "physical_application_apks_tested": true,
+  "latest_image_sysupgrade_test_passed": true,
+  "physical_flash_of_latest_image": false,
+  "physical_warm_reboots": 3,
+  "live_gpon_tested": false,
+  "host_tests_passed": 273
+}

@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3698008,
+    "sha256": "b26a14387bad765320f1709e4804448a63e936b0699132c8fd3e7ef58d99516b"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. The board kmod payload is installed with its scripts disabled.",
+  "packages": {
+    "kmod-hg1-gpon-6.18.63-r1.apk": {
+      "bytes": 167251,
+      "sha256": "5588772ecaf5e1e81ff64a9eb2d2057f38de81c3cf7a3fdb5e838389882eb4c0"
+    },
+    "pppoe-discovery-2.5.2-r3.apk": {
+      "bytes": 9007,
+      "sha256": "30e292bf171c02ced5c49a9489803d93f23ee3c49b8d149480c21fdd922bce49"
+    },
+    "gpon-provision-1-r17.apk": {
+      "bytes": 26297,
+      "sha256": "e856beb0de2c3212cd721e0d8eeef1272fb51434ce565f71f48bce5694227f22"
+    },
+    "luci-app-hg1-28.apk": {
+      "bytes": 24819,
+      "sha256": "c2ed4312a8938b566861e077c3bbfa7b4698fe40347e1c2f9fd2ecfda9e86bfc"
+    }
+  },
+  "checks": [
+    "The Ethernet base has LuCI and leaves GPON and its RPC object uninstalled",
+    "APK installs the signed provisioning and LuCI packages through their normal scripts",
+    "The LuCI package registers the GPON RPC interface in the same boot",
+    "The new installation records optical startup as disabled",
+    "LuCI still responds after package installation"
+  ]
+}
