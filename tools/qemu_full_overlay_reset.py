@@ -12,7 +12,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'overlay/tools/tenda-hg1'))
 from qemu_control import VM, inputs, record, save
-from qemu_factory_reset import RESET_LIBRARY, interrupt_reset, reset_checkpoint_source
+from qemu_factory_reset import PENDING, RESET_LIBRARY, RESET_READY, interrupt_reset, reset_checkpoint_source
 
 USER_PADDING = '/etc/config/zz_reset_padding'
 
@@ -55,6 +55,9 @@ def main():
         vm.boot()
         predicate = "grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof uhttpd >/dev/null"
         vm.run(f'for i in $(seq 1 110); do {predicate} && break; sleep 1; done; {predicate}', timeout=145)
+        if args.near_full:
+            prepared = f'test -f {RESET_READY}'
+            vm.run(f'for i in $(seq 1 20); do {prepared} && break; sleep 1; done; {prepared}')
         def capacity():
             line = vm.run("df -k /overlay | awk '$NF == \"/overlay\" {print $2,$3,$4}'")
             values = re.search(r'^(\d+)\s+(\d+)\s+(\d+)\r?$', line, re.M).groups()
@@ -99,7 +102,7 @@ def main():
             report['before_reset'] = capacity()
             if report['before_reset']['available_kib'] > 28:
                 raise RuntimeError('The user configuration did not fill the overlay')
-        vm.run('/sbin/firstboot -y && test -d /overlay/.hg1-factory-reset', timeout=80)
+        vm.run(f'/sbin/firstboot -y && {PENDING}', timeout=80)
         vm.reboot_to_exit()
         vm.close()
         vm = None
@@ -116,7 +119,7 @@ def main():
                'cmp /etc/config/hg1_services /usr/share/hg1/factory-defaults/'
                'tenda-hg1-gateway-services/etc/config/hg1_services && '
                'cmp /etc/omci-mib.conf /usr/share/hg1/factory-defaults/omci-mib/etc/omci-mib.conf && '
-               'test -L /etc/rc.d/S99hg1-iptv && test ! -e /overlay/.hg1-factory-reset && '
+               f'test -L /etc/rc.d/S99hg1-iptv && ! {PENDING} && '
                'test ! -d /tmp/.hg1-factory-reset-defaults && ! grep -q " /etc/uci-defaults " /proc/mounts')
         if proxy:
             assert proxy_digest in vm.run(proxy_cmd)
@@ -133,8 +136,9 @@ def main():
             vm.run(f'cmp /rom{RESET_LIBRARY} {RESET_LIBRARY}')
             report['reset_proof']['resumed_after_interruption'] = True
         if args.near_full:
-            vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp')
+            vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp && test -f {RESET_READY}')
             report['reset_proof']['reclaimed_user_configuration'] = True
+            report['reset_proof']['ready_for_next_reset'] = True
         print(f'PASS All {len(optional)} optional APK versions and the optical module file survived factory reset',
               flush=True)
         report['status'] = 'PASS'

@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-factory-reset
-PKG_RELEASE:=5
+PKG_RELEASE:=6
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -19,8 +19,9 @@ define Build/Compile
 endef
 
 define Package/tenda-hg1-factory-reset/install
-	$(INSTALL_DIR) $(1)/libexec $(1)/lib/functions $(1)/lib/preinit
+	$(INSTALL_DIR) $(1)/libexec $(1)/lib/functions $(1)/lib/preinit $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/factory-reset $(1)/libexec/hg1-factory-reset
+	$(INSTALL_BIN) ./files/factory-reset-state $(1)/etc/init.d/factory-reset-state
 	$(INSTALL_DATA) ./files/factory-reset.sh $(1)/lib/functions/hg1-factory-reset.sh
 	$(INSTALL_DATA) ./files/81_hg1_factory_reset $(1)/lib/preinit/
 endef

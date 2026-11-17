@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 HG1_RESET_PENDING=/overlay/.hg1-factory-reset
+HG1_RESET_STATE=/overlay/.hg1-factory-reset-state
+HG1_RESET_READY="$HG1_RESET_STATE/ready"
 HG1_RESET_DEFAULTS=/tmp/.hg1-factory-reset-defaults
 
 hg1_reset_storage() {
@@ -22,6 +24,29 @@ hg1_reset_boot_supported() {
 	grep -Fq 'hg1_reset_finish' /etc/init.d/boot
 }
 
+hg1_reset_pending() {
+	[ -d "$HG1_RESET_PENDING" ] && [ ! -L "$HG1_RESET_PENDING" ] ||
+		{ [ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] &&
+		  [ ! -e "$HG1_RESET_READY" ] && [ ! -L "$HG1_RESET_READY" ]; }
+}
+
+hg1_reset_prepare() (
+	local staging="$HG1_RESET_STATE.new"
+	hg1_reset_storage && hg1_reset_idle || return 0
+	[ ! -e "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] || return 0
+	exec 9<>/lib/apk/db/lock || return 1
+	flock -n -x 9 || return 0
+	[ ! -e "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] || return 0
+	[ ! -L "$staging" ] || return 1
+	umask 077
+	rm -rf "$staging" && mkdir "$staging" || return 1
+	trap 'rm -rf "$staging"' EXIT
+	# Publish the directory with its ready file already durable. An interrupted
+	# first boot must never look like a reset requested by the user.
+	: > "$staging/ready" && sync &&
+		mv -T "$staging" "$HG1_RESET_STATE" && sync
+)
+
 hg1_reset_schedule() (
 	if ! hg1_reset_storage || ! hg1_reset_idle; then
 		echo 'Factory reset requires writable firmware storage and no pending firmware upgrade.' >&2
@@ -36,7 +61,14 @@ hg1_reset_schedule() (
 		echo 'Wait for the package manager to finish before resetting the configuration.' >&2
 		return 1
 	fi
-	[ -d "$HG1_RESET_PENDING" ] || mkdir -m 0700 "$HG1_RESET_PENDING" || return 1
+	if ! hg1_reset_pending; then
+		if [ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ]; then
+			# JFFS2 reserves space for deletion when a new inode cannot fit.
+			rm -f "$HG1_RESET_READY" || return 1
+		else
+			mkdir -m 0700 "$HG1_RESET_PENDING" || return 1
+		fi
+	fi
 	sync
 )
 
@@ -184,7 +216,7 @@ hg1_reset_restore() {
 hg1_reset_apply() (
 	local work path source service target
 	hg1_reset_storage && hg1_reset_idle && hg1_reset_boot_supported || return 1
-	[ -d "$HG1_RESET_PENDING" ] && [ ! -L "$HG1_RESET_PENDING" ] || return 1
+	hg1_reset_pending || return 1
 	umask 077
 	work=$(mktemp -d /tmp/hg1-factory-reset.XXXXXX) || return 1
 	trap 'rm -rf "$work"' EXIT
@@ -219,7 +251,7 @@ hg1_reset_apply() (
 
 hg1_reset_finish() {
 	local path source
-	[ -d "$HG1_RESET_PENDING" ] && [ -d "$HG1_RESET_DEFAULTS" ] || return 1
+	hg1_reset_pending && [ -d "$HG1_RESET_DEFAULTS" ] || return 1
 	umount /etc/uci-defaults || return 1
 	# The normal boot script removes successful defaults from the RAM mount.
 	# Preserve any that need retrying and consume the original copies.
@@ -236,7 +268,11 @@ hg1_reset_finish() {
 	done
 	sync || return 1
 	rm -rf "$HG1_RESET_DEFAULTS" || return 1
-	rmdir "$HG1_RESET_PENDING" || return 1
+	if [ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ]; then
+		[ ! -L "$HG1_RESET_READY" ] || return 1
+		[ -f "$HG1_RESET_READY" ] || : > "$HG1_RESET_READY" || return 1
+	fi
+	[ ! -d "$HG1_RESET_PENDING" ] || rmdir "$HG1_RESET_PENDING" || return 1
 	sync
 }
 

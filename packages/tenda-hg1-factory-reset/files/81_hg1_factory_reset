@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 hg1_factory_reset_boot() {
-	[ -d /overlay/.hg1-factory-reset ] || return 0
 	. /lib/functions/hg1-factory-reset.sh
+	hg1_reset_pending || return 0
 	hg1_reset_apply || hg1_reset_recovery
 }
 

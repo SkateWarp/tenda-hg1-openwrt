@@ -13,7 +13,10 @@ PORT = (Path(__file__).resolve().parents[1] / 'overlay/tools/tenda-hg1')
 sys.path.insert(0, str(PORT))
 from qemu_control import VM, inputs, record, save
 
-PENDING = '/overlay/.hg1-factory-reset'
+LEGACY_MARKER = '/overlay/.hg1-factory-reset'
+RESET_STATE = '/overlay/.hg1-factory-reset-state'
+RESET_READY = RESET_STATE + '/ready'
+PENDING = f'{{ test -d {LEGACY_MARKER} || {{ test -d {RESET_STATE} && test ! -e {RESET_READY}; }}; }}'
 FIXTURE_NAME = 'hg1-reset-fixture'
 FIXTURE_CONFIG = '/etc/config/hg1_reset_fixture'
 CONTENT_PATH = '/usr/libexec/hg1-reset-fixture'
@@ -98,13 +101,13 @@ def trigger(vm, command):
 
 
 def reset_checkpoint_source(source):
-    point = '\trmdir "$HG1_RESET_PENDING" || return 1\n'
+    point = '\trm -rf "$HG1_RESET_DEFAULTS" || return 1\n'
     if source.count(point) != 1:
         raise RuntimeError('Could not instrument the power interruption checkpoint')
     checkpoint = (f'\tcp -a /rom{RESET_LIBRARY} {RESET_LIBRARY} || return 1\n'
                   '\tsync\n\techo HG1_RESET_TEST_CHECKPOINT > /dev/console\n'
                   '\twhile :; do sleep 1; done\n')
-    return source.replace(point, checkpoint + point)
+    return source.replace(point, point + checkpoint)
 
 
 def interrupt_reset(kernel, rootfs, directory, overlay, network=()):
@@ -175,7 +178,7 @@ sync""")
         original = installed_state(vm)
         check('A refused reset while APK holds its database lock leaves the settings intact',
               f'! flock -xn /lib/apk/db/lock /sbin/factoryreset -y && '
-              f'test ! -d {PENDING} && test "$(uci get hg1_reset_fixture.main.value)" = user-edited')
+              f'! {PENDING} && test "$(uci get hg1_reset_fixture.main.value)" = user-edited')
         vm.reboot_to_exit()
         vm.close()
         vm = start('edited')
@@ -184,12 +187,12 @@ sync""")
               'test "$(uci get network.lan.ipaddr)" = 192.168.1.77 && '
               'test "$(/usr/libexec/hg1-reset-fixture)" = fixture-2-r1')
         check('The normal CLI reset prompts and a declined reset changes nothing',
-              f'! printf "n\\n" | /sbin/factoryreset && test ! -d {PENDING}')
+              f'! printf "n\\n" | /sbin/factoryreset && ! {PENDING}')
         trigger(vm, 'ubus call file exec \'{"command":"/sbin/firstboot","params":["-r","-y"]}\'')
         vm.close()
         vm = start('restored')
         check('The LuCI firstboot command restarts and restores the installed package defaults',
-              f'test ! -d {PENDING} && test "$(/usr/libexec/hg1-reset-fixture)" = fixture-2-r1 && '
+              f'! {PENDING} && test "$(/usr/libexec/hg1-reset-fixture)" = fixture-2-r1 && '
               'test "$(uci get hg1_reset_fixture.main.value)" = factory-new && '
               'test -L /etc/rc.d/S97hg1-reset-fixture')
         check('The base restores management and clears user configuration and credentials',
@@ -212,14 +215,14 @@ sync""")
         # persistent reset marker. This instrumentation exists only in QEMU.
         transfer(vm, RESET_LIBRARY, reset_checkpoint_source(args.reset_library.read_text()).encode())
         vm.run('uci set hg1_reset_fixture.main.value=interrupted; uci commit hg1_reset_fixture; '
-               f'/sbin/jffs2reset -y && test -d {PENDING}')
+               f'/sbin/jffs2reset -y && {PENDING}')
         vm.reboot_to_exit()
         vm.close()
         vm = None
         interrupt_reset(args.kernel, rootfs, args.output / 'interrupted', overlay)
         vm = start('resumed')
         check('A power interruption during reset resumes with the marker and restores the optional settings',
-              f'test ! -d {PENDING} && cmp /rom{RESET_LIBRARY} {RESET_LIBRARY} && '
+              f'! {PENDING} && cmp /rom{RESET_LIBRARY} {RESET_LIBRARY} && '
               'test "$(uci get hg1_reset_fixture.main.value)" = factory-new')
         if installed_state(vm) != original:
             raise RuntimeError('The interrupted reset changed recorded package files')
@@ -231,7 +234,7 @@ sync""")
         vm.close()
         vm = start('button')
         check('The reset button follows the same path and leaves removed packages absent',
-              f'test ! -d {PENDING} && ! apk info -e {FIXTURE_NAME} && '
+              f'! {PENDING} && ! apk info -e {FIXTURE_NAME} && '
               f'test ! -e {FIXTURE_CONFIG} && test ! -e {CONTENT_PATH} && '
               'test "$(uci get network.lan.ipaddr)" != 192.168.1.78')
         vm.reboot_to_exit()

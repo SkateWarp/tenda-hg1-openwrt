@@ -452,6 +452,11 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
                                    'sbin/factoryreset')))
     reset = ROOT / 'package/utils/tenda-hg1-factory-reset/files/factory-reset'
     check('reset_keeps_optional_packages', root_read(root, 'libexec/hg1-factory-reset') == reset.read_bytes())
+    reset_state = 'etc/init.d/factory-reset-state'
+    reset_link = 'etc/rc.d/S96factory-reset-state'
+    check('factory_reset_state_service_enabled',
+          reset_link in files and target_path(root, reset_link) == root / reset_state and
+          root_read(root, reset_state) == (reset.parent / 'factory-reset-state').read_bytes())
     boot = root_read(root, 'etc/init.d/boot')
     reset_library = root_read(root, 'lib/functions/hg1-factory-reset.sh')
     check('factory_defaults_replay_from_ram',
