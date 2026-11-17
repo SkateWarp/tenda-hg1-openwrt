@@ -1,0 +1,56 @@
+{
+  "status": "CROSS_BUILD_AND_COMPONENT_TESTS_PASSED",
+  "scope": "Isolated Linux 6.18.63 MIPS build and software component tests",
+  "config": [
+    "CONFIG_RTL9602C_ETH=y",
+    "CONFIG_LUNA_GPON=m",
+    "CONFIG_LUNA_HG1_OPTICS=y",
+    "CONFIG_GPON_CORE=y",
+    "# CONFIG_MODULE_UNLOAD is not set"
+  ],
+  "actual_kernel_sources": {
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile": "c6716a944cb54a5480d35368a15d380e862d0d39278b090ab747e9844a9d7c56",
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/flowcore_hash.c": "1cb5f532ada27d88f5ca56414932e71634d9b3abb642a1604d8bfb6585fb00db",
+    "target/linux/gpon-common/files-6.18/drivers/net/flowcore/luna_gmac_logic.c": "7d339f41b59697da064982d742fbf4427f06f6c9fd73a0b0fa3c4ff54a6c3b3b",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/Kconfig": "3510c8297970a9c39d42ff4a4d50d4885f9eac6603c941555a765780be471796",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile": "e82b571e993f1efdc2c24c38fba3ed4a4d3eeb2a754e1b93214cbb9c2ec753a4",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/protocol.mk": "18db431c25595d65e7dc4f09cd507ea9428ae139137610c93309d14acf2185af",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig": "9794ce45d96e0e0c11b025b2ab295dd7e7202b4c283294ae25f8736c4753883c",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile": "0076516e5241cc55ff1b51a31d46f52d5837cce4da9e503926ab88013c608666",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_packet_skb.h": "72dd698d012673d876516538aece03d05f9c36a1297e99e67172b0d69010f591",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "4885371b91c1b672032d368ea89203284f5761d2819554ae653518664870c3bf",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_main.c": "46e71088edd6deaf9c1be753e216136edd6b389972344ec2d530415bb1be1112",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon_nic.h": "69bc2221ea9832d83bf34148ef0e72625fe500003d7a6f0791eb68b7c2128b8f",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c": "147af651e14c2f1d6bdb235837d84debec969a737a5d91df61453ad94c7c6b5a",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c": "e9af91f2c4196920c2fae72db01e8ce4915e4344b6dde156cae2d7dd50a0ff1f",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c": "e03200adc1413c515421706b9d6157eb94f9ef60704ba039a4b6833a0b5438c1",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_pon.inc": "efcb5ccbda926e25d110666f23c82000bb03e750d0f54920b8fdb4d5d17e4dda",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_shutdown.inc": "422a61222d8ddd679297a1e94c48518153bb2f8db3c2f4240abb90985aab7670"
+  },
+  "protocol_and_optics_symbols_in_module_only": [
+    "gpon_pbo_init",
+    "gpon_ploam_init",
+    "hg1_seq_cold_init",
+    "luna_gpon_onu"
+  ],
+  "linux": {
+    "bytes": 6006944,
+    "sha256": "e1e3868526497bf2b6c318009ca7ff06bbe327a814667332c44de924c8e6f6cd"
+  },
+  "module": {
+    "bytes": 428832,
+    "sha256": "f967e4e7940c09e115761d42436a41a4702082778d66bdb3422258dba74efb48"
+  },
+  "component_tests": 12,
+  "openwrt_image_built": false,
+  "physical_hardware_tested": false,
+  "opencode_go": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ],
+    "final_text_bytes": 2120
+  }
+}

@@ -30,6 +30,13 @@ typedef uint16_t u16;
 #define READ_ONCE(x) (x)
 #define WRITE_ONCE(x, v) ((x) = (v))
 #define IS_ENABLED(x) (x)
+#define IS_REACHABLE(x) (x)
+#ifdef HG1_OFFLOAD_IPMC
+#define CONFIG_BRIDGE 1
+#define CONFIG_IP_MROUTE 1
+#define CONFIG_BRIDGE_IGMP_SNOOPING 1
+#define CONFIG_NET_SWITCHDEV 1
+#endif
 #define CONFIG_GPON_FLOW_OFFLOAD 1
 #define CONFIG_GPON_FLOW_DIAG 0
 #define container_of(ptr, type, member) ((type *)((char *)(ptr) - offsetof(type, member)))
@@ -80,7 +87,7 @@ struct rtl9602c_eth {
     struct work_struct l34_retire_work;
     struct notifier_block l34_addr_nb, l34_dev_nb;
     struct lock offload_retire_lock;
-    bool offload_managed, offload_closed, offload_stopping;
+    bool offload_managed, offload_closed, offload_stopping, terminal;
     int offload_error;
     void *fo, *dev;
     struct net_device *ndev, *wan_ndev;
@@ -92,7 +99,7 @@ static struct rtl9602c_eth ep = {
 static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
 static bool bosa_held, fsm_running, luna_driver_ready = true;
-static bool luna_nic_reset_pending;
+static bool luna_nic_reset_pending, luna_stopping;
 static unsigned data_suspends;
 static void luna_packet_withdraw(void) {}
 static bool luna_activation_ready, luna_data_admitted, luna_receive_admitted, gpon_data_installed;

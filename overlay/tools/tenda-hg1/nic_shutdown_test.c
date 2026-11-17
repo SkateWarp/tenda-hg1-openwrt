@@ -143,6 +143,7 @@ static void napi_schedule(struct napi_struct *n)
 static void schedule_work(struct work_struct *w)
 { if (!w->disabled) { w->pending=true;scheduled++; } }
 
+#define rtl9602c_nic_shutdown_pon luna_gpon_shutdown
 #include "production_nic_shutdown.inc"
 
 static void reset_case(unsigned state,bool flow)

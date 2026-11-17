@@ -23,6 +23,9 @@ static int pskb_expand_head(struct sk_buff *s, unsigned h, unsigned tail, unsign
 static void skb_trim(struct sk_buff *s, unsigned n) { CHECK(n<=s->len); s->len=n; }
 static void skb_reset_mac_header(struct sk_buff *s) { (void)s; }
 #include "hg1_packet_skb.h"
+#define rtl9602c_pon_call(fn, absent, ...) fn(__VA_ARGS__)
+#define rtl9602c_pon_notify(fn, ...) fn(__VA_ARGS__)
+#define rtl9602c_packet_write gpon_packet_write
 static bool luna_gpon_packet_prepare(const u8 *data, unsigned len, bool ds, u16 gem,
                                      struct omci_packet_decision *decision)
 {

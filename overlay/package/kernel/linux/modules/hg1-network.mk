@@ -37,6 +37,30 @@ endef
 
 $(eval $(call KernelPackage,hg1-network))
 
+define KernelPackage/hg1-gpon
+  SUBMENU:=Network Support
+  TITLE:=GPON MAC, optical control and OMCI
+  DEPENDS:=@TARGET_realtek_luna_taroko @TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1
+  KCONFIG:=CONFIG_LUNA_GPON=m CONFIG_LUNA_HG1_OPTICS=y
+  FILES:=$(LINUX_DIR)/drivers/net/ethernet/realtek/luna_gpon.ko
+  AUTOLOAD:=$(call AutoLoad,06,luna_gpon)
+endef
+
+define KernelPackage/hg1-gpon/description
+ Load the optical MAC and its protocol core when this package is installed.
+ The built-in Ethernet driver handles management and holds the transmitter
+ off before the module attaches. The module remains loaded until reboot.
+endef
+
+define KernelPackage/hg1-gpon/install
+	@test "$(CONFIG_LUNA_GPON)" = m || { echo "HG1 GPON: CONFIG_LUNA_GPON must be m" >&2; exit 1; }
+	$(INSTALL_DIR) $(1)/etc/init.d $(1)/usr/share/hg1/factory-defaults/kmod-hg1-gpon
+	$(INSTALL_BIN) $(TOPDIR)/package/kernel/linux/files/hg1-gpon.init $(1)/etc/init.d/luna-gpon
+	printf '%s\n' luna-gpon > $(1)/usr/share/hg1/factory-defaults/kmod-hg1-gpon/services
+endef
+
+$(eval $(call KernelPackage,hg1-gpon))
+
 # Only the packet editor is needed in addition to the standard VLAN/flower
 # packages; avoid pulling every optional scheduler into this small NOR image.
 define KernelPackage/hg1-vlan

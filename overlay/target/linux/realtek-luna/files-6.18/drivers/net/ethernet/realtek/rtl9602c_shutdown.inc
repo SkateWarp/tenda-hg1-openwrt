@@ -11,7 +11,7 @@ static void rtl9602c_eth_shutdown_ep(struct rtl9602c_eth *ep)
 	mutex_lock(&ep->shutdown_lock);
 	if (ep->shutdown_done)
 		goto out;
-	ret = luna_gpon_shutdown();
+	ret = rtl9602c_nic_shutdown_pon();
 	if (ret)
 		dev_warn(ep->dev, "optical shutdown incomplete (%d); keeping producers closed\n", ret);
 

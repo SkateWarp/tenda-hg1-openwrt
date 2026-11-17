@@ -8,7 +8,8 @@
  * Keep shared packet bytes private and reserve the entire possible expansion
  * before the common writer commits anything. TX completes partial checksums
  * before this call; RX establishes its protocol/header offsets afterwards. */
-static bool hg1_packet_apply(struct sk_buff *skb, const struct gpon_vlan_packet *packet)
+static bool hg1_packet_apply(struct sk_buff *skb, const struct gpon_vlan_packet *packet,
+			     typeof(&gpon_packet_write) write_frame)
 {
 	unsigned int length = skb->len, before = length;
 	int extra;
@@ -24,7 +25,7 @@ static bool hg1_packet_apply(struct sk_buff *skb, const struct gpon_vlan_packet 
 	if (extra > skb_tailroom(skb) &&
 	    pskb_expand_head(skb, 0, extra - skb_tailroom(skb), GFP_ATOMIC))
 		return false;
-	if (!gpon_packet_write(skb->data, &length, before + skb_tailroom(skb), packet))
+	if (!write_frame(skb->data, &length, before + skb_tailroom(skb), packet))
 		return false;
 	if (length > before)
 		skb_put(skb, length - before);

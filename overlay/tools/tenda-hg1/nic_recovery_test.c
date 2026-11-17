@@ -237,6 +237,11 @@ static void rtl9602c_wan_mac(u8 *dst, const u8 *src) { memcpy(dst,src,ETH_ALEN);
 static void eth_hw_addr_set(struct net_device *d, const u8 *address) { memcpy(d->dev_addr,address,ETH_ALEN); }
 static void luna_omci_set_wan_mac(const u8 *address) { identities++; }
 
+#define rtl9602c_nic_reset_begin luna_gpon_nic_reset_begin
+#define rtl9602c_nic_reset_done(started) \
+    ((started) ? luna_gpon_nic_reset_end() : luna_gpon_nic_reset_abort())
+#define rtl9602c_pon_notify(fn, ...) fn(__VA_ARGS__)
+#define rtl9602c_pon_present() true
 #include "driver_recovery.inc"
 
 static void reset(unsigned rotation)

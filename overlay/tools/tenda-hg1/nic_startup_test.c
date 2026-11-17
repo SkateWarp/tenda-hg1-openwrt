@@ -151,6 +151,10 @@ static void timer_setup(struct timer_list *t,void (*fn)(void),unsigned flags) { 
 static void mod_timer(struct timer_list *t,unsigned long when) { CHECK(t==&ep.poll_timer); t->active=true; }
 static void netif_stop_queue(struct net_device *d) { d->stopped=true; }
 static void netif_carrier_off(struct net_device *d) { d->carrier=false; }
+#define rtl9602c_nic_reset_begin luna_gpon_nic_reset_begin
+#define rtl9602c_nic_reset_done(started) \
+    ((started) ? luna_gpon_nic_reset_end() : luna_gpon_nic_reset_abort())
+#define rtl9602c_pon_notify(fn, ...) fn(__VA_ARGS__)
 #include "driver_startup.inc"
 struct seq_file { unsigned texts, recovery; };
 static void seq_puts(struct seq_file *s,const char *text) { s->texts++; }

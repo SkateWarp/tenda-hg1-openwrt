@@ -1,0 +1,7 @@
+# Installable GPON driver
+
+The HG1 profile can keep the RTL9602C Ethernet driver built in and package the PON MAC, optical control, PLOAM and OMCI in the `luna_gpon` kernel module. The module must match the running kernel's ABI. The `kmod-hg1-gpon` package supplies it and loads it before the GPON provisioning services on a subsequent boot. Uninstalling the package takes effect after reboot.
+
+The Ethernet driver keeps the board's TX_DISABLE GPIO asserted and holds the switch's PON port down before the optical module attaches. The module borrows that GPIO and uses the same per-unit calibration and activation checks as the integrated driver. Its packet operations become visible only after optical initialization succeeds. The OMCI model lives in the module with the rest of the protocol implementation. The optical and Ethernet drivers continue to share the networking DMA rings, so the Ethernet driver serializes module attachment, the full NIC reset transaction and device shutdown.
+
+The wired driver can build with the module absent. The optional module and the integrated driver use the same hardware implementation. The HG1 kernel disables module unloading so published callbacks stay valid for the running system. Factory reset preserves the installed module and restores the package's startup setting. The fixture in `test_modular_gpon.py` exercises absent ownership, attachment failure, reset concurrent with attachment, shutdown concurrent with attachment and reset retry.
