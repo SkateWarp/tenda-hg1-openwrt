@@ -1,0 +1,163 @@
+{
+  "compiled_source": "3d50139aa98d19809bf91f72783613c738433f82",
+  "linux": "6.18.63",
+  "revision": "r0-17e9e83",
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "artifacts": {
+    "sysupgrade": {
+      "bytes": 5058815,
+      "sha256": "bba11ec27c450eda34066f86fa0b57b554b8dcb5631e22d8e0fb2eb357d1f923"
+    },
+    "rootfs": {
+      "bytes": 3701836,
+      "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+    },
+    "kernel": {
+      "bytes": 1348268,
+      "sha256": "5770bdf3d208c9c9a5f01c26be96f9d8433deb1b78fe18628ef0ee7ba10c987b"
+    }
+  },
+  "route_tests": {
+    "IPoE": {
+      "cases": 10,
+      "sha256": "9825b507fa9233787da01fbbca01db63e6f6bd1d4b2541260a8bfa14af80c236"
+    },
+    "single_tag_pppoe": {
+      "cases": 23,
+      "sha256": "47b627732eb9f48d0cdf77f0501ae77d42f470f4593983c8eb843cb33ea20116"
+    },
+    "stacked_pppoe": {
+      "cases": 16,
+      "sha256": "e1eb8222a935d0b9f25082c4a9441ed8de7170b6521f44676e841e20847980b5"
+    }
+  },
+  "host_tests": {
+    "policy-rpc": {
+      "ran": 129,
+      "skipped": 4
+    },
+    "node-boot": {
+      "ran": 8,
+      "skipped": 0
+    },
+    "kernel-qualified": {
+      "ran": 14,
+      "skipped": 0
+    }
+  },
+  "diagnostic": {
+    "uimage": {
+      "bytes": 1854510,
+      "sha256": "5993752fe8ad7009cd182f2a5debbffee7c31a5cf29d81400dab6c9e65b3dba4"
+    },
+    "compiled_inputs": {
+      "combined_sha256": "0af59c1c275768a9df3cb754b7058f5f5355e0cada84c073fbd94e43723caaed",
+      "compiled_units": 937,
+      "files": 6422,
+      "ignored_generated_files": [
+        ".vmlinux.export.c",
+        "arch/mips/include/asm/asm-offsets.h",
+        "arch/mips/include/generated/asm/archrandom.h",
+        "arch/mips/include/generated/asm/cfi.h",
+        "arch/mips/include/generated/asm/current.h",
+        "arch/mips/include/generated/asm/device.h",
+        "arch/mips/include/generated/asm/emergency-restart.h",
+        "arch/mips/include/generated/asm/irq_work.h",
+        "arch/mips/include/generated/asm/kmap_size.h",
+        "arch/mips/include/generated/asm/kvm_para.h",
+        "arch/mips/include/generated/asm/local64.h",
+        "arch/mips/include/generated/asm/msi.h",
+        "arch/mips/include/generated/asm/percpu.h",
+        "arch/mips/include/generated/asm/preempt.h",
+        "arch/mips/include/generated/asm/rqspinlock.h",
+        "arch/mips/include/generated/asm/runtime-const.h",
+        "arch/mips/include/generated/asm/rwonce.h",
+        "arch/mips/include/generated/asm/sections.h",
+        "arch/mips/include/generated/asm/serial.h",
+        "arch/mips/include/generated/asm/softirq_stack.h",
+        "arch/mips/include/generated/asm/syscall_table_o32.h",
+        "arch/mips/include/generated/asm/text-patching.h",
+        "arch/mips/include/generated/asm/trace_clock.h",
+        "arch/mips/include/generated/asm/unistd_nr_n32.h",
+        "arch/mips/include/generated/asm/unistd_nr_n64.h",
+        "arch/mips/include/generated/asm/unistd_nr_o32.h",
+        "arch/mips/include/generated/asm/unwind_user.h",
+        "arch/mips/include/generated/asm/user.h",
+        "arch/mips/include/generated/asm/word-at-a-time.h",
+        "arch/mips/include/generated/uapi/asm/bpf_perf_event.h",
+        "arch/mips/include/generated/uapi/asm/ipcbuf.h",
+        "arch/mips/include/generated/uapi/asm/unistd_o32.h",
+        "arch/mips/vdso/vdso-image.c",
+        "include/generated/asm-offsets.h",
+        "include/generated/bounds.h",
+        "include/generated/compile.h",
+        "include/generated/rq-offsets.h",
+        "include/generated/timeconst.h",
+        "include/generated/uapi/linux/version.h",
+        "include/generated/utsrelease.h",
+        "include/generated/utsversion.h",
+        "init/utsversion-tmp.h",
+        "scripts/dtc/dtc-parser.tab.c",
+        "scripts/dtc/dtc-parser.tab.h",
+        "scripts/kconfig/parser.tab.c",
+        "scripts/kconfig/parser.tab.h",
+        "usr/initramfs_data.S"
+      ],
+      "status": "PASS"
+    },
+    "ethernet_objects": {
+      "drivers/net/ethernet/realtek/luna_eth_mib.o": {
+        "bytes": 17856,
+        "sha256": "a03a4903651b804446855e775813fc2ac8319566c5317f69552d97eec357b4d9"
+      },
+      "drivers/net/ethernet/realtek/luna_loop.o": {
+        "bytes": 13132,
+        "sha256": "78b3a8228ee4c9e54a5a18d700a999af692f3deffda893ecebcb6d403efa6cf3"
+      },
+      "drivers/net/ethernet/realtek/rtl9602c_eth.o": {
+        "bytes": 159924,
+        "sha256": "8b930f90032cd82a70c65ec4cb886f211cf9ed3f839105a8876ffa8323b01618"
+      },
+      "drivers/net/gpon/gpon_edge.o": {
+        "bytes": 8840,
+        "sha256": "1b10205cc68d51f71a13cab6c4941a59035c62029f9a85d6d6ee0add1758642b"
+      },
+      "drivers/net/gpon/gpon_flow.o": {
+        "bytes": 2092,
+        "sha256": "0dc9339f04d508dc3af12ce398a5d338f3d163458fabb523aa42a879e03d1e8f"
+      },
+      "drivers/net/gpon/gpon_flow_diag.o": {
+        "bytes": 5292,
+        "sha256": "d6783ddd186aab127a4a4bcf43c7c0da78b9576e2a5cad5e356bdc2bf7344f89"
+      },
+      "drivers/net/gpon/gpon_flow_offload.o": {
+        "bytes": 12540,
+        "sha256": "a730c1283df224391c40e2d781d50dec7924a252847c81855bde423820c66532"
+      },
+      "drivers/net/gpon/gpon_hwaddr.o": {
+        "bytes": 3408,
+        "sha256": "07ca0c1876fcd7eaad044f110837a356cf7c5a1c89e1bb1c28fb28208a757fc2"
+      }
+    }
+  },
+  "physical_cold_power_on_tested": false,
+  "live_olt_tested": false,
+  "hardware_forwarding_qualified": false,
+  "hardware_nat_lookup_enabled": false,
+  "external_review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ]
+  }
+}

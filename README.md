@@ -14,6 +14,8 @@ An earlier pilot ran the Ethernet base from signed source `9956bf6f4308f37a06fd6
 
 ## Network and administration
 
+The [routed acceleration qualification](reports/routed-acceleration-20261117/README.md) covers PPPoE over QinQ, selective VLAN bridging and the conditions for hardware routing on the RTL9602C. The driver keeps NAT in software while the origin of downstream traffic cannot be verified before a hardware lookup.
+
 Router mode terminates PPPoE on `gpon0` or a local service VLAN and provides routing, NAT, DHCP and firewall4. IPoE/DHCP, static addressing and IPv6 settings are also available. PPPoE keeps its lower Ethernet device at MTU 1500 and the PPP payload at 1492. The [half bridge candidate](reports/pppoe-half-bridge-20261116/README.md) hands the negotiated IPv4 address to one Ethernet client through DHCP. Selecting router mode again restores the router's DHCP and NAT policy.
 
 The dual-stack PPPoE test on the exact MIPS root filesystem exercised IPv4 NAT, DHCPv6 prefix delegation and routed IPv6 after an access concentrator redial with a different delegated prefix. Network policy release 14 restores custom LAN IPv6 settings when IPv6 is re-enabled. [Dual-stack PPPoE qualification](reports/dual-stack-pppoe-20261117/README.md)
