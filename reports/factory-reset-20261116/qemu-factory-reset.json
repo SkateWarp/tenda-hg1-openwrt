@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3885805,
+    "sha256": "8040a6366160023d883d7d05af5b820c3836a8f298d44539651c8ee6670923a0"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    "Management services start with the exact reset-enabled rootfs",
+    "The target installs the signed optional APK",
+    "The target replaces it with a later signed version",
+    "A refused reset while APK holds its database lock leaves the settings intact",
+    "The edited configuration and installed version persist across a normal reboot",
+    "The normal CLI reset prompts and a declined reset changes nothing",
+    "The LuCI firstboot command restarts and restores the installed package defaults",
+    "The base restores management and clears user configuration and credentials",
+    "GPON identity, IPTV, OMCI, telemetry and IPTV service startup revert to defaults",
+    "The APK database, world file, module payloads and optional executable are byte identical",
+    "A power interruption during reset resumes with the marker and restores the optional settings",
+    "The retry preserves the byte-identical package and kernel-module state",
+    "The reset button follows the same path and leaves removed packages absent"
+  ],
+  "fixtures": [
+    {
+      "bytes": 996,
+      "sha256": "b508b3c6d745e9f0469c2ca1004d51a3fdf2fb55178d6fc50a4d66d9823314bf"
+    },
+    {
+      "bytes": 997,
+      "sha256": "10828fc4a2cbd667604064c3bfd6ae8a9573f7354ae971af0f062ebd4cda1377"
+    }
+  ],
+  "package_retention_supported": true,
+  "checkpoint_injected_into_disposable_overlay_only": true
+}
