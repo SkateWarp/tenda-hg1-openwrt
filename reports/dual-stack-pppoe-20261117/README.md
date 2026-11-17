@@ -1,0 +1,9 @@
+# Dual-stack PPPoE and LAN IPv6 policy
+
+The Malta control booted the exact MIPS root filesystem built from `bb5a15c93c8386e94767591b83781812db03e991`. The isolated access concentrator served PPPoE on VLAN 20. Kea delegated `2001:db8:4200::/56`, and the LAN client obtained a global address from the guest's router advertisements. IPv4 NAT, a 128 KiB IPv4 TCP transfer, a 1492-byte IPv6 packet and bidirectional IPv6 UDP passed. The access concentrator captured the client's original LAN source address in the IPv6 UDP exchange.
+
+After the access concentrator ended the PPP session, the guest obtained a new IPv4 address and the delegated prefix `2001:db8:4300::/56`. IPv4 NAT used the new address. The LAN client obtained a new IPv6 address by SLAAC and used it for a round trip to the upstream UDP service. The default route came from router advertisements. [OpenWrt IPv6 configuration](https://openwrt.org/docs/guide-user/network/ipv6/configuration) · [Kea DHCPv6 server](https://kea.readthedocs.io/en/stable/arm/dhcp6-srv.html)
+
+The OpenCode Go review identified that turning IPv6 off and back on replaced custom LAN RA, DHCPv6 and NDP settings with defaults. The regression reproduced the loss on package release 13. Release 14 saves those options in the user's UCI configuration while IPv6 is disabled. The shell transaction test passes through bridge mode before restoring them, and the exact-rootfs test verifies restoration after repeated application of the disabled setting. An already disabled configuration from an earlier release uses the previous server defaults if it contains no saved options.
+
+The package signature and an offline upgrade simulation from release 13 passed against the matching feed. The kernel and device tree match the preceding build byte for byte. The exact-rootfs test used a substitute Malta kernel. Physical OLT registration, service traffic and ASIC acceleration remain pending.

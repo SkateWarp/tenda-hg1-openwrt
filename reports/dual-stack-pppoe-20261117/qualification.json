@@ -1,0 +1,165 @@
+{
+  "status": "PASS",
+  "source_commit": "bb5a15c93c8386e94767591b83781812db03e991",
+  "reported_by_github_as_verified": true,
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "rootfs": {
+    "bytes": 3698236,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "1044efeef13c6763fb32d835abbf43c5bc3ec3568c41229de247ffb3e68ff4ec"
+  },
+  "sysupgrade": {
+    "bytes": 5058815,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "fd115c65313b6c63baa9dd003586595d89fde9648f2c178f292eaa62bdd4a013"
+  },
+  "kernel_and_dtb_match_predecessor": true,
+  "signed_network_policy_apk": {
+    "name": "tenda-hg1-port-policy-14.apk",
+    "sha256": "986530b6cadbf95f9e65459aa5e28a814ceb0a0e71559e83a2e0bc9cac7be48c",
+    "upgrade_simulation": "13 -> 14",
+    "signature_verified": true
+  },
+  "host_tests": {
+    "total": 275,
+    "passed": 271,
+    "skipped": 4
+  },
+  "qemu": {
+    "status": "PASS",
+    "scope": "PPP IPv6CP, DHCPv6 PD, LAN SLAAC and routed IPv6 across redial",
+    "capture": {
+      "initial": {
+        "sha256": "8d6c168ff2756b2f311fc641c501209623817112f3815dec5ecc783760d7c8da",
+        "dhcpv6_exchange_observed": true,
+        "udp_both_directions": true,
+        "source_seen_by_concentrator": "2001:db8:4200:0:84e5:8cff:fe03:8507"
+      },
+      "redial": {
+        "sha256": "e71dedc29028436cc702e4bed37787018b7ee467931f9b94c2de9894dc283ef1",
+        "dhcpv6_exchange_observed": true,
+        "udp_both_directions": true,
+        "source_seen_by_concentrator": "2001:db8:4300:0:84e5:8cff:fe03:8507"
+      }
+    },
+    "exact_rootfs_checks": [
+      {
+        "name": "Target firewall selects the LAN zone before the bridge exists",
+        "passed": true
+      },
+      {
+        "name": "Zone default preserves extra devices and is stable on repeated execution",
+        "passed": true
+      },
+      {
+        "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+        "passed": true
+      },
+      {
+        "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+        "passed": true,
+        "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+      },
+      {
+        "name": "LAN ICMP routes through target PPPoE",
+        "passed": true
+      },
+      {
+        "name": "1492-byte IP packet crosses target PPPoE",
+        "passed": true
+      },
+      {
+        "name": "UDP reply proves target NAT uses the PPP address",
+        "passed": true
+      },
+      {
+        "name": "TCP transfers 128 KiB each way through target NAT",
+        "passed": true
+      },
+      {
+        "name": "Target odhcp6c obtains the delegated prefix",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56"
+      },
+      {
+        "name": "LAN client obtains a delegated SLAAC address and RA default route",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56",
+        "addresses": [
+          "2001:db8:4200:0:84e5:8cff:fe03:8507"
+        ],
+        "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1797sec mtu 1492 hoplimit 64 pref medium"
+      },
+      {
+        "name": "IPv6 UDP round trip preserves the delegated LAN source",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56",
+        "source": "2001:db8:4200:0:84e5:8cff:fe03:8507"
+      },
+      {
+        "name": "1492-byte IPv6 packet crosses target PPPoE",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56"
+      },
+      {
+        "name": "Target PPPoE reconnects after server loss with a new address",
+        "passed": true
+      },
+      {
+        "name": "New sessions use the new NAT address after reconnect",
+        "passed": true
+      },
+      {
+        "name": "Target odhcp6c obtains the delegated prefix",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56"
+      },
+      {
+        "name": "LAN client obtains a delegated SLAAC address and RA default route",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56",
+        "addresses": [
+          "2001:db8:4300:0:84e5:8cff:fe03:8507"
+        ],
+        "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1796sec hoplimit 64 pref medium"
+      },
+      {
+        "name": "IPv6 UDP round trip preserves the delegated LAN source",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56",
+        "source": "2001:db8:4300:0:84e5:8cff:fe03:8507"
+      },
+      {
+        "name": "1492-byte IPv6 packet crosses target PPPoE",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56"
+      },
+      {
+        "name": "IPv6 preference restores custom LAN policy after repeated disable",
+        "passed": true
+      },
+      {
+        "name": "No guest panic or OOM during dual-stack PPPoE test",
+        "passed": true
+      }
+    ],
+    "network_isolated": true
+  },
+  "review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ]
+  },
+  "physical_olt_and_asic_tested": false
+}
