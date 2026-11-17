@@ -128,6 +128,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             await navigate('admin/network/network', '#cbi-network');
             await page.locator('tr[data-sid="wan"]').getByRole('button', {name: 'Edit', exact: true}).click();
             const dialog = page.locator('.modal').last();
+            await dialog.getByRole('link', {name: 'General Settings', exact: true}).click();
             const selector = dialog.getByLabel('Protocol', {exact: true});
             await selector.waitFor();
             const protocols = await selector.locator('option').evaluateAll(options => options.map(option => option.value));
@@ -204,7 +205,8 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         wan = await readConfig('network', 'wan');
         check('Interfaces stores half bridge and the Ethernet client on WAN',
             wan.proto === 'pppoe_half' && wan.half_bridge_mac === '02:12:34:56:78:9a' &&
-            wan.ipv6 === '1' && (await readConfig('hg1', 'main')).mode === 'router');
+            wan.ipv6 === '1' && wan.mtu === '1492' && wan.password === 'synthetic-luci-only' &&
+            (await readConfig('hg1', 'main')).mode === 'router');
         await navigate('admin/gpon/overview', '.hg1-overview');
         check('The overview reports address sharing without the persistent-storage success banner',
             (await page.locator('.hg1-overview').innerText()).includes('Waiting to share an IPv4 address') &&
@@ -216,7 +218,8 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await saveWan(wanDialog);
         wan = await readConfig('network', 'wan');
         check('The standard PPPoE protocol and IPv6 selection survived the round trip',
-            wan.proto === 'pppoe' && wan.ipv6 === '1' && wan.password === 'synthetic-luci-only');
+            wan.proto === 'pppoe' && wan.ipv6 === '1' && wan.mtu === '1492' &&
+            wan.password === 'synthetic-luci-only' && wan.half_bridge_mac === '02:12:34:56:78:9a');
 
         console.log('Saving separate routed services through LuCI');
         await navigate('admin/gpon/services', '#cbi-hg1_services');

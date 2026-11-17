@@ -3,6 +3,28 @@
 'require network';
 'require protocol.pppoe as pppoe';
 
+const renderPppoe = pppoe.renderFormOptions;
+
+function preserveOnSwitch(options, protocol) {
+	for (const option of options) {
+		const remove = option.remove;
+		option.remove = function(section) {
+			if (section === 'wan' && this.map.lookupOption('proto', section)?.[0].formvalue(section) === protocol)
+				return;
+			return remove.call(this, section);
+		};
+	}
+}
+
+// LuCI saves a protocol switch after hiding the outgoing protocol's fields.
+// Both PPPoE modes use the same WAN settings.
+Object.getPrototypeOf(pppoe).renderFormOptions = function(s) {
+	const first = s.children.length;
+	renderPppoe.call(this, s);
+	if (this.sid === 'wan')
+		preserveOnSwitch(s.children.slice(first), 'pppoe_half');
+};
+
 return network.registerProtocol('pppoe_half', {
 	getI18n: function() {
 		return _('PPPoE half bridge');
@@ -20,7 +42,7 @@ return network.registerProtocol('pppoe_half', {
 
 	renderFormOptions: function(s) {
 		const first = s.children.length;
-		pppoe.renderFormOptions.call(this, s);
+		renderPppoe.call(this, s);
 		const ipv6 = s.children.slice(first).filter(option =>
 			['ppp_ipv6', 'reqprefix', 'norelease'].includes(option.option));
 		s.children = s.children.filter(option => !ipv6.includes(option));
@@ -35,5 +57,6 @@ return network.registerProtocol('pppoe_half', {
 			return /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/i.test(value) &&
 				value !== '00:00:00:00:00:00' || _('Enter a unicast MAC address.');
 		};
+		preserveOnSwitch(s.children.slice(first), 'pppoe');
 	}
 });
