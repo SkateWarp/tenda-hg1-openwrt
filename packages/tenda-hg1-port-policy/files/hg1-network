@@ -220,16 +220,33 @@ EOF
         saved=dhcp.lan
         if uci -q get hg1.router_saved >/dev/null; then saved=hg1.router_saved; fi
         ignore=$(dhcp_value ignore 0 "$saved") || return 1
-        ra=$(dhcp_value ra server "$saved") || return 1
-        dhcpv6=$(dhcp_value dhcpv6 server "$saved") || return 1
-        ndp=$(dhcp_value ndp disabled "$saved") || return 1
-        previous_ipv6=$(uci -q get hg1.main.applied_ipv6 || printf '%s' "$ipv6")
+        ipv6_source=$saved
+        if uci -q get hg1.ipv6_saved >/dev/null; then ipv6_source=hg1.ipv6_saved; fi
+        ra=$(dhcp_value ra server "$ipv6_source") || return 1
+        dhcpv6=$(dhcp_value dhcpv6 server "$ipv6_source") || return 1
+        ndp=$(dhcp_value ndp disabled "$ipv6_source") || return 1
+        previous_ipv6=$(uci -q get hg1.main.applied_ipv6 || echo auto)
         wan6=0
         if [ "$ipv6" = auto ]; then
-            if [ "$previous_ipv6" = 0 ]; then ra=server; dhcpv6=server; ndp=disabled; fi
+            if [ "$ipv6_source" = hg1.ipv6_saved ]; then
+                printf '%s\n' 'delete hg1.ipv6_saved'
+            elif [ "$previous_ipv6" = 0 ]; then
+                # Earlier packages did not save LAN IPv6 settings on disable.
+                ra=server; dhcpv6=server; ndp=disabled
+            fi
             # PPP creates wan_6 itself; IPoE uses the explicit DHCPv6 interface.
             [ "$proto" != dhcp ] || wan6=1
         else
+            # Keep a separate copy across repeated applies and bridge modes.
+            # DHCPv4 remains independently editable in router mode.
+            if [ "$ipv6_source" != hg1.ipv6_saved ] && [ "$previous_ipv6" != 0 ]; then
+                cat <<EOF
+set hg1.ipv6_saved=lan_ipv6
+set hg1.ipv6_saved.ra=$ra
+set hg1.ipv6_saved.dhcpv6=$dhcpv6
+set hg1.ipv6_saved.ndp=$ndp
+EOF
+            fi
             ra=disabled; dhcpv6=disabled; ndp=disabled
         fi
         cat <<EOF

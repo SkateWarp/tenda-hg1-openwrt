@@ -26,7 +26,7 @@ The Malta kernel is a test instrument and must never be installed on HG1. It is 
 python3 tools/tenda-hg1/qemu_control.py build --workdir ~/hg1-qc-build --jobs 12
 python3 tools/tenda-hg1/qemu_control.py smoke \
   --kernel ~/hg1-qc-build/linux/vmlinux --output ~/hg1-qc-smoke
-sudo python3 tools/tenda-hg1/qemu_network_lab.py \
+sudo python3 -B tools/tenda-hg1/qemu_network_lab.py \
   --kernel ~/hg1-qc-build/linux/vmlinux --output ~/hg1-qc-network
 ```
 
@@ -43,6 +43,13 @@ The control kernel builds networking components in that are modules on HG1. The 
 The serial controller respects BusyBox's 512-byte line-editor limit by uploading long scripts in small quoted chunks. It accepts only a standalone completion marker emitted by the guest, never the command's echo. Earlier preparation failures are retained separately from final results. The QEMU test exposed the PPPoE MTU inheritance defect: an implicit lower device inherited 1492 and left only 1484 for PPP. The HG1 policy now provides explicit 1500-byte Ethernet device settings while preserving the requested PPP MTU.
 
 The system lab also caught a transition issue: stopping PPP and disabling its logical interface still retained the kernel VLAN device, and the first bridge sweep received 4,105 of 4,107 frames. Passthrough now disables the logical WAN sections and retires the saved WAN's verified GPON VLAN device after networking stops, while preserving UCI credentials. The test requires that device to disappear, repeats both frame sweeps, and verifies PPPoE/NAT after returning to router mode. Missing-frame examples are retained when a sweep fails.
+
+The `--pppoe-ipv6` run exercises dual-stack PPPoE. It requires `kea-dhcp6` and `radvd` on the host. On the isolated access concentrator, Kea delegates a documentation prefix and radvd advertises a default route over PPP. The guest applies its shipped router policy. The LAN client configures its IPv6 address and default route from odhcpd advertisements. The test checks the delegated prefix in netifd, the original IPv6 source at the UDP echo service, full-size IPv6 packets and IPv4 NAT. The access concentrator then forces a redial with a different IPv4 address and delegated prefix. The DHCPv6 transactions and routed traffic are captured on its private PPP interface. [OpenWrt IPv6 configuration](https://openwrt.org/docs/guide-user/network/ipv6/configuration) · [Kea DHCPv6 server](https://kea.readthedocs.io/en/stable/arm/dhcp6-srv.html)
+
+```sh
+sudo python3 -B tools/tenda-hg1/qemu_network_lab.py --pppoe-ipv6 \
+  --kernel ~/hg1-qc-build/linux/vmlinux --output ~/hg1-qc-pppoe-ipv6
+```
 
 ## LuCI browser validation
 

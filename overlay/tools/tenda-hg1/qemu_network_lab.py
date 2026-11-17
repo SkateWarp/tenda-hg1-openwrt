@@ -6,11 +6,13 @@ The guest rootfs is unchanged. VirtIO eth1 is renamed gpon0 in the guest only;
 the hardware-gated HG1 apply operation is not bypassed or claimed as tested.
 """
 import argparse
+import ipaddress
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import signal
 import socket
 import subprocess as sp
@@ -40,7 +42,7 @@ def wait_for(predicate, seconds=15):
 
 
 def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_services=False,
-        gateway_dhcp=False, rootfs_source=None):
+        gateway_dhcp=False, pppoe_ipv6=False, rootfs_source=None):
     if (os.geteuid() != 0 or os.getpid() != 1 or
             os.readlink('/proc/self/ns/net') == parent_net or
             os.readlink('/proc/self/ns/mnt') == parent_mnt):
@@ -94,6 +96,12 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             run('ip', 'link', 'set', 'br-'+label, 'up')
             ns(proc, 'ip', 'link', 'set', peer, 'up')
         ns(ac, 'ip', 'addr', 'add', '203.0.113.8/32', 'dev', 'lo')
+        ipv6_peer = '2001:db8:feed::8'
+        if pppoe_ipv6:
+            ns(ac, 'sysctl', '-qw', 'net.ipv6.conf.all.forwarding=1')
+            ns(ac, 'ip', '-6', 'addr', 'add', ipv6_peer + '/128', 'dev', 'lo')
+            ns(client, 'sysctl', '-qw', 'net.ipv6.conf.client0.accept_ra=2',
+               'net.ipv6.conf.client0.autoconf=1')
         ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
         ns(ac, 'ip', 'link', 'set', 'ac0.20', 'up')
         options = output/'ac-options'
@@ -103,7 +111,8 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
         options.write_text('noauth\nnobsdcomp\nnodeflate\nnovj\n'
                            'lcp-echo-interval 2\nlcp-echo-failure 3\n'
                            'debug\nhide-password\nlogfile ' + shlex.quote(str(output/'ac-pppd.log')) + '\n'
-                           'ip-up-script /bin/true\nip-down-script /bin/true\n')
+                           'ip-up-script /bin/true\nip-down-script /bin/true\n' +
+                           ('+ipv6\nipv6 ::a,\n' if pppoe_ipv6 else ''))
         report['ac_liveness'] = {'session_limit': 1, 'lcp_echo_interval_seconds': 2,
                                  'lcp_echo_failure': 3, 'client_wait_seconds': 60,
                                  'scope': 'Laboratory AC policy, not an ISP timeout guarantee'}
@@ -152,11 +161,20 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
                   'set network.wan.password=synthetic-lab-only', 'set network.wan.mtu=1492',
                   'set network.wan.keepalive=3,2', 'set network.wan.holdoff=1',
                   'set hg1.main.mode=router', 'set hg1.main.acceleration=off',
-                  'set hg1.main.ipv6=0', 'set dhcp.lan.start=100', 'set dhcp.lan.limit=1',
+                  'set hg1.main.ipv6=' + ('auto' if pppoe_ipv6 else '0'),
+                  'set dhcp.lan.start=100', 'set dhcp.lan.limit=1',
                   'commit network', 'commit hg1', 'commit dhcp']
         vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in config)+' | uci batch')
+        if pppoe_ipv6:
+            # Malta skips the board-gated 10-hg1-validation defaults. Match
+            # the HG1 LAN prefix policy without changing the guest board name.
+            vm.run('uci -q delete network.lan.ip6class; uci commit network')
         vm.run('/usr/sbin/hg1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy; '
                '/etc/init.d/network restart; /etc/init.d/firewall restart; /etc/init.d/dnsmasq restart', timeout=180)
+        if pppoe_ipv6:
+            vm.run('/etc/init.d/odhcpd restart; test "$(uci get network.wan.ipv6)" = auto && '
+                   'test "$(uci get network.wan6.auto)" = 0 && '
+                   'test "$(uci get dhcp.lan.ra)" = server')
 
         def wait_wan(address):
             # Point-to-point ip output places 'peer' after the local address,
@@ -165,8 +183,77 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             vm.run("for i in $(seq 1 60); do command ip -o -4 addr show dev pppoe-wan 2>/dev/null | grep -Fq '"+address+"' && break; sleep 1; done; command ip -o -4 addr show dev pppoe-wan | grep -Fq '"+address+"'", timeout=85)
             vm.run('ubus call network.interface.wan status; ip route; nft list table inet fw4')
 
+        def start_ipv6_provider(prefix, label):
+            # Only the upstream AC is configured here. The guest obtains its
+            # route and prefix over PPP, and the LAN host obtains both by RA.
+            wait_for(lambda: 'fe80::' in ns(ac, 'ip', '-o', '-6', 'addr', 'show',
+                                           'dev', 'ppp0', 'scope', 'link'), seconds=30)
+            ns(ac, 'ip', '-6', 'addr', 'add', '2001:db8:ffff::a/64', 'dev', 'ppp0', 'nodad')
+            ns(ac, 'ip', '-6', 'route', 'replace', str(prefix), 'dev', 'ppp0')
+            dhcp = output / ('dhcp6-' + label + '.json')
+            dhcp.write_text(json.dumps({'Dhcp6': {
+                'interfaces-config': {'interfaces': ['ppp0']},
+                'lease-database': {'type': 'memfile', 'persist': False},
+                'server-id': {'type': 'EN', 'enterprise-id': 32473, 'identifier': '686731', 'persist': False},
+                'preferred-lifetime': 180,
+                'valid-lifetime': 300,
+                'subnet6': [{'id': 1, 'subnet': '2001:db8:ffff::/64', 'interface': 'ppp0',
+                             'pd-pools': [{'prefix': str(prefix.network_address),
+                                           'prefix-len': prefix.prefixlen,
+                                           'delegated-len': prefix.prefixlen}]}],
+            }}, indent=2) + '\n')
+            router = output / ('ra-' + label + '.conf')
+            router.write_text('interface ppp0 {\n    AdvSendAdvert on;\n    AdvOtherConfigFlag on;\n'
+                              '    MinRtrAdvInterval 3;\n    MaxRtrAdvInterval 5;\n'
+                              '    AdvDefaultLifetime 30;\n    AdvLinkMTU 1492;\n};\n')
+            spawn(nsargs(ac, 'tcpdump', '--immediate-mode', '-U', '-n', '-i', 'ppp0', '-s', '256',
+                         '-w', str(output / ('ipv6-' + label + '.pcap')), 'ip6'), 'ipv6-' + label)
+            return (
+                spawn(nsargs(ac, 'env', 'KEA_PIDFILE_DIR=' + str(output), 'KEA_LOCKFILE_DIR=' + str(output),
+                             'kea-dhcp6', '-c', str(dhcp)), 'dhcp6-' + label),
+                spawn(nsargs(ac, 'radvd', '-n', '-m', 'stderr', '-C', str(router), '-p',
+                             str(output / ('ra-' + label + '.pid'))), 'ra-' + label),
+            )
+
+        def verify_ipv6(prefix, udp6_probe):
+            status = 'ubus call network.interface.wan_6 status 2>/dev/null'
+            addresses = shlex.quote('@["ipv6-prefix"][0].address')
+            masks = shlex.quote('@["ipv6-prefix"][0].mask')
+            expected = (f'[ "$({status} | jsonfilter -e {addresses})" = {prefix.network_address} ] && '
+                        f'[ "$({status} | jsonfilter -e {masks})" = {prefix.prefixlen} ]')
+            vm.run(f'for i in $(seq 1 60); do {expected} && break; sleep 1; done; {expected}', timeout=80)
+            vm.run('ubus call network.interface.wan_6 status; ubus call network.interface.lan status; '
+                   'ip -6 route show table all')
+            check('Target odhcp6c obtains the delegated prefix', True, prefix=str(prefix))
+
+            def lan_addresses():
+                result = json.loads(ns(client, 'ip', '-j', '-6', 'addr', 'show',
+                                       'dev', 'client0', 'scope', 'global'))
+                return [address['local'] for link in result for address in link['addr_info']
+                        if not address.get('tentative') and address.get('preferred_life_time', 0) > 0]
+
+            def delegated_addresses():
+                return [address for address in lan_addresses() if ipaddress.IPv6Address(address) in prefix]
+
+            def ra_default():
+                return ns(client, 'ip', '-6', 'route', 'show', 'default', 'dev', 'client0', 'proto', 'ra').strip()
+
+            wait_for(lambda: delegated_addresses() and ra_default(), seconds=45)
+            check('LAN client obtains a delegated SLAAC address and RA default route', True,
+                  prefix=str(prefix), addresses=delegated_addresses(), default_route=ra_default())
+            probe = ns(client, sys.executable, '-c', udp6_probe).strip()
+            source, payload = probe.rsplit(':', 1)
+            check('IPv6 UDP round trip preserves the delegated LAN source',
+                  payload == 'hg1' and source in delegated_addresses(), prefix=str(prefix), source=source)
+            reply = ns(client, 'ping', '-6', '-c', '1', '-W', '3', '-M', 'do', '-s', '1444', ipv6_peer)
+            check('1492-byte IPv6 packet crosses target PPPoE', '0% packet loss' in reply, prefix=str(prefix))
+
         wait_wan('198.51.100.42')
         check('Target netifd and pppd establish PPPoE over VLAN 20', True)
+        if pppoe_ipv6:
+            report['ipv6_scope'] = 'PPP IPv6CP, DHCPv6 PD, LAN SLAAC and routed IPv6 across redial'
+            initial_prefix = ipaddress.IPv6Network('2001:db8:4200::/56')
+            ipv6_services = start_ipv6_provider(initial_prefix, 'initial')
         hook = output/'lease.sh'
         hook.write_text('#!/bin/sh\n[ "$1" = bound ] || exit 0\nprintf "%s %s %s\\n" "$ip" "$subnet" "$router" > '+shlex.quote(str(output/'lease'))+'\n')
         hook.chmod(0o700)
@@ -203,16 +290,48 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
 """
         check('TCP transfers 128 KiB each way through target NAT', ns(client, sys.executable, '-c', tcp_probe).strip() == '198.51.100.42 131072')
         tcp.wait(timeout=5)
+        if pppoe_ipv6:
+            udp6_probe = udp_probe.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
+            udp6_server = udp_server.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
+            spawn(nsargs(ac, sys.executable, '-u', '-c', udp6_server), 'udp6-server')
+            verify_ipv6(initial_prefix, udp6_probe)
         ac_server.terminate()
         ac_server.wait(timeout=5)
         # PID namespace contains only this lab. Never pkill in the host namespace.
         stopped = sp.run(['pkill', '-x', 'pppd'], stdout=sp.PIPE, stderr=sp.PIPE)
         if stopped.returncode not in (0, 1):
             raise RuntimeError('Could not stop the lab PPP server')
+        if pppoe_ipv6:
+            for process in ipv6_services:
+                if process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=5)
         ac_server = server('198.51.100.43')
         wait_wan('198.51.100.43')
         check('Target PPPoE reconnects after server loss with a new address', True)
         check('New sessions use the new NAT address after reconnect', ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
+
+        if pppoe_ipv6:
+            new_prefix = ipaddress.IPv6Network('2001:db8:4300::/56')
+            start_ipv6_provider(new_prefix, 'redial')
+            verify_ipv6(new_prefix, udp6_probe)
+            apply_uci = 'hg1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy'
+            vm.run('set -e; uci set dhcp.lan.ra=hybrid; uci set dhcp.lan.ndp=relay; '
+                   'uci set dhcp.lan.dhcpv6=relay; uci commit dhcp; '
+                   'uci set hg1.main.ipv6=0; uci commit hg1; ' + apply_uci)
+            vm.run('set -e; ' + apply_uci + '; '
+                   'for option in ra ndp dhcpv6; do test "$(uci get dhcp.lan.$option)" = disabled; done; '
+                   'test "$(uci get network.wan.ipv6)" = 0')
+            vm.run('set -e; uci set hg1.main.ipv6=auto; uci commit hg1; ' + apply_uci + '; '
+                   'test "$(uci get dhcp.lan.ra)" = hybrid; test "$(uci get dhcp.lan.ndp)" = relay; '
+                   'test "$(uci get dhcp.lan.dhcpv6)" = relay; test "$(uci get network.wan.ipv6)" = auto; '
+                   '! uci -q get hg1.ipv6_saved')
+            check('IPv6 preference restores custom LAN policy after repeated disable', True)
+            vm.reboot_to_exit()
+            check('No guest panic or OOM during dual-stack PPPoE test', not any(
+                marker in vm.output for marker in (b'Kernel panic', b'Out of memory:', b'oom-kill:')))
+            report['status'] = 'PASS'
+            return
 
         if gateway_services or gateway_dhcp:
             report['policy_scope'] = ('Concurrent PPPoE, dedicated voice routing and split VLAN IPTV '
@@ -713,20 +832,25 @@ def main():
     mode.add_argument('--half-bridge', action='store_true')
     mode.add_argument('--gateway-services', action='store_true')
     mode.add_argument('--gateway-dhcp', action='store_true')
+    mode.add_argument('--pppoe-ipv6', action='store_true', help='Test dual-stack PPPoE with DHCPv6 PD and SLAAC')
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit('Run as root: the runner creates isolated namespaces before touching networking.')
+    if args.pppoe_ipv6 and not all(shutil.which(name) for name in ('kea-dhcp6', 'radvd')):
+        parser.error('--pppoe-ipv6 requires kea-dhcp6 and radvd in PATH')
     if args.isolated is None:
         os.execvp('unshare', ['unshare', '--mount', '--net', '--pid', '--fork', '--kill-child=TERM',
-                             '--mount-proc', '--propagation', 'private', sys.executable, SELF,
+                             '--mount-proc', '--propagation', 'private', sys.executable, '-B', SELF,
                              '--kernel', str(args.kernel.resolve()), '--output', str(args.output.resolve()),
                              '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')] +
                              (['--half-bridge'] if args.half_bridge else []) +
                              (['--gateway-services'] if args.gateway_services else []) +
                              (['--gateway-dhcp'] if args.gateway_dhcp else []) +
+                             (['--pppoe-ipv6'] if args.pppoe_ipv6 else []) +
                              (['--rootfs', str(args.rootfs.resolve())] if args.rootfs else []))
     lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge,
         gateway_services=args.gateway_services, gateway_dhcp=args.gateway_dhcp,
+        pppoe_ipv6=args.pppoe_ipv6,
         rootfs_source=args.rootfs.resolve() if args.rootfs else None)
 
 

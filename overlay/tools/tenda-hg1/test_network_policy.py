@@ -424,6 +424,34 @@ class PolicyTransaction(unittest.TestCase):
                      'set dhcp.lan.dhcpv6=relay','set dhcp.lan.ndp=relay'):
             self.assertIn(line,result.stdout)
 
+    def test_ipv6_toggle_restores_custom_lan_modes_after_passthrough(self):
+        configured = {'ra': 'relay', 'dhcpv6': 'hybrid', 'ndp': 'relay'}
+        self.state['uci'].update({'hg1.main.mode': 'router', 'hg1.main.ipv6': '0',
+                                  **{'dhcp.lan.' + key: value for key, value in configured.items()}})
+        for mode in ('router', 'router', 'passthrough', 'router'):
+            self.state['uci']['hg1.main.mode'] = mode
+            result = self.run_policy()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for key in configured:
+                self.assertEqual(self.state['uci']['dhcp.lan.' + key], 'disabled')
+        self.state['uci'].update({'hg1.main.ipv6': 'auto', 'dhcp.lan.ignore': '1'})
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for key, value in configured.items():
+            self.assertEqual(self.state['uci']['dhcp.lan.' + key], value)
+        self.assertEqual(self.state['uci']['dhcp.lan.ignore'], '1')
+        self.assertNotIn('hg1.ipv6_saved', self.state['uci'])
+
+    def test_ipv6_enable_restores_server_defaults_for_preexisting_disabled_state(self):
+        self.state['uci'].update({'hg1.main.mode': 'router', 'hg1.main.ipv6': 'auto',
+                                  'hg1.main.applied_ipv6': '0', 'dhcp.lan.ra': 'disabled',
+                                  'dhcp.lan.dhcpv6': 'disabled', 'dhcp.lan.ndp': 'disabled'})
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state['uci']['dhcp.lan.ra'], 'server')
+        self.assertEqual(self.state['uci']['dhcp.lan.dhcpv6'], 'server')
+        self.assertEqual(self.state['uci']['dhcp.lan.ndp'], 'disabled')
+
     def test_passthrough_saves_then_router_restores_custom_dhcp_policy(self):
         self.state['uci'].update({'dhcp.lan.ignore':'1','dhcp.lan.ra':'disabled',
                                  'dhcp.lan.dhcpv6':'relay','dhcp.lan.ndp':'relay'})
