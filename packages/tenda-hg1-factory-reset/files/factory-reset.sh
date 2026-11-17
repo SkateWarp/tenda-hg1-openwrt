@@ -11,7 +11,8 @@ hg1_reset_storage() {
 		awk -v dev="$device" '
 			$1 == dev && $2 == "/overlay" && $3 == "jffs2" && $4 ~ /^rw(,|$)/ { upper = 1 }
 			$2 == "/rom" && $3 == "squashfs" && $4 ~ /^ro(,|$)/ { lower = 1 }
-			END { exit !(upper && lower) }
+			$2 == "/" && $3 == "overlay" && $4 ~ /^rw(,|$)/ { writable = 1 }
+			END { exit !(upper && lower && writable) }
 		' /proc/mounts
 }
 
@@ -30,12 +31,29 @@ hg1_reset_pending() {
 		  [ ! -e "$HG1_RESET_READY" ] && [ ! -L "$HG1_RESET_READY" ]; }
 }
 
+hg1_reset_reserve() (
+	local path="$1" temporary="$1.new"
+	[ ! -L "$path" ] && [ ! -L "$temporary" ] || return 1
+	umask 077
+	trap 'rm -f "$temporary"' EXIT
+	# Incompressible data gives OverlayFS room to recreate its work directory
+	# when the reset request removes this file from JFFS2.
+	dd if=/dev/urandom of="$temporary" bs=4096 count=8 2>/dev/null &&
+		sync && mv -T "$temporary" "$path" && sync
+)
+
 hg1_reset_prepare() (
 	local staging="$HG1_RESET_STATE.new"
 	hg1_reset_storage && hg1_reset_idle || return 0
-	[ ! -e "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] || return 0
+	[ ! -s "$HG1_RESET_READY" ] || return 0
 	exec 9<>/lib/apk/db/lock || return 1
 	flock -n -x 9 || return 0
+	# An existing empty ready file comes from the earlier reset state format.
+	if [ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ]; then
+		[ ! -f "$HG1_RESET_READY" ] || [ -s "$HG1_RESET_READY" ] ||
+			hg1_reset_reserve "$HG1_RESET_READY"
+		return
+	fi
 	[ ! -e "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] || return 0
 	[ ! -L "$staging" ] || return 1
 	umask 077
@@ -43,8 +61,7 @@ hg1_reset_prepare() (
 	trap 'rm -rf "$staging"' EXIT
 	# Publish the directory with its ready file already durable. An interrupted
 	# first boot must never look like a reset requested by the user.
-	: > "$staging/ready" && sync &&
-		mv -T "$staging" "$HG1_RESET_STATE" && sync
+	hg1_reset_reserve "$staging/ready" && mv -T "$staging" "$HG1_RESET_STATE" && sync
 )
 
 hg1_reset_schedule() (
@@ -270,7 +287,7 @@ hg1_reset_finish() {
 	rm -rf "$HG1_RESET_DEFAULTS" || return 1
 	if [ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ]; then
 		[ ! -L "$HG1_RESET_READY" ] || return 1
-		[ -f "$HG1_RESET_READY" ] || : > "$HG1_RESET_READY" || return 1
+		[ -s "$HG1_RESET_READY" ] || hg1_reset_reserve "$HG1_RESET_READY" || return 1
 	fi
 	[ ! -d "$HG1_RESET_PENDING" ] || rmdir "$HG1_RESET_PENDING" || return 1
 	sync

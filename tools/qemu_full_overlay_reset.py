@@ -56,7 +56,7 @@ def main():
         predicate = "grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof uhttpd >/dev/null"
         vm.run(f'for i in $(seq 1 110); do {predicate} && break; sleep 1; done; {predicate}', timeout=145)
         if args.near_full:
-            prepared = f'test -f {RESET_READY}'
+            prepared = f'test -f {RESET_READY} && test "$(stat -c %s {RESET_READY})" -eq 32768'
             vm.run(f'for i in $(seq 1 20); do {prepared} && break; sleep 1; done; {prepared}')
         def capacity():
             line = vm.run("df -k /overlay | awk '$NF == \"/overlay\" {print $2,$3,$4}'")
@@ -94,15 +94,17 @@ def main():
         if args.near_full:
             vm.run('rm -f /etc/config/dhcp')
             available = capacity()['available_kib']
-            if available < 32:
+            if available < 24:
                 raise RuntimeError('Could not reserve a substantial user file to reclaim during reset')
             vm.run(f"( dd if=/dev/urandom of={USER_PADDING} bs=1024 count={available - 4} "
                    "2>/tmp/reset-fill.log || grep -q 'No space left on device' /tmp/reset-fill.log ) && "
-                   f'test "$(wc -c < {USER_PADDING})" -ge 32768 && sync')
+                   f'test "$(wc -c < {USER_PADDING})" -ge 16384 && sync')
             report['before_reset'] = capacity()
             if report['before_reset']['available_kib'] > 28:
                 raise RuntimeError('The user configuration did not fill the overlay')
         vm.run(f'/sbin/firstboot -y && {PENDING}', timeout=80)
+        if args.near_full:
+            report['after_request'] = capacity()
         vm.reboot_to_exit()
         vm.close()
         vm = None
@@ -136,7 +138,7 @@ def main():
             vm.run(f'cmp /rom{RESET_LIBRARY} {RESET_LIBRARY}')
             report['reset_proof']['resumed_after_interruption'] = True
         if args.near_full:
-            vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp && test -f {RESET_READY}')
+            vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp && {prepared}')
             report['reset_proof']['reclaimed_user_configuration'] = True
             report['reset_proof']['ready_for_next_reset'] = True
         print(f'PASS All {len(optional)} optional APK versions and the optical module file survived factory reset',
