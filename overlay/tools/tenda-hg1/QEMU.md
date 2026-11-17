@@ -51,6 +51,13 @@ sudo python3 -B tools/tenda-hg1/qemu_network_lab.py --pppoe-ipv6 \
   --kernel ~/hg1-qc-build/linux/vmlinux --output ~/hg1-qc-pppoe-ipv6
 ```
 
+The `--ipoe-ipv6` mode uses the same IPv6 servers and adds a host dnsmasq server for WAN IPv4. It routes IPoE on VLAN 20 and applies the installed traffic-control rules for direct bridging on VLAN 400. Both capture peers check the bytes of single-tagged and double-tagged frames, including all priority and DEI values. The run lowers the routed WAN through netifd, verifies that both default routes are withdrawn and repeats the bridge test. It then brings the WAN up against a different IPv4 lease and delegated prefix and repeats forwarding checks in both families.
+
+```sh
+sudo python3 -B tools/tenda-hg1/qemu_network_lab.py --ipoe-ipv6 \
+  --kernel ~/hg1-qc-build/linux/vmlinux --output ~/hg1-qc-ipoe-ipv6
+```
+
 ## LuCI browser validation
 
 `qemu_luci.py` starts the same userspace and drives a local Chromium browser through the official LuCI login and forms. Pass explicit paths for `--node`, `--playwright` and `--browser`, together with `--kernel` and a new `--output` directory. The test uses a generated synthetic root password and synthetic subscriber values; it never imports a user's credentials or sends telemetry. It checks the standard administration pages, anonymous RPC denial, PPPoE/VLAN settings, mode changes, optical identity validation and telemetry storage. It waits for LuCI's confirmed apply and subsequent page reload before the next edit. A second guest boot checks the saved settings from the command line.

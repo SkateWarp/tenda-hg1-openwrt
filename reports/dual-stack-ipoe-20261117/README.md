@@ -1,0 +1,7 @@
+# Dual-stack IPoE with a direct VLAN
+
+The Malta test ran the exact MIPS root filesystem built from `bb5a15c93c8386e94767591b83781812db03e991`. The isolated provider used DHCPv4 and DHCPv6 prefix delegation on VLAN 20. The guest routed IPv4 with NAT and IPv6 with delegated LAN addresses. Both families carried 1500-byte IP packets, and the IPv4 TCP test transferred 128 KiB each way. Provider-side capture confirmed that the original LAN IPv6 source reached the upstream UDP service.
+
+The guest applied the installed selective-bridge rules for VLAN 400. The packet oracle compared 32 frames in each direction while the WAN was up, again after both default routes were withdrawn, and again after WAN reconnection. The frames included single-tagged and stacked VLAN cases with all priority and DEI values. The probes for local and unselected VLANs stayed on their own sides. On reconnection, IPv4 NAT used the new WAN lease and the LAN host received a new delegated prefix by SLAAC. All 25 IPoE checks and the 20-check PPPoE regression passed on this root filesystem. [QEMU commands and scope](../../overlay/tools/tenda-hg1/QEMU.md)
+
+The physical HG1 accepted that exact sysupgrade image with `sysupgrade -T` from a temporary RAM file. Its boot ID and all seven partition hashes matched before and after validation. The Malta run used a substitute kernel and virtual Ethernet. Optical registration, live OLT service and ASIC behavior remain pending.
