@@ -72,11 +72,8 @@ bool omci_huawei_inst_next(u16 *cls, u16 *inst)
 	return true;
 }
 
-void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len)
+void omci_huawei_reset(struct omci_huawei *state)
 {
-	/* Both Tenda versions use these initialized fields. The product string
-	 * is formed locally from the configured equipment identity.
-	 */
 	static const struct omci_huawei initial = {
 		.ability = { [0] = 0x00, [1] = 0x02, [2] = 0x01, [3] = 0x02,
 			    [10] = 0x02, [11] = 0x58, [12] = 0x01,
@@ -84,23 +81,14 @@ void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len)
 			    [30] = 0x05, [31] = 0x39, [32] = 0x77,
 			    [33] = 0x05, [34] = 0x39, [35] = 0x77 },
 		.uni_qos = { 0x02, 0x01 },
+		/* The factory ME 373 row starts with the segment count. */
+		.description = "\x03"
+			       "EchoLife HG8010H GPON Terminal (CLASS B+/PRODUCT "
+			       "ID:2102311BQP6RG2000008)",
 		.ds_weights = { 1, 1, 1, 1, 1, 1, 1, 1 },
 	};
-	static const char prefix[] = "GPON terminal";
-	u8 *description = state->description + 1;
-	size_t text = sizeof(prefix) - 1;
-	size_t i;
 
 	*state = initial;
-	memcpy(description, prefix, text);
-	for (i = 0; model && i < len && model[i] >= 0x20 && model[i] <= 0x7e; i++) {
-		if (text + 1 >= sizeof(state->description) - 1)
-			break;
-		if (i == 0)
-			description[text++] = ' ';
-		description[text++] = model[i];
-	}
-	state->description[0] = (text + OMCI_HUAWEI_PART_BYTES - 1) / OMCI_HUAWEI_PART_BYTES;
 }
 
 u8 omci_huawei_attribute_width(u16 cls, u8 attr)

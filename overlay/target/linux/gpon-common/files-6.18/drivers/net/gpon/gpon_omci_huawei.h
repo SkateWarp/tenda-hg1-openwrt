@@ -46,7 +46,7 @@ struct omci_huawei_apply {
 	bool (*update)(void *context, const struct omci_huawei_update *update);
 };
 
-void omci_huawei_reset(struct omci_huawei *state, const u8 *model, size_t len);
+void omci_huawei_reset(struct omci_huawei *state);
 bool omci_huawei_class(u16 cls);
 bool omci_huawei_instance(u16 cls, u16 inst);
 bool omci_huawei_active_qos(const struct omci_huawei *state, struct omci_huawei_qos *qos);

@@ -1004,7 +1004,7 @@ index 6b22621688fd3a420434b67f908768e29454430a..167f0e32745a089c5a9263eae6c3e6c4
  #define OMCI_RC_PARAM_ERROR	0x03
  #define OMCI_RC_UNKNOWN_ME	0x04
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
-index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..470f218e6a2b82bdd084545e52a10229857e683a 100644
+index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..7b76c6a71134c5a725c421ee98cbdeb676919a68 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 @@ -7,6 +7,8 @@
@@ -1273,7 +1273,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..470f218e6a2b82bdd084545e52a10229
  	omci_anig_alarms_refresh(o);
 +#ifdef CONFIG_OLT_HUAWEI
 +	if (o->huawei)
-+		omci_huawei_reset(o->huawei, o->id.equipment_id, sizeof(o->id.equipment_id));
++		omci_huawei_reset(o->huawei);
 +#endif
  	omci_farend_refresh(o);
  	o->omcc_farend = o->farend;
@@ -1592,7 +1592,7 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..470f218e6a2b82bdd084545e52a10229
 +{
 +	o->huawei = state;
 +	o->huawei_apply = apply;
-+	omci_huawei_reset(state, o->id.equipment_id, sizeof(o->id.equipment_id));
++	omci_huawei_reset(state);
 +	omci_farend_refresh(o);
 +}
 +#endif

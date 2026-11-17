@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "per_revision_factory_description": {
+    "V21": {
+      "class": 373,
+      "instance": 0,
+      "attribute_matches": 16,
+      "wire_row_sha256": "66cc9fddf50a6cb8147464e0690223682ea31c9a110b59f9802290a4f7b41831"
+    },
+    "V22": {
+      "class": 373,
+      "instance": 0,
+      "attribute_matches": 16,
+      "wire_row_sha256": "66cc9fddf50a6cb8147464e0690223682ea31c9a110b59f9802290a4f7b41831"
+    },
+    "V26": {
+      "class": 373,
+      "instance": 0,
+      "attribute_matches": 16,
+      "wire_row_sha256": "66cc9fddf50a6cb8147464e0690223682ea31c9a110b59f9802290a4f7b41831"
+    }
+  },
+  "fragment_count": 3,
+  "payload_bytes_per_fragment": [
+    25,
+    25,
+    23
+  ],
+  "stock_reset_callbacks": "Isolated MIPS callback execution with the vendor MIB row adapter",
+  "comparison": {
+    "350": {
+      "wire_attributes": 16,
+      "mismatches": {
+        "4": {
+          "stock": "0258",
+          "openwrt": "0000"
+        },
+        "5": {
+          "stock": "0100",
+          "openwrt": "0258"
+        },
+        "6": {
+          "stock": "0000",
+          "openwrt": "0100"
+        }
+      }
+    },
+    "370": {
+      "wire_attributes": 3,
+      "mismatches": {}
+    },
+    "373": {
+      "wire_attributes": 16,
+      "mismatches": {}
+    }
+  },
+  "real_olt_exercised": false
+}

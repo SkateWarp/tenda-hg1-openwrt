@@ -1,0 +1,7 @@
+# Huawei compatibility profile and the factory ONT description
+
+GPON module release 3 initializes ME 373 instance `0x0000` from the description shared by Tenda V21, V22 and V26. The count is three. Each attribute is 25 bytes wide and the third fragment has 23 text bytes followed by two zero bytes. The twelve remaining fragments are zero-filled. The firmware initializes the same row when it attaches the Huawei model and when an accepted MIB Reset restores its defaults. Equipment ID in ONU2-G, Vendor ID and the GPON serial retain their separate configuration.
+
+The stock comparison executed the three reset callbacks in isolated MIPS emulation and decoded their registered row layout. Reading the prepared OpenWrt implementation through `omci_huawei_get()` matched all sixteen attributes of ME 373 for all three versions. All three initial attributes of ME 370 matched the factory comparison. The ME 350 reset rows differed at attributes 4, 5 and 6. The stock values were `0258`, `0100` and `0000`. The community profile currently uses `0000`, `0258` and `0100`. Their capability semantics still need verification. [Wire comparison](wire-parity.json)
+
+The Huawei protocol test changes the description count through an OMCI Set, checks its readback and sends MIB Reset. A later Get returns the factory count and description and a separate ONU2-G Get returns the configured equipment identifier. An exchange with a live OLT remains pending.

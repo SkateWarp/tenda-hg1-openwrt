@@ -1,6 +1,6 @@
 # Huawei managed-entity inspection
 
-The current HG1 image does not yet provide a qualified Huawei compatibility profile. The pinned OpenXpon source enables `CONFIG_OLT_HUAWEI` and defines classes 350 and 65427, but that compile-time option is not evidence of a working Huawei OLT exchange. Classes 370 and 373 are absent. The current class-350 descriptor also differs from the metadata registered by both examined Tenda firmware versions. No new capability is advertised on the strength of this inspection alone.
+This note records the initial descriptor inspection. The pinned OpenXpon source enabled `CONFIG_OLT_HUAWEI` and defined classes 350 and 65427. The HG1 implementation now provides classes 350, 370 and 373 in its optional Huawei profile. The profile uses the widths measured from Tenda's registration metadata. Module release 3 initializes ME 373 with the factory description observed in Tenda V21, V22 and V26. The configured Equipment ID, Vendor ID and serial continue to use their own fields. The byte comparison and model tests are recorded in the factory description report.
 
 [realtek-libohwtc at d80b6762](https://github.com/tripleoxygen/realtek-libohwtc/tree/d80b6762c3a5bb948f5c331b840e5621b4664a2f) registers SDK feature `0x14` with a handler that returns success. Its README requires the vendor managed-entity libraries. It enables code already present in that SDK; it does not supply a portable implementation of the entities. Both local Tenda 2021 and 2026 firmware extractions contain `mib_Me350.so`, `mib_Me370.so` and `mib_Me373.so`.
 

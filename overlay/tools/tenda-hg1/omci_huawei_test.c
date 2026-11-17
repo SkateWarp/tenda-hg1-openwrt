@@ -43,20 +43,24 @@ static u8 set(struct omci_huawei *state, u16 cls, u16 inst, u16 mask,
 	return status;
 }
 
+static const u8 tenda_description[OMCI_HUAWEI_PARTS][OMCI_HUAWEI_PART_BYTES] = {
+	"EchoLife HG8010H GPON Ter",
+	"minal (CLASS B+/PRODUCT I",
+	"D:2102311BQP6RG2000008)",
+};
+
 static void reset_and_upload(void)
 {
 	static const u16 classes[] = {350, 370, 373};
 	static const u16 instances[] = {0, 0x0101, 0};
 	static const u16 all[] = {0xffff, 0xe000, 0xffff};
 	static const unsigned int rows[] = {2, 1, 15};
-	static const u8 model[] = "Synthetic-Unit-Model";
-	static const u8 expected[] = "GPON terminal Synthetic-";
 	struct omci_huawei state;
 	u8 record[26];
 	u16 masks[16];
 	unsigned int i, row;
 
-	omci_huawei_reset(&state, model, sizeof(model));
+	omci_huawei_reset(&state);
 	for (i = 0; i < 3; i++) {
 		u16 listed = 0;
 
@@ -77,10 +81,14 @@ static void reset_and_upload(void)
 	assert(memcmp(record, (u8[]){0, 2, 1, 2}, 4) == 0);
 	assert(get(&state, 370, 0x0101, 0xe000, record, 25, 0xe000) == OMCI_RC_OK);
 	assert(memcmp(record, (u8[]){2, 1, 0, 0, 0, 0, 0, 0, 0, 0}, 10) == 0);
-	assert(get(&state, 373, 0, 0x4000, record, 25, 0x4000) == OMCI_RC_OK);
-	assert(memcmp(record, expected, sizeof(expected) - 1) == 0);
+	for (i = 0; i < OMCI_HUAWEI_PARTS; i++) {
+		u16 mask = OMCI_ATTR_BIT(i + 2);
+
+		assert(get(&state, 373, 0, mask, record, 25, mask) == OMCI_RC_OK);
+		assert(memcmp(record, tenda_description[i], OMCI_HUAWEI_PART_BYTES) == 0);
+	}
 	assert(get(&state, 373, 0, 0xc000, record, 25, 0x8000) == OMCI_RC_ATTR_FAILED);
-	assert(record[0] == 2);
+	assert(record[0] == 3);
 }
 
 static void write_attributes_atomically(void)
@@ -94,7 +102,7 @@ static void write_attributes_atomically(void)
 	u8 payload[26] = {2};
 	unsigned int i;
 
-	omci_huawei_reset(&state, NULL, 0);
+	omci_huawei_reset(&state);
 	old = state;
 	assert(set(&state, 370, 0x0101, 0x9000, payload, 2, 0x1000, 0x8000) == OMCI_RC_ATTR_FAILED);
 	assert(set(&state, 370, 0x0101, mode, payload, 3, 0, mode) == OMCI_RC_ATTR_FAILED);
@@ -139,8 +147,9 @@ static void write_attributes_atomically(void)
 	assert(hardware.calls == 4);
 	assert(set(&state, 370, 0x0101, mode, (u8[]){0, 0, 0, 0}, 4, 0, 0) == OMCI_RC_OK);
 	assert(hardware.last.set_qos && !hardware.last.qos.enabled && hardware.calls == 5);
-	omci_huawei_reset(&state, NULL, 0);
-	assert(state.description[0] == 1 && !state.uni_qos[2] && !state.ability[15]);
+	omci_huawei_reset(&state);
+	assert(state.description[0] == 3 && !state.uni_qos[2] && !state.ability[15]);
+	assert(memcmp(state.description + 1, tenda_description, sizeof(tenda_description)) == 0);
 }
 
 static void send(struct omci_onu *o, u8 *msg, u8 *reply, u8 action, u16 cls, u16 inst)
@@ -199,7 +208,7 @@ static void omci_profile_exchange(void)
 	assert(reply[8] == OMCI_RC_UNKNOWN_INST);
 	send(&onu, msg, reply, OMCI_MT_GET, 373, 0);
 	assert(reply[8] == OMCI_RC_OK && reply[9] == 0x40 && reply[10] == 0);
-	assert(memcmp(reply + 11, "GPON terminal Synthetic-", 24) == 0);
+	assert(memcmp(reply + 11, tenda_description[0], OMCI_HUAWEI_PART_BYTES) == 0);
 	send(&onu, msg, reply, OMCI_MT_CREATE, 373, 0);
 	assert(reply[8] == OMCI_RC_NOT_SUPPORTED && onu.mds == 0);
 	send(&onu, msg, reply, OMCI_MT_GET_NEXT, 350, 0);
@@ -229,14 +238,30 @@ static void omci_profile_exchange(void)
 	assert(reply[8] == OMCI_RC_ATTR_FAILED && reply[11] == 0x40 && onu.mds == 2);
 	send(&onu, msg, reply, OMCI_MT_GET, 370, 0x0101);
 	assert(reply[8] == OMCI_RC_OK && reply[11] == 3);
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(1));
+	msg[10] = 1;
+	send(&onu, msg, reply, OMCI_MT_SET, 373, 0);
+	assert(reply[8] == OMCI_RC_OK && onu.mds == 3);
+	send(&onu, msg, reply, OMCI_MT_GET, 373, 0);
+	assert(reply[8] == OMCI_RC_OK && reply[11] == 1);
 	send(&onu, msg, reply, OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
-	assert(reply[8] == OMCI_RC_PROCESSING_ERROR && onu.mds == 2 && hardware.calls == 5);
+	assert(reply[8] == OMCI_RC_PROCESSING_ERROR && onu.mds == 3 && hardware.calls == 5);
 	hardware.accept = true;
 	send(&onu, msg, reply, OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
 	assert(reply[8] == OMCI_RC_OK && onu.mds == 0 && hardware.calls == 6);
 	assert(hardware.last.set_qos && !hardware.last.qos.enabled);
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(2));
 	send(&onu, msg, reply, OMCI_MT_GET, 370, 0x0101);
 	assert(reply[8] == OMCI_RC_OK && reply[11] == 0);
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(1));
+	send(&onu, msg, reply, OMCI_MT_GET, 373, 0);
+	assert(reply[8] == OMCI_RC_OK && reply[11] == 3);
+	send(&onu, msg, reply, OMCI_MT_GET, OMCI_ME_ONU2_G, 0);
+	assert(reply[8] == OMCI_RC_OK && memcmp(reply + 11, "Synthetic-Unit-Model", 20) == 0);
+	omci_put_be16(msg + 8, OMCI_ATTR_BIT(2));
+	send(&onu, msg, reply, OMCI_MT_GET, 373, 0);
+	assert(reply[8] == OMCI_RC_OK);
+	assert(memcmp(reply + 11, tenda_description[0], OMCI_HUAWEI_PART_BYTES) == 0);
 	omci_onu_reinit(&onu, sn, 0);
 	send(&onu, msg, reply, OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
 	assert((reply[8] << 8 | reply[9]) == total);
