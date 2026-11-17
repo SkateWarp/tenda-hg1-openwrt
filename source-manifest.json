@@ -8,17 +8,17 @@
       "sha256": "65a388b7b6910bb29d34eafcd4cb2eae21ad2939fe1a779ed5a4dd6df0d5e12b"
     },
     {
-      "bytes": 4882,
+      "bytes": 4901,
       "mode": 420,
       "path": "configs/tenda-hg1-kernel.config",
-      "sha256": "662f0267aeea54e1d168827d32e0353e606352dbe2e98983540e4cd66b8469bf",
+      "sha256": "ca3773fd43076ee3de5d3ded61bc47590b97514eefa6d70c9c161b14165f617f",
       "source": "overlay/configs/tenda-hg1-kernel.config"
     },
     {
-      "bytes": 3878,
+      "bytes": 3944,
       "mode": 420,
       "path": "configs/tenda-hg1.config",
-      "sha256": "88d8bcc296393e70414860830be487147b7cdb80c52c675c468e3469b59b12b1",
+      "sha256": "52596b88cffde32ef60c37ece397cb7e044915c3ce8de350c759b28e2242e93c",
       "source": "overlay/configs/tenda-hg1.config"
     },
     {
@@ -372,11 +372,11 @@
       "sha256": "990d3a55b49eb5f6aa7483b256a4a7b955dd47f288122bea5f61b0ffaab6ae50"
     },
     {
-      "bytes": 3193,
+      "bytes": 3894,
       "mode": 420,
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/Makefile",
-      "sha256": "766973c805c4b3e715ff729b0d0ff17240bba48fc8225a91040b7c60b2a39c0b"
+      "sha256": "98c84ccabcdbd0b5d8ec863e84cde16788166b81ce54557827f9d1129b1fdce6"
     },
     {
       "bytes": 34659,
@@ -384,6 +384,13 @@
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/utils/gpon-provision/files/gpon_provision.init",
       "sha256": "d3b96e6ac60550ca7e41e3e7a4cdb99620e98ae6aaafade8260514cb0fdf30b3"
+    },
+    {
+      "bytes": 185,
+      "mode": 420,
+      "path": "package/utils/gpon-provision/files/hg1-factory-mac.init",
+      "sha256": "93983f458b1fe5f3d619a13071701c890e3b33b8826ba4faa7cf29f9d2bb3d72",
+      "source": "overlay/package/utils/gpon-provision/files/hg1-factory-mac.init"
     },
     {
       "bytes": 937,
@@ -1534,11 +1541,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/tenda_hg1_gpon_profile.h"
     },
     {
-      "bytes": 6896,
+      "bytes": 6877,
       "mode": 420,
       "patch": "patches/020-hg1-platform-and-storage.patch",
       "path": "target/linux/realtek-luna/image/taroko.mk",
-      "sha256": "7ea9976bd413b1166f7226a5e5d2e66be787e6088f2ba4bfb9d91ece2afd657b"
+      "sha256": "a4b5d997bd4fdea0db0bac7d61d632797e078cb8c337e5892acdac4f75764901"
     },
     {
       "bytes": 13,
@@ -1660,10 +1667,10 @@
       "source": "overlay/tools/tenda-hg1/MANUAL-RECEIVE.md"
     },
     {
-      "bytes": 1488,
+      "bytes": 1946,
       "mode": 420,
       "path": "tools/tenda-hg1/MODULAR-GPON.md",
-      "sha256": "64be7c4cea2feead9225ba35d8400f1697a6a5caecc7f0c4681716fc9a424879",
+      "sha256": "cf6eb826b3c16fefc6a868a816c28c5ebee45fd1da03d0a9d9806c653ee401d0",
       "source": "overlay/tools/tenda-hg1/MODULAR-GPON.md"
     },
     {
@@ -1877,17 +1884,17 @@
       "source": "overlay/tools/tenda-hg1/audit_stock_restoration.py"
     },
     {
-      "bytes": 20988,
+      "bytes": 21391,
       "mode": 420,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "c6dbfaae2af17d3d3797cb3593d11c676f79f9f782c404b8ed2c335a64c6135c",
+      "sha256": "c20cc92e5fa60feedc0030fb2b5b02d3899d3221fc3df71adf57879ad1624d08",
       "source": "overlay/tools/tenda-hg1/build.py"
     },
     {
-      "bytes": 16478,
+      "bytes": 16727,
       "mode": 493,
       "path": "tools/tenda-hg1/check_board_kernel.py",
-      "sha256": "0abd94667009231f84b0df8c1a36ce09470e1cb28b88d56292f34b3018cfaa0d",
+      "sha256": "a77a62cafb777a523d9072ef2ec8d3a43db3101091ed7339a4c8d07819c73720",
       "source": "overlay/tools/tenda-hg1/check_board_kernel.py"
     },
     {
@@ -1947,10 +1954,10 @@
       "source": "overlay/tools/tenda-hg1/i2c_transaction_test.c"
     },
     {
-      "bytes": 38659,
+      "bytes": 42267,
       "mode": 420,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "b910d8814ff9e4c22593313c1e6aaf04c9fa834eab36fc943555766f9714dc98",
+      "sha256": "33aa44e1716b107cf51219ea55a60b72e8236258543c9b8cf3b5799947e7a042",
       "source": "overlay/tools/tenda-hg1/inspect_rootfs.py"
     },
     {
@@ -2143,10 +2150,10 @@
       "source": "overlay/tools/tenda-hg1/optics_runtime_test.c"
     },
     {
-      "bytes": 3223,
+      "bytes": 4692,
       "mode": 420,
       "path": "tools/tenda-hg1/package_feed.py",
-      "sha256": "ab7beeaffdb44e7a8476507c7ec1df7b890c012f80175d21fe52fa10ae032003",
+      "sha256": "225ea8c89f2209bb73bb874380c94783bd5480e8dfc46f6acae1e0e30532d2ec",
       "source": "overlay/tools/tenda-hg1/package_feed.py"
     },
     {
@@ -2847,9 +2854,9 @@
       ]
     },
     {
-      "bytes": 25814,
+      "bytes": 25795,
       "path": "patches/020-hg1-platform-and-storage.patch",
-      "sha256": "5b6e0f81662a92f438d8c32a8e1db4839d56e59a6dc2541e9b227aa56a8ee99f",
+      "sha256": "d6ce92597af1ed9bad2e97a5351c726e8a277b544e66c90847f7fd828fad4536",
       "targets": [
         "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr",
         "target/linux/realtek-luna/base-files/lib/upgrade/platform.sh",
@@ -2900,9 +2907,9 @@
       ]
     },
     {
-      "bytes": 46528,
+      "bytes": 47289,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "76d42bda76924bb65d5396cb22964dc161a5fb015953b1d548a7d331ae780ea6",
+      "sha256": "9ea3968f3be2ce844e0a10e9eb3cbeee5954ca61751f515a9e185f57d09e3d4f",
       "targets": [
         "package/kernel/linux/modules/netfilter.mk",
         "package/libs/mbedtls/Makefile",

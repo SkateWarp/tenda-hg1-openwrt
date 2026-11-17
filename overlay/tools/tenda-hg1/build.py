@@ -82,6 +82,7 @@ def source_records():
         'tools/tenda-hg1/check_package.py', 'tools/tenda-hg1/STOCK-UBOOT-INSTALL.template.txt',
         'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh',
         'tools/tenda-hg1/inspect_rootfs.py', 'tools/tenda-hg1/check_board_kernel.py',
+        'tools/tenda-hg1/package_feed.py',
     ]
     package = ROOT / 'package/network/services/ont-mongoose'
     names.append((package / 'Makefile').relative_to(ROOT).as_posix())
@@ -92,10 +93,13 @@ def source_records():
     for subdir in ('src', 'files'):
         names.extend(p.relative_to(ROOT).as_posix() for p in (provision / subdir).rglob('*') if p.is_file())
     for directory in ('package/libs/mbedtls',
+                      'package/kernel/linux/files',
                       'package/network/services/uhttpd',
                       'package/system/rpcd',
                       'package/utils/luci-app-hg1',
                       'package/utils/omci-mib',
+                      'package/utils/tenda-hg1-factory-reset',
+                      'package/utils/tenda-hg1-gateway-services',
                       'package/utils/tenda-hg1-port-policy/files',
                       'target/linux/realtek-luna/files-6.18',
                       'target/linux/realtek-luna/patches-6.18',
@@ -153,11 +157,13 @@ def configure():
                if line.startswith('CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_') and line.endswith('=y')]
     if devices != ['CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1=y']:
         raise RuntimeError('This configuration must select only the HG1 device')
-    for required in ('CONFIG_PACKAGE_ont-mongoose=y', 'CONFIG_PACKAGE_kmod-hg1-network=y',
-                     'CONFIG_PACKAGE_luci-light=y', 'CONFIG_PACKAGE_luci-app-hg1=y',
+    for required in ('CONFIG_PACKAGE_ont-mongoose=m', 'CONFIG_PACKAGE_kmod-hg1-network=y',
+                     'CONFIG_PACKAGE_luci-light=y', 'CONFIG_PACKAGE_luci-app-hg1=m',
+                     'CONFIG_PACKAGE_kmod-hg1-gpon=m', 'CONFIG_PACKAGE_gpon-provision=m',
+                     'CONFIG_PACKAGE_gpon-factory-data=y', 'CONFIG_PACKAGE_omci-mib=m',
                      'CONFIG_PACKAGE_uhttpd-mod-ubus=y', 'CONFIG_PACKAGE_rpcd=y',
                      'CONFIG_KERNEL_IPV6=m', 'CONFIG_KERNEL_IP_MROUTE=y',
-                     'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=y'):
+                     'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)
     for excluded in ('CONFIG_PACKAGE_onu-cwmp',):
@@ -191,7 +197,7 @@ def collect():
         'httpd': unique((ROOT / 'build_dir').glob('target-*/ont-mongoose-*/ipkg-*/ont-mongoose/usr/sbin/ont-httpd'),
                         'packaged Mongoose executable'),
         'preinit': ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay',
-        'rtk_factory': unique((ROOT / 'build_dir').glob('target-*/gpon-provision-*/ipkg-*/gpon-provision/usr/sbin/rtk_factory'),
+        'rtk_factory': unique((ROOT / 'build_dir').glob('target-*/gpon-provision-*/ipkg-*/gpon-factory-data/usr/sbin/rtk_factory'),
                               'packaged factory/optical adapter'),
     }
     origins = {}
@@ -223,11 +229,11 @@ def validate_artifacts(prefix=''):
     paths = {key: OUT / name for key, name in CORE_ARTIFACTS.items()}
     bank = inspect(paths['kernel'], paths['rootfs'], paths['dtb'])
     write_json(OUT / (prefix + 'bank-fit.json'), bank)
-    rootfs_ok = validator('inspect_rootfs.py', [str(paths['rootfs']), '--expected-httpd', str(paths['httpd']),
+    rootfs_ok = validator('inspect_rootfs.py', [str(paths['rootfs']), '--ethernet-base',
                           '--expected-rtk', str(paths['rtk_factory'])],
                           prefix + 'rootfs-inspection.json', 'passed', 17)
     board_ok = validator('check_board_kernel.py', ['--dtb', str(paths['dtb']), '--kernel-config',
-                         str(paths['kernel_config']), '--preinit', str(paths['preinit'])],
+                         str(paths['kernel_config']), '--preinit', str(paths['preinit']), '--optical-module'],
                          prefix + 'board-kernel-check.json', 'pass', 20)
     from check_package import inspect as inspect_package, write_stock_instructions
     package = inspect_package()

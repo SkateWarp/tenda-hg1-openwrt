@@ -158,7 +158,7 @@ mount_root "$@"
     return outcomes
 
 
-def inspect(tree, config, overlay_source):
+def inspect(tree, config, overlay_source, optical_module=False):
     checks, facts = [], {}
     def check(name, passed, observed=None):
         item = {'name': name, 'pass': bool(passed)}
@@ -260,8 +260,11 @@ def inspect(tree, config, overlay_source):
           and 'retain-state-shutdown' in tree.get('/leds/power', {})
           and config.get('LEDS_GPIO') == 'm')
     check('nic_256_entry_ring', cells(prop('/ethernet@18012000', 'realtek,rx-ring-entries')) == [256])
-    check('required_built_in_kernel_features', all(config.get(k) == 'y' for k in REQUIRED),
-          {k: config.get(k, 'n') for k in REQUIRED})
+    expected = {k: 'y' for k in REQUIRED}
+    if optical_module:
+        expected.update(LUNA_GPON='m', MODULES='y', MODULE_UNLOAD='n')
+    check('required_kernel_features', all(config.get(k, 'n') == v for k, v in expected.items()),
+          {k: config.get(k, 'n') for k in expected})
     check('excluded_other_writers_and_bank_overrides', all(config.get(k, 'n') == 'n' for k in FORBIDDEN),
           {k: config.get(k, 'n') for k in FORBIDDEN})
     check('bridge_and_ipv6_available', all(config.get(k) in ('y', 'm') for k in ('BRIDGE', 'IPV6'))
@@ -297,13 +300,14 @@ def main():
     parser.add_argument('--dtb', type=Path, default=KDIR / 'image-rtl9602c_tenda-hg1.dtb')
     parser.add_argument('--kernel-config', type=Path, default=KDIR / 'linux-6.18.63/.config')
     parser.add_argument('--preinit', type=Path, default=PREINIT)
+    parser.add_argument('--optical-module', action='store_true')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     try:
         inputs = {name: path.read_bytes() for name, path in (
             ('dtb', args.dtb), ('kernel_config', args.kernel_config), ('preinit', args.preinit))}
         report = inspect(parse_dtb(inputs['dtb']), parse_config(inputs['kernel_config']),
-                         inputs['preinit'].decode('ascii'))
+                         inputs['preinit'].decode('ascii'), args.optical_module)
         report['inputs'] = {name: {'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
                             for name, data in inputs.items()}
     except (ValueError, OSError, struct.error) as error:

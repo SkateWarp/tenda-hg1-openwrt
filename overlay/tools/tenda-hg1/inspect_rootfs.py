@@ -419,7 +419,56 @@ def credential_facts(root, files):
             'authorized_keys_entry_count': authorized_count}
 
 
-def inspect_tree(root, expected_httpd=None, expected_rtk=None):
+def inspect_ethernet_base(root, files, expected_rtk, check):
+    required = {
+        'sbin/netifd', 'usr/sbin/dropbear', 'usr/sbin/uhttpd', 'sbin/rpcd',
+        'usr/sbin/rtk_factory', 'www/cgi-bin/luci',
+        'www/luci-static/resources/view/network/interfaces.js',
+        'www/luci-static/resources/view/system/flash.js',
+        'etc/init.d/factory-mac', 'etc/config/network', 'libexec/hg1-factory-reset',
+    }
+    check('ethernet_management_files_present', required <= files.keys(),
+          missing=sorted(required - files.keys()))
+    if not required <= files.keys():
+        return
+    links = {'S19dropbear': 'dropbear', 'S50uhttpd': 'uhttpd', 'S07factory-mac': 'factory-mac'}
+    check('management_services_enabled', all(
+        'etc/rc.d/' + link in files and target_path(root, 'etc/rc.d/' + link) == root / 'etc/init.d' / service
+        for link, service in links.items()))
+    network = root_read(root, 'etc/config/network')
+    defaults = root_read(root, 'etc/uci-defaults/10-hg1-validation')
+    policy_src = ROOT / 'package/utils/tenda-hg1-port-policy/files/10-hg1-validation'
+    check('lan_management_default', b'br-lan' in network and b'eth0' in network and
+          defaults == policy_src.read_bytes() and b'192.168.1.1' in defaults)
+    check('wan_disabled_by_default', b"network.wan.proto='none'" in defaults and
+          b"network.wan.auto='0'" in defaults)
+    check('kernel_storage_and_reset_hooks_present', all(
+        name in files for name in ('lib/preinit/79_hg1_overlay',
+                                   'lib/preinit/81_hg1_factory_reset',
+                                   'sbin/factoryreset')))
+    reset = ROOT / 'package/utils/tenda-hg1-factory-reset/files/factory-reset'
+    check('reset_keeps_optional_packages', root_read(root, 'libexec/hg1-factory-reset') == reset.read_bytes())
+    check('firmware_helper_files_present', all(
+        file in files for file in ('lib/upgrade/hg1.sh', 'lib/upgrade/platform.sh',
+                                   'sbin/sysupgrade')))
+    factory = root_read(root, 'usr/sbin/rtk_factory')
+    meta = elf_metadata(factory)
+    check('factory_reader_matches_build', expected_rtk is not None and factory == expected_rtk and
+          bool(re.fullmatch(r'/lib/ld-musl-mips(?:-sf)?\.so\.1', meta['interpreter'] or '')),
+          sha256=hashlib.sha256(factory).hexdigest())
+    init = ROOT / 'package/utils/gpon-provision/files/hg1-factory-mac.init'
+    check('factory_mac_initialization', root_read(root, 'etc/init.d/factory-mac') == init.read_bytes()
+          and 'lib/functions/onu-identity.sh' in files)
+    optional = ('gpon-provision', 'kmod-hg1-gpon', 'omci-mib', 'luci-app-hg1',
+                'ont-mongoose', 'tenda-hg1-gateway-services')
+    optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
+    check('optional_software_absent', not optional_installed, installed=optional_installed)
+    optical = [path for path in files if PurePosixPath(path).name in
+               ('luna_gpon.ko', 'gpon_provision', '06-luna_gpon', 'luna-gpon', 'hg1-rtl8290b.bin')]
+    check('optical_module_and_autostart_absent', not optical, optical=optical)
+
+
+def inspect_tree(root, expected_httpd=None, expected_rtk=None, ethernet_base=False):
     checks = []
     def check(name, passed, **facts):
         checks.append({'check': name, 'passed': bool(passed), 'facts': facts})
@@ -466,6 +515,10 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None):
                                           'nonempty_literal_credential_count',
                                           'private_key_candidate_count',
                                           'authorized_keys_entry_count')), **private)
+    if ethernet_base:
+        inspect_ethernet_base(root, files, expected_rtk, check)
+        return {'checks': checks, 'passed': all(c['passed'] for c in checks),
+                'rootfs_entries': len(files)}
     required = ('usr/sbin/ont-httpd', 'etc/init.d/ont-mongoose',
                 'lib/preinit/79_hg1_overlay', 'etc/uci-defaults/10-hg1-validation',
                 'etc/init.d/gpon_provision', 'usr/sbin/rtk_factory')
@@ -663,6 +716,8 @@ def main():
                         help='compare installed executable with this packaged MIPS binary')
     parser.add_argument('--expected-rtk', type=Path,
                         help='compare installed HG1 factory adapter with its packaged binary')
+    parser.add_argument('--ethernet-base', action='store_true',
+                        help='require Ethernet management and an empty optical package set')
     args = parser.parse_args()
     report = {'schema_version': 1, 'inspection_completed': False, 'passed': False,
               'scope': 'offline SquashFS extraction and static ELF/filesystem inspection; no target execution, hardware or flash',
@@ -674,7 +729,7 @@ def main():
         expected_httpd = bounded_regular(args.expected_httpd, 16 * 1024 * 1024) if args.expected_httpd else None
         expected_rtk = bounded_regular(args.expected_rtk, 16 * 1024 * 1024) if args.expected_rtk else None
         report['expected_httpd_comparison_requested'] = expected_httpd is not None
-        if expected_httpd is None:
+        if expected_httpd is None and not args.ethernet_base:
             report['limitations'].append('No expected application supplied; binary build identity is not established')
         raw = bounded_regular(args.rootfs)
         if raw[:4] != b'hsqs':
@@ -707,7 +762,7 @@ def main():
                                     env=dict(os.environ, LC_ALL='C'))
             if result.returncode:
                 raise InspectionError('host_unsquashfs_extraction_failed')
-            report.update(inspect_tree(root, expected_httpd, expected_rtk))
+            report.update(inspect_tree(root, expected_httpd, expected_rtk, args.ethernet_base))
         report['inspection_completed'] = True
     except InspectionError as error:
         report['error'] = str(error)

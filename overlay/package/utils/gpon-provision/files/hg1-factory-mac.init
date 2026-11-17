@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+START=07
+
+start() {
+	. /lib/functions/onu-identity.sh
+	unit_mac || return 0
+	ip link set dev eth0 address "$UNIT_MAC"
+}

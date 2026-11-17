@@ -461,32 +461,41 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d1a10c145 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..0b00cd7b6756cfba9584d95a400a48cd29fd2143 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
-@@ -6,17 +6,18 @@ include $(TOPDIR)/rules.mk
+@@ -6,17 +6,27 @@ include $(TOPDIR)/rules.mk
  
  PKG_NAME:=gpon-provision
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=15
++PKG_RELEASE:=16
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
  include $(INCLUDE_DIR)/package.mk
 +include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
++
++define Package/gpon-factory-data
++  SECTION:=utils
++  CATEGORY:=Utilities
++  TITLE:=Factory identity and calibration reader
++  DEPENDS:=+zlib
++endef
  
  define Package/gpon-provision
    SECTION:=utils
    CATEGORY:=Utilities
    TITLE:=Per-board GPON ONU provisioning (MAC/SN from factory partition)
 -  DEPENDS:=+zlib +PACKAGE_ppp:pppoe-discovery +onu-cwmp
-+  DEPENDS:=+zlib +PACKAGE_ppp:pppoe-discovery +!TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:onu-cwmp
++  DEPENDS:=+gpon-factory-data +PACKAGE_ppp:pppoe-discovery \
++	+TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:kmod-hg1-gpon \
++	+!TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:onu-cwmp
  endef
  
  define Package/gpon-provision/description
-@@ -27,6 +28,10 @@ define Package/gpon-provision/description
+@@ -27,6 +37,10 @@ define Package/gpon-provision/description
    flash. The factory partition is only ever read here, never rewritten.
  endef
  
@@ -497,7 +506,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d
  define Build/Prepare
  	mkdir -p $(PKG_BUILD_DIR)
  	$(CP) ./src/* $(PKG_BUILD_DIR)/
-@@ -34,27 +39,39 @@ endef
+@@ -34,27 +48,51 @@ endef
  
  define Build/Compile
  	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
@@ -509,6 +518,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d
  		-o $(PKG_BUILD_DIR)/gpon-capture $(PKG_BUILD_DIR)/gpon_capture.c
  endef
  
+-define Package/gpon-provision/install
 +define Package/gpon-provision/install-legacy-services
 +	$(INSTALL_BIN) ./files/gpon-wan-discover $(1)/usr/sbin/gpon-wan-discover
 +	$(INSTALL_BIN) ./files/gpon_wan_auto.init $(1)/etc/init.d/gpon_wan_auto
@@ -516,11 +526,22 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d
 +	$(INSTALL_BIN) ./files/gpon_capture.init $(1)/etc/init.d/gpon_capture
 +endef
 +
- define Package/gpon-provision/install
-+	$(INSTALL_DIR) $(1)/lib/firmware
-+	ln -sf /var/run/hg1-rtl8290b.bin $(1)/lib/firmware/hg1-rtl8290b.bin
++define Package/gpon-factory-data/install-hg1
++	$(INSTALL_DIR) $(1)/etc/init.d
++	$(INSTALL_BIN) ./files/hg1-factory-mac.init $(1)/etc/init.d/factory-mac
++	$(call Hg1/EnableFactoryServices,$(1),factory-mac,gpon-factory-data)
++endef
++
++define Package/gpon-factory-data/install
  	$(INSTALL_DIR) $(1)/usr/sbin
  	$(INSTALL_BIN) $(PKG_BUILD_DIR)/rtk_factory $(1)/usr/sbin/rtk_factory
++	$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),$(call Package/gpon-factory-data/install-hg1,$(1)))
++endef
++
++define Package/gpon-provision/install
++	$(INSTALL_DIR) $(1)/lib/firmware
++	ln -sf /var/run/hg1-rtl8290b.bin $(1)/lib/firmware/hg1-rtl8290b.bin
++	$(INSTALL_DIR) $(1)/usr/sbin
  	$(INSTALL_BIN) $(PKG_BUILD_DIR)/gpon-capture $(1)/usr/sbin/gpon-capture
  	$(INSTALL_BIN) ./files/gpon-omci-view $(1)/usr/sbin/gpon-omci-view
 -	$(INSTALL_BIN) ./files/gpon-wan-discover $(1)/usr/sbin/gpon-wan-discover
@@ -542,6 +563,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..ac14505b1042638b7269fce37995b37d
  endef
  
  $(eval $(call BuildPackage,gpon-provision))
++$(eval $(call BuildPackage,gpon-factory-data))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
 index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e5d036052ee1a9815f757061df23ccf4bb251ab5 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
