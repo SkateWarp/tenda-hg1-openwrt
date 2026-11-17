@@ -24,13 +24,17 @@ function port(value, minimum, label) {
     return int(value);
 }
 
-export function voice_sip(voice) {
+export function voice_sip(voice, lan_address) {
     let mode = voice.sip_mode ?? 'route';
     if (mode == 'route')
         return null;
-    if (mode != 'proxy')
+    if (mode != 'proxy' && mode != 'nat')
         die('Invalid SIP mode\n');
-    if (access('/usr/libexec/hg1-siproxd.xz', 'r') !== true)
+    if (mode == 'proxy' && access('/usr/libexec/hg1-siproxd.xz', 'r') !== true)
+        return null;
+    if (mode == 'nat' && (access('/lib/apk/packages/kmod-hg1-sip-nat.list', 'r') !== true ||
+        access('/sys/module/nf_conntrack_sip', 'x') !== true ||
+        access('/sys/module/nf_nat_sip', 'x') !== true))
         return null;
 
     let server = ipv4(voice.sip_server, false, 'SIP registrar');
@@ -38,10 +42,16 @@ export function voice_sip(voice) {
     let media = ipv4(voice.sip_media || server + '/32', true, 'SIP media network');
     let listen = port(voice.sip_listen_port ?? '5060', 1024, 'local SIP port');
     let registrar = port(voice.sip_server_port ?? '5060', 1, 'registrar SIP port');
+    if (mode == 'nat') {
+        if (type(lan_address) == 'array') lan_address = lan_address[0];
+        if (type(lan_address) == 'string') lan_address = split(lan_address, '/')[0];
+        let lan = ipv4(voice.sip_nat_address || lan_address, false, 'LAN SIP address');
+        return { mode, client, server, media, listen, registrar, lan };
+    }
     let rtp_min = port(voice.sip_rtp_min ?? '16384', 1024, 'first RTP port');
     let rtp_max = port(voice.sip_rtp_max ?? '16447', 1024, 'last RTP port');
     if (rtp_min % 2 || !(rtp_max % 2) || rtp_max < rtp_min ||
         rtp_max - rtp_min > 127 || (listen >= rtp_min && listen <= rtp_max))
         die('RTP ports must form up to 64 even/odd pairs outside the SIP listen port\n');
-    return { client, server, media, listen, registrar, rtp_min, rtp_max };
+    return { mode, client, server, media, listen, registrar, rtp_min, rtp_max };
 }

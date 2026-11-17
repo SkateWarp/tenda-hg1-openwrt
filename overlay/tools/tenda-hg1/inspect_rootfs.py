@@ -452,6 +452,11 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
                                    'sbin/factoryreset')))
     reset = ROOT / 'package/utils/tenda-hg1-factory-reset/files/factory-reset'
     check('reset_keeps_optional_packages', root_read(root, 'libexec/hg1-factory-reset') == reset.read_bytes())
+    boot = root_read(root, 'etc/init.d/boot')
+    reset_library = root_read(root, 'lib/functions/hg1-factory-reset.sh')
+    check('factory_defaults_replay_from_ram',
+          b'( uci_apply_defaults ) && hg1_reset_finish' in boot and
+          b'mount -o bind "$HG1_RESET_DEFAULTS" /etc/uci-defaults' in reset_library)
     check('firmware_helper_files_present', all(
         file in files for file in ('lib/upgrade/hg1.sh', 'lib/upgrade/platform.sh',
                                    'sbin/sysupgrade')))
@@ -465,10 +470,12 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
           and 'lib/functions/onu-identity.sh' in files)
     optional = ('gpon-provision', 'kmod-hg1-gpon', 'omci-mib', 'luci-app-hg1',
                 'ont-mongoose', 'tenda-hg1-gateway-services', 'tenda-hg1-iptv',
-                'tenda-hg1-sip-proxy')
+                'tenda-hg1-sip-proxy', 'kmod-hg1-sip-nat')
     optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
     check('optional_software_absent', not optional_installed, installed=optional_installed)
     check('sip_proxy_decompressor_present', 'usr/bin/unxz' in files)
+    helpers = root_read(root, 'usr/share/firewall4/helpers')
+    check('sip_helper_is_explicit', b"option module 'nf_conntrack_sip'\n\toption automatic '0'" in helpers)
     iptv_policy = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
     check('iptv_policy_available_without_runtime',
           root_read(root, 'usr/share/ucode/hg1_iptv.uc') == iptv_policy.read_bytes() and

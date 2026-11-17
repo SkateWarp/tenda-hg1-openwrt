@@ -9,7 +9,7 @@ let voice = config.get_all('hg1_services', 'voice') ?? {};
 if (config.get('hg1', 'main', 'mode') != 'router' || voice.enabled != '1')
     exit(0);
 let sip = voice_sip(voice);
-if (!sip)
+if (sip?.mode != 'proxy')
     exit(0);
 let lan = ARGV[0], wan = ARGV[1];
 for (let name in [lan, wan])

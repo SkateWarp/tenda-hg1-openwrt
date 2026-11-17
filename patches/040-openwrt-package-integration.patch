@@ -1,3 +1,30 @@
+diff --git a/package/base-files/files/etc/init.d/boot b/package/base-files/files/etc/init.d/boot
+index ab25c11129da1baccc094684f296b9a92eedbf25..b57c32ec5d9ce0848fad21186d7958e04b75d68c 100755
+--- a/package/base-files/files/etc/init.d/boot
++++ b/package/base-files/files/etc/init.d/boot
+@@ -14,7 +14,7 @@ uci_apply_defaults() {
+ 	for file in $files; do
+ 		( . "./$(basename $file)" ) && applied="$applied $file"
+ 	done
+-	uci commit
++	uci commit || return 1
+ 	sync
+ 	rm -f $applied
+ }
+@@ -56,7 +56,12 @@ boot() {
+ 	/bin/config_generate
+ 	rm -f /tmp/.config_pending
+ 	/sbin/wifi config
+-	uci_apply_defaults
++	if [ -d /tmp/.hg1-factory-reset-defaults ]; then
++		. /lib/functions/hg1-factory-reset.sh
++		( uci_apply_defaults ) && hg1_reset_finish || hg1_reset_recovery
++	else
++		uci_apply_defaults
++	fi
+ 	sync
+ 	
+ 	# temporary hack until configd exists
 diff --git a/package/kernel/linux/modules/netfilter.mk b/package/kernel/linux/modules/netfilter.mk
 index ffacd80a734f8c3d03822620ae13d623f2a29b8b..6ae892d7bce2163bd3e3ee6e82b001c70df63bff 100644
 --- a/package/kernel/linux/modules/netfilter.mk
@@ -382,6 +409,19 @@ index 93699a0ac614fc237774ac2de10403ddf2ecf1ea..00000000000000000000000000000000
 - /* BEGIN_CASE depends_on:MBEDTLS_SSL_KEYING_MATERIAL_EXPORT:MBEDTLS_SSL_HANDSHAKE_WITH_CERT_ENABLED:PSA_WANT_ECC_SECP_R1_384:PSA_WANT_ALG_SHA_256 */
 - void ssl_tls_exporter_consistent_result(int proto, int exported_key_length, int use_context)
 - {
+diff --git a/package/network/config/firewall4/Makefile b/package/network/config/firewall4/Makefile
+index 6ae34ea89afb376a36ced7c0008487dd30049fb8..330dd80a30d060d710530f46343af709fbe4f71f 100644
+--- a/package/network/config/firewall4/Makefile
++++ b/package/network/config/firewall4/Makefile
+@@ -5,7 +5,7 @@
+ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=firewall4
+-PKG_RELEASE:=2
++PKG_RELEASE:=3
+ 
+ PKG_SOURCE_PROTO:=git
+ PKG_SOURCE_URL=$(PROJECT_GIT)/project/firewall4.git
 diff --git a/package/network/services/uhttpd/Makefile b/package/network/services/uhttpd/Makefile
 index b0efecbb1164fa4cc94732d0e8c19e35040531d0..ba8233ad6b8b5d93d7f508b0d76f4399f909f45a 100644
 --- a/package/network/services/uhttpd/Makefile

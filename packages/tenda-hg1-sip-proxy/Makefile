@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=siproxd
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/hb9xar/siproxd.git
 PKG_SOURCE_DATE:=2025-07-24
@@ -35,7 +35,7 @@ define Package/tenda-hg1-sip-proxy
   SUBMENU:=Telephony
   TITLE:=SIP and RTP proxy for the routed voice service
   DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +tenda-hg1-port-policy +libgcc +libpthread
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=13), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r7)
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=13), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r8)
 endef
 
 # The board has a 1 MiB writable partition. Link only the oSIP routines
@@ -73,7 +73,8 @@ define Build/Compile
 	$(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR)/libltdl
 	$(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR)/src siproxd
 	$(TARGET_CROSS)strip --strip-unneeded -o $(PKG_BUILD_DIR)/siproxd.bin $(PKG_BUILD_DIR)/src/siproxd
-	xz --threads=1 --lzma2=dict=64KiB,preset=9 -c $(PKG_BUILD_DIR)/siproxd.bin > $(PKG_BUILD_DIR)/siproxd.xz
+	xz --threads=1 --check=crc32 --lzma2=preset=9,dict=64KiB -c $(PKG_BUILD_DIR)/siproxd.bin > $(PKG_BUILD_DIR)/siproxd.xz
+	xz --memlimit-decompress=1MiB -t $(PKG_BUILD_DIR)/siproxd.xz
 endef
 
 define Package/tenda-hg1-sip-proxy/install

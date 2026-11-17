@@ -14,6 +14,7 @@ return view.extend({
     render: function(data) {
         var iptvStatus = data[2].iptv || {};
         var hasSipProxy = data[2].sip_proxy_installed;
+        var hasSipNat = data[2].sip_nat_installed;
         var map = new form.Map('hg1_services', _('Routed services'),
             _('Connect voice and IPTV services alongside the Internet connection in router mode.'));
 
@@ -59,18 +60,27 @@ return view.extend({
         var voice = service('voice', _('Voice'));
         vlan(voice, 'vid', _('Voice VLAN'), _('Local VLAN for the voice service after operator VLAN treatment.'));
         addresses(voice);
-        if (hasSipProxy) {
+        var savedMode = uci.get('hg1_services', 'voice', 'sip_mode');
+        var showProxy = hasSipProxy || savedMode === 'proxy';
+        var showNat = hasSipNat || savedMode === 'nat';
+        if (showProxy || showNat) {
             var handling = voice.option(form.ListValue, 'sip_mode', _('Voice handling'));
             handling.value('route', _('Route voice traffic'));
-            handling.value('proxy', _('SIP proxy'));
+            if (showProxy)
+                handling.value('proxy', hasSipProxy ? _('SIP proxy') : _('SIP proxy (package required)'));
+            if (showNat)
+                handling.value('nat', hasSipNat ? _('SIP NAT') : _('SIP NAT (package required)'));
             handling.default = 'route';
             handling.depends('enabled', '1');
             handling.retain = true;
             handling.rmempty = false;
 
-            function sipField(name, title, datatype, initial) {
+            function sipField(name, title, datatype, initial, mode) {
                 var field = voice.option(form.Value, name, title);
-                field.depends({ enabled: '1', sip_mode: 'proxy' });
+                if (showProxy && mode !== 'nat')
+                    field.depends({ enabled: '1', sip_mode: 'proxy' });
+                if (showNat && mode !== 'proxy')
+                    field.depends({ enabled: '1', sip_mode: 'nat' });
                 field.datatype = datatype;
                 field.placeholder = initial;
                 field.retain = true;
@@ -83,25 +93,37 @@ return view.extend({
             sipField('sip_listen_port', _('Local SIP UDP port'), 'range(1024,65535)', '5060');
             var media = sipField('sip_media', _('RTP media network'), 'cidr4');
             media.description = _('Leave empty to accept media from the registrar’s IPv4 address.');
-            sipField('sip_rtp_min', _('First RTP port'), 'range(1024,65534)', '16384');
-            sipField('sip_rtp_max', _('Last RTP port'), 'range(1025,65535)', '16447');
+            if (showProxy) {
+                sipField('sip_rtp_min', _('First RTP port'), 'range(1024,65534)', '16384', 'proxy');
+                sipField('sip_rtp_max', _('Last RTP port'), 'range(1025,65535)', '16447', 'proxy');
+            }
+            if (showNat) {
+                var endpoint = sipField('sip_nat_address', _('LAN SIP address'), 'ip4addr',
+                    _('First LAN IPv4 address'), 'nat');
+                endpoint.description = _('Set the LAN address that receives the client’s SIP packets.');
+            }
         }
 
         var destinations = voice.option(form.DynamicList, 'route', _('Voice destinations'),
-            _('Use IPv4 networks or a /32 for a single server. The SIP proxy adds its registrar and media network.'));
+            _('Use IPv4 networks or a /32 for a single server. SIP modes add the registrar and media network.'));
         destinations.datatype = 'cidr4';
         destinations.depends('enabled', '1');
         destinations.rmempty = true;
         destinations.validate = function(section, value) {
-            if (!L.toArray(value).filter(Boolean).length &&
-                (!hasSipProxy || handling.formvalue(section) !== 'proxy'))
+            var mode = handling?.formvalue(section) || savedMode || 'route';
+            if (!L.toArray(value).filter(Boolean).length && mode === 'route')
                 return _('Enter at least one voice destination.');
             return true;
         };
         destinations.retain = true;
         var nat = voice.option(form.Flag, 'masq', _('Masquerade voice traffic'));
         nat.default = '1';
-        nat.depends('enabled', '1');
+        if (showNat) {
+            nat.depends({ enabled: '1', sip_mode: 'route' });
+            nat.depends({ enabled: '1', sip_mode: 'proxy' });
+        } else {
+            nat.depends('enabled', '1');
+        }
         nat.retain = true;
         nat.rmempty = false;
 

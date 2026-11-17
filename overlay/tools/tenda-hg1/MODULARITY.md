@@ -28,6 +28,10 @@ The optional SIP proxy uses the designated voice VLAN, registrar and RTP network
 
 The SIP APK stores a compressed executable with a static oSIP parser. The image provides the BusyBox `unxz` applet required by this build. The service expands its binary and stores transient registrations in RAM. Factory reset restores the routed voice defaults through the settings package and keeps the installed proxy version.
 
+Factory reset stages first-boot scripts in RAM. The normal boot sequence runs them and commits UCI before clearing the persistent reset marker. An interruption leaves the marker in place so the next boot can repeat the restore while retaining the installed package database and binaries.
+
+Install `kmod-hg1-sip-nat` from the matching feed to select SIP NAT in Routed services. The client sends UDP SIP to the configured LAN address and local port. Firewall4 translates that listener to the registrar on the routed voice VLAN and assigns the kernel helper only to the configured client and registrar. The helper learns related RTP from the signaling. Firewall4 keeps SIP out of automatic helper assignment and still accepts explicit zone or rule selections.
+
 The package laboratory recreates the preceding package versions, sets synthetic PPPoE, VLAN and optical preferences, rejects an unsigned package, uploads the actual signed replacements through LuCI and checks their installed versions and saved settings after reboot. Its control kernel runs the real HG1 userspace with a private JFFS2 image. This checks the software update path, not physical NOR endurance or behavior during power failure.
 
 `python3 tools/tenda-hg1/package_feed.py /new/output/directory` collects the exact installed package versions from a passing build, verifies their signatures, creates a signed index and records their hashes and the associated firmware build. It never copies the private signing key into the output. Keep the local signing key when producing future updates for devices that trust its corresponding public key.

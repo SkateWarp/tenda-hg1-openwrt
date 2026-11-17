@@ -2,14 +2,7 @@
 hg1_factory_reset_boot() {
 	[ -d /overlay/.hg1-factory-reset ] || return 0
 	. /lib/functions/hg1-factory-reset.sh
-	hg1_reset_apply && return 0
-
-	echo 'Factory settings could not be restored. Use the serial console to recover and reboot.' >&2
-	# Leave the pending marker intact and keep services out of a partial configuration.
-	while :; do
-		/bin/ash </dev/console >/dev/console 2>&1
-		sleep 1
-	done
+	hg1_reset_apply || hg1_reset_recovery
 }
 
 boot_hook_add preinit_mount_root hg1_factory_reset_boot

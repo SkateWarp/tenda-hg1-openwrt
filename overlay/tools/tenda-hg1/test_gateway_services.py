@@ -16,7 +16,8 @@ PROXY = ROOT / 'package/utils/tenda-hg1-sip-proxy/files/hg1-sip-proxy.uc'
 
 class GatewayServicePlan(unittest.TestCase):
     def render(self, voice=None, iptv=None, *, mode='router', network=None, firewall=None,
-               installed=True, bridges=None, sip_installed=False, args=None):
+               installed=True, bridges=None, sip_installed=False, nat_installed=False,
+               nat_loaded=True, args=None):
         with tempfile.TemporaryDirectory(prefix='hg1-services-') as temp:
             path = Path(temp)
             config = {'hg1': {'main': {'mode': mode, 'bridge_vlan': bridges}},
@@ -29,7 +30,17 @@ class GatewayServicePlan(unittest.TestCase):
             sip = path / 'siproxd.xz'
             if sip_installed:
                 sip.touch()
-            (path / 'hg1_sip.uc').write_text(SIP.read_text().replace('/usr/libexec/hg1-siproxd.xz', str(sip)))
+            nat_package = path / 'kmod-hg1-sip-nat.list'
+            if nat_installed:
+                nat_package.touch()
+            if nat_loaded:
+                (path / 'nf_conntrack_sip').mkdir()
+                (path / 'nf_nat_sip').mkdir()
+            source = SIP.read_text().replace('/usr/libexec/hg1-siproxd.xz', str(sip))
+            source = source.replace('/lib/apk/packages/kmod-hg1-sip-nat.list', str(nat_package))
+            for module in ('nf_conntrack_sip', 'nf_nat_sip'):
+                source = source.replace('/sys/module/' + module, str(path / module))
+            (path / 'hg1_sip.uc').write_text(source)
             (path / 'uci.uc').write_text('let db = ' + json.dumps(config) + """; export function cursor() {
                 return { get_all: (p, s) => db[p]?.[s], get: (p, s, o) => o ?
                     db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'] };
@@ -76,6 +87,29 @@ class GatewayServicePlan(unittest.TestCase):
                 result = self.render(self.sip_voice(**bad), sip_installed=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stdout, '')
+
+    def test_sip_nat_matches_one_client_and_the_translated_destination(self):
+        voice = self.sip_voice(sip_mode='nat', sip_listen_port='15050', sip_server_port='5060', masq='0')
+        network = {'lan': {'ipaddr': ['192.0.2.1/24', '192.0.2.2/24']}}
+        result = self.render(voice, network=network, nat_installed=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for item in ('hg1_voice.masq=1', 'hg1_sip_dnat.src_ip=192.0.2.52/32',
+                     'hg1_sip_dnat.src_dip=192.0.2.1', 'hg1_sip_dnat.src_dport=15050',
+                     'hg1_sip_dnat.dest_ip=198.18.40.1', 'hg1_sip_dnat.reflection=0',
+                     'hg1_sip_helper.src_ip=192.0.2.52/32', 'hg1_sip_helper.dest_ip=198.18.40.1/32',
+                     'hg1_sip_helper.dest_port=5060', 'hg1_sip_helper.set_helper=sip'):
+            self.assertIn('set firewall.' + item + '\n', result.stdout)
+        self.assertNotIn('hg1_sip_helper.dest=', result.stdout)
+        self.assertNotIn('hg1_sip_signal', result.stdout)
+        self.assertNotIn('auto_helper', result.stdout)
+
+    def test_sip_nat_rules_are_withdrawn_when_the_runtime_is_unavailable(self):
+        voice = self.sip_voice(sip_mode='nat', sip_nat_address='192.0.2.1')
+        firewall = {name: {'.type': 'rule'} for name in ('hg1_sip_helper', 'hg1_sip_dnat')}
+        for installed, loaded in ((False, True), (True, False)):
+            result = self.render(voice, firewall=firewall, nat_installed=installed, nat_loaded=loaded)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(result.stdout.splitlines()), {f'delete firewall.{name}' for name in firewall})
 
     def test_separate_services_do_not_change_pppoe_routes(self):
         out = self.render(dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32']),

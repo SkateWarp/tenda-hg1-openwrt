@@ -78,6 +78,7 @@ function status() {
         half_bridge: jsonfile('/var/run/hg1-half-bridge/status.json', 256),
         iptv: { installed: iptv.installed, conflict: iptv.conflict },
         sip_proxy_installed: access('/usr/libexec/hg1-siproxd.xz', 'r') === true,
+        sip_nat_installed: access('/lib/apk/packages/kmod-hg1-sip-nat.list', 'r') === true,
         health: health,
         optical: optical,
         runtime: runtime,

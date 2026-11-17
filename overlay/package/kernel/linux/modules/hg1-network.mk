@@ -73,3 +73,30 @@ define KernelPackage/hg1-vlan
 endef
 
 $(eval $(call KernelPackage,hg1-vlan))
+
+define KernelPackage/hg1-sip-nat
+  SUBMENU:=Netfilter Extensions
+  TITLE:=SIP signaling and media translation
+  DEPENDS:=@TARGET_realtek_luna_taroko @!PACKAGE_kmod-nf-nathelper-extra +kmod-nf-nat +tenda-hg1-gateway-services
+  KCONFIG:=CONFIG_NF_CONNTRACK_SIP CONFIG_NF_NAT_SIP
+  FILES:=$(LINUX_DIR)/net/netfilter/nf_conntrack_sip.ko $(LINUX_DIR)/net/netfilter/nf_nat_sip.ko
+  AUTOLOAD:=$(call AutoProbe,nf_conntrack_sip nf_nat_sip)
+endef
+
+define Package/kmod-hg1-sip-nat/postinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] || exit 0
+[ "$$(uci -q get hg1.main.mode)" = router ] &&
+    [ "$$(uci -q get hg1_services.voice.enabled)" = 1 ] &&
+    [ "$$(uci -q get hg1_services.voice.sip_mode)" = nat ] || exit 0
+/etc/init.d/hg1-network reload || logger -t hg1-sip-nat 'Could not apply the saved SIP NAT profile'
+endef
+
+define Package/kmod-hg1-sip-nat/postrm
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] || exit 0
+[ "$$(uci -q get firewall.hg1_sip_helper)" = rule ] || exit 0
+/etc/init.d/hg1-network reload || logger -t hg1-sip-nat 'Could not withdraw the SIP NAT policy'
+endef
+
+$(eval $(call KernelPackage,hg1-sip-nat))

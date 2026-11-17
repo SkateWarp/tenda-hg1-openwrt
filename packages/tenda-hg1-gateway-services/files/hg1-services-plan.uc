@@ -63,10 +63,10 @@ function allow_dhcp(id, zone_name) {
 }
 
 function voice_service(profile, dev) {
-    let sip = voice_sip(profile);
+    let sip = voice_sip(profile, config.get('network', 'lan', 'ipaddr'));
     let saved = profile.route ?? [];
     if (type(saved) != 'array' || length(saved) > 16 ||
-        (!length(saved) && !sip && profile.sip_mode != 'proxy'))
+        (!length(saved) && !sip && index(['proxy', 'nat'], profile.sip_mode) < 0))
         die('Enter between one and sixteen IPv4 voice destinations\n');
     if (!length(saved) && !sip)
         return;
@@ -90,10 +90,10 @@ function voice_service(profile, dev) {
     }
     ip_interface('hg1_voice', dev, profile, voice_table);
     zone('hg1_voice', 'hg1voice', 'hg1_voice',
-        { masq: flag(profile.masq ?? '1', 'voice masquerading') });
+        { masq: sip?.mode == 'nat' ? '1' : flag(profile.masq ?? '1', 'voice masquerading') });
     allow_dhcp('hg1_voice_dhcp', 'hg1voice');
     section('firewall', 'hg1_lan_voice', 'forwarding', { src: 'lan', dest: 'hg1voice' });
-    if (sip) {
+    if (sip?.mode == 'proxy') {
         section('firewall', 'hg1_sip_signal', 'rule', {
             name: 'SIP-from-registrar', src: 'hg1voice', src_ip: sip.server + '/32',
             proto: 'udp', dest_port: sip.listen, family: 'ipv4', target: 'ACCEPT'
@@ -101,6 +101,20 @@ function voice_service(profile, dev) {
         section('firewall', 'hg1_sip_media', 'rule', {
             name: 'RTP-from-voice-network', src: 'hg1voice', src_ip: sip.media,
             proto: 'udp', dest_port: sip.rtp_min + '-' + sip.rtp_max, family: 'ipv4', target: 'ACCEPT'
+        });
+    }
+    if (sip?.mode == 'nat') {
+        section('firewall', 'hg1_sip_dnat', 'redirect', {
+            name: 'SIP-to-registrar', src: 'lan', src_ip: sip.client + '/32',
+            src_dip: sip.lan, src_dport: sip.listen, dest: 'hg1voice',
+            dest_ip: sip.server, dest_port: sip.registrar, proto: 'udp',
+            family: 'ipv4', target: 'DNAT', reflection: '0'
+        });
+        // The fw4 helper chain sees the registrar address and port after DNAT.
+        section('firewall', 'hg1_sip_helper', 'rule', {
+            name: 'SIP-for-configured-client', src: 'lan', src_ip: sip.client + '/32',
+            dest_ip: sip.server + '/32', dest_port: sip.registrar, proto: 'udp',
+            family: 'ipv4', target: 'HELPER', set_helper: 'sip'
         });
     }
 }
@@ -132,6 +146,7 @@ for (let index = 0; index < 18; index++) {
     remove('network', 'hg1_voice_guard_' + index);
 }
 for (let id in ['hg1_voice', 'hg1_voice_dhcp', 'hg1_lan_voice', 'hg1_sip_signal', 'hg1_sip_media',
+                'hg1_sip_dnat', 'hg1_sip_helper',
                 'hg1_iptv', 'hg1_iptv_data',
                 'hg1_iptv_dhcp', 'hg1_iptv_igmp', 'hg1_iptv_streams'])
     remove('firewall', id);

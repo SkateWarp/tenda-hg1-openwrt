@@ -57,7 +57,10 @@ def source_records():
         'package/kernel/linux/modules/hg1-network.mk',
         'package/network/utils/iproute2/patches/990-hg1-pedit-vlan-tci.patch',
         'package/kernel/linux/modules/netfilter.mk',
+        'package/network/config/firewall4/Makefile',
+        'package/network/config/firewall4/patches/010-allow-explicit-only-helpers.patch',
         'package/utils/tenda-hg1-port-policy/Makefile',
+        'package/base-files/files/etc/init.d/boot',
         'package/utils/tenda-hg1-port-policy/files/10-hg1-validation',
         'package/utils/gpon-provision/files/gpon_provision.init',
         'target/linux/realtek-luna/image/taroko.mk',
@@ -166,7 +169,8 @@ def configure():
                      'CONFIG_KERNEL_IPV6=m', 'CONFIG_KERNEL_IP_MROUTE=y',
                      'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m',
                      'CONFIG_PACKAGE_tenda-hg1-iptv=m',
-                     'CONFIG_PACKAGE_tenda-hg1-sip-proxy=m', 'CONFIG_BUSYBOX_CONFIG_UNXZ=y'):
+                     'CONFIG_PACKAGE_tenda-hg1-sip-proxy=m', 'CONFIG_BUSYBOX_CONFIG_UNXZ=y',
+                     'CONFIG_PACKAGE_kmod-hg1-sip-nat=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)
     for excluded in ('CONFIG_PACKAGE_onu-cwmp',):

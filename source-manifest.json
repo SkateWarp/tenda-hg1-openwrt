@@ -15,11 +15,18 @@
       "source": "overlay/configs/tenda-hg1-kernel.config"
     },
     {
-      "bytes": 4042,
+      "bytes": 4076,
       "mode": 420,
       "path": "configs/tenda-hg1.config",
-      "sha256": "cb1d104e591a9f0fb92895cbb606043a00b64fc8007c21238056d90d969029c1",
+      "sha256": "7b4de661b04556e9c8951fab830d13d27ba834fa5986c1c2b84fee360c75cbf5",
       "source": "overlay/configs/tenda-hg1.config"
+    },
+    {
+      "bytes": 1808,
+      "mode": 493,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/base-files/files/etc/init.d/boot",
+      "sha256": "0a303bef548559407973cdea4001a852b766bffd666dcdbd0e81fd3969eb974a"
     },
     {
       "bytes": 145,
@@ -29,10 +36,10 @@
       "source": "overlay/package/kernel/linux/files/hg1-gpon.init"
     },
     {
-      "bytes": 3416,
+      "bytes": 4523,
       "mode": 420,
       "path": "package/kernel/linux/modules/hg1-network.mk",
-      "sha256": "1be5991b4181c85ce2359dc74e140e95f6c9be1e54afa8e2dcd700aa114dc322",
+      "sha256": "fe7a39402187fed1a09eb3215cc02e90a2cdbf7aefb991488e8203ea5307658e",
       "source": "overlay/package/kernel/linux/modules/hg1-network.mk"
     },
     {
@@ -48,6 +55,20 @@
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/libs/mbedtls/Makefile",
       "sha256": "446b46d3969e74bc20d07f20de0840f07fe9b75f3ff5e473064eb3c2e011280f"
+    },
+    {
+      "bytes": 1190,
+      "mode": 420,
+      "patch": "patches/040-openwrt-package-integration.patch",
+      "path": "package/network/config/firewall4/Makefile",
+      "sha256": "d3aa4ddf99b8931c1560f27bdb975b98a686178e6a4307aa5b85c25c4632e445"
+    },
+    {
+      "bytes": 1422,
+      "mode": 420,
+      "path": "package/network/config/firewall4/patches/010-allow-explicit-only-helpers.patch",
+      "sha256": "3607cd3c3f0681fd0330381cfaa577a3a6b47e0e57452eee802fcf7ad1a85679",
+      "source": "overlay/package/network/config/firewall4/patches/010-allow-explicit-only-helpers.patch"
     },
     {
       "bytes": 2123,
@@ -480,7 +501,7 @@
       "bytes": 1497,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "418a874c3ff4d37dfea57a3f15e78e0c92132c56aea86d62d384c98e6cffc8b7",
+      "sha256": "4af427b44f990695624557386eb4ecae2f22791b8375232a17a18f07b4c391d1",
       "source": "packages/luci-app-hg1/Makefile"
     },
     {
@@ -512,10 +533,10 @@
       "source": "packages/luci-app-hg1/htdocs/overview.js"
     },
     {
-      "bytes": 6330,
+      "bytes": 7520,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/htdocs/services.js",
-      "sha256": "d3460f6b407de248a9432ca3ddb94f8bbd172174605c18663140b17fa1bb76f8",
+      "sha256": "cb68f230921d739557b9f377f574427adc1eb4567ce4879adef3d4d367623df5",
       "source": "packages/luci-app-hg1/htdocs/services.js"
     },
     {
@@ -547,10 +568,10 @@
       "source": "packages/luci-app-hg1/root/acl.json"
     },
     {
-      "bytes": 16758,
+      "bytes": 16850,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
-      "sha256": "80b7114cc9957baebccfec5a9412314aa8aa4d8c9fd6ef94293a661c252544e2",
+      "sha256": "02ff83ea015ef3e176ae6f47ac104503370bb992bad148301bb5255b7c9c8ba8",
       "source": "packages/luci-app-hg1/root/hg1.uc"
     },
     {
@@ -606,7 +627,7 @@
       "bytes": 816,
       "mode": 420,
       "path": "package/utils/tenda-hg1-factory-reset/Makefile",
-      "sha256": "b13550425d4a4b5cef3c0a61ae254d6a01e0f02049b2b3808d620f11e7a50dc3",
+      "sha256": "f917e679e20d8998f08098d4f7723ced84f4442abe7f05397c559d42c8bd1cd4",
       "source": "packages/tenda-hg1-factory-reset/Makefile"
     },
     {
@@ -617,10 +638,10 @@
       "source": "packages/tenda-hg1-factory-reset/factory-settings.mk"
     },
     {
-      "bytes": 499,
+      "bytes": 252,
       "mode": 420,
       "path": "package/utils/tenda-hg1-factory-reset/files/81_hg1_factory_reset",
-      "sha256": "1a90b41fc607a7d627c308ac469bd62bfc33936991aaa15a46205f8b78a1d67f",
+      "sha256": "370c27be5649d47d07a0f0928bb50239b3ec1d20b39a32722c8b72fd9f767593",
       "source": "packages/tenda-hg1-factory-reset/files/81_hg1_factory_reset"
     },
     {
@@ -631,17 +652,17 @@
       "source": "packages/tenda-hg1-factory-reset/files/factory-reset"
     },
     {
-      "bytes": 6440,
+      "bytes": 8611,
       "mode": 420,
       "path": "package/utils/tenda-hg1-factory-reset/files/factory-reset.sh",
-      "sha256": "be497ef32774b3938302d7f777c0d6548c332de54d7840fcca3a0651ba64d746",
+      "sha256": "d2c1685ce1a6eaea8b39a095219ce0557081b4a7d0d8515e77f0e2f25e5bd93c",
       "source": "packages/tenda-hg1-factory-reset/files/factory-reset.sh"
     },
     {
       "bytes": 3278,
       "mode": 420,
       "path": "package/utils/tenda-hg1-gateway-services/Makefile",
-      "sha256": "091a0c6831a8362df9fd4f285d3dbd46846e605f7bc485355fa0ea157e5be289",
+      "sha256": "6ad3f970d176e740dd5e7b60d333af3701a94f2684050c34cd22cd12cbb49a6e",
       "source": "packages/tenda-hg1-gateway-services/Makefile"
     },
     {
@@ -652,10 +673,10 @@
       "source": "packages/tenda-hg1-gateway-services/files/hg1-iptv.init"
     },
     {
-      "bytes": 6386,
+      "bytes": 7306,
       "mode": 420,
       "path": "package/utils/tenda-hg1-gateway-services/files/hg1-services-plan.uc",
-      "sha256": "07d7ba1b5604a4ac01d5925664772544f76576f2a5b8d758a26f0f6f88711990",
+      "sha256": "80a10d9b4ed7aca0fb57942c0373548b1c52dec4e715829fa642fb680ec192b4",
       "source": "packages/tenda-hg1-gateway-services/files/hg1-services-plan.uc"
     },
     {
@@ -666,10 +687,10 @@
       "source": "packages/tenda-hg1-gateway-services/files/hg1_services"
     },
     {
-      "bytes": 2050,
+      "bytes": 2688,
       "mode": 420,
       "path": "package/utils/tenda-hg1-gateway-services/files/hg1_sip.uc",
-      "sha256": "6c666dcb43fea71918097c7235dfad0d1d1668028880eb3dd952b56a3b69ba80",
+      "sha256": "50f9473e50cd5c9ff590cf93fa8a896d1f564d14297af2dbc9ed2574292e6074",
       "source": "packages/tenda-hg1-gateway-services/files/hg1_sip.uc"
     },
     {
@@ -785,10 +806,10 @@
       "source": "packages/tenda-hg1-port-policy/files/package-history.keep"
     },
     {
-      "bytes": 3788,
+      "bytes": 3864,
       "mode": 420,
       "path": "package/utils/tenda-hg1-sip-proxy/Makefile",
-      "sha256": "69edb82861226e903b599a54a4ab61507ea80e657099293980e6f14317b11713",
+      "sha256": "c742bf23eef0f490873e7d14cc2ac6785f52daecc9611492cecefb18c1335ab2",
       "source": "packages/tenda-hg1-sip-proxy/Makefile"
     },
     {
@@ -799,10 +820,10 @@
       "source": "packages/tenda-hg1-sip-proxy/files/hg1-sip-proxy.init"
     },
     {
-      "bytes": 1178,
+      "bytes": 1194,
       "mode": 420,
       "path": "package/utils/tenda-hg1-sip-proxy/files/hg1-sip-proxy.uc",
-      "sha256": "4541e677cfa69f0a45f643fb187e11018d41523cfbe90a91ea786ae637240e64",
+      "sha256": "2813273c7e231ee500e7b3747deca384dbf41f5f198dc987ab8d5d515a3ee66d",
       "source": "packages/tenda-hg1-sip-proxy/files/hg1-sip-proxy.uc"
     },
     {
@@ -1716,10 +1737,10 @@
       "source": "overlay/tools/tenda-hg1/MODULAR-NETWORK.md"
     },
     {
-      "bytes": 7837,
+      "bytes": 8595,
       "mode": 420,
       "path": "tools/tenda-hg1/MODULARITY.md",
-      "sha256": "cdbe0dd2f0107bb818ebf5a85cc7ccbe44b0afacc3b76bfb83fe1895ad1ddd78",
+      "sha256": "ab73ae4f814b3e99fa8949de041bcf5fc7091527e718d22d531ff496512ce443",
       "source": "overlay/tools/tenda-hg1/MODULARITY.md"
     },
     {
@@ -1919,10 +1940,10 @@
       "source": "overlay/tools/tenda-hg1/audit_stock_restoration.py"
     },
     {
-      "bytes": 21599,
+      "bytes": 21852,
       "mode": 420,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "6f10f76125ca01951b87a03d56893c4e1d546381be186ed3adccd282d8a6d33f",
+      "sha256": "4b8c4f6fdcc32e387601a1347357d86089919ff0fb545dd263c4e05dd7b0c32f",
       "source": "overlay/tools/tenda-hg1/build.py"
     },
     {
@@ -1989,10 +2010,10 @@
       "source": "overlay/tools/tenda-hg1/i2c_transaction_test.c"
     },
     {
-      "bytes": 43018,
+      "bytes": 43526,
       "mode": 420,
       "path": "tools/tenda-hg1/inspect_rootfs.py",
-      "sha256": "12638b038586a3330726e84403a5fb5593186d0571adb023ad0dc40a58fef726",
+      "sha256": "731a7aefa1d19df59aa75bd607f65bae02978dd7154b1558d4748bfab08b9cd3",
       "source": "overlay/tools/tenda-hg1/inspect_rootfs.py"
     },
     {
@@ -2507,10 +2528,10 @@
       "source": "overlay/tools/tenda-hg1/test_ds_observe.py"
     },
     {
-      "bytes": 9092,
+      "bytes": 11341,
       "mode": 420,
       "path": "tools/tenda-hg1/test_gateway_services.py",
-      "sha256": "3795f03f2638f2ec8e561344a1b973137f1a147bdecccc4bb1e07fd582c376c0",
+      "sha256": "f05e239dbbc308dc955104e8a5e0787d6a258bd94521196a87c800419dd96c89",
       "source": "overlay/tools/tenda-hg1/test_gateway_services.py"
     },
     {
@@ -2943,14 +2964,16 @@
       ]
     },
     {
-      "bytes": 47289,
+      "bytes": 48606,
       "path": "patches/040-openwrt-package-integration.patch",
-      "sha256": "9ea3968f3be2ce844e0a10e9eb3cbeee5954ca61751f515a9e185f57d09e3d4f",
+      "sha256": "8f63b444f09efb1cdb2bc5cb810baa6b5ec692a86f868bf4b3fa9bffbca6472b",
       "targets": [
+        "package/base-files/files/etc/init.d/boot",
         "package/kernel/linux/modules/netfilter.mk",
         "package/libs/mbedtls/Makefile",
         "package/libs/mbedtls/patches/001-ssl-accept-TLS-1.2-rsa_pss_rsae-signature-schemes.patch",
         "package/libs/mbedtls/patches/002-ssl-narrow-TLS-1.2-RSA-PSS-handling-and-add-interop-.patch",
+        "package/network/config/firewall4/Makefile",
         "package/network/services/uhttpd/Makefile",
         "package/network/services/uhttpd/files/uhttpd.config",
         "package/network/services/uhttpd/files/uhttpd.init",

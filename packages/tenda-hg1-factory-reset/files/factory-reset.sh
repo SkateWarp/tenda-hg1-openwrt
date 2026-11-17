@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 HG1_RESET_PENDING=/overlay/.hg1-factory-reset
+HG1_RESET_DEFAULTS=/tmp/.hg1-factory-reset-defaults
 
 hg1_reset_storage() {
 	local device
@@ -17,9 +18,17 @@ hg1_reset_idle() {
 		[ ! -e /sysupgrade.tgz ] && [ ! -e /tmp/sysupgrade.tar ]
 }
 
+hg1_reset_boot_supported() {
+	grep -Fq 'hg1_reset_finish' /etc/init.d/boot
+}
+
 hg1_reset_schedule() (
 	if ! hg1_reset_storage || ! hg1_reset_idle; then
 		echo 'Factory reset requires writable firmware storage and no pending firmware upgrade.' >&2
+		return 1
+	fi
+	if ! hg1_reset_boot_supported; then
+		echo 'Factory reset requires the matching firmware boot support.' >&2
 		return 1
 	fi
 	exec 9<>/lib/apk/db/lock || return 1
@@ -141,9 +150,32 @@ hg1_reset_plan() {
 		LC_ALL=C sort "$work/merged" > "$work/apply"
 }
 
+hg1_reset_restore() {
+	local path="$1" source="$2"
+	if [ "$source" = - ] || { [ ! -e "$source" ] && [ ! -L "$source" ]; }; then
+		rm -rf "$path"
+		return
+	fi
+	if [ ! -L "$source" ] && [ ! -L "$path" ] && [ -f "$source" ] && [ -f "$path" ]; then
+		if cmp -s "$source" "$path" &&
+		   [ "$(stat -c '%a:%u:%g' "$path")" = "$(stat -c '%a:%u:%g' "$source")" ]; then
+			return 0
+		fi
+		if [ "$(stat -c '%h' "$path")" = 1 ]; then
+			cp -a "$source" "$path"
+			return
+		fi
+	fi
+	if [ -L "$source" ] && [ -L "$path" ] &&
+	   [ "$(readlink "$path")" = "$(readlink "$source")" ]; then
+		return 0
+	fi
+	rm -rf "$path" && mkdir -p "${path%/*}" && cp -a "$source" "$path"
+}
+
 hg1_reset_apply() (
-	local work path source service
-	hg1_reset_storage && hg1_reset_idle || return 1
+	local work path source service target
+	hg1_reset_storage && hg1_reset_idle && hg1_reset_boot_supported || return 1
 	[ -d "$HG1_RESET_PENDING" ] && [ ! -L "$HG1_RESET_PENDING" ] || return 1
 	umask 077
 	work=$(mktemp -d /tmp/hg1-factory-reset.XXXXXX) || return 1
@@ -156,26 +188,54 @@ hg1_reset_apply() (
 		case "$service" in ''|*[!a-zA-Z0-9_-]*) return 1 ;; esac
 		[ -x "/etc/init.d/$service" ] || return 1
 	done < "$work/services"
+	# First-boot scripts are normally deleted after they run. Replay them
+	# from RAM so restoring the settings does not first duplicate them on NOR.
+	[ ! -L /etc/uci-defaults ] && mkdir -p /etc/uci-defaults || return 1
+	rm -rf "$HG1_RESET_DEFAULTS" && mkdir -m 0700 "$HG1_RESET_DEFAULTS" || return 1
+	for path in /etc/uci-defaults/*; do
+		[ -f "$path" ] || [ -L "$path" ] || continue
+		hg1_reset_path "$path" && cp -a "$path" "$HG1_RESET_DEFAULTS/" || return 1
+	done
 	while read -r path source; do
-		# Skip unchanged files to limit writes to the overlay.
-		if [ ! -L "$source" ] && [ ! -L "$path" ] && [ -f "$source" ] &&
-			[ -f "$path" ] && cmp -s "$source" "$path" &&
-			[ "$(stat -c '%a:%u:%g' "$path")" = "$(stat -c '%a:%u:%g' "$source")" ]; then
-			continue
-		fi
-		if [ -L "$source" ] && [ -L "$path" ] &&
-			[ "$(readlink "$path")" = "$(readlink "$source")" ]; then
-			continue
-		fi
-		rm -rf "$path" || return 1
-		if [ -e "$source" ] || [ -L "$source" ]; then
-			mkdir -p "${path%/*}" && cp -a "$source" "$path" || return 1
-		fi
+		case "$path" in
+			/etc/uci-defaults/*) target="$HG1_RESET_DEFAULTS/${path##*/}" ;;
+			*) target="$path" ;;
+		esac
+		hg1_reset_restore "$target" "$source" || return 1
 	done < "$work/apply"
 	while IFS= read -r service; do
-		"/etc/init.d/$service" enable || return 1
+		"/etc/init.d/$service" enabled || "/etc/init.d/$service" enable || return 1
 	done < "$work/services"
-	sync
+	mount -o bind "$HG1_RESET_DEFAULTS" /etc/uci-defaults
+)
+
+hg1_reset_finish() {
+	local path source
+	[ -d "$HG1_RESET_PENDING" ] && [ -d "$HG1_RESET_DEFAULTS" ] || return 1
+	umount /etc/uci-defaults || return 1
+	# The normal boot script removes successful defaults from the RAM mount.
+	# Preserve any that need retrying and consume the original copies.
+	for path in /etc/uci-defaults/*; do
+		[ -e "$path" ] || [ -L "$path" ] || continue
+		hg1_reset_path "$path" || return 1
+		source="$HG1_RESET_DEFAULTS/${path##*/}"
+		[ -e "$source" ] || [ -L "$source" ] || rm -rf "$path" || return 1
+	done
+	for source in "$HG1_RESET_DEFAULTS"/*; do
+		[ -e "$source" ] || [ -L "$source" ] || continue
+		path="/etc/uci-defaults/${source##*/}"
+		hg1_reset_path "$path" && hg1_reset_restore "$path" "$source" || return 1
+	done
+	sync || return 1
 	rmdir "$HG1_RESET_PENDING" || return 1
 	sync
-)
+}
+
+hg1_reset_recovery() {
+	echo 'Factory settings could not be restored. Use the serial console to recover and reboot.' >&2
+	# Keep services out of a partial configuration while the marker is pending.
+	while :; do
+		/bin/ash </dev/console >/dev/console 2>&1
+		sleep 1
+	done
+}

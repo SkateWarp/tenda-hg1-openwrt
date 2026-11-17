@@ -1,0 +1,39 @@
+Allow helper definitions to opt out of automatic assignment. Keep SIP
+available to explicit firewall rules and zone selections.
+
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -1916,6 +1916,7 @@
+ 			name: [ "string", null, REQUIRED ],
+ 			description: [ "string" ],
+ 			module: [ "string" ],
++			automatic: [ "bool", "1" ],
+ 			family: [ "family" ],
+ 			proto: [ "protocol", null, PARSE_LIST | FLATTEN_LIST | NO_INVERT ],
+ 			port: [ "port", null, NO_INVERT ]
+@@ -2208,11 +2209,12 @@
+ 		if (zone.masq || zone.masq6)
+ 			zone.dflags.snat = true;
+ 
+-		if ((zone.auto_helper && !(zone.masq || zone.masq6)) || length(zone.helper)) {
++		let explicit_helpers = length(zone.helper);
++		if ((zone.auto_helper && !(zone.masq || zone.masq6)) || explicit_helpers) {
+ 			zone.dflags.helper = true;
+ 
+-			for (let helper in (length(zone.helper) ? zone.helper : this.state.helpers)) {
+-				if (!helper.available)
++			for (let helper in (explicit_helpers ? zone.helper : this.state.helpers)) {
++				if (!helper.available || (!explicit_helpers && !helper.automatic))
+ 					continue;
+ 
+ 				for (let proto in helper.proto) {
+--- a/root/usr/share/firewall4/helpers
++++ b/root/usr/share/firewall4/helpers
+@@ -66,6 +66,7 @@
+ 	option name 'sip'
+ 	option description 'SIP VoIP connection tracking'
+ 	option module 'nf_conntrack_sip'
++	option automatic '0'
+ 	option family 'any'
+ 	option proto 'udp'
+ 	option port '5060'
