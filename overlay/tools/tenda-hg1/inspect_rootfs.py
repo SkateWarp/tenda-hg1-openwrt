@@ -442,6 +442,10 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
           defaults == policy_src.read_bytes() and b'192.168.1.1' in defaults)
     check('wan_disabled_by_default', b"network.wan.proto='none'" in defaults and
           b"network.wan.auto='0'" in defaults)
+    policy_init = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1-network.init'
+    check('optional_optical_policy_loaded_only_with_driver',
+          root_read(root, 'etc/init.d/hg1-network') == policy_init.read_bytes() and
+          b'[ -d /sys/module/luna_gpon ] || return 0' in policy_init.read_bytes())
     check('kernel_storage_and_reset_hooks_present', all(
         name in files for name in ('lib/preinit/79_hg1_overlay',
                                    'lib/preinit/81_hg1_factory_reset',
