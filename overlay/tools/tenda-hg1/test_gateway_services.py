@@ -52,13 +52,18 @@ class GatewayServicePlan(unittest.TestCase):
     def test_missing_runtime_retires_iptv_and_preserves_voice(self):
         voice = dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32'])
         result = self.render(voice, dict(enabled='1', membership_vid='60', proto='dhcp'),
-                             installed=False, network={'hg1_iptv': {'.type': 'interface'}},
+                             installed=False, network={'hg1_iptv': {'.type': 'interface'},
+                                                       'wan': {'device': 'gpon0.60', 'proto': 'none'}},
                              firewall={'hg1_iptv_igmp': {'.type': 'rule'}})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('delete network.hg1_iptv\n', result.stdout)
         self.assertIn('delete firewall.hg1_iptv_igmp\n', result.stdout)
         self.assertIn('set network.hg1_voice.device=gpon0.40\n', result.stdout)
         self.assertNotIn('set network.hg1_iptv', result.stdout)
+        result = self.render(installed=False, network={'hg1_iptv': {'.type': 'interface'},
+                                                       'wan': {'device': 'gpon0.60', 'proto': 'none'}})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'delete network.hg1_iptv\n')
 
     def test_iptv_reinstall_keeps_existing_vlan_assignments(self):
         iptv = dict(enabled='1', membership_vid='60', data_vid='70', proto='dhcp')

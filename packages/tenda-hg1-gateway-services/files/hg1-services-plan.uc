@@ -140,7 +140,7 @@ if (ARGV[0] == 'router') {
         membership = vlan(iptv.membership_vid, 'IGMP membership VLAN');
         data = vlan(iptv.data_vid || iptv.membership_vid, 'multicast data VLAN');
     }
-    if (voice_dev == internet || membership == internet || data == internet ||
+    if ((internet && (voice_dev == internet || membership == internet || data == internet)) ||
         (voice_dev && (voice_dev == membership || voice_dev == data)))
         die('Voice and IPTV VLANs must use distinct interfaces from the Internet WAN\n');
     if (voice_dev) voice_service(voice, voice_dev);
