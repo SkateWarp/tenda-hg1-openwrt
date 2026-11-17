@@ -8,9 +8,11 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 UCODE=ROOT/'staging_dir/hostpkg/bin/ucode'
 SOURCE=ROOT/'package/utils/tenda-hg1-port-policy/files/hg1-vlan-render.uc'
+IPTV=SOURCE.with_name('hg1_iptv.uc')
 
 class VlanCompiler(unittest.TestCase):
-    def run_rules(self, rules, command='render', *, bridges=None, mode='router', network=None, services=None):
+    def run_rules(self, rules, command='render', *, bridges=None, mode='router', network=None,
+                  services=None, iptv_installed=True):
         with tempfile.TemporaryDirectory(prefix='hg1-vlan-') as temp:
             p=Path(temp)
             config = {
@@ -20,7 +22,7 @@ class VlanCompiler(unittest.TestCase):
             }
             (p/'uci.uc').write_text('const config = '+json.dumps(config)+""";
             export function cursor() {
-                return { get: (p,s,o) => config[p]?.[s]?.[o], get_all: (p,s) => config[p]?.[s],
+                return { get: (p,s,o) => config[p]?.[s]?.[o ?? '.type'], get_all: (p,s) => config[p]?.[s],
                     foreach: function(p,t,cb) {
                         for (let name in keys(config[p] ?? {})) {
                             let row = config[p][name];
@@ -29,6 +31,10 @@ class VlanCompiler(unittest.TestCase):
                     }
                 };
             }""")
+            proxy=p/'omcproxy'
+            if iptv_installed:
+                proxy.touch(mode=0o700)
+            (p/'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
             return subprocess.run([str(UCODE),'-L',temp+'/*.uc',str(SOURCE),command],text=True,capture_output=True)
     def rule(self, **kw):
         r=dict(enabled='1',direction='downstream',depth='2',outer_proto='802.1ad',outer_vid='100',inner_proto='802.1Q',inner_vid='20',operation='retag_inner',new_vid='30');r.update(kw);return r
@@ -109,7 +115,8 @@ class VlanCompiler(unittest.TestCase):
         self.assertEqual(self.run_rules([], bridges=['200'], mode='passthrough').stdout,'')
 
     def test_a_bridge_cannot_use_a_routed_vlan(self):
-        wan = {'wan': {'.type':'interface','device':'gpon0.20','proto':'pppoe','disabled':'1'}}
+        wan = {'wan': {'.type':'interface','device':'gpon0.20','proto':'pppoe','disabled':'1'},
+               'hg1_iptv': {'.type': 'interface'}}
         services = {'voice': {'enabled':'1','vid':'40'},
                     'iptv': {'enabled':'1','membership_vid':'60','data_vid':'70'}}
         for vid in ('20','40','60','70'):
@@ -119,6 +126,15 @@ class VlanCompiler(unittest.TestCase):
             self.assertEqual(r.stdout,'')
         wan['wan']['proto']='none'
         self.assertEqual(self.run_rules([], bridges=['20'],network=wan).returncode,0)
+
+    def test_saved_iptv_settings_allow_direct_bridge_without_active_runtime(self):
+        services = {'iptv': {'enabled':'1','membership_vid':'60','data_vid':'70'}}
+        for installed in (False, True):
+            result = self.run_rules([], bridges=['60', '70'], services=services,
+                                    iptv_installed=installed)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('vlan_id 60 action mirred egress redirect dev eth0', result.stdout)
+            self.assertIn('vlan_id 70 action mirred egress redirect dev gpon0', result.stdout)
 
     def test_invalid_duplicate_and_untagged_bridge_vids(self):
         for values in (['0'],['4095'],['3;echo'],['200','0200'],'200',['1']*33):

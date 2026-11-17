@@ -464,9 +464,13 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     check('factory_mac_initialization', root_read(root, 'etc/init.d/factory-mac') == init.read_bytes()
           and 'lib/functions/onu-identity.sh' in files)
     optional = ('gpon-provision', 'kmod-hg1-gpon', 'omci-mib', 'luci-app-hg1',
-                'ont-mongoose', 'tenda-hg1-gateway-services')
+                'ont-mongoose', 'tenda-hg1-gateway-services', 'tenda-hg1-iptv')
     optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
     check('optional_software_absent', not optional_installed, installed=optional_installed)
+    iptv_policy = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
+    check('iptv_policy_available_without_runtime',
+          root_read(root, 'usr/share/ucode/hg1_iptv.uc') == iptv_policy.read_bytes() and
+          'usr/libexec/hg1-omcproxy' not in files and 'etc/init.d/hg1-iptv' not in files)
     optical = [path for path in files if PurePosixPath(path).name in
                ('luna_gpon.ko', 'gpon_provision', '06-luna_gpon', 'luna-gpon', 'hg1-rtl8290b.bin')]
     check('optical_module_and_autostart_absent', not optical, optical=optical)

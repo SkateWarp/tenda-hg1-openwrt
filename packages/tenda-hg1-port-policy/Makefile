@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=11
+PKG_RELEASE:=12
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -12,7 +12,7 @@ define Package/tenda-hg1-port-policy
   SECTION:=base
   CATEGORY:=Base system
   TITLE:=Tenda HG1 network policy and VLAN services
-  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge +tc-tiny +kmod-hg1-vlan +ucode +ucode-mod-uci +firewall4 +ip-full +dnsmasq +jsonfilter
+  DEPENDS:=@TARGET_realtek_luna_taroko +base-files +kmod-nft-bridge +tc-tiny +kmod-hg1-vlan +ucode +ucode-mod-fs +ucode-mod-uci +firewall4 +ip-full +dnsmasq +jsonfilter
   PKGARCH:=all
 endef
 
@@ -46,6 +46,8 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DATA) ./files/98-hg1-half-bridge $(1)/etc/hotplug.d/iface/
 	$(INSTALL_DATA) ./files/half-bridge-*.nft $(1)/usr/share/hg1/
 	$(INSTALL_BIN) ./files/hg1-vlan $(1)/usr/sbin/hg1-vlan
+	$(INSTALL_DIR) $(1)/usr/share/ucode
+	$(INSTALL_DATA) ./files/hg1_iptv.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/hg1-vlan-render.uc $(1)/usr/libexec/hg1-vlan-render.uc
 endef

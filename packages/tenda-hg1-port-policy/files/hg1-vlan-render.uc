@@ -3,6 +3,7 @@
 // Only validated numeric fields and fixed enum tokens enter the tc batch.
 'use strict';
 import { cursor } from 'uci';
+import { iptv_configuration } from 'hg1_iptv';
 
 const multicast_mac = {
     ipv4_multicast: '01:00:5e:00:00:00/ff:ff:ff:80:00:00',
@@ -42,11 +43,11 @@ function bridge_vlans(config) {
         if (vid) routed[vid] = name;
     });
     let voice = config.get_all('hg1_services', 'voice') ?? {};
-    let iptv = config.get_all('hg1_services', 'iptv') ?? {};
+    let iptv = iptv_configuration(config).profile;
     if (voice.enabled == '1') routed[number(voice.vid, 4094, 'voice VID')] = 'Voice';
     if (iptv.enabled == '1') {
         routed[number(iptv.membership_vid, 4094, 'membership VID')] = 'IPTV membership';
-        routed[number(iptv.data_vid ?? iptv.membership_vid, 4094, 'multicast data VID')] = 'IPTV data';
+        routed[number(iptv.data_vid || iptv.membership_vid, 4094, 'multicast data VID')] = 'IPTV data';
     }
 
     let vids = [];

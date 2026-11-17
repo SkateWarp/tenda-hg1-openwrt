@@ -16,6 +16,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 UCODE = ROOT / 'staging_dir/hostpkg/bin/ucode'
 SOURCE = ROOT / 'package/utils/luci-app-hg1/root/hg1.uc'
+IPTV = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
 
 
 @unittest.skipUnless(UCODE.is_file(), 'Build the LuCI host ucode dependency first')
@@ -29,10 +30,13 @@ class LuCIRpc(unittest.TestCase):
         (self.root / 'uci.uc').write_text('''import { readfile } from 'fs';
 export function cursor() { let data = json(readfile('uci.json')); return {
     get: function(c,s,k) { return data.values[c + '.' + s + '.' + k]; },
+    get_all: function(c,s) { return data.sections?.[c + '.' + s]; },
     foreach: function(c,t,fn) { for (let rule in data.rules) fn(rule); }
 }; }
 ''')
         self.uci = {'values': {}, 'rules': []}
+        self.iptv = self.root / 'omcproxy'
+        (self.root / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(self.iptv)))
         self.defaults_reader = self.root/'identity-defaults-reader'
         self.defaults_reader.write_text('#!/bin/sh\ncat identity-defaults-output\nexit 0\n')
         self.defaults_reader.chmod(0o755)
@@ -85,6 +89,13 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertIsNone(status['calibration'])
         self.assertFalse(status['persistent'])
         self.assertTrue(all(value is None for value in status['optical'].values()))
+
+    def test_iptv_status_reflects_installation_and_saved_conflict(self):
+        self.uci['values'].update({'hg1.main.mode': 'router', 'hg1.main.bridge_vlan': ['70']})
+        self.uci['sections'] = {'hg1_services.iptv': {'enabled': '1', 'membership_vid': '60', 'data_vid': '70'}}
+        self.assertEqual(self.call('status')['iptv'], {'installed': False, 'conflict': None})
+        self.iptv.touch(mode=0o700)
+        self.assertEqual(self.call('status')['iptv'], {'installed': True, 'conflict': 70})
 
     def test_huawei_status_accepts_only_recognized_profile_and_typed_fields(self):
         health = self.root / 'proc/gpon_health'

@@ -76,7 +76,7 @@ return view.extend({
                 active.push(Number(wanVlan.formvalue(section)));
             if (uci.get('hg1_services', 'voice', 'enabled') === '1')
                 active.push(Number(uci.get('hg1_services', 'voice', 'vid')));
-            if (uci.get('hg1_services', 'iptv', 'enabled') === '1') {
+            if (st.iptv?.installed && st.iptv.conflict == null && uci.get('hg1_services', 'iptv', 'enabled') === '1') {
                 active.push(Number(uci.get('hg1_services', 'iptv', 'membership_vid')));
                 active.push(Number(uci.get('hg1_services', 'iptv', 'data_vid')));
             }

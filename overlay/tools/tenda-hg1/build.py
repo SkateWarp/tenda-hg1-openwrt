@@ -163,7 +163,8 @@ def configure():
                      'CONFIG_PACKAGE_gpon-factory-data=y', 'CONFIG_PACKAGE_omci-mib=m',
                      'CONFIG_PACKAGE_uhttpd-mod-ubus=y', 'CONFIG_PACKAGE_rpcd=y',
                      'CONFIG_KERNEL_IPV6=m', 'CONFIG_KERNEL_IP_MROUTE=y',
-                     'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m'):
+                     'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m',
+                     'CONFIG_PACKAGE_tenda-hg1-iptv=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)
     for excluded in ('CONFIG_PACKAGE_onu-cwmp',):

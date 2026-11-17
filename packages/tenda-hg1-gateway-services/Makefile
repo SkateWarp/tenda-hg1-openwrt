@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omcproxy
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=$(PROJECT_GIT)/project/omcproxy.git
 PKG_SOURCE_DATE:=2026-03-07
@@ -17,9 +17,17 @@ include $(INCLUDE_DIR)/cmake.mk
 define Package/tenda-hg1-gateway-services
   SECTION:=net
   CATEGORY:=Network
-  TITLE:=Routed voice and IPTV services
-  DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-port-policy +libubox +libubus +ucode +ucode-mod-uci
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=8)
+  TITLE:=Routed service configuration
+  DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-port-policy +ucode +ucode-mod-uci
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=12)
+endef
+
+define Package/tenda-hg1-iptv
+  SECTION:=net
+  CATEGORY:=Network
+  TITLE:=IPTV multicast and IGMP proxy
+  DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +libubox +libubus
+  EXTRA_DEPENDS:=tenda-hg1-gateway-services (>=$(PKG_VERSION)-r$(PKG_RELEASE))
 endef
 
 define Package/tenda-hg1-gateway-services/conffiles
@@ -29,13 +37,51 @@ endef
 CMAKE_OPTIONS += -DWITH_LIBUBOX=1
 
 define Package/tenda-hg1-gateway-services/install
-	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/usr/libexec
+	$(INSTALL_DIR) $(1)/etc/config $(1)/usr/libexec
 	$(INSTALL_CONF) ./files/hg1_services $(1)/etc/config/
 	$(call Hg1/InstallFactoryFile,$(1),/etc/config/hg1_services,tenda-hg1-gateway-services)
-	$(INSTALL_BIN) ./files/hg1-iptv.init $(1)/etc/init.d/hg1-iptv
-	$(call Hg1/EnableFactoryServices,$(1),hg1-iptv,tenda-hg1-gateway-services)
 	$(INSTALL_BIN) ./files/hg1-services-plan.uc $(1)/usr/libexec/
+endef
+
+define Package/tenda-hg1-iptv/install
+	$(INSTALL_DIR) $(1)/etc/init.d $(1)/usr/libexec
+	$(INSTALL_BIN) ./files/hg1-iptv.init $(1)/etc/init.d/hg1-iptv
+	$(call Hg1/EnableFactoryServices,$(1),hg1-iptv,tenda-hg1-iptv)
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/omcproxy $(1)/usr/libexec/hg1-omcproxy
 endef
 
+# The previous gateway APK owned the proxy and its init script. Stop it while
+# that script is still available. Its configuration stays with this package.
+define Package/tenda-hg1-gateway-services/preinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] && [ "$${PKG_UPGRADE:-}" = 1 ] || exit 0
+grep -Fxq /etc/init.d/hg1-iptv /lib/apk/packages/tenda-hg1-gateway-services.list || exit 0
+/etc/init.d/hg1-iptv stop
+/etc/init.d/hg1-iptv disable
+endef
+
+define Package/tenda-hg1-gateway-services/postinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] || exit 0
+[ ! -x /usr/libexec/hg1-omcproxy ] || exit 0
+[ "$$(uci -q get network.hg1_iptv)" = interface ] || exit 0
+/etc/init.d/hg1-network reload || logger -t hg1-iptv 'Could not withdraw the old bundled IPTV policy'
+endef
+
+define Package/tenda-hg1-iptv/postinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] || exit 0
+[ "$$(uci -q get hg1.main.mode)" = router ] || exit 0
+[ "$$(uci -q get hg1_services.iptv.enabled)" = 1 ] || exit 0
+/etc/init.d/hg1-network reload || logger -t hg1-iptv 'Could not apply the saved IPTV profile'
+endef
+
+define Package/tenda-hg1-iptv/postrm
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT:-}" ] || exit 0
+[ "$$(uci -q get network.hg1_iptv)" = interface ] || exit 0
+/etc/init.d/hg1-network reload || logger -t hg1-iptv 'Could not withdraw the IPTV policy'
+endef
+
 $(eval $(call BuildPackage,tenda-hg1-gateway-services))
+$(eval $(call BuildPackage,tenda-hg1-iptv))

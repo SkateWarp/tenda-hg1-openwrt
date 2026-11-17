@@ -9,14 +9,21 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 UCODE = ROOT / 'staging_dir/hostpkg/bin/ucode'
 SOURCE = ROOT / 'package/utils/tenda-hg1-gateway-services/files/hg1-services-plan.uc'
+IPTV = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
 
 
 class GatewayServicePlan(unittest.TestCase):
-    def render(self, voice=None, iptv=None, *, mode='router', network=None, firewall=None):
+    def render(self, voice=None, iptv=None, *, mode='router', network=None, firewall=None,
+               installed=True, bridges=None):
         with tempfile.TemporaryDirectory(prefix='hg1-services-') as temp:
             path = Path(temp)
-            config = {'network': network or {'wan': {'.type': 'interface', 'device': 'gpon0.20'}},
+            config = {'hg1': {'main': {'mode': mode, 'bridge_vlan': bridges}},
+                      'network': network or {'wan': {'.type': 'interface', 'device': 'gpon0.20'}},
                       'firewall': firewall or {}, 'hg1_services': {'voice': voice, 'iptv': iptv}}
+            proxy = path / 'omcproxy'
+            if installed:
+                proxy.touch(mode=0o700)
+            (path / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
             (path / 'uci.uc').write_text('let db = ' + json.dumps(config) + """; export function cursor() {
                 return { get_all: (p, s) => db[p]?.[s], get: (p, s, o) => o ?
                     db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'] };
@@ -41,6 +48,33 @@ class GatewayServicePlan(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('network.hg1_iptv_link.ports=gpon0.60', result.stdout)
         self.assertNotIn('network.hg1_iptv_data', result.stdout)
+
+    def test_missing_runtime_retires_iptv_and_preserves_voice(self):
+        voice = dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32'])
+        result = self.render(voice, dict(enabled='1', membership_vid='60', proto='dhcp'),
+                             installed=False, network={'hg1_iptv': {'.type': 'interface'}},
+                             firewall={'hg1_iptv_igmp': {'.type': 'rule'}})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('delete network.hg1_iptv\n', result.stdout)
+        self.assertIn('delete firewall.hg1_iptv_igmp\n', result.stdout)
+        self.assertIn('set network.hg1_voice.device=gpon0.40\n', result.stdout)
+        self.assertNotIn('set network.hg1_iptv', result.stdout)
+
+    def test_iptv_reinstall_keeps_existing_vlan_assignments(self):
+        iptv = dict(enabled='1', membership_vid='60', data_vid='70', proto='dhcp')
+        cases = [
+            {'bridges': ['0060']},
+            {'network': {'wan': {'device': 'gpon0.70', 'proto': 'pppoe'}}},
+            {'voice': {'enabled': '1', 'vid': '60', 'proto': 'dhcp', 'route': ['203.0.113.8/32']}},
+        ]
+        for assignments in cases:
+            with self.subTest(assignments=assignments):
+                result = self.render(iptv=iptv, **assignments)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn('network.hg1_iptv', result.stdout)
+        result = self.render(iptv=iptv, bridges=['80'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('set network.hg1_iptv_link.ports=gpon0.60\n', result.stdout)
 
     def test_non_router_retires_only_its_managed_sections(self):
         for mode in ('passthrough', 'half_bridge'):

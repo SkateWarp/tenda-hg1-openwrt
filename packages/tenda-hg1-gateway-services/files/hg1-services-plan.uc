@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 'use strict';
 import { cursor } from 'uci';
+import { iptv_configuration } from 'hg1_iptv';
 
 const config = cursor();
 const plan = [];
@@ -129,14 +130,15 @@ for (let id in ['hg1_voice', 'hg1_voice_dhcp', 'hg1_lan_voice', 'hg1_iptv', 'hg1
 
 if (ARGV[0] == 'router') {
     let voice = config.get_all('hg1_services', 'voice') ?? {};
-    let iptv = config.get_all('hg1_services', 'iptv') ?? {};
-    let internet = config.get('network', 'wan', 'device') ?? 'gpon0';
+    let iptv = iptv_configuration(config).profile;
+    let wan = config.get_all('network', 'wan') ?? {};
+    let internet = wan.proto != 'none' ? wan.device ?? 'gpon0' : null;
     let voice_dev, membership, data;
     if (flag(voice.enabled ?? '0', 'voice enable') == '1')
         voice_dev = vlan(voice.vid, 'voice VLAN');
     if (flag(iptv.enabled ?? '0', 'IPTV enable') == '1') {
         membership = vlan(iptv.membership_vid, 'IGMP membership VLAN');
-        data = vlan(iptv.data_vid ?? iptv.membership_vid, 'multicast data VLAN');
+        data = vlan(iptv.data_vid || iptv.membership_vid, 'multicast data VLAN');
     }
     if (voice_dev == internet || membership == internet || data == internet ||
         (voice_dev && (voice_dev == membership || voice_dev == data)))

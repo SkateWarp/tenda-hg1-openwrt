@@ -4,6 +4,7 @@
 'use strict';
 import { open, rename, unlink, chmod, popen } from 'fs';
 import { cursor } from 'uci';
+import { iptv_configuration } from 'hg1_iptv';
 
 function textfile(path, limit) {
     let f = open(path, 'r');
@@ -66,6 +67,7 @@ function status() {
         if (i == 4 && !(runtime?.rx_power_01uw > 0)) valid = false;
         optical[names[i]] = valid ? value / scale[i] : null;
     }
+    let iptv = iptv_configuration(c);
     return {
         board: trim(textfile('/tmp/sysinfo/board_name', 128) || 'unknown'),
         persistent: match(textfile('/proc/mounts', 32768) || '', /\S+ \/overlay jffs2 rw[, ]/) != null,
@@ -74,6 +76,7 @@ function status() {
         hardware_qualified: false,
         driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),
         half_bridge: jsonfile('/var/run/hg1-half-bridge/status.json', 256),
+        iptv: { installed: iptv.installed, conflict: iptv.conflict },
         health: health,
         optical: optical,
         runtime: runtime,

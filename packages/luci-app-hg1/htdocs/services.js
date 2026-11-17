@@ -2,13 +2,17 @@
 'require view';
 'require form';
 'require uci';
+'require rpc';
+
+var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
 
 return view.extend({
     load: function() {
-        return Promise.all([uci.load('hg1_services'), uci.load('hg1')]);
+        return Promise.all([uci.load('hg1_services'), uci.load('hg1'), callStatus()]);
     },
 
-    render: function() {
+    render: function(data) {
+        var iptvStatus = data[2].iptv || {};
         var map = new form.Map('hg1_services', _('Routed services'),
             _('Connect voice and IPTV services alongside the Internet connection in router mode.'));
 
@@ -66,19 +70,28 @@ return view.extend({
         nat.retain = true;
         nat.rmempty = false;
 
-        var iptv = service('iptv', _('IPTV'));
-        vlan(iptv, 'membership_vid', _('IGMP membership VLAN'),
-            _('The service obtains its IPv4 address here and sends membership reports through this VLAN.'));
-        var data = vlan(iptv, 'data_vid', _('Multicast data VLAN'),
-            _('Leave empty when streams and membership share a VLAN.'));
-        data.rmempty = true;
-        addresses(iptv);
+        if (iptvStatus.installed) {
+            var iptv = service('iptv', _('IPTV'));
+            vlan(iptv, 'membership_vid', _('IGMP membership VLAN'),
+                _('The service obtains its IPv4 address here and sends membership reports through this VLAN.'));
+            var dataVlan = vlan(iptv, 'data_vid', _('Multicast data VLAN'),
+                _('Leave empty when streams and membership share a VLAN.'));
+            dataVlan.rmempty = true;
+            addresses(iptv);
+        }
 
         return map.render().then(function(node) {
-            if (uci.get('hg1', 'main', 'mode') === 'router')
-                return node;
-            return E('div', {}, [E('p', { 'class': 'alert-message warning' },
-                _('Routed services are used when the operating mode is Router.')), node]);
+            var notices = [];
+            if (uci.get('hg1', 'main', 'mode') !== 'router')
+                notices.push(E('p', { 'class': 'alert-message warning' },
+                    _('Routed services are used when the operating mode is Router.')));
+            if (!iptvStatus.installed)
+                notices.push(E('p', { 'class': 'alert-message' },
+                    _('Install the IPTV package from System → Software to configure multicast routing.')));
+            else if (iptvStatus.conflict != null)
+                notices.push(E('p', { 'class': 'alert-message warning' },
+                    _('IPTV is inactive because VLAN %s is assigned to another service. Choose an available VLAN.').format(iptvStatus.conflict)));
+            return E('div', {}, notices.concat(node));
         });
     }
 });
