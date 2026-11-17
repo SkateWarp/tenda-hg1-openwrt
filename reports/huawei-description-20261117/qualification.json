@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "compiled_source": "5736dffca8d402078ee537f22b4b1bf47294c86b",
+  "source_manifest_sha256": "2cc9f34d29cbb99c9bbdf096babb7c4d56b3842366fdcdefdd5b36033683fc08",
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_files": 412,
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "artifacts": {
+    "kernel": {
+      "bytes": 1346770,
+      "path": "unsigned-kernel.bin",
+      "sha256": "5bbf85923afd5cc0fcafc97016261ee7992d20dead8b4620e08b36fdb7b4427e"
+    },
+    "rootfs": {
+      "bytes": 3698824,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "c486f830573d7e1fd18e9cc6d820b5549f0c61cca1689201eff1f747b6d3cb22"
+    },
+    "dtb": {
+      "bytes": 4165,
+      "path": "board.dtb",
+      "sha256": "47732a6f3aeffc314f690987a380e4020073bf29bdcb7a3bb691e21ebaa17736"
+    },
+    "sysupgrade": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "cdce313bb18c0ad0136172a89dc907a1cca8042f54896643e2e19a6f8d55abbc"
+    }
+  },
+  "same_kernel_and_board_as_previous_release": true,
+  "module_upgrade": {
+    "status": "PASS",
+    "r2_module_sha256": "46f0e199d16ed22cf53f3a5e84e97ab39b155fb17717f84edab08b8ce798afe8",
+    "r3_module_sha256": "a42ebcf0a1b625e989662d24716771a15ae2b8fb8fd14c7e0a963ec18ecdcb33",
+    "r3_apk_sha256": "d623d9d65a9c9a2eab5aff90fb9cfbb5083f6c5eb92a67c7f04453b263273cc9",
+    "upgrade_applied": true
+  },
+  "signed_packages": {
+    "kmod-hg1-gpon-6.18.63-r3.apk": {
+      "bytes": 168050,
+      "sha256": "d623d9d65a9c9a2eab5aff90fb9cfbb5083f6c5eb92a67c7f04453b263273cc9"
+    },
+    "gpon-provision-1-r19.apk": {
+      "bytes": 26628,
+      "sha256": "87f9a1fb4245451903b842cee55f451199af64d5c38659d9d3e47c31d40a547b"
+    },
+    "luci-app-hg1-29.apk": {
+      "bytes": 24916,
+      "sha256": "68c49c350adceb5a75b46739635d7250d87dddd61defb5c671d173ef698a5ed4"
+    },
+    "tenda-hg1-port-policy-16.apk": {
+      "bytes": 16308,
+      "sha256": "098f6633a8c6c29bc935e5dd31813ac4896501e0dfa5660f6555d0369e911a6f"
+    }
+  },
+  "optional_package_count": 11,
+  "native_and_big_endian_mips_omci_suites": 5,
+  "qemu_install_checks": [
+    "The Ethernet base has LuCI and leaves GPON and its RPC object uninstalled",
+    "APK installs the signed provisioning and LuCI packages through their normal scripts",
+    "The LuCI package registers the GPON RPC interface in the same boot",
+    "The new installation records optical startup as disabled",
+    "LuCI still responds after package installation"
+  ],
+  "qemu_reset": {
+    "retained_versions": {
+      "gpon-provision": "1-r19",
+      "kmod-hg1-gpon": "6.18.63-r3",
+      "kmod-hg1-sip-nat": "6.18.63-r1",
+      "libpthread": "1.2.5-r5",
+      "luci-app-hg1": "29",
+      "omci-mib": "1-r3",
+      "ont-mongoose": "2026.11.12-r2",
+      "pppoe-discovery": "2.5.2-r3",
+      "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r9",
+      "tenda-hg1-iptv": "2026.03.07~3abb601a-r9",
+      "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r4"
+    },
+    "gpon_module_sha256": "a42ebcf0a1b625e989662d24716771a15ae2b8fb8fd14c7e0a963ec18ecdcb33",
+    "defaults_restored": true,
+    "sip_proxy_archive_sha256": "179b2eb7be5c330303e2cb56f1b04f1cf055c69790a131cc03e9e634494d1bdf",
+    "resumed_after_interruption": true,
+    "reclaimed_user_configuration": true,
+    "ready_for_next_reset": true,
+    "optical_startup_disabled": true
+  },
+  "qemu_near_full_module_replacement": {
+    "status": "UPGRADE_REFUSED",
+    "update_exit_code": 1,
+    "before_update": {
+      "total_kib": 1024,
+      "used_kib": 968,
+      "available_kib": 56
+    },
+    "after_update": {
+      "total_kib": 1024,
+      "used_kib": 984,
+      "available_kib": 40
+    },
+    "new_module_published": false,
+    "old_module_retained": true,
+    "reset_reserve_retained": true
+  },
+  "physical_image_validation": {
+    "status": "PASS",
+    "tested_commit": "5736dffca8d402078ee537f22b4b1bf47294c86b",
+    "physical_source": "9956bf6f4308f37a06fd64737015950187240801",
+    "image": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "cdce313bb18c0ad0136172a89dc907a1cca8042f54896643e2e19a6f8d55abbc"
+    },
+    "physical_installed_gpon_version": "6.18.63-r1",
+    "physical_available_kib": 48,
+    "physical_optical_state": {
+      "driver_ready": "1",
+      "activation_ready": "1",
+      "init_error": "0",
+      "onu_state": "1",
+      "los": "1",
+      "nic_reset_pending": "0"
+    },
+    "sysupgrade_test_exit_code": 0,
+    "original_boot_continues": true,
+    "temporary_image_removed": true,
+    "all_seven_mtd_hashes_unchanged": true,
+    "at_utc": "2026-11-17T14:59:28.039819+00:00"
+  },
+  "physical_driver_ram_results": "physical-ram.json",
+  "physical_live_olt_tested": false,
+  "glm_review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ],
+    "completed_utc": "2026-11-17T14:41:38.438456+00:00"
+  }
+}
