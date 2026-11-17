@@ -17,7 +17,7 @@ uci -q set luci.apply.rollback='180'
 uci -q set luci.apply.timeout='10'
 uci -q set gpon.wan_auto.enabled='0'
 uci -q set gpon.optical='optical'
-uci -q set gpon.optical.enabled='1'
+uci -q set gpon.optical.enabled='0'
 uci -q commit uhttpd
 uci -q commit luci
 uci -q commit gpon

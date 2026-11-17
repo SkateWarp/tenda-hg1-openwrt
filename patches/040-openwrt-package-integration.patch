@@ -501,7 +501,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..0b00cd7b6756cfba9584d95a400a48cd29fd2143 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..5723e750dfd8e043d61ca75ecc4eb68cb004942a 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,17 +6,27 @@ include $(TOPDIR)/rules.mk
@@ -510,7 +510,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..0b00cd7b6756cfba9584d95a400a48cd
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=16
++PKG_RELEASE:=17
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -605,7 +605,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..0b00cd7b6756cfba9584d95a400a48cd
  $(eval $(call BuildPackage,gpon-provision))
 +$(eval $(call BuildPackage,gpon-factory-data))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e5d036052ee1a9815f757061df23ccf4bb251ab5 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..4ea72593fc887fc8e84d0785f160ad57a19f6bb1 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -6,6 +6,9 @@
@@ -945,7 +945,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e5d036052ee1a9815f757061df23ccf4
 +	local enabled hash previous runtime
 +	hg1_optics_blocked || return 1
 +	config_load gpon
-+	config_get enabled optical enabled 1
++	config_get enabled optical enabled 0
 +	[ "$enabled" = 1 ] || return 1
 +	runtime=$(cat "$HG1_RUNTIME" 2>/dev/null) || return 1
 +	printf '%s\n' "$runtime" | grep -q '"recovery":{' || return 1
@@ -969,7 +969,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..e5d036052ee1a9815f757061df23ccf4
 +	local enabled policy hash previous runtime
 +	HG1_OPTICAL_START_SENT=0
 +	config_load gpon
-+	config_get enabled optical enabled 1
++	config_get enabled optical enabled 0
 +	config_get policy optical recovery automatic
 +	case "$enabled" in 0|1) ;; *) log "Invalid HG1 optical startup setting"; return 1 ;; esac
 +	case "$policy" in manual|automatic) ;; *) log "Invalid optical recovery policy"; return 1 ;; esac

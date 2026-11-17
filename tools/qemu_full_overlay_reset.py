@@ -25,6 +25,8 @@ def main():
                         help='Interrupt the reset in QEMU just before clearing its persistent marker')
     parser.add_argument('--near-full', action='store_true',
                         help='Fill the overlay with disposable user configuration before reset')
+    parser.add_argument('--expect-optics-off', action='store_true',
+                        help='Restore the packaged defaults over a saved enabled optical setting')
     args = parser.parse_args()
     filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs)
     manifest = json.loads((args.feed / 'package-feed.json').read_text())
@@ -91,6 +93,8 @@ def main():
         vm.run('uci set system.@system[0].hostname=full-overlay-reset-test && uci commit system && '
                'uci set hg1_services.iptv.enabled=1 && uci commit hg1_services && '
                "echo 'synthetic edit' > /etc/omci-mib.conf")
+        if args.expect_optics_off:
+            vm.run('uci set gpon.optical=optical && uci set gpon.optical.enabled=1 && uci commit gpon')
         if args.near_full:
             vm.run('rm -f /etc/config/dhcp')
             available = capacity()['available_kib']
@@ -141,6 +145,9 @@ def main():
             vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp && {prepared}')
             report['reset_proof']['reclaimed_user_configuration'] = True
             report['reset_proof']['ready_for_next_reset'] = True
+        if args.expect_optics_off:
+            vm.run('test "$(uci -q get gpon.optical.enabled)" = 0')
+            report['reset_proof']['optical_startup_disabled'] = True
         print(f'PASS All {len(optional)} optional APK versions and the optical module file survived factory reset',
               flush=True)
         report['status'] = 'PASS'

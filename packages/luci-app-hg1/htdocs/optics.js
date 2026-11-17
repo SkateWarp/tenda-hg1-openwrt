@@ -77,7 +77,7 @@ return view.extend({
         var m = new form.Map('gpon', _('Identity and optics'),
             _('Calibration comes from this device’s factory data. Identity overrides are stored in the writable configuration and never rewrite factory data. The saved identity is applied when the optical service starts.'));
         var s = m.section(form.NamedSection, 'optical', 'optical', _('Optical operation')), o;
-        o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = '1'; o.rmempty = false;
+        o = s.option(form.Flag, 'enabled', _('Enable optical startup')); o.default = o.disabled; o.rmempty = false;
         o.description = _('Local optical driver setting; no OMCI ME. Disabling stops optical transmission.');
         o = s.option(form.ListValue, 'recovery', _('Recovery policy'));
         o.value('automatic', _('Automatic')); o.value('manual', _('Manual'));

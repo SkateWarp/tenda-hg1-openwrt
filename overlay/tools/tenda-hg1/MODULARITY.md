@@ -16,6 +16,8 @@ Boot, flash access, Ethernet, GPON and the L34 engine still depend on the platfo
 
 The image includes `apk-mbedtls` and the standard LuCI Software page. A signed local APK can be uploaded through System → Software → Upload Package. APK verifies the package against the public build key already included in the image. The private signing key remains on the build host. The Git commit signature and the APK signature are separate checks with separate keys.
 
+Installing GPON support loads the driver and leaves the transceiver inhibited. Enable optical startup under GPON → Identity and optics to activate it. Factory reset restores the disabled preference. Package upgrades preserve the user's saved choice.
+
 Use the APKs supplied with the matching private firmware release. The image does not enable the generic rolling OpenWrt repositories: their target, Lexra instruction assumptions or kernel ABI can differ from this pinned build. The release includes the complete matching package set and a signed `packages.adb` index. A separately hosted compatible repository can be configured in `customfeeds.list`; no account token or private release credential is embedded in the firmware.
 
 Application updates do not rewrite the kernel or SquashFS. APK stores the changed files in the writable JFFS2 overlay, which has a capacity of 1 MiB on this board. Check the free space shown in LuCI before adding or updating software. An update to a service may briefly restart that service. Reboot through LuCI after updating the HG1 control or optical packages so that every resident service loads the new code; this does not reinstall the firmware. A full firmware update remains appropriate when updating the kernel or consolidating several application changes into the read-only image.
