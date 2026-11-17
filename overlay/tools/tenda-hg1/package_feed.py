@@ -20,7 +20,8 @@ def main():
     parser.add_argument('destination', type=Path)
     parser.add_argument('--include', type=Path, action='append', default=[],
                         help='add an optional APK from this build; may be repeated')
-    dest = parser.parse_args().destination.resolve()
+    args = parser.parse_args()
+    dest = args.destination.resolve()
     if dest.exists():
         parser.error('use a new output directory')
     manifest = json.loads((ROOT/'artifacts/hg1/build-manifest.json').read_text())

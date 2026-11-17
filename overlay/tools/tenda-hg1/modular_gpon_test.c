@@ -14,7 +14,7 @@ struct rtl9602c_eth {
     void *pon_tx_disable;
     struct net_device *wan_ndev;
     void *sw;
-    bool hw_up, rx_binding_required;
+    bool hw_up, rx_binding_required, pon_vlan_filter_ok;
 };
 struct luna_gpon_nic_ops {
     int (*luna_gpon_nic_reset_begin)(void);
@@ -26,6 +26,7 @@ struct luna_gpon_nic_ops {
     void (*luna_omci_detach)(void *);
     void (*luna_omci_set_wan_mac)(const u8 *);
     void (*luna_gpon_packet_enable)(bool);
+    void (*luna_gpon_vlan_filter_ok)(bool);
 };
 
 #define IS_MODULE(x) 1
@@ -47,7 +48,7 @@ static const int rtl9602c_eth_omci_send, rtl9602c_eth_tx_idle, rtl9602c_uni_admi
 static bool hg1_vlan_passthrough;
 static unsigned int omci_mds_seed = 89;
 static int attach_error, start_error, reset_error;
-static bool pause_start;
+static bool pause_start, vlan_filter_confirmed;
 static sem_t worker_entered, resume_start, starting;
 static atomic_uint attached, detached, started, linked, stopped, begins, ends, aborts;
 
@@ -79,6 +80,7 @@ static void detach(void *ep)
 
 static void set_mac(const u8 *mac) { assert(mac == wan.dev_addr); }
 static void enable_packets(bool enable) { assert(enable); }
+static void set_vlan_filter(bool valid) { vlan_filter_confirmed = valid; }
 static int begin(void) { begins++; return reset_error; }
 static void end(void) { ends++; }
 static void abort_reset(void) { aborts++; }
@@ -87,6 +89,7 @@ static int shutdown_pon(void) { assert(rtl9602c_pon_terminal); stopped++; return
 static int start(void)
 {
     assert(!rtl9602c_pon_present());
+    assert(vlan_filter_confirmed == (nic.hw_up && nic.pon_vlan_filter_ok));
     started++;
     if (pause_start) {
         assert(!sem_post(&starting));
@@ -100,6 +103,7 @@ static const struct luna_gpon_nic_ops ops = {
     .luna_gpon_nic_reset_abort = abort_reset, .luna_gpon_shutdown = shutdown_pon,
     .luna_omci_attach_rx = attach, .luna_omci_detach = detach,
     .luna_omci_set_wan_mac = set_mac, .luna_gpon_packet_enable = enable_packets,
+    .luna_gpon_vlan_filter_ok = set_vlan_filter,
 };
 
 static void *attach_thread(void *result)
@@ -144,6 +148,7 @@ int main(void)
     assert(!sem_wait(&worker_entered));
     assert(started == 1 && !rtl9602c_pon_present());
     nic.hw_up = true;
+    nic.pon_vlan_filter_ok = true;
     rtl9602c_nic_reset_done(true);
     assert(!sem_wait(&starting));
     assert(!ends && !rtl9602c_pon_present());
