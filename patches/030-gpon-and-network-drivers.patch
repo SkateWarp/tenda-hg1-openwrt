@@ -3304,15 +3304,16 @@ index 12e5cff4c4a2f794dfa77a090872c02dd5847687..da0730085e0bac7ad0763c172d86ad82
  			return -EOPNOTSUPP;
  		if (!e->provisioned || !gpon_edge_same_iface(&edge, &e->edge)) {
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1c24a09fa 100644
+index b0e62d02bac67f68200d4c2e5bf8802785be8612..fa45d0af486f4c6d00d123b591d05398178d4acf 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-@@ -6,15 +6,21 @@
+@@ -6,15 +6,22 @@
  #include <linux/leds.h>
  #include <linux/firmware.h>
  #include <linux/mutex.h>
 +#include <linux/reboot.h>
  #include <linux/spinlock.h>
++#include <linux/unaligned.h>
  #include <gpon_omci_core.h>
  #include <gpon_omci_me.h>
 +#include <gpon_omci_policy.h>
@@ -3329,7 +3330,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  #include <gpon_range_gate.h>
  #include <gn25l95_cal_logic.h>
  #include "gpon_sn.h"	/* the common G.984.3 ONU-SN codec */
-@@ -58,6 +64,7 @@
+@@ -58,6 +65,7 @@
  #include "luna_wan_vlan.h"
  #include "luna_eth_regs.h"	/* SOC_SW_ENABLE + the family register map */
  #include "luna_ponmac.h"		/* clean-room family PON-MAC/SerDes bring-up lib */
@@ -3337,7 +3338,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  /* The GPON/protocol log: a ring read at /proc/gpon_log, never printk (operator,
   * 2026-10-07: dmesg is for the device itself). Protocol events run in the FSM
-@@ -147,11 +154,12 @@ static_assert(GEM_US_PORT_MAP_STRIDE == 4u,
+@@ -147,11 +155,12 @@ static_assert(GEM_US_PORT_MAP_STRIDE == 4u,
   * dev/MEASURED-luna_gpon.c.md sec 3. */
  #define GPON_OMCC_PHYS_QID	((unsigned int)swc->omcc_phys_qid)
  #define GPON_OMCC_TCONT		16	/* the OMCC's T-CONT index; same on both dies */
@@ -3355,7 +3356,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  #define LUNA_DATA_SETTLE_TICKS	50	/* ~0.5 s of polls: the binding holds still before it is installed */
  
  /* PLOAM message path (G.984.3 management channel driving the ...
-@@ -187,6 +195,20 @@ static bool gpon_sn_differs(const char *s);	/* defined below; parsed-byte compar
+@@ -187,6 +196,20 @@ static bool gpon_sn_differs(const char *s);	/* defined below; parsed-byte compar
  static char *onu_sn = "";
  static DEFINE_MUTEX(bosa_lock);
  static bool luna_driver_ready, luna_activation_ready, luna_stopping;
@@ -3376,7 +3377,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static bool bosa_gn_identified, bosa_ux_identified, bosa_cal_ready;
  static int bosa_cal_error;
  static int luna_optical_init_error;
-@@ -199,7 +221,11 @@ static void luna_omci_identity_reset(const u8 sn[8]);
+@@ -199,7 +222,11 @@ static void luna_omci_identity_reset(const u8 sn[8]);
  static void luna_data_suspend(void);
  static void luna_omci_seq_show(struct seq_file *s);
  static int luna_data_retire(void);
@@ -3389,7 +3390,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static int luna_queue_drain(u8 qid);
  static void luna_queue_arm(u8 qid);
  static void luna_us_classify_edge(void);
-@@ -317,7 +343,7 @@ static void luna_ploam_capture(enum gpon_olt_dir dir, const u8 *m, unsigned int
+@@ -317,7 +344,7 @@ static void luna_ploam_capture(enum gpon_olt_dir dir, const u8 *m, unsigned int
  static int onu_sn_set(const char *val, const struct kernel_param *kp)
  {
  	u8 parsed[8];
@@ -3398,7 +3399,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	int ret;
  
  	/* Validate before publishing either the string or the on-wire identity. */
-@@ -326,11 +352,18 @@ static int onu_sn_set(const char *val, const struct kernel_param *kp)
+@@ -326,11 +353,18 @@ static int onu_sn_set(const char *val, const struct kernel_param *kp)
  		return -EINVAL;
  	mutex_lock(&bosa_lock);
  	changed = gpon_sn_differs(val);
@@ -3418,7 +3419,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		ret = luna_quiesce_locked();
  		if (ret)
  			goto out;
-@@ -346,12 +379,21 @@ static int onu_sn_set(const char *val, const struct kernel_param *kp)
+@@ -346,12 +380,21 @@ static int onu_sn_set(const char *val, const struct kernel_param *kp)
  	if (changed) {
  		memcpy(gpon_sn_bytes, parsed, sizeof(parsed));
  		gpon_sn_changed = true;
@@ -3441,7 +3442,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		ret = luna_activate_locked(changed);
  out:
  	luna_resume_poll();
-@@ -377,18 +419,33 @@ static DEFINE_SPINLOCK(luna_pwd_lock);
+@@ -377,18 +420,33 @@ static DEFINE_SPINLOCK(luna_pwd_lock);
  static int onu_password_set(const char *val, const struct kernel_param *kp)
  {
  	u8 pwd[GPON_PLOAM_PASSWORD_LEN];
@@ -3477,7 +3478,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  static const struct kernel_param_ops onu_password_ops = {
  	.set = onu_password_set,
-@@ -400,11 +457,16 @@ MODULE_PARM_DESC(onu_password, "G.984.3 PLOAM Password: up to 10 printable chara
+@@ -400,11 +458,16 @@ MODULE_PARM_DESC(onu_password, "G.984.3 PLOAM Password: up to 10 printable chara
   * management activation. Keep the existing parameter name for compatibility;
   * Alloc-ID 0xfff is assignable and cannot serve as an invalid entry value. */
  static bool alloc_cam_park = true;
@@ -3497,7 +3498,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  module_param(alloc_cam_park, bool, 0644);
  MODULE_PARM_DESC(alloc_cam_park, "clean unused GTC allocation entries before management activation");
  
-@@ -776,8 +838,7 @@ static u8 luna_tcont_phys_qid(u8 tcont)
+@@ -776,8 +839,7 @@ static u8 luna_tcont_phys_qid(u8 tcont)
  	return (u8)(swc->tcont_queue_max * (tcont / swc->tcont_group));
  }
  
@@ -3507,7 +3508,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static u8 luna_svc_flow(unsigned int i)
  {
  	return LUNA_SVC_FLOW_FIRST + i;
-@@ -785,9 +846,7 @@ static u8 luna_svc_flow(unsigned int i)
+@@ -785,9 +847,7 @@ static u8 luna_svc_flow(unsigned int i)
  
  static u8 luna_svc_qid(unsigned int i)
  {
@@ -3518,7 +3519,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  /* Own G24 stock tcont_{get,set,del} all apply this permutation to the alloc
-@@ -1521,6 +1580,7 @@ static struct timer_list gpon_fsm_timer;
+@@ -1521,6 +1581,7 @@ static struct timer_list gpon_fsm_timer;
  /* The tick and the downstream-PLOAM interrupt both drive the core under it. */
  static DEFINE_SPINLOCK(luna_fsm_lock);
  static int luna_gpon_irq;		/* 0: the device tree wires none */
@@ -3526,7 +3527,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static u8 gpon_fsm_state = 1;		/* O1 */
  
  /* Deferred US-TX CDR-reset (re-range path). gpon_fsm_handle() ...
-@@ -1597,9 +1657,9 @@ MODULE_PARM_DESC(gpon_omcc_alloc, "OMCC Alloc-ID override (0=auto, 1=ONU-ID+1 fo
+@@ -1597,9 +1658,9 @@ MODULE_PARM_DESC(gpon_omcc_alloc, "OMCC Alloc-ID override (0=auto, 1=ONU-ID+1 fo
  static u16 gpon_data_alloc;		/* the OLT's data Alloc-ID, on T-CONT 8 */
  /* data_tcont: route the WAN data GEM's upstream to the DATA ...
   * dev/MEASURED-luna_gpon.c.md sec 61. */
@@ -3538,7 +3539,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  static inline u32 gpon_rd(u32 off) { return ioread32(gpon_base + off); }
  static inline void gpon_wr(u32 off, u32 v) { iowrite32(v, gpon_base + off); }
-@@ -1688,18 +1748,53 @@ static void pi_pause_1us(void)
+@@ -1688,18 +1749,53 @@ static void pi_pause_1us(void)
  	udelay(1);
  }
  
@@ -3598,7 +3599,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  /* Read-modify-write the bit-field [msb:lsb] of the SWCORE register at off. */
  static void sw_field(u32 off, unsigned int msb, unsigned int lsb, u32 val)
  {
-@@ -1723,8 +1818,9 @@ static u32 pi_packed_get(u32 base, unsigned int idx, unsigned int bits);
+@@ -1723,8 +1819,9 @@ static u32 pi_packed_get(u32 base, unsigned int idx, unsigned int bits);
   * dev/MEASURED-luna_gpon.c.md sec 67. */
  static bool gpon_leds = true;
  module_param(gpon_leds, bool, 0644);
@@ -3609,7 +3610,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static u32 gpon_led_pon_val = ~0u;	/* last value written (forces first update) */
  static u32 gpon_led_los_val = ~0u;
  
-@@ -1737,6 +1833,8 @@ static u32 led_pon_idx = LED_IDX_NONE;
+@@ -1737,6 +1834,8 @@ static u32 led_pon_idx = LED_IDX_NONE;
  static u32 led_los_idx = LED_IDX_NONE;
  static u32 led_ports[8];
  static int led_nports;
@@ -3618,7 +3619,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  static void __init luna_led_map_from_dt(void)
  {
-@@ -1747,6 +1845,7 @@ static void __init luna_led_map_from_dt(void)
+@@ -1747,6 +1846,7 @@ static void __init luna_led_map_from_dt(void)
  		return;
  	of_property_read_u32(np, "realtek,pon-led", &led_pon_idx);
  	of_property_read_u32(np, "realtek,los-led", &led_los_idx);
@@ -3626,7 +3627,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	n = of_property_count_u32_elems(np, "realtek,port-leds");
  	if (n > 0 && n % 2 == 0 && n <= (int)ARRAY_SIZE(led_ports) &&
  	    !of_property_read_u32_array(np, "realtek,port-leds", led_ports, n))
-@@ -1754,6 +1853,7 @@ static void __init luna_led_map_from_dt(void)
+@@ -1754,6 +1854,7 @@ static void __init luna_led_map_from_dt(void)
  	else if (n > 0)
  		pr_err("luna-gpon: realtek,port-leds holds %d cells, not <index type> pairs (max %zu) -- no port LED driven\n",
  		       n, ARRAY_SIZE(led_ports) / 2);
@@ -3634,7 +3635,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	of_node_put(np);
  }
  
-@@ -1770,9 +1870,13 @@ static u32 gpon_led_force_reg(unsigned int idx)
+@@ -1770,9 +1871,13 @@ static u32 gpon_led_force_reg(unsigned int idx)
  /* Drive one LED index's 2-bit parallel force value (0=off 1=on 2=blink). */
  static void gpon_led_force(unsigned int idx, u32 val)
  {
@@ -3648,7 +3649,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  static u32 gpon_led_force_get(unsigned int idx)
-@@ -1803,15 +1907,18 @@ static void gpon_led_port(unsigned int idx, u32 type)
+@@ -1803,15 +1908,18 @@ static void gpon_led_port(unsigned int idx, u32 type)
  	gpon_led_enable(idx);
  }
  
@@ -3673,7 +3674,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (!gpon_leds || v == gpon_led_pon_val)
  		return;
  	gpon_led_force(led_pon_idx, v);
-@@ -1869,7 +1976,7 @@ static enum led_brightness luna_panel_led_get(struct led_classdev *c)
+@@ -1869,7 +1977,7 @@ static enum led_brightness luna_panel_led_get(struct led_classdev *c)
  	/* ⚠ SWCORE, not the PON IP. The first cut read this with pi_packed_get(),
  	 * whose pi_rd() addresses a DIFFERENT BLOCK -- it would have returned a
  	 * confident brightness for a register that is not this lamp's. */
@@ -3682,7 +3683,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  static void gpon_led_sysfs_init(void)
-@@ -1898,6 +2005,7 @@ static void gpon_led_sysfs_exit(void)
+@@ -1898,6 +2006,7 @@ static void gpon_led_sysfs_exit(void)
  {
  	unsigned int i;
  
@@ -3690,7 +3691,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	for (i = 0; i < ARRAY_SIZE(luna_panel_leds); i++) {
  		if (luna_panel_leds[i].registered) {
  			led_classdev_unregister(&luna_panel_leds[i].cdev);
-@@ -1906,51 +2014,56 @@ static void gpon_led_sysfs_exit(void)
+@@ -1906,51 +2015,56 @@ static void gpon_led_sysfs_exit(void)
  	}
  }
  
@@ -3738,14 +3739,14 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 -	gpon_led_force(led_los_idx, LED_FORCE_OFF);
 -	gpon_led_pon_val = LED_FORCE_BLINK;
 -	gpon_led_los_val = LED_FORCE_OFF;
-+	sw_field(LED_MODE_SEL, 0, 0, 0);
- 
+-
 -	/* Ethernet port-link LEDs, hardware-auto: the switch lights each from its
 -	 * OWN port's link + activity, no CPU. */
 -	for (i = 0; i < led_nports; i++)
 -		if (gpon_led_valid(led_ports[2 * i]))
 -			gpon_led_port(led_ports[2 * i], led_ports[2 * i + 1]);
--
++	sw_field(LED_MODE_SEL, 0, 0, 0);
+ 
 -	pr_info("luna-gpon: panel LEDs init (%s: PON idx%u / LOS idx%u force-mode; %d port LED(s) link-auto)\n",
 -		swc->chip, led_pon_idx, led_los_idx, led_nports);
 +	if (optical) {
@@ -3779,7 +3780,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  
-@@ -1983,6 +2096,9 @@ static int poke_set_locked(const char *val, const struct kernel_param *kp)
+@@ -1983,6 +2097,9 @@ static int poke_set_locked(const char *val, const struct kernel_param *kp)
  	unsigned int off = 0, v = 0;
  	int n = sscanf(val, " %c %x %x", &c, &off, &v);
  
@@ -3789,7 +3790,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (n < 2) {
  		pr_info("luna-gpon: poke usage: <g|G|p|P> <hexoff> [hexval]\n");
  		return 0;
-@@ -2058,73 +2174,8 @@ static bool bosa_reads_a2h(void)
+@@ -2058,73 +2175,8 @@ static bool bosa_reads_a2h(void)
  	return bosa_gn_identified || bosa_ux_identified || bosa_not_8290b || optics_self_managed;
  }
  
@@ -3802,8 +3803,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 -{
 -	bool nacked = false;
 -	int i;
-+#include "luna_i2c.inc"
- 
+-
 -	/* sleep through the transfer: a 50 kHz read is ~0.8 ms, and spinning it
 -	 * cost ~3% CPU on the 50 ms laser-maintenance loop */
 -	usleep_range(I2C_XACT_SETTLE_US, I2C_XACT_SETTLE_US + 100);
@@ -3854,7 +3854,8 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 -	ret = i2c_wait_done(ind_cmd, NULL);
 -	if (!ret)
 -		ret = (int)(sw_rd(ind_rd) & 0xff);
--
++#include "luna_i2c.inc"
+ 
 -	/* Reconnect the shared optical-SD pad so optic_los stays live (see
 -	 * bosa_i2c_restore_pad). */
 -	if (bosa_i2c_restore_pad)
@@ -3864,7 +3865,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  /* RTL9607C optical-module probe (M3 diagnostic): read the ...
   * dev/MEASURED-luna_gpon.c.md sec 73. */
-@@ -2170,36 +2221,6 @@ static void ddm_probe_9607c(void)
+@@ -2170,36 +2222,6 @@ static void ddm_probe_9607c(void)
  		rxpwr, rxpwr / 10, rxpwr % 10, rxpwr ? "PRESENT" : "ABSENT");
  }
  
@@ -3901,7 +3902,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  /* Scan both i2c buses for the common optical-module slaves. */
  static void i2c_scan_9607c(void)
  {
-@@ -2327,37 +2348,6 @@ static void gpon_optical_work_fn(struct work_struct *w);
+@@ -2327,37 +2349,6 @@ static void gpon_optical_work_fn(struct work_struct *w);
  
  /* Write one 8-bit register to an I2C slave via the SoC HW I2C ...
   * dev/MEASURED-luna_gpon.c.md sec 79. */
@@ -3939,7 +3940,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  static int bosa_i2c_write8(u8 slave, u8 reg, u8 val)
  {
-@@ -3384,6 +3374,8 @@ static int laser_dac_set(const char *val, const struct kernel_param *kp)
+@@ -3384,6 +3375,8 @@ static int laser_dac_set(const char *val, const struct kernel_param *kp)
  {
  	unsigned int code;
  
@@ -3948,7 +3949,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (kstrtouint(val, 0, &code) || code > 0xfff)
  		return -EINVAL;
  	mutex_lock(&bosa_lock);
-@@ -3942,7 +3934,8 @@ id_done:
+@@ -3942,7 +3935,8 @@ id_done:
  		bosa_w41 & 0xff, (bosa_w41 >> 4) & 1,
  		bosa_ctrl2 & 0xff, (bosa_ctrl2 >> 6) & 1,
  		bosa_status2 & 0xff, (bosa_status2 >> 2) & 1);
@@ -3958,7 +3959,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		pr_err("luna-gpon: an RTL8290B answers, but its support is not built (CONFIG_GPON_OPTIC_RTL8290B): nothing written, laser stays off\n");
  }
  
-@@ -3974,9 +3967,10 @@ id_done:
+@@ -3974,9 +3968,10 @@ id_done:
  	{ (base) + 0x70, 0x000033fa }, { (base) + 0x74, 0x0000e46a },	\
  	{ (base) + 0x78, 0x0000071e }
  
@@ -3972,7 +3973,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* WSDS analog front + digital RX-path config */
  	{ 0x22000, 0x00000805 }, { 0x22008, 0x0000ffff }, { 0x2201c, 0x0000ffff },
  	{ 0x22020, 0x0000ffff }, { 0x22038, 0x00000900 }, { 0x22048, 0x000000ff },
-@@ -4043,7 +4037,7 @@ static const struct { u32 off; u32 val; } sds_analog_golden[] __initconst = {
+@@ -4043,7 +4038,7 @@ static const struct { u32 off; u32 val; } sds_analog_golden[] __initconst = {
  
  /* FIB_REG0 bank bases; FP_CFG_FIB_PDOWN (bit11) cleared = fiber power on. */
  #define FIB_REG0_PDOWN		BIT(11)
@@ -3981,7 +3982,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	0x22c00, 0x22c80, 0x22d00, 0x22d80,
  };
  
-@@ -4855,7 +4849,7 @@ void gpon_pbo_init(void)
+@@ -4855,7 +4850,7 @@ void gpon_pbo_init(void)
  		pi_wr(PI_PON_US_FIFO_CTL, 0x00000013u);	/* US-NIC datapath cfg                              */
  		/* PONIP_DBG_CTRL_US MUST be 0x00086000 to match live stock: ...
  		 * dev/MEASURED-luna_gpon.c.md sec 155. */
@@ -3990,7 +3991,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		if (dbru_blksize)
  			pi_wr(PI_GPON_DPRU_RPT_PRD, 0x00003002u);	/* DPRU_RPT_PRD: DBA_BLKSIZE=48 plus report period 2,
  										 * the live-stock 0x3002. The HW DBA/DBRu engine uses
-@@ -5437,15 +5431,32 @@ static int gpon_ds_cam_read(u8 flow)
+@@ -5437,15 +5432,32 @@ static int gpon_ds_cam_read(u8 flow)
  	return (hit ? BIT(16) : 0) | gem;
  }
  
@@ -4027,7 +4028,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  static int gpon_ds_cam_clear_all(void)
-@@ -5543,6 +5554,9 @@ static int gpon_alloc_cam_clear_others(u8 keep)
+@@ -5543,6 +5555,9 @@ static int gpon_alloc_cam_clear_others(u8 keep)
  	if (keep >= 32)
  		return -EINVAL;
  	rc = luna_data_retire();
@@ -4037,7 +4038,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (rc)
  		return rc;
  	for (t = 0; t < 32; t++) {
-@@ -5563,9 +5577,10 @@ static int gpon_alloc_cam_clear_others(u8 keep)
+@@ -5563,9 +5578,10 @@ static int gpon_alloc_cam_clear_others(u8 keep)
  		rc = luna_cam_xact(LUNA_CAM_ALLOC, GPON_GTC_CAM_OP_CLEAN, t, NULL, NULL);
  		if (rc)
  			return rc;
@@ -4050,7 +4051,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	luna_data_tcont_alloc = 0;
  	return 0;
  }
-@@ -6348,13 +6363,13 @@ static bool gpon_sn_differs(const char *s)
+@@ -6348,13 +6364,13 @@ static bool gpon_sn_differs(const char *s)
  
  /* Compose and transmit a 12-byte upstream PLOAM on the given ...
   * dev/MEASURED-luna_gpon.c.md sec 191. */
@@ -4066,7 +4067,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* The CPU US-PLOAM path has a SINGLE transmit buffer and a ...
  	 * dev/MEASURED-luna_gpon.c.md sec 314. */
-@@ -6364,6 +6379,9 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
+@@ -6364,6 +6380,9 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
  		udelay(5);
  	}
  
@@ -4076,7 +4077,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	ind = gpon_rd(GPON_GTC_US_PLOAM_IND);
  	ind &= ~((0x7u << GPON_US_PLM_TYPE_SHIFT) | GPON_US_PLM_ENQ);
  	ind |= ((u32)queue << GPON_US_PLM_TYPE_SHIFT);		/* select queue, ENQ=0 */
-@@ -6378,7 +6396,7 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
+@@ -6378,7 +6397,7 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
  		luna_us_ploam_full_drops++;
  		pr_warn_ratelimited("luna-gpon: US PLOAM queue %u still full after 2 ms: type 0x%02x dropped\n",
  				    queue, m[1]);
@@ -4085,7 +4086,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	}
  
  	for (i = 0; i < 6; i++)
-@@ -6412,28 +6430,13 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
+@@ -6412,28 +6431,13 @@ static void gpon_send_cpu_ploam(u8 queue, const u8 m[12])
  				!!(i2 & GPON_US_PLM_NRM_EMPTY), !!(i2 & GPON_US_PLM_NRM_FULL),
  				gpon_us_misc_cnt(2), gpon_us_misc_cnt(3));
  	}
@@ -4118,7 +4119,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  
  /* OMCI channel (OMCC) GEM datapath. After ranging the OLT ...
-@@ -6519,8 +6522,8 @@ static void rtl9602c_ponmac_modeset_gpon(bool keep_data)
+@@ -6519,8 +6523,8 @@ static void rtl9602c_ponmac_modeset_gpon(bool keep_data)
  		if (luna_ctrl_flow_wanted())
  			__set_bit(GPON_CTRL_FLOW, keep);
  	}
@@ -4129,7 +4130,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  			__set_bit(luna_svc_flow(i), keep);
  	pi_packed_fill(PI_PON_SIDVALID, swc->classify_sid_num, 1, 0, keep);
  	pi_packed_fill(PI_PON_SID2QID, swc->classify_sid_num, 7, swc->scratch_phys_qid & 0x7f, keep);
-@@ -6590,6 +6593,9 @@ static int gpon_install_omcc(u16 gem)
+@@ -6590,6 +6594,9 @@ static int gpon_install_omcc(u16 gem)
  	/* Retire the owned data queue before a global table reset can erase its
  	 * ownership evidence. Failed cleanup leaves Configure_Port-ID retryable. */
  	rc = luna_data_retire();
@@ -4139,7 +4140,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (rc)
  		return rc;
  	rc = !luna_ds_cam_scrubbed ? gpon_ds_cam_clear_all() :
-@@ -6598,17 +6604,22 @@ static int gpon_install_omcc(u16 gem)
+@@ -6598,17 +6605,22 @@ static int gpon_install_omcc(u16 gem)
  		return rc;
  	luna_ds_cam_scrubbed = true;
  
@@ -4169,7 +4170,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* DS OMCI PTI: tell the GTC how to detect the end of an OMCI GEM frame for
  	 * reassembly. At reset this register is 0, so the GTC never recognises an OMCI
-@@ -6642,7 +6653,7 @@ static int gpon_install_omcc(u16 gem)
+@@ -6642,7 +6654,7 @@ static int gpon_install_omcc(u16 gem)
  	 * write sets DBG_IGNORE_TAG, but a DEACT/re-range cycle resets the US-NIC debug
  	 * block and clears it. Without it the CPU tag is not stripped from US frames
  	 * before GEM encapsulation, so the OMCI is malformed on every re-range. */
@@ -4178,7 +4179,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* PON-IP SID-valid + OMCI-SID, confirmed against live stock at O5. SID_Q_MAP_DS
  	 * is 0 on stock: DS OMCI reaches the CPU purely via the GMAC CPU-tag trap, not
-@@ -6742,11 +6753,17 @@ struct luna_omci_frame {
+@@ -6742,11 +6754,18 @@ struct luna_omci_frame {
  };
  static_assert(sizeof(struct luna_omci_frame) == 50);
  static DEFINE_SPINLOCK(luna_omci_lock);
@@ -4194,10 +4195,11 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 +	const struct luna_offload_ops *offload;
 +	const struct luna_rx_ops *rx;
 +	bool offload_retry; /* timer-owned: do not reopen before a deferred install retries */
++	bool offload_vid_hold; /* under luna_fsm_lock while a VID writer waits */
  	int (*uni_admin_set)(void *, unsigned int, bool);
  	struct luna_omci_frame queue[LUNA_OMCI_QUEUE_LEN];
  	u64 rx_ns[LUNA_OMCI_QUEUE_LEN];		/* when each queued request arrived */
-@@ -6754,26 +6771,73 @@ static struct {
+@@ -6754,26 +6773,74 @@ static struct {
  	struct omci_data_binding binding;
  	u16 head, count;
  	u8 seed;
@@ -4223,6 +4225,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 +#include "luna_hg1_huawei.inc"
  static struct {
  	struct gpon_data_armed armed;
++	struct gpon_data_settle settle;
  	bool alloc_dirty, queue_dirty, gem_dirty, sid_dirty, stamp_dirty;
 +	u8 tcont; /* allocation ledger entry referenced by this primary flow */
  	int error;
@@ -4273,7 +4276,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  /* The control flow exists only beside a dedicated data T-CONT: on the OMCC's queue
   * there is no second queue of ours to give it. */
  static bool luna_ctrl_flow_wanted(void)
-@@ -6783,23 +6847,63 @@ static bool luna_ctrl_flow_wanted(void)
+@@ -6783,23 +6850,63 @@ static bool luna_ctrl_flow_wanted(void)
  
  bool luna_gpon_ctrl_flow_ready(void)
  {
@@ -4339,7 +4342,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	luna_resume_poll();
  	mutex_unlock(&bosa_lock);
  }
-@@ -7073,15 +7177,21 @@ void luna_omci_set_wan_mac(const u8 *mac)
+@@ -7073,15 +7180,21 @@ void luna_omci_set_wan_mac(const u8 *mac)
  }
  EXPORT_SYMBOL(luna_omci_set_wan_mac);
  
@@ -4366,7 +4369,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return -EINVAL;
  	mutex_lock(&bosa_lock);
  	spin_lock_irqsave(&luna_omci_lock, flags);
-@@ -7089,16 +7199,22 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
+@@ -7089,16 +7202,22 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
  		rc = -EBUSY;
  	} else {
  		omci_onu_init(onu, gpon_sn_bytes, seed);
@@ -4390,7 +4393,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		luna_omci.uni_admin_set = uni_admin_set;
  		luna_omci.seed = seed;
  		luna_omci.head = luna_omci.count = 0;
-@@ -7108,6 +7224,17 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
+@@ -7108,6 +7227,17 @@ int luna_omci_attach(struct omci_onu *onu, void *cookie, u8 seed,
  	mutex_unlock(&bosa_lock);
  	return rc;
  }
@@ -4408,7 +4411,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  EXPORT_SYMBOL(luna_omci_attach);
  
  void luna_omci_detach(void *cookie)
-@@ -7122,10 +7249,21 @@ void luna_omci_detach(void *cookie)
+@@ -7122,10 +7252,21 @@ void luna_omci_detach(void *cookie)
  	spin_lock_irqsave(&luna_omci_lock, flags);
  	if (luna_omci.cookie == cookie) {
  		WRITE_ONCE(luna_data_admitted, false);
@@ -4431,7 +4434,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		luna_omci.uni_admin_set = NULL;
  		luna_omci.count = 0;
  		memset(&luna_omci.binding, 0, sizeof(luna_omci.binding));
-@@ -7175,9 +7313,12 @@ int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)
+@@ -7175,9 +7316,12 @@ int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)
  		rc = -ENOSPC;
  	} else {
  		f = &luna_omci.queue[(luna_omci.head + luna_omci.count) % LUNA_OMCI_QUEUE_LEN];
@@ -4446,7 +4449,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		luna_omci.rx_ns[f - luna_omci.queue] = ktime_get_ns();
  		luna_omci.count++;
  		luna_omci.queued++;
-@@ -7333,12 +7474,16 @@ static void luna_omci_identity_reset(const u8 sn[8])
+@@ -7333,12 +7477,16 @@ static void luna_omci_identity_reset(const u8 sn[8])
  
  	/* Caller has stopped the timer under bosa_lock before publishing the SN. */
  	WRITE_ONCE(luna_data_admitted, false);
@@ -4464,15 +4467,13 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	memset(&luna_omci.binding, 0, sizeof(luna_omci.binding));
  	spin_unlock_irqrestore(&luna_omci_lock, flags);
  	/* The reinit carries the panel and resets the administrative state, so
-@@ -7359,114 +7504,12 @@ static int gpon_avc_sent;	/* OMCI oper-state AVCs emitted this O5 (reset on re-r
+@@ -7359,114 +7507,12 @@ static int gpon_avc_sent;	/* OMCI oper-state AVCs emitted this O5 (reset on re-r
   * four data allocs, one per service, and deactivated the ONU ~37 s into every O5
   * while only the WAN's was bound: an alloc granted and never burst on is an ONU
   * fault to that OLT. An alloc this ONU carries no flow on goes to a T-CONT of
 - * this pool, which answers its grants with idle GEM; the WAN's stays on
 - * GPON_DATA_TCONT, and one alloc is never in two CAM entries. */
-+ * this pool, which answers its grants with idle GEM. The primary and auxiliary
-+ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
- 
+-
 -static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
 -{
 -	unsigned int i, k, m = 0;
@@ -4562,7 +4563,9 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 -	for (i = 0; i < LUNA_IDLE_TCONT_N; i++) {
 -		u16 want = 0;
 -		int rc;
--
++ * this pool, which answers its grants with idle GEM. The primary and auxiliary
++ * GEMs share its allocation entries; one Alloc-ID is never in two CAM rows. */
+ 
 -		for (k = 0; k < n && luna_idle_alloc[i] && !want; k++)
 -			if (svc[k].alloc_known && svc[k].alloc_id == luna_idle_alloc[i])
 -				want = svc[k].gem_port;
@@ -4584,7 +4587,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  #define LUNA_QID_RATE_MAX	0x3ffffu	/* 8 kbit/s granules; the unmetered PIR every queue resets to */
  
-@@ -7492,8 +7535,8 @@ static int luna_meter_set(void *sh, u16 gem, enum omci_meter_dir dir, const stru
+@@ -7492,8 +7538,8 @@ static int luna_meter_set(void *sh, u16 gem, enum omci_meter_dir dir, const stru
  		return td ? -EOPNOTSUPP : 0;
  	if (gem == gpon_data_gem_port && luna_data.armed.installed)
  		qid = luna_data.armed.rides_omcc ? -EBUSY : luna_data_qid;
@@ -4595,7 +4598,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  			qid = luna_svc_qid(i);
  	if (qid < 0)
  		return td ? qid : 0;
-@@ -7519,77 +7562,14 @@ u8 luna_gpon_svc_flow(int vid)
+@@ -7519,77 +7565,14 @@ u8 luna_gpon_svc_flow(int vid)
  }
  EXPORT_SYMBOL(luna_gpon_svc_flow);
  
@@ -4675,7 +4678,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return;
  	}
  	bind = gpon_gem_us_tcont_decide(alloc, luna_ploam.onu_id,
-@@ -7730,6 +7710,8 @@ static void luna_omci_poll(void)
+@@ -7730,6 +7713,8 @@ static void luna_omci_poll(void)
  			luna_omci.accepted++;
  			if (accepted.kind == OMCI_ACCEPT_RESET) {
  				luna_omci.resets++;
@@ -4684,7 +4687,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  				gpon_avc_sent = luna_ploam.avc_sent = 0;
  			}
  			omci_data_binding_snapshot(luna_omci.onu, gpon_omcc_gem_port,
-@@ -7737,6 +7719,8 @@ static void luna_omci_poll(void)
+@@ -7737,6 +7722,8 @@ static void luna_omci_poll(void)
  		}
  		spin_unlock_irqrestore(&luna_omci_lock, flags);
  		luna_mon_frame(GPON_MON_OMCI, 0, frame.msg, frame.len);
@@ -4693,7 +4696,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		if (n > 0) {
  			luna_omci_send(response, n);
  			luna_omci_turnaround(rx_ns);
-@@ -7782,18 +7766,23 @@ int gpon_install_data_gem(void)
+@@ -7782,18 +7769,23 @@ int gpon_install_data_gem(void)
  	if (!luna_ploam.omcc_installed)
  		return -EAGAIN;
  
@@ -4724,7 +4727,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* US GEM-port map: the data flow -> the OLT's gem, the gem-id stamped on US
  	 * data frames. Same shared gpon_gtc_us_gem_stamp() as the OMCC stamp, and the
  	 * 12-bit wire mask is gpon_gem_us_port_id(), the one spelling. */
-@@ -7821,17 +7810,13 @@ int gpon_install_data_gem(void)
+@@ -7821,17 +7813,13 @@ int gpon_install_data_gem(void)
  		pi_packed_set(PI_PON_SID_Q_MAP_DS, GPON_CTRL_FLOW, 2, 0);
  	}
  
@@ -4745,7 +4748,72 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* Data-flow SID classify commit -- the flow-1 US half-boot fix
  	 * dev/MEASURED-luna_gpon.c.md sec 216. */
  	if (relatch_us) {
-@@ -7984,23 +7969,50 @@ static char *onu_omci_id[OMCI_ID_FIELDS];
+@@ -7981,30 +7969,135 @@ static int luna_timing_show(struct seq_file *s, void *v)
+  * model with; the charp only answers reads of the parameter. */
+ static char *onu_omci_id[OMCI_ID_FIELDS];
+ 
++/* The HG1 WAN VID selects a data service locally. Changing it does not
++ * publish subscriber identity or alter the optical recovery configuration. */
++static int hg1_wan_vlan_set(const char *val)
++{
++	const struct omci_identity *current;
++	struct omci_identity next;
++	unsigned long flags;
++	bool changed;
++	int ret = 0;
++
++	if (!omci_id_set_str(&next, OMCI_ID_WAN_VLAN, val) ||
++	    get_unaligned_be16(next.wan_vlan) >= VLAN_VID_MASK)
++		return -EINVAL;
++
++	/* The mutex protects the attachment. The FSM lock excludes both packet
++	 * publication and the next snapshot of the model. */
++	mutex_lock(&bosa_lock);
++	if (luna_stopping || luna_nic_reset_pending) {
++		ret = -EBUSY;
++		goto out;
++	}
++	spin_lock_bh(&luna_fsm_lock);
++	spin_lock_irqsave(&luna_omci_lock, flags);
++	current = luna_omci.onu ? &luna_omci.onu->id : &luna_omci_id;
++	changed = memcmp(current->wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
++	spin_unlock_irqrestore(&luna_omci_lock, flags);
++	if (changed && luna_omci.onu && READ_ONCE(luna_activation_ready)) {
++		ret = luna_data_offload_block();
++		if (ret == -EAGAIN) {
++			/* Some adapters must also retire multicast LUT entries.
++			 * Let OMCI and PLOAM run while the worker drains them. */
++			luna_omci.offload_vid_hold = true;
++			spin_unlock_bh(&luna_fsm_lock);
++			ret = luna_data_offload_quiesce(true);
++			spin_lock_bh(&luna_fsm_lock);
++			if (!ret)
++				ret = luna_data_offload_block();
++			luna_omci.offload_vid_hold = false;
++		}
++		if (ret)
++			goto unlock_fsm;
++		/* Make the normal reconciler retire the primary data owner before
++		 * reuse, including its outstanding DMA and hardware queues. */
++		luna_data_suspend();
++	}
++	if (changed)
++		luna_data.settle.seen = false;
++	spin_lock_irqsave(&luna_omci_lock, flags);
++	if (!luna_omci_id_set)
++		omci_id_default(&luna_omci_id);
++	luna_omci_id_set = true;
++	memcpy(luna_omci_id.wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
++	if (luna_omci.onu)
++		memcpy(luna_omci.onu->id.wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
++	spin_unlock_irqrestore(&luna_omci_lock, flags);
++unlock_fsm:
++	spin_unlock_bh(&luna_fsm_lock);
++out:
++	mutex_unlock(&bosa_lock);
++	return ret;
++}
++
  static int onu_omci_id_param_set(const char *val, const struct kernel_param *kp)
  {
  	enum omci_id_field f = (char **)kp->arg - onu_omci_id;
@@ -4753,6 +4821,8 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	unsigned long flags;
  	int ret;
  
++	if (hg1 && f == OMCI_ID_WAN_VLAN)
++		return hg1_wan_vlan_set(val);
  	if (!omci_id_set_str(NULL, f, val))
  		return -EINVAL;
 +	if (hg1) {
@@ -4796,10 +4866,29 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
 +	if (hg1)
 +		mutex_unlock(&bosa_lock);
 +	return ret;
++}
++
++static int onu_omci_id_param_get(char *buffer, const struct kernel_param *kp)
++{
++	unsigned long flags;
++	u16 vid;
++
++	if (!READ_ONCE(luna_hg1) || (char **)kp->arg != &onu_omci_id[OMCI_ID_WAN_VLAN])
++		return param_get_charp(buffer, kp);
++	spin_lock_irqsave(&luna_omci_lock, flags);
++	vid = get_unaligned_be16(luna_omci_id.wan_vlan);
++	spin_unlock_irqrestore(&luna_omci_lock, flags);
++	return scnprintf(buffer, PAGE_SIZE, "%u\n", vid);
  }
++
  static const struct kernel_param_ops onu_omci_id_ops = {
  	.set = onu_omci_id_param_set,
-@@ -8081,6 +8093,9 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+-	.get = param_get_charp,
++	.get = onu_omci_id_param_get,
+ };
+ #define LUNA_OMCI_ID_PARAM(id, name, member, numeric)			\
+ 	module_param_cb(onu_##name, &onu_omci_id_ops, &onu_omci_id[OMCI_ID_##id], 0644); \
+@@ -8081,6 +8174,9 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  {
  	int rc;
  
@@ -4809,7 +4898,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (tcont == GPON_OMCC_TCONT) {
  		rc = luna_data_retire();
  		if (rc)
-@@ -8089,15 +8104,19 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8089,15 +8185,19 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  
  	/* The alloc CAM's own registers and 5-bit index mask come from luna_gpon_chip;
  	 * the transaction is the same shared helper as the three DS GEM-port binds. */
@@ -4833,7 +4922,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* PON-MAC US scheduler activation. The GTC alloc CAM above ...
  	 * dev/MEASURED-luna_gpon.c.md sec 218. */
-@@ -8116,22 +8135,12 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8116,22 +8216,12 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  			pr_err("luna-gpon: qid %u drain-out failed (%d)\n", qid, drain_rc);
  			return drain_rc;
  		}
@@ -4857,7 +4946,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		/* Re-issue the OMCC classifier's SID-valid bit NOW, after the ...
  		 * dev/MEASURED-luna_gpon.c.md sec 221. */
  		if (sidvalid_last && qid == GPON_OMCC_PHYS_QID) {
-@@ -8153,6 +8162,11 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
+@@ -8153,6 +8243,11 @@ static int gpon_install_tcont(u8 tcont, u16 alloc)
  			 * on a 0->1 edge. NO clear: a momentary 0 can drop an in-flight US burst. */
  			pi_packed_set(PI_PON_SIDVALID, GPON_OMCC_FLOW, 1, 1);	/* re-issue = 1 (RMW strobe) */
  		}
@@ -4869,7 +4958,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		/* PON_SCH_CTRL is NOT written here: PIR_DROP is cleared for rev-A in
  		 * rtl9602c_datapath_tables_init(), and this board's own stock k0 binary
  		 * confirms rev-A clears it "due to the tcont 16". */
-@@ -8177,6 +8191,11 @@ static bool luna_data_dirty(void)
+@@ -8177,6 +8272,11 @@ static bool luna_data_dirty(void)
  static void luna_data_suspend(void)
  {
  	WRITE_ONCE(luna_data_admitted, false);
@@ -4881,7 +4970,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	luna_data.armed.installed = false;
  	gpon_data_installed = false;
  	gpon_ploam_set_data_installed(&luna_ploam, false);
-@@ -8188,11 +8207,23 @@ static int luna_data_retire(void)
+@@ -8188,11 +8288,23 @@ static int luna_data_retire(void)
  	int rc;
  
  	luna_data_suspend();
@@ -4910,7 +4999,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (luna_data.sid_dirty) {
  		pi_packed_set(PI_PON_SIDVALID, GPON_DATA_FLOW, 1, 0);
  		pi_packed_set(PI_PON_SIDVALID, GPON_CTRL_FLOW, 1, 0);
-@@ -8201,61 +8232,58 @@ static int luna_data_retire(void)
+@@ -8201,61 +8313,58 @@ static int luna_data_retire(void)
  			return -EIO;
  		luna_data.sid_dirty = false;
  	}
@@ -5010,16 +5099,18 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	memset(&luna_data.armed, 0, sizeof(luna_data.armed));
  	gpon_data_tcont_installed = false;
  	luna_ploam.data_tcont_installed = false;
-@@ -8291,7 +8319,7 @@ static void luna_gem_diag_report(const struct gpon_data_armed *armed,
+@@ -8291,9 +8400,8 @@ static void luna_gem_diag_report(const struct gpon_data_armed *armed,
  static void luna_data_reconcile(void)
  {
  	struct omci_data_binding binding;
 -	struct omci_vlan_service svc[LUNA_SVC_VIDS];
 +	static struct omci_vlan_service svc[LUNA_SVC_VIDS]; /* serialized by luna_fsm_lock */
  	unsigned int nsvc = 0;
- 	static struct gpon_data_settle settle;
+-	static struct gpon_data_settle settle;
  	struct gpon_data_armed visible = luna_data.armed;
-@@ -8309,10 +8337,16 @@ static void luna_data_reconcile(void)
+ 	struct gpon_data_want want = { 0 };
+ 	enum gpon_data_plan plan;
+@@ -8309,10 +8417,16 @@ static void luna_data_reconcile(void)
  		nsvc = omci_vlan_services(luna_omci.onu, gpon_omcc_gem_port, GPON_MCAST_GEM,
  					  svc, ARRAY_SIZE(svc));
  	}
@@ -5037,7 +5128,16 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		luna_ploam.state == GPON_O5_OPERATION && luna_ploam.omcc_installed;
  	want.gem = binding.gem_present ? binding.gem_port : 0;
  	want.alloc = binding.alloc_id;
-@@ -8342,16 +8376,18 @@ static void luna_data_reconcile(void)
+@@ -8324,7 +8438,7 @@ static void luna_data_reconcile(void)
+ 	if (luna_data_dirty())
+ 		visible.alloc_bound = true;
+ 	want.unsettled = binding.provisional &&
+-			 !gpon_data_settled(&settle, &want, gpon_fsm_ticks, LUNA_DATA_SETTLE_TICKS);
++			 !gpon_data_settled(&luna_data.settle, &want, gpon_fsm_ticks, LUNA_DATA_SETTLE_TICKS);
+ 	plan = gpon_data_plan_decide(&visible, &want);
+ #ifdef CONFIG_GPON_GEM_DIAG
+ 	luna_gem_diag_report(&visible, &want, &binding);
+@@ -8342,16 +8456,18 @@ static void luna_data_reconcile(void)
  		WRITE_ONCE(luna_data_admitted, false);
  		goto out;
  	}
@@ -5060,7 +5160,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		rc = gpon_install_tcont(GPON_DATA_TCONT, want.alloc);
  		if (rc)
  			goto out;
-@@ -8369,19 +8405,36 @@ static void luna_data_reconcile(void)
+@@ -8369,19 +8485,36 @@ static void luna_data_reconcile(void)
  		WRITE_ONCE(luna_data_admitted, true);
  	}
  out:
@@ -5098,7 +5198,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	luna_data_reconcile();
  	luna_omci_report_selftest();
  	if (!(luna_ploam.ticks % LUNA_OMCI_ALARM_TICKS))
-@@ -8470,11 +8523,104 @@ static void luna_vlan_service_show(struct seq_file *s)
+@@ -8470,11 +8603,104 @@ static void luna_vlan_service_show(struct seq_file *s)
  		 "vlan_service: refused = this family was ASKED and said no (no Luna rule encoding is measured for these shapes); undecided = the CORE could not represent the row\n");
  }
  
@@ -5204,7 +5304,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	spin_lock_irqsave(&luna_omci_lock, flags);
  	if (luna_omci.onu) {
-@@ -8487,19 +8633,22 @@ static void luna_omci_seq_show(struct seq_file *s)
+@@ -8487,19 +8713,22 @@ static void luna_omci_seq_show(struct seq_file *s)
  	count = luna_omci.count;
  	overflow = luna_omci.overflow;
  	closed = luna_omci.closed;
@@ -5231,7 +5331,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  
-@@ -8623,10 +8772,6 @@ static void gpon_cdr_reseat(void)
+@@ -8623,10 +8852,6 @@ static void gpon_cdr_reseat(void)
  	sw_field(WSDS_DIG_1D, 16, 16, 1);
  }
  
@@ -5242,7 +5342,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  
  /* The REGISTER CLUSTER alone, and the split is the core's ...
-@@ -8756,10 +8901,10 @@ static void gpon_cdr_reset_worker(struct work_struct *w)
+@@ -8756,10 +8981,10 @@ static void gpon_cdr_reset_worker(struct work_struct *w)
  
  /* THIS FSM IS THE DUPLICATE. DO NOT EXTEND IT (2026-08-27). ...
   * dev/MEASURED-luna_gpon.c.md sec 233. */
@@ -5255,7 +5355,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  static void luna_op_arm_dying_gasp(void *sh, const u8 m[GPON_PLOAM_US_LEN])
-@@ -8811,6 +8956,11 @@ static void luna_op_set_hw_state(void *sh, enum gpon_ostate st)
+@@ -8811,6 +9036,11 @@ static void luna_op_set_hw_state(void *sh, enum gpon_ostate st)
  static void luna_op_set_hw_onu_id(void *sh, u8 onu_id)
  {
  	(void)sh;
@@ -5267,7 +5367,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* BOTH registers. The ONU-ID lives in two places on this GTC
  	 * dev/MEASURED-luna_gpon.c.md sec 235. */
  	gpon_field(GPON_GTC_DS_ONU_ID_STATUS, 15, 8, onu_id);
-@@ -8848,18 +8998,39 @@ static void luna_op_cdr_reseat(void *sh)
+@@ -8848,18 +9078,39 @@ static void luna_op_cdr_reseat(void *sh)
  	schedule_work(&gpon_cdr_reset_work);
  }
  
@@ -5312,26 +5412,26 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  static void luna_op_omci_report_oper_up(void *sh)
-@@ -8893,10 +9064,16 @@ static void luna_op_o3_feed_reset(void *sh)
+@@ -8893,10 +9144,16 @@ static void luna_op_o3_feed_reset(void *sh)
  	gpon_o3_feed_unpark();
  }
  
 -static void luna_op_aes_stage_key(void *sh, const u8 key[16])
 +static int luna_op_aes_cancel_switch(void *sh)
- {
- 	(void)sh;
--	gpon_aes_stage_key(key);
++{
++	(void)sh;
 +	return gpon_aes_cancel_switch();
 +}
 +
 +static int luna_op_aes_stage_key(void *sh, const u8 key[16])
-+{
-+	(void)sh;
+ {
+ 	(void)sh;
+-	gpon_aes_stage_key(key);
 +	return gpon_aes_stage_key(key);
  }
  
  static int luna_op_install_omcc(void *sh, u16 gem)
-@@ -8937,7 +9114,7 @@ static const struct gpon_ploam_cfg luna_ploam_cfg __maybe_unused = {
+@@ -8937,7 +9194,7 @@ static const struct gpon_ploam_cfg luna_ploam_cfg __maybe_unused = {
  	.omcc_alloc_override	= 0,
  	.omcc_tcont		= GPON_OMCC_TCONT,	/* 16 on Luna */
  	.omcc_tcont_alt		= GPON_OMCC_TCONT_ALT,	/* 1, only when alt_bind */
@@ -5340,7 +5440,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  };
  
  /* The core's events, spoken out loud. `trace` is the ONE ...
-@@ -9070,6 +9247,7 @@ static unsigned int luna_bwcap_raw_n;
+@@ -9070,6 +9327,7 @@ static unsigned int luna_bwcap_raw_n;
  
  static void luna_bwcap_arm(void)
  {
@@ -5348,7 +5448,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	gpon_wr(GPON_BWMAP_CTRL, 0);
  	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_CLR | LUNA_BWCAP_FRAMES);
  	gpon_wr(GPON_BWMAP_CTRL, GPON_BWMAP_CAP_EN | LUNA_BWCAP_FRAMES);
-@@ -9090,6 +9268,8 @@ static void luna_o5_window_sample(void)
+@@ -9090,6 +9348,8 @@ static void luna_o5_window_sample(void)
  	unsigned int i, n = 0, pl = 0;
  	u32 first0 = 0, first1 = 0;
  
@@ -5357,7 +5457,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	for (i = 0; i < GPON_BWMAP_ENTRIES; i++) {
  		u32 w0 = gpon_rd(BWMAP_DATA(2 * i));
  
-@@ -9154,7 +9334,7 @@ static void luna_bwcap_harvest(void)
+@@ -9154,7 +9414,7 @@ static void luna_bwcap_harvest(void)
  /* Called once per FSM poll, before the DS-PLOAM drain. */
  static void luna_bwcap_poll(void)
  {
@@ -5366,7 +5466,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return;
  	if (gpon_fsm_state >= 5) {
  		luna_bwcap_armed = false;	/* re-armed (with CLR) on the next activation */
-@@ -9172,7 +9352,7 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
+@@ -9172,7 +9432,7 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
  	char line[256];
  	u32 cpu, auto_;
  
@@ -5375,7 +5475,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return;
  	d.valid      = GPON_PDIAG_HAS_ALL;
  	d.ploam_acpt = gpon_rd(GPON_GTC_DS_MISC_CNTR_PLOAM_ACPT);
-@@ -9227,11 +9407,16 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
+@@ -9227,11 +9487,16 @@ static void luna_ploam_diag(enum gpon_ploam_diag_point p)
  static void luna_op_trace(void *sh, enum gpon_ploam_ev ev, u32 a, u32 b)
  {
  	const char *nm = NULL;
@@ -5395,7 +5495,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (ev != GPON_PLOAM_EV_STATE && luna_ev_is_decisive(ev))
  		o5loss_event(ev, a, b);
  	if (!core_trace)
-@@ -9276,6 +9461,12 @@ static void luna_op_unsupported(void *sh, const char *kind, int cls, u32 val,
+@@ -9276,6 +9541,12 @@ static void luna_op_unsupported(void *sh, const char *kind, int cls, u32 val,
  #endif
  }
  
@@ -5408,7 +5508,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
  	.ploam_tx	= luna_op_ploam_tx,
  	.boh_write	= luna_op_boh_write,
-@@ -9295,9 +9486,11 @@ static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
+@@ -9295,9 +9566,11 @@ static const struct gpon_ploam_ops luna_ploam_ops __maybe_unused = {
  	.analog_relock	= luna_op_analog_relock,
  	.o3_feed_reset	= luna_op_o3_feed_reset,
  	.aes_stage_key	= luna_op_aes_stage_key,
@@ -5420,7 +5520,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	.arm_dying_gasp	= luna_op_arm_dying_gasp,
  	.trace		= luna_op_trace,
  	.unsupported	= luna_op_unsupported,
-@@ -9509,6 +9702,7 @@ static void luna_gpon_irq_request(void)
+@@ -9509,6 +9782,7 @@ static void luna_gpon_irq_request(void)
  		luna_gpon_irq = 0;
  		return;
  	}
@@ -5428,7 +5528,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	gpon_wr(GPON_INTR_MASK, GPON_INTR_GTC_DS);
  	sw_wr(SW_INTR_IMS, SW_INTR_GPON);
  	sw_field(SW_INTR_IMR, 10, 10, 1);
-@@ -9630,7 +9824,7 @@ drain_downstream:
+@@ -9630,7 +9904,7 @@ drain_downstream:
  			gpon_omci_rx_cnt(),
  			gpon_us_misc_cnt(2), gpon_us_misc_cnt(4),
  			gpon_rd(GEM_US_STAT(GPON_OMCC_FLOW)), gpon_rd(TCONT_IDLE_STAT(16)),
@@ -5437,7 +5537,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* US-OMCI egress stall localizer, SAFE reads only (no pi_rd, ...
  	 * dev/MEASURED-luna_gpon.c.md sec 251. */
  	if (trace && gpon_fsm_state == 5 && (gpon_fsm_ticks % 150) == 0) {
-@@ -9788,17 +9982,34 @@ static bool board_gpio_pads_set;
+@@ -9788,17 +10062,34 @@ static bool board_gpio_pads_set;
  static int luna_health_show(struct seq_file *s, void *v)
  {
  	bool active;
@@ -5475,7 +5575,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	mutex_unlock(&bosa_lock);
  	return 0;
  }
-@@ -9808,6 +10019,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9808,6 +10099,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
  	static unsigned long optical_next;
  	static u32 o5_seen;
  	u32 o5 = READ_ONCE(gpon_o5_entry_tick);
@@ -5483,7 +5583,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	if (o5 != o5_seen) {
  		o5_seen = o5;
-@@ -9816,7 +10028,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9816,7 +10108,7 @@ static void gpon_optical_work_fn(struct work_struct *w)
  	}
  	mutex_lock(&bosa_lock);
  	if (luna_driver_ready && !luna_stopping) {
@@ -5492,7 +5592,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  			if (bosa_laser_up && xchg(&luna_laser_restrobe_owed, 0) &&
  			    (laser_bias || laser_mod))
  				luna_laser_dac_apply();
-@@ -9839,22 +10051,27 @@ static void gpon_optical_work_fn(struct work_struct *w)
+@@ -9839,22 +10131,27 @@ static void gpon_optical_work_fn(struct work_struct *w)
  				}
  			}
  		}
@@ -5525,7 +5625,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  }
  
  /* An absent property is a board without that pin; any other error is fatal. */
-@@ -9875,7 +10092,8 @@ static struct gpio_desc *__init luna_laser_gpio_get(struct device_node *np,
+@@ -9875,7 +10172,8 @@ static struct gpio_desc *__init luna_laser_gpio_get(struct device_node *np,
  
  static void luna_laser_gpio_put(void)
  {
@@ -5535,7 +5635,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	gpiod_put(laser_tx_pwr);
  	laser_tx_dis = laser_tx_pwr = NULL;
  }
-@@ -9887,8 +10105,12 @@ static int __init luna_laser_gpio_from_dt(void)
+@@ -9887,8 +10185,12 @@ static int __init luna_laser_gpio_from_dt(void)
  	u32 v;
  
  	if (!np)
@@ -5549,7 +5649,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	laser_tx_pwr = luna_laser_gpio_get(np, "tx-power", &err);
  	board_gpio_pads_set = !of_property_read_u32_array(np, "realtek,gpio-pads",
  							   board_gpio_pads, 6);
-@@ -9906,6 +10128,10 @@ static int __init luna_laser_gpio_from_dt(void)
+@@ -9906,6 +10208,10 @@ static int __init luna_laser_gpio_from_dt(void)
  		optics_self_managed ? "self-managed" : "host-calibrated");
  	if (err)
  		luna_laser_gpio_put();
@@ -5560,7 +5660,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	return err;
  }
  
-@@ -9925,108 +10151,116 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
+@@ -9925,108 +10231,116 @@ static int luna_gpio_drive(struct gpio_desc *pin, bool high, const char *what)
  	return ret;
  }
  
@@ -5755,7 +5855,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* The op table is checked BEFORE any hardware is touched. C ...
  	 * dev/MEASURED-luna_gpon.c.md sec 256. */
-@@ -10072,7 +10306,6 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10072,7 +10386,6 @@ static int __init rtl9602c_gpon_init(void)
  	swcore_base = ioremap(SWCORE_PHYS_BASE, SWCORE_REG_SIZE);
  	if (!swcore_base) {
  		pr_err("luna-gpon: ioremap 0x%08x failed\n", SWCORE_PHYS_BASE);
@@ -5763,7 +5863,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return -ENOMEM;
  	}
  
-@@ -10099,6 +10332,10 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10099,6 +10412,10 @@ static int __init rtl9602c_gpon_init(void)
  		goto fail_maps;
  	luna_led_map_from_dt();
  	ret = luna_gpio_drive(laser_tx_dis, true, "TX_DISABLE inhibit");
@@ -5774,7 +5874,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	if (ret)
  		goto fail_maps;
  	pr_info("luna-gpon: SWCORE map = %s (io_mode_en=0x%05x i2c_en_bus0=%u oem_en=%u gpio_en=0x%05x fib_status=0x%05x sds_reg0=0x%05x)\n",
-@@ -10106,8 +10343,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10106,8 +10423,9 @@ static int __init rtl9602c_gpon_init(void)
  		swc->io_gpio_en, swc->sds_fib_status, swc->sds_reg0);
  
  	/* IO_MODE_EN.OEM_EN routes the optical front-end pads -- ...
@@ -5786,7 +5886,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		u32 before = sw_rd(SOC_IO_MODE_EN);
  
  		sw_field(SOC_IO_MODE_EN, swc->io_oem_en, swc->io_oem_en, 1);
-@@ -10156,8 +10394,6 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10156,8 +10474,6 @@ static int __init rtl9602c_gpon_init(void)
  	ponip_base = ioremap(PONIP_PHYS_BASE, PONIP_REG_SIZE);
  	if (!ponip_base) {
  		pr_err("luna-gpon: ioremap 0x%08x failed\n", PONIP_PHYS_BASE);
@@ -5795,7 +5895,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		return -ENOMEM;
  	}
  
-@@ -10328,7 +10564,9 @@ static int __init rtl9602c_gpon_init(void)
+@@ -10328,7 +10644,9 @@ static int __init rtl9602c_gpon_init(void)
  			pr_info("luna-gpon: PON SerDes up (%s, analog ready)\n", via);
  		/* Stock powers the laser driver as the LAST step of its PON-MAC
  		 * mode set, i.e. right here, once the SerDes is up. */
@@ -5806,7 +5906,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  		if (ret)
  			goto fail_maps;
  
-@@ -10410,18 +10648,38 @@ skip_bosa_init:
+@@ -10410,18 +10728,38 @@ skip_bosa_init:
  		pi_rd(PI_PONIP_CTL_US), pi_rd(PI_PONIP_CTL_DS));
  
  	/* With the SerDes clock present, soft-reset the GPON MAC so its RST_DONE
@@ -5848,7 +5948,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	gpon_ds_mc_filter_clear();
  
  	/* Optical loss-of-signal monitoring, inverted polarity. The downstream framer
-@@ -10433,6 +10691,23 @@ skip_bosa_init:
+@@ -10433,6 +10771,23 @@ skip_bosa_init:
  	pr_info("luna-gpon: optical-LOS monitor enabled (los_cfg=0x%08x)\n",
  		gpon_rd(GPON_GTC_DS_LOS_CFG_STS));
  
@@ -5872,7 +5972,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	/* Now that the PON-IP/MAC (and thus the SerDes TX clock) are running, run
  	 * the laser APC offset calibration so the laser actually biases. */
  	mutex_lock(&bosa_lock);
-@@ -10444,22 +10719,31 @@ skip_bosa_init:
+@@ -10444,22 +10799,31 @@ skip_bosa_init:
  
  	if (omci_meter_init(&luna_meter, &luna_meter_ops, NULL))
  		pr_err("luna-gpon: the OMCI core refused the meter table, ME 280 is not applied\n");
@@ -5918,7 +6018,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  
  	/* Upstream burst CONFIG + laser-enable timing. The GTC MAC ...
  	 * dev/MEASURED-luna_gpon.c.md sec 264. */
-@@ -10590,8 +10874,14 @@ skip_bosa_init:
+@@ -10590,8 +10954,14 @@ skip_bosa_init:
  	INIT_DELAYED_WORK(&gpon_optical_work, gpon_optical_work_fn);
  
  	timer_setup(&gpon_fsm_timer, gpon_fsm_poll, 0);
@@ -5933,7 +6033,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..8438f663f6c0055c412faa684f7f7ef1
  	bosa_cal_error = luna_activate_locked(false);
  	if (bosa_cal_error)
  		pr_info("luna-gpon: upstream inhibited, activation pending: %d\n", bosa_cal_error);
-@@ -10599,79 +10889,88 @@ skip_bosa_init:
+@@ -10599,79 +10969,88 @@ skip_bosa_init:
  	mutex_unlock(&bosa_lock);
  	luna_gpon_irq_request();
  	luna_health_proc = proc_create_single("gpon_health", 0444, NULL, luna_health_show);

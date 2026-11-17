@@ -352,6 +352,8 @@ static void luna_data_offload_reconcile(void)
 
 	if (!luna_omci.offload)
 		return;
+	if (luna_omci.offload_vid_hold)
+		goto close;
 	/* The software packet policy must also see accelerated traffic. The
 	 * current L34 rules do not encode its filters, mapper and tag treatments. */
 	if (READ_ONCE(luna_packet_enabled) || luna_gpon_packet_wire_mode())
@@ -565,6 +567,27 @@ static int luna_data_alloc_bind(u16 alloc)
 	return 0;
 }
 
+/* Some supported OLTs grant the data allocation through ME 262 alone.
+ * An installed owner still owes that grant after the primary GEM changes. */
+static bool luna_omci_alloc_known(u16 alloc)
+{
+	const struct omci_onu *onu;
+	unsigned long flags;
+	unsigned int i;
+	bool known = false;
+
+	spin_lock_irqsave(&luna_omci_lock, flags);
+	onu = luna_omci.onu;
+	if (onu && omci_farend_alloc_by_omci(onu))
+		for (i = 0; i < onu->cap.tcont_n; i++)
+			if ((onu->tcont_alloc_written & BIT(i)) && onu->tcont_alloc[i] == alloc) {
+				known = true;
+				break;
+			}
+	spin_unlock_irqrestore(&luna_omci_lock, flags);
+	return known;
+}
+
 static void luna_idle_tconts_sync(void)
 {
 	u16 omcc = gpon_omcc_alloc ? gpon_omcc_alloc : luna_ploam.onu_id;
@@ -577,7 +600,7 @@ static void luna_idle_tconts_sync(void)
 
 		if (luna_idle_owned[i] && (!luna_idle_ready[i] || a == omcc ||
 		    (!primary && !gpon_ploam_data_alloc_known(&luna_ploam, a) &&
-		     !luna_packet_requests_alloc(a))))
+		     !luna_packet_requests_alloc(a) && !luna_omci_alloc_known(a))))
 			luna_idle_slot_free(i);
 	}
 	for (w = 0; w < ARRAY_SIZE(luna_ploam.data_alloc_assigned); w++) {

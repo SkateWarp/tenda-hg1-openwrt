@@ -46,10 +46,13 @@ typedef uint16_t u16;
 #define pr_warn_ratelimited(...) ((void)0)
 #define pr_err(...) ((void)0)
 #define WARN(x, ...) ((void)(x))
+#define VLAN_VID_MASK 4095
+#define PAGE_SIZE 4096
 #define lockdep_assert_held(lock) assert(((lock) == &bosa_lock && bosa_held) || \
                                         ((lock) == &rtl9602c_l34_tc_mutex && tc_depth))
 #include "offload_registers.inc"
 #include "optical_registers.inc"
+#include "wan_vid_identity.inc"
 struct work_struct { void (*fn)(struct work_struct *); bool pending; };
 struct net_device { int ifindex, net; };
 struct notifier_block { int unused; };
@@ -98,13 +101,14 @@ static struct rtl9602c_eth ep = {
 };
 static struct lock rtl9602c_l34_tc_mutex = LOCK_INIT;
 static struct lock bosa_lock = LOCK_INIT;
+static struct lock luna_fsm_lock = LOCK_INIT, luna_omci_lock = LOCK_INIT;
 static bool bosa_held, fsm_running, luna_driver_ready = true;
 static bool luna_nic_reset_pending, luna_stopping;
-static unsigned data_suspends;
-static void luna_packet_withdraw(void) {}
+static unsigned data_suspends, packet_withdrawals;
+static void luna_packet_withdraw(void) { packet_withdrawals++; }
 static bool luna_activation_ready, luna_data_admitted, luna_receive_admitted, gpon_data_installed;
 static bool luna_aes_arm_valid, luna_aes_parked;
-static struct { struct { bool installed; } armed; } luna_data;
+static struct { struct { bool installed; } armed; struct { bool seen; } settle; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
 static struct work_struct gpon_optical_work;
@@ -135,6 +139,7 @@ static unsigned reset_polls, inhibit_at_reset;
 static int rtl9602c_offload_block_atomic(void *cookie);
 static unsigned wan_row_writes, fail_wan_row;
 static bool check_wan_order;
+static void verify_vid_wait(void);
 
 static void lock_take(struct lock *l)
 {
@@ -173,6 +178,18 @@ static void mutex_unlock(struct lock *l)
 }
 #define spin_lock_irqsave(l, flags) do { (flags) = 0; lock_take(l); spin_depth++; } while (0)
 #define spin_unlock_irqrestore(l, flags) do { (void)(flags); assert(spin_depth); spin_depth--; lock_drop(l); } while (0)
+static void spin_lock_bh(struct lock *lock)
+{
+    assert(lock == &luna_fsm_lock && bosa_held && !spin_depth);
+    lock_take(lock);
+    spin_depth++;
+}
+static void spin_unlock_bh(struct lock *lock)
+{
+    assert(lock == &luna_fsm_lock && bosa_held && spin_depth == 1);
+    spin_depth--;
+    lock_drop(lock);
+}
 #define raw_spin_lock_irqsave(l, flags) do { \
     assert((l)==&ep.l34.lookup_lock && !lookup_depth); (flags)=0; lock_take(l); lookup_depth++; \
 } while(0)
@@ -201,6 +218,7 @@ static void run_work(struct work_struct *w)
 static void flush_work(struct work_struct *w)
 {
     assert(!spin_depth);
+    verify_vid_wait();
     if (optical_shutdown) {
         /* The blocking wait must follow optical inhibition, even when
          * cleanup fails or the GPIO operation returned an error. */
@@ -286,11 +304,76 @@ static int gpon_flow_offload_flush(void *fo)
 #include "offload_session.inc"
 #include "hg1_offload_retire.inc"
 
+struct omci_onu { struct omci_identity id; u32 mib_epoch, mib_value_gen; };
+static struct omci_onu test_onu;
+static struct omci_identity luna_omci_id;
+static bool luna_omci_id_set, luna_hg1_identity_staged;
+static unsigned optical_config_changes;
+static void hg1_optics_config_changed_locked(void) { assert(bosa_held); optical_config_changes++; }
 static struct {
     const struct luna_offload_ops *offload;
     void *cookie;
-    bool offload_retry;
-} luna_omci = { &rtl9602c_offload_ops, &ep, false };
+    bool offload_retry, offload_vid_hold;
+    struct omci_onu *onu;
+} luna_omci = { .offload = &rtl9602c_offload_ops, .cookie = &ep };
+static int vid_before_withdrawal = -1;
+static unsigned vid_worker_waits;
+
+static void verify_vid_wait(void)
+{
+    if (luna_omci.offload_vid_hold) {
+        assert(bosa_held && fsm_running && !spin_depth);
+        vid_worker_waits++;
+    }
+}
+
+static u16 get_unaligned_be16(const u8 *p) { return (u16)p[0] << 8 | p[1]; }
+static bool omci_farend_known(const u8 *val, unsigned len) { (void)val; return !len; }
+static bool omci_omcc_baseline(u8 val) { return val == 0x80; }
+#include "wan_vid_parser.inc"
+
+struct kernel_param { void *arg; };
+struct kernel_param_ops {
+    int (*set)(const char *, const struct kernel_param *);
+    int (*get)(char *, const struct kernel_param *);
+};
+static int param_set_charp(const char *val, const struct kernel_param *kp)
+{
+    assert(!spin_depth);
+    *(char **)kp->arg = (char *)val;
+    return 0;
+}
+static int param_get_charp(char *buf, const struct kernel_param *kp)
+{
+    const char *s = *(char **)kp->arg;
+    size_t n = strlen(s);
+
+    memcpy(buf, s, n);
+    buf[n++] = '\n';
+    buf[n] = 0;
+    return n;
+}
+static int scnprintf(char *buf, size_t size, const char *format, unsigned vid)
+{
+    char digits[5];
+    int n = 0, length;
+
+    assert(!spin_depth && !strcmp(format, "%u\n"));
+    do {
+        digits[n++] = '0' + vid % 10;
+        vid /= 10;
+    } while (vid);
+    length = n;
+    assert(size > (size_t)n + 1);
+    while (n)
+        *buf++ = digits[--n];
+    *buf++ = '\n';
+    *buf = 0;
+    return length + 1;
+}
+static bool sysfs_streq(const char *a, const char *b) { return !strcmp(a, b); }
+static bool hg1_huawei_available(void) { return false; }
+static u32 omci_mib_generation_next(u32 gen) { return gen + 1; }
 static void luna_fsm_stop(void) { assert(bosa_held); fsm_running = false; }
 static void luna_resume_poll(void) { assert(bosa_held); if (!luna_nic_reset_pending) fsm_running = true; }
 /* This suite isolates offload shutdown ordering; the complete optical owner
@@ -298,7 +381,18 @@ static void luna_resume_poll(void) { assert(bosa_held); if (!luna_nic_reset_pend
 static void hg1_optics_recovery_cancel_locked(void) { assert(bosa_held); }
 static void hg1_optics_recovery_stopped_locked(int error) { (void)error; assert(bosa_held); }
 static void gpon_ploam_set_data_installed(typeof(luna_ploam) *p, bool installed)
-{ assert(p == &luna_ploam); p->data_installed = installed; data_suspends++; }
+{
+    if (vid_before_withdrawal >= 0) {
+        assert(bosa_held && spin_depth == 1 && fsm_running);
+        assert(packet_withdrawals && !luna_data_admitted && !luna_receive_admitted);
+        assert(ep.l34.inhibited && !(cfg & BIT(0)));
+        assert(get_unaligned_be16(luna_omci_id.wan_vlan) == vid_before_withdrawal);
+        assert(get_unaligned_be16(test_onu.id.wan_vlan) == vid_before_withdrawal);
+    }
+    assert(p == &luna_ploam);
+    p->data_installed = installed;
+    data_suspends++;
+}
 static void gpon_wr(unsigned reg, unsigned value)
 {
     assert(bosa_held && !fsm_running && !luna_activation_ready && !luna_data_admitted);
@@ -357,17 +451,20 @@ static void hg1_huawei_nic_reset_begin(void) {}
 static void hg1_huawei_nic_reset_end(void) {}
 static int hg1_huawei_quiesce(void) { return 0; }
 #include "offload_reset.inc"
+#include "wan_vid_param.inc"
 
 static void reset(void)
 {
     assert(!spin_depth && !lookup_depth && !table_depth && !tc_depth && !bosa_held);
+    assert(!luna_omci.offload_vid_hold);
     reset_polls=inhibit_at_reset=0;
-    fsm_running = true; data_suspends = 0; luna_omci.offload_retry = false;
+    fsm_running = true; data_suspends = packet_withdrawals = 0; luna_omci.offload_retry = false;
     luna_driver_ready = luna_activation_ready = luna_data_admitted = true;
     luna_aes_arm_valid=luna_aes_parked=true;
     luna_receive_admitted = true;
     luna_nic_reset_pending = false;
     gpon_data_installed = luna_data.armed.installed = luna_ploam.data_installed = true;
+    luna_data.settle.seen = true;
     luna_health_los = 0;
     luna_omci.offload = &rtl9602c_offload_ops;
     gpio_error = 0; optical_writes = gpio_calls = shutdown_waits = 0;
@@ -376,6 +473,15 @@ static void reset(void)
     bosa_laser_up = 1; bosa_cal_error = luna_optical_init_error = 0;
     gpon_hold = laser_off = skip_bosa = false;
     luna_hg1 = luna_hg1_optics_ready = true;
+    luna_hg1_identity_staged = true;
+    optical_config_changes = 0;
+    vid_before_withdrawal = -1;
+    vid_worker_waits = 0;
+    omci_id_default(&luna_omci_id);
+    assert(omci_id_set_str(&luna_omci_id, OMCI_ID_WAN_VLAN, "20"));
+    luna_omci_id_set = true;
+    test_onu = (struct omci_onu) { .id = luna_omci_id, .mib_epoch = 17, .mib_value_gen = 23 };
+    luna_omci.onu = &test_onu;
     led_pon_registration_only = true;
     us_cfg = GPON_US_CFG_VAL; us_proc_mode = pi_us_ctl = BIT(0);
     optics_self_managed = force_laser = datapath_rearm = false;
@@ -817,6 +923,92 @@ static void crypto_gate(void)
     }
 }
 
+static void live_service_vid(void)
+{
+    const struct kernel_param vp = { .arg = &onu_omci_id[OMCI_ID_WAN_VLAN] };
+    const struct kernel_param identity = { .arg = &onu_omci_id[OMCI_ID_VENDOR] };
+    char text[16];
+
+    reset();
+    assert(!onu_omci_id_ops.set("0x14\n", &vp));
+    assert(onu_omci_id_ops.get(text, &vp) == 3 && !strcmp(text, "20\n"));
+    assert(!data_suspends && !register_writes && !schedules && luna_data_admitted && luna_data.settle.seen);
+    assert(onu_omci_id_ops.set("TEST", &identity) == -EBUSY);
+    assert(onu_omci_id_ops.set("4095\n", &vp) == -EINVAL);
+    assert(onu_omci_id_ops.set("4096\n", &vp) == -EINVAL);
+    assert(onu_omci_id_ops.set("65536\n", &vp) == -EINVAL);
+    assert(onu_omci_id_ops.set("invalid\n", &vp) == -EINVAL);
+    assert(!register_writes && !schedules);
+    luna_nic_reset_pending = true;
+    assert(onu_omci_id_ops.set("80", &vp) == -EBUSY);
+    luna_nic_reset_pending = false;
+    luna_stopping = true;
+    assert(onu_omci_id_ops.set("80", &vp) == -EBUSY);
+    luna_stopping = false;
+    assert(!packet_withdrawals && !optical_config_changes && luna_hg1_identity_staged); cases++;
+
+    reset(); drop_disable = true;
+    assert(onu_omci_id_ops.set("80\n", &vp) == -EIO);
+    assert(onu_omci_id_ops.get(text, &vp) == 3 && !strcmp(text, "20\n"));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 20);
+    assert(cfg & BIT(0));
+    assert(!packet_withdrawals && !data_suspends && !flushes && luna_data_admitted && luna_data.settle.seen); cases++;
+
+#ifdef HG1_OFFLOAD_IPMC
+    reset(); fail_groups = 1;
+    assert(onu_omci_id_ops.set("80\n", &vp) == -EIO);
+    assert(onu_omci_id_ops.get(text, &vp) == 3 && !strcmp(text, "20\n"));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 20);
+    assert(ep.l34.inhibited && !ep.offload_closed && ep.l34.groups);
+    assert(!packet_withdrawals && luna_data_admitted && luna_data.settle.seen);
+    assert(vid_worker_waits == 1 && !luna_omci.offload_vid_hold);
+    fail_groups = 0;
+    assert(onu_omci_id_ops.set("80\n", &vp) == -EIO);
+    run_work(&ep.offload_retire_work);
+    assert(ep.offload_closed && !ep.l34.groups);
+    assert(!onu_omci_id_ops.set("80\n", &vp));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 80);
+    cases++;
+#endif
+    reset(); vid_before_withdrawal = 20;
+    assert(!onu_omci_id_ops.set("80\n", &vp));
+#ifdef HG1_OFFLOAD_IPMC
+    assert(ep.offload_closed && !ep.l34.groups && vid_worker_waits == 1);
+#else
+    assert(!vid_worker_waits && !ep.offload_closed);
+#endif
+    assert(!luna_omci.offload_vid_hold);
+    assert(onu_omci_id_ops.get(text, &vp) == 3 && !strcmp(text, "80\n"));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 80);
+    assert(data_suspends == 1 && packet_withdrawals == 1);
+    assert(!luna_data_admitted && !luna_receive_admitted && !luna_data.armed.installed);
+    assert(!luna_data.settle.seen);
+    assert(!luna_ploam.data_installed && !gpon_data_installed && luna_omci.offload_retry);
+    assert(fsm_running && luna_activation_ready && luna_hg1_identity_staged && !optical_config_changes);
+    assert(test_onu.mib_epoch == 17 && test_onu.mib_value_gen == 23);
+    assert(!memcmp(test_onu.id.vendor_id, luna_omci_id.vendor_id, 4));
+    vid_before_withdrawal = 80;
+    assert(!onu_omci_id_ops.set("20", &vp));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 20);
+    assert(onu_omci_id_ops.get(text, &vp) == 3 && !strcmp(text, "20\n")); cases++;
+
+    reset(); luna_activation_ready = false; luna_omci.onu = NULL;
+    assert(!onu_omci_id_ops.set("4094", &vp));
+    assert(onu_omci_id_ops.get(text, &vp) == 5 && !strcmp(text, "4094\n"));
+    assert(!luna_data.settle.seen);
+    assert(!onu_omci_id_ops.set("0", &vp));
+    assert(onu_omci_id_ops.get(text, &vp) == 2 && !strcmp(text, "0\n"));
+    assert(!register_writes && !schedules && !packet_withdrawals);
+    assert(luna_hg1_identity_staged && !optical_config_changes); cases++;
+
+    reset(); luna_hg1 = false;
+    assert(!onu_omci_id_ops.set("0x50", &vp));
+    assert(onu_omci_id_ops.get(text, &vp) == 5 && !strcmp(text, "0x50\n"));
+    assert(get_unaligned_be16(test_onu.id.wan_vlan) == 80);
+    assert(test_onu.mib_epoch == 18 && test_onu.mib_value_gen == 24);
+    assert(!register_writes && !schedules && !packet_withdrawals); cases++;
+}
+
 #ifdef HG1_OFFLOAD_MIPS
 static void number(unsigned n)
 {
@@ -831,6 +1023,7 @@ int main(void)
     puts("Optional IP multicast gate policy: full acknowledgement required.");
 #endif
     crypto_gate();
+    live_service_vid();
     lifecycle(); faults(); nic_reset(); optical_stop();
     wan_events(); wan_cleanup_faults();
 #ifndef HG1_OFFLOAD_MIPS

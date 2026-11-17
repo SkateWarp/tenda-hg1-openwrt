@@ -125,6 +125,20 @@ class OffloadRetirementTests(unittest.TestCase):
             start = optical.index('static int hg1_optics_stop_locked(')
             resets.append(optical[start:optical.index('\n}\n', start) + 3])
             (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
+            identity = (GPON / 'gpon_omci_me.h').read_text()
+            identity = identity[identity.index('struct omci_identity {'):
+                                identity.index('/* The /proc/gpon line userspace reads')]
+            omci = (GPON / 'gpon_omci_me.c').read_text()
+            defaults = omci[omci.index('static const struct omci_identity omci_id_default_bytes'):
+                            omci.index('#define OMCI_ID_ASSERT')]
+            fields = omci[omci.index('static const struct { u8 off, size; bool numeric; } omci_id_fields'):
+                          omci.index('const char *const omci_id_names')]
+            parser = omci[omci.index('void omci_id_default('):omci.index('enum omci_id_field omci_id_set_named(')]
+            (tmp / 'wan_vid_identity.inc').write_text(identity)
+            (tmp / 'wan_vid_parser.inc').write_text(defaults + fields + parser)
+            parameters = gpon[gpon.index('static char *onu_omci_id[OMCI_ID_FIELDS]'):
+                              gpon.index('#define LUNA_OMCI_ID_PARAM')]
+            (tmp / 'wan_vid_param.inc').write_text(parameters)
             self.run_component(tmp, 'offload_retire_test.c')
             self.run_component(tmp, 'offload_retire_test.c',
                                ['-DHG1_OFFLOAD_IPMC', '-DCONFIG_IP_MROUTE=1',

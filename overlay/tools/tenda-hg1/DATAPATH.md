@@ -29,6 +29,12 @@ including PPPoE with an optional 802.1Q service VLAN. IPv6,
 ICMP, unsupported encapsulations, exhausted hash buckets and other declined
 flow shapes use software.
 
+## Changing the service VLAN online
+
+GPON service VLAN in Identity and optics is a local hint that selects the primary data GEM. The GPON module in package release 2 accepts a changed hint while optics are active. It closes CPU admission and inhibits accelerated forwarding before publishing the new value. The regular poll retires the previous data owner before issuing a replacement. A new hint starts a fresh settling interval for a provisional GEM selection. Active allocations still authorized by PLOAM or by a supported ME 262 compatibility profile remain in the allocation ledger until withdrawn. The module keeps the optical activation and subscriber identity in place.
+
+Writes to `onu_wan_vlan` accept VID 0 for automatic selection and VIDs 1 through 4094. Reads use decimal so a configuration rollback restores the last accepted hint. Hardware setup converges on subsequent polls. A refused offload gate leaves the accepted value in place. A successful write may interrupt routed traffic while retiring the previous owner. The existing OMCI selection rules still apply when the OLT supplies no explicit VID-to-GEM mapping. Hardware forwarding and continued O5 registration during a VID change need a live OLT test.
+
 ## PPPoE half bridge
 
 Half bridge terminates PPPoE on the configured WAN and assigns the negotiated IPv4 address to one Ethernet client identified by MAC address. The WAN lease uses a /32 mask and DHCP classless routes to the LAN gateway. DNS servers come from the active WAN and DHCP advertises the PPP MTU. Other devices can use the management LAN address with static addressing. Flow offload is disabled in this mode.

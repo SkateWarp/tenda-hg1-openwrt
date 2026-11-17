@@ -88,8 +88,21 @@ static struct {
     bool data_tcont_installed;
 } luna_ploam;
 struct omci_vlan_service { u16 alloc_id, gem_port, vid; bool alloc_known; };
+struct omci_onu {
+    struct { u8 tcont_n; } cap;
+    u16 tcont_alloc[32];
+    u32 tcont_alloc_written;
+    bool alloc_by_omci;
+};
+static bool omci_farend_alloc_by_omci(const struct omci_onu *onu) { return onu->alloc_by_omci; }
 struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); };
-static struct { int (*tx_idle)(void *, u8); void *cookie; const struct luna_offload_ops *offload; bool offload_retry; } luna_omci;
+static struct {
+    int (*tx_idle)(void *, u8);
+    void *cookie;
+    const struct luna_offload_ops *offload;
+    struct omci_onu *onu;
+    bool offload_retry, offload_vid_hold;
+} luna_omci;
 static int offload_status;
 static unsigned offload_queries, offload_resumes;
 static int offload_quiesce(void *cookie, bool wait)
@@ -228,6 +241,7 @@ static u8 luna_svc_qid(unsigned i);
 static int luna_data_retire(void);
 static int gpon_ds_cam_clean(unsigned int f);
 #include "rx_binding_test_boundary.h"
+static DEFINE_SPINLOCK(luna_omci_lock);
 /* Resource ownership is isolated here; gate refusal and real callback
  * ordering execute in the GEM-encryption and offload suites. */
 static int luna_data_offload_block(void) { return 0; }
@@ -275,7 +289,8 @@ static void reset(unsigned family)
     ctrl_queue = true; relatch_us = true; sidvalid_last = false;
     luna_omci.tx_idle = tx_idle;
     luna_omci.offload = &offload_ops;
-    luna_omci.offload_retry = false;
+    luna_omci.offload_retry = luna_omci.offload_vid_hold = false;
+    luna_omci.onu = NULL;
     offload_status = 0; offload_queries = offload_resumes = 0;
     luna_packet_enabled = false; packet_flows = 0; packet_alloc = -1;
     pending_flow = -1; queried_flows = 0;
@@ -615,6 +630,36 @@ static void foreign_bindings(unsigned family)
     cases += 2;
 }
 
+static void omci_only_grant_retained(unsigned family)
+{
+    struct omci_onu onu = {
+        .cap.tcont_n = 2,
+        .tcont_alloc = { 1024, 2048 },
+        .tcont_alloc_written = BIT(0) | BIT(1),
+        .alloc_by_omci = true,
+    };
+
+    reset(family);
+    luna_omci.onu = &onu;
+    primary(1024, 2002);
+    assert(!luna_data_retire());
+    unsigned before = writes;
+    luna_idle_tconts_sync();
+    assert_idle(0, 1024);
+    assert(writes == before && !luna_idle_holds(2048));
+
+    onu.tcont_alloc_written &= ~BIT(0);
+    luna_idle_tconts_sync();
+    assert_empty(0);
+
+    primary(2048, 2003);
+    assert(!luna_data_retire());
+    onu.alloc_by_omci = false;
+    luna_idle_tconts_sync();
+    assert_empty(0);
+    all_clear(); cases++;
+}
+
 static void encrypted_services(unsigned family)
 {
     reset(family);
@@ -820,6 +865,13 @@ static void offload_retirement(unsigned family)
     install_setup(family);
     luna_data_offload_reconcile();
     assert(offload_resumes == 1);
+    luna_omci.offload_vid_hold = true;
+    before = offload_queries;
+    for (unsigned poll = 0; poll < 3; poll++) {
+        luna_data_offload_reconcile();
+        assert(offload_resumes == 1 && offload_queries == before + poll + 1);
+    }
+    luna_omci.offload_vid_hold = false;
     luna_aes_recovery_hold=true;
     before=offload_queries;
     for(unsigned poll=0;poll<5;poll++) {
@@ -1097,7 +1149,7 @@ int main(void)
         downstream_resources(family); allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
         allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
         shared_and_capacity(family); pending_and_foreign(family);
-        allocation_reconciliation(family); foreign_bindings(family);
+        allocation_reconciliation(family); foreign_bindings(family); omci_only_grant_retained(family);
         encrypted_services(family);
         pages_pending(family); omcc_shared_pages(family); retirement_geometry(family);
         offload_retirement(family);
