@@ -161,6 +161,12 @@ hg1_config_restore_at() (
 			rm -f "$upper/etc/backup/apk-world.before-upgrade" &&
 			cp "$journal/world" "$upper/etc/backup/apk-world.before-upgrade" || return 1
 	fi
+	# fstools clears an uninitialized upper on mount. Publish FS_STATE_READY
+	# before retiring the journal, including on the first boot of a fresh JFFS2.
+	if [ "$(readlink "$volume/.fs_state")" != 2 ]; then
+		ln -snf 2 "$volume/.fs_state" &&
+			[ "$(readlink "$volume/.fs_state")" = 2 ] || return 1
+	fi
 	sync
 	rm "$journal/ready" || return 1
 	sync

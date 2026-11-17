@@ -198,6 +198,7 @@ esac
                          'root:fixture:1:0:99999:7:::\nnew:*:1:0:99999:7:::\n')
         self.assertEqual((upper/'etc/backup/apk-world.before-upgrade').read_text(), 'extra@local\n')
         self.assertFalse((upper/'lib/apk/db/installed').exists())
+        self.assertEqual(os.readlink(p/'volume/.fs_state'),'2')
         self.assertFalse(self.journal.exists())
         (upper/'etc/next-boot').write_text('post-upgrade')
         r=self.run_shell('restore')
