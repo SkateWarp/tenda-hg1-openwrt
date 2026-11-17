@@ -115,7 +115,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             // Waiting only for its spinner races that reload and loses the next edit.
             await Promise.all([
                 page.waitForNavigation({waitUntil: 'domcontentloaded', timeout: 240000}),
-                page.locator('.cbi-button-apply').click()
+                page.locator('.cbi-button-apply:visible').filter({hasText: 'Save & Apply'}).click()
             ]);
             await page.locator('#view .cbi-map').first().waitFor();
         }

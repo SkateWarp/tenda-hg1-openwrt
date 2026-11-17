@@ -7,7 +7,7 @@
 var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
 
 function forwardingOptions(map, status) {
-    var s = map.section(form.NamedSection, 'main', 'datapath', _('Forwarding'));
+    var s = map.section(form.NamedSection, 'main', 'datapath');
     var proto = uci.get('network', 'wan', 'proto');
     var half = proto === 'pppoe_half' || uci.get('hg1', 'main', 'mode') === 'half_bridge';
     var o = s.option(form.ListValue, 'mode', _('Forwarding mode'));
@@ -52,7 +52,7 @@ function forwardingOptions(map, status) {
 
     function endpoint(field, dependencies) {
         var option = s.option(form.ListValue, field, _('OMCI service endpoint'));
-        option.value('0', _('Automatic (prefer VEIP, otherwise Ethernet UNI)'));
+        option.value('0', _('Automatic'));
         option.value('329', _('VEIP'));
         option.value('11', _('Ethernet UNI (PPTP)'));
         option.value('65535', _('VEIP and Ethernet UNI'));
@@ -60,7 +60,7 @@ function forwardingOptions(map, status) {
         option.rmempty = false;
         option.retain = true;
         option.depends(dependencies);
-        option.description = _('Select both endpoints when the operator provisions separate services on each.');
+        option.description = _('Automatic prefers VEIP and falls back to Ethernet UNI. Select both endpoints when the operator provisions separate services on each.');
         return option;
     }
     endpoint('omci_endpoint', { mode: 'router', omci_policy: 'auto' });
@@ -77,7 +77,7 @@ function forwardingOptions(map, status) {
     o.datatype = 'range(0,4094)';
     o.placeholder = _('Automatic from WAN device');
     o.retain = true;
-    o.depends('mode', 'router');
+    o.depends('hg1.main.mode', 'router');
     o.description = _('Selects a data GEM using the OLT’s VLAN rules (MEs 84 and 171). Use the provider-facing outer VID when translating tags. Enter 0 for the default GEM.');
 
     if (!half && proto !== 'pppoe') {

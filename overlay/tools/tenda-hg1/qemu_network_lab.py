@@ -611,7 +611,8 @@ for i in range(16):
             mac = re.search(r'link/ether ([0-9a-f:]{17})',
                             ns(client, 'ip', '-o', 'link', 'show', 'dev', 'client0')).group(1)
             config = [
-                'set hg1.main.mode=half_bridge', 'set hg1.main.half_bridge_mac=' + mac, 'commit hg1',
+                'set hg1.main.mode=router', 'commit hg1', 'set network.wan.proto=pppoe_half',
+                'set network.wan.half_bridge_mac=' + mac, 'set network.wan.ipv6=1', 'commit network',
                 'set firewall.lab_port_forward=redirect', 'set firewall.lab_port_forward.src=wan',
                 'set firewall.lab_port_forward.src_dport=9950', 'set firewall.lab_port_forward.dest=lan',
                 'set firewall.lab_port_forward.dest_ip=192.0.2.100',
@@ -709,7 +710,7 @@ case "$1" in
             lease_client.terminate()
             lease_client.wait(timeout=5)
             vm.run('hg1-half-bridge stop; test -n "$(ip -4 route show table local exact 198.51.100.44/32)"')
-            vm.run('uci set hg1.main.mode=router; uci commit hg1')
+            vm.run('uci set network.wan.proto=pppoe; uci commit network')
             apply_half_plan()
             wait_wan('198.51.100.44')
             ns(client, 'ip', '-4', 'addr', 'flush', 'dev', 'client0', 'scope', 'global')
