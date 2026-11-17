@@ -47,19 +47,35 @@ hg1_reset_parent() {
 	done
 }
 
-hg1_reset_plan() {
-	local work="$1" list path owner defaults packaged service
-
-	# The package file lists distinguish a local UCI file from an optional package's settings.
-	for list in /lib/apk/packages/*.list; do
+hg1_reset_owners() {
+	local root="$1" list
+	for list in "$root"/lib/apk/packages/*.list; do
 		[ -f "$list" ] || continue
-		awk -v list="${list##*/}" '/^\/etc\/(config|uci-defaults)\// { print $0, list }' "$list" ||
+		awk -v list="${list##*/}" '
+			/^\/etc\/(config|uci-defaults|init.d)\// {
+				sub(/\.list$/, "", list)
+				print $0, list
+			}
+		' "$list" ||
 			return 1
-	done > "$work/owners"
+	done
+}
+
+hg1_reset_plan() {
+	local work="$1" list path owner rom_owner defaults packaged service
+
+	# Only packages still installed at the image version use its defaults.
+	apk --network=no --cache=no list --installed --manifest > "$work/installed" &&
+		apk --root /rom --network=no --cache=no list --installed --manifest > "$work/rom" &&
+		awk 'FILENAME == ARGV[1] { version[$1] = $2; next }
+			$1 in version && version[$1] == $2 { print $1 }
+		' "$work/rom" "$work/installed" > "$work/matching" || return 1
+	hg1_reset_owners '' > "$work/owners" && hg1_reset_owners /rom > "$work/rom-owners" || return 1
 
 	for list in /lib/apk/packages/*.conffiles; do
 		[ -f "$list" ] || continue
-		cmp -s "${list}_static" "/rom${list}_static" || continue
+		owner=${list##*/}
+		grep -Fxq "${owner%.conffiles}" "$work/matching" || continue
 		while IFS= read -r path; do
 			hg1_reset_path "$path" || continue
 			[ ! -d "/rom$path" ] || continue
@@ -75,8 +91,9 @@ hg1_reset_plan() {
 		path=${path#/rom}
 		hg1_reset_path "$path" || continue
 		owner=$(awk -v path="$path" '$1 == path { print $2; exit }' "$work/owners") || return 1
-		if [ -e "/rom$path" ] && { [ -z "$owner" ] ||
-			cmp -s "/lib/apk/packages/$owner" "/rom/lib/apk/packages/$owner"; }; then
+		rom_owner=$(awk -v path="$path" '$1 == path { print $2; exit }' "$work/rom-owners") || return 1
+		if [ -e "/rom$path" ] && { [ -z "$rom_owner$owner" ] ||
+			{ [ "$rom_owner" = "$owner" ] && grep -Fxq "$owner" "$work/matching"; }; }; then
 			printf '%s %s\n' "$path" "/rom$path"
 		elif [ -z "$owner" ]; then
 			printf '%s -\n' "$path"
@@ -87,6 +104,9 @@ hg1_reset_plan() {
 		[ -L "$path" ] || continue
 		service=${path##*/}
 		[ -x "/etc/init.d/${service#???}" ] || continue
+		rom_owner=$(awk -v path="/etc/init.d/${service#???}" '$1 == path { print $2; exit }' \
+			"$work/rom-owners") || return 1
+		[ -z "$rom_owner" ] || grep -Fxq "$rom_owner" "$work/matching" || continue
 		printf '%s %s\n' "${path#/rom}" "$path"
 	done >> "$work/plan"
 
