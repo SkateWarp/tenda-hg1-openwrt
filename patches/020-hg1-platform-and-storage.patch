@@ -647,7 +647,7 @@ index 19cc3e7be0945b39a54a5f8b815a5400b5f25db9..272867a82df8d09f70527f3c50c3598e
  };
  module_platform_driver(luna_nor_driver);
 diff --git a/target/linux/realtek-luna/image/taroko.mk b/target/linux/realtek-luna/image/taroko.mk
-index 7b3a86620d23fb030d765a02a5a445d269696399..7a5b7cfc79a27fd76ece89011458765f4471f706 100644
+index 7b3a86620d23fb030d765a02a5a445d269696399..116f19a64c4d9b7ccfcb4fe7afe3ee67844c5f02 100644
 --- a/target/linux/realtek-luna/image/taroko.mk
 +++ b/target/linux/realtek-luna/image/taroko.mk
 @@ -86,3 +86,42 @@ define Device/hsgq_x100dg
@@ -676,7 +676,7 @@ index 7b3a86620d23fb030d765a02a5a445d269696399..7a5b7cfc79a27fd76ece89011458765f
 +  # Single slot: stock k0 start retained, r0 remains MTD index 5.
 +  # Boot/env/config are outside these components. No ZRVBoot signature.
 +  KERNEL_SIZE := 2088k
-+  IMAGE_SIZE := 4608k
++  IMAGE_SIZE := 3968k
 +  # A bank root is SquashFS; do not run the same audit/output recipes for
 +  # optional archive filesystems (which could overwrite the audit payload).
 +  FILESYSTEMS := squashfs
@@ -686,7 +686,7 @@ index 7b3a86620d23fb030d765a02a5a445d269696399..7a5b7cfc79a27fd76ece89011458765f
 +  IMAGES := kernel.bin rootfs.bin sysupgrade.bin
 +  IMAGE/sysupgrade.bin := hg1-sysupgrade | append-metadata
 +  IMAGE/kernel.bin := append-kernel | check-size $$(KERNEL_SIZE)
-+  # Dedicated 1-MiB rootfs_data: firmware updates do not erase the overlay.
++  # Dedicated 1664-KiB rootfs_data with the v3 single slot.
 +  # These are local qualification components; migration is not automatic.
 +  IMAGE/rootfs.bin := append-rootfs | hg1-audit-copy rootfs | check-size
 +  DEVICE_PACKAGES := -iw -uboot-envtools -apk-mbedtls -uclient-fetch -libustream-mbedtls -onu-cwmp \

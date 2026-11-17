@@ -304,7 +304,9 @@ static const char *active_bank(void) {
   static const unsigned sizes[]={0x40000,0x2000,0x2000,0x32000,0x140000,0x285000,0x140000,0x285000};
   static const unsigned single_sizes[]={0x40000,0x2000,0x2000,0x32000,0x20a000,0x580000};
   static const unsigned persistent_sizes[]={0x40000,0x2000,0x2000,0x32000,0x20a000,0x480000,0x100000};
-  char board[64],line[160],cmdline[1024];unsigned valid=0,single=0,persistent=0,seen=0,count=0;int bad=0;
+  char board[64],line[160],cmdline[1024];
+  unsigned valid=0,single=0,persistent=0,expanded=0,seen=0,count=0;
+  int bad=0;
   if(read_text(ONT_ROOT "/tmp/sysinfo/board_name",board,sizeof board)||strcmp(board,"tenda,hg1"))return "unknown";
   FILE*f=fopen(ONT_ROOT "/proc/mtd","r");if(!f)return "unknown";
   while(fgets(line,sizeof line,f)){
@@ -315,11 +317,15 @@ static const char *active_bank(void) {
       if(seen&(1u<<i))bad=1;seen|=1u<<i;
       if(size==sizes[i]&&!strcmp(label,labels[i]))valid|=1u<<i;
       if(i<6&&size==single_sizes[i]&&!strcmp(label,labels[i]))single|=1u<<i;
-      if(i<7&&size==persistent_sizes[i]&&!strcmp(label,i==6?"rootfs_data":labels[i]))persistent|=1u<<i;
+      if(i<7&&!strcmp(label,i==6?"rootfs_data":labels[i])){
+        unsigned expanded_size=i==5?0x3e0000:i==6?0x1a0000:persistent_sizes[i];
+        if(size==persistent_sizes[i])persistent|=1u<<i;
+        if(size==expanded_size)expanded|=1u<<i;
+      }
     }
   }
   fclose(f);
-  int is_single=(count==6&&single==63)||(count==7&&persistent==127);
+  int is_single=(count==6&&single==63)||(count==7&&(persistent==127||expanded==127));
   if(bad||(!is_single&&(count!=8||valid!=255))||read_text(ONT_ROOT "/proc/cmdline",cmdline,sizeof cmdline))return "unknown";
   char*save,*tok=strtok_r(cmdline," \t",&save);
   while(tok){

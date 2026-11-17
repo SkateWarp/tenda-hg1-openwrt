@@ -27,8 +27,9 @@ def main():
                         help='Fill the overlay with disposable user configuration before reset')
     parser.add_argument('--expect-optics-off', action='store_true',
                         help='Restore the packaged defaults over a saved enabled optical setting')
+    parser.add_argument('--overlay-kib', type=int, default=1024, choices=(1024, 1664))
     args = parser.parse_args()
-    filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs)
+    filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs, args.overlay_kib * 1024)
     manifest = json.loads((args.feed / 'package-feed.json').read_text())
     assert report['rootfs']['sha256'] == manifest['rootfs']['sha256']
     optional = manifest['optional_packages']

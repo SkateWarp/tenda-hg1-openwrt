@@ -8,7 +8,8 @@ import struct
 import subprocess
 import tarfile
 import zlib
-from package_image import PREFIX,LAYOUT,START,ROOT,OVERLAY,END
+from flash_layout import END, KERNEL_LIMIT, LAYOUT, OVERLAY, ROOT, ROOTFS_LIMIT, START
+from package_image import PREFIX
 BASE=Path(__file__).resolve().parents[2]
 OUT=BASE/'artifacts/hg1'
 
@@ -19,7 +20,7 @@ def inspect(directory=OUT):
     with tarfile.open(image,'r:') as tar:
         members=tar.getmembers();names=[m.name for m in members]
         checks['exact_archive_members']=names==[PREFIX+'/'+n for n in ('CONTROL','LAYOUT','SHA256SUMS','kernel','root')]
-        checks['only_plain_files']=all(m.isfile() and m.size<=0x480000 for m in members)
+        checks['only_plain_files']=all(m.isfile() and m.size<=ROOTFS_LIMIT for m in members)
         if not all(checks.values()):raise ValueError('Invalid archive members')
         get=lambda n:tar.extractfile(PREFIX+'/'+n).read()
         checks['kernel_exact']=get('kernel')==k
@@ -42,7 +43,7 @@ def inspect(directory=OUT):
         if kind==1:spans.append((vaddr,vaddr+memsize))
     checks['kernel_bss_below_loader_buffer']=bool(spans) and max(e for b,e in spans)<0x80800000
     checks['transfer_buffer_below_reserved_memory']=0x80800000+len(factory)<=0x816ff000
-    checks['kernel_stored_buffer_below_reserved_memory']=0x80800000+0x20a000<=0x816ff000
+    checks['kernel_stored_buffer_below_reserved_memory']=0x80800000+KERNEL_LIMIT<=0x816ff000
     return dict(status='PASS' if all(checks.values()) else 'FAIL',checks=checks,
         scope='Offline component identity, stock-loader addresses and packaging. No physical install, optical or persistence test.',
         firmware_layout=LAYOUT,metadata=metadata,flash_write_offset=hex(START),bootloader_included=False,

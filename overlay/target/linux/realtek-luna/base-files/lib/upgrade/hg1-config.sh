@@ -137,7 +137,7 @@ hg1_config_restore_at() (
 		case "$name" in ""|*[!0-9]*|0*) return 1 ;; esac
 		[ "${#name}" -le 7 ] || return 1
 	done
-	[ "$kernel_size" -le 2138112 ] && [ "$root_size" -le 4718592 ] || return 1
+	[ "$kernel_size" -le "$HG1_KERNEL_MAX" ] && [ "$root_size" -le "$HG1_ROOTFS_MAX" ] || return 1
 	hg1_config_match "$kernel" "$kernel_size" "$kernel_sum" || return 0
 	hg1_config_match "$root" "$root_size" "$root_sum" || return 0
 	hg1_config_check_digest "$journal/config.tgz" "$journal/config.sha256" &&

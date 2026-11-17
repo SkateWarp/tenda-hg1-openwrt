@@ -233,19 +233,21 @@ class VM:
             self.stderr.close()
 
 
-def inputs(kernel, directory, rootfs_source=None):
+def inputs(kernel, directory, rootfs_source=None, overlay_bytes=1024 * 1024):
     directory.mkdir(parents=True, exist_ok=False)
     rootfs = directory/'rootfs.bin'
     shutil.copyfile(rootfs_source or ROOT/'artifacts/hg1/unsigned-rootfs.bin', rootfs)
     if rootfs.stat().st_size > 0x480000:
-        raise ValueError('Rootfs exceeds the HG1 v2 partition')
+        raise ValueError('Rootfs exceeds the largest HG1 single-slot root partition')
+    if overlay_bytes not in (0x100000, 0x1a0000):
+        raise ValueError('Unsupported HG1 overlay geometry')
     overlay = directory/'overlay.bin'
-    overlay.write_bytes(bytes.fromhex('deadc0de')+b'\xff'*(1024*1024-4))
+    overlay.write_bytes(bytes.fromhex('deadc0de') + b'\xff' * (overlay_bytes-4))
     report = {'status': 'RUNNING', 'kernel': record(kernel), 'rootfs': record(rootfs),
               'vm_ram_mib': 32, 'kernel_ram_mib': 28, 'initial_overlay': record(overlay),
               'full_hg1_firmware_boot_verified': False, 'hardware_tested': False,
               'scope': 'Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet '
-                       'with a read-only VirtIO root disk and a 1 MiB block2mtd file. '
+                       f'with a read-only VirtIO root disk and a {overlay_bytes // 1024} KiB block2mtd file. '
                        'No GPON/RTL8290B/L34/NOR emulation.'}
     return rootfs, overlay, report
 

@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from check_image import inspect
+from flash_layout import LAYOUT
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'artifacts/hg1'
@@ -79,7 +80,7 @@ def source_records():
         'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c',
         'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c',
         'target/linux/gpon-common/files-6.18/drivers/net/gpon/Makefile',
-        'tools/tenda-hg1/build.py', 'tools/tenda-hg1/check_image.py',
+        'tools/tenda-hg1/build.py', 'tools/tenda-hg1/check_image.py', 'tools/tenda-hg1/flash_layout.py',
         'tools/tenda-hg1/luci_feed.py', 'tools/tenda-hg1/luci-feed.lock.json',
         'tools/tenda-hg1/package_image.py', 'tools/tenda-hg1/sync_optics.py',
         'tools/tenda-hg1/check_package.py', 'tools/tenda-hg1/STOCK-UBOOT-INSTALL.template.txt',
@@ -339,7 +340,7 @@ def build(jobs):
                 'build_exit_code': None, 'build_id': now(), 'started_at_utc': now(),
                 'scope': 'Offline completed build, payload identity, structure, bank fit, rootfs and board checks; no hardware qualification',
                 'hardware_boot_tested': False, 'flash_written': False,
-                'firmware_layout': 'hg1-stock-single-v2', 'production_ready': False,
+                'firmware_layout': LAYOUT, 'production_ready': False,
                 'optical_activation_implemented': True, 'optical_activation_hardware_tested': False,
                 'configuration_persistence_configured': True, 'persistence_hardware_tested': False}
     write_json(OUT / MANIFEST, manifest)  # Invalidate an older PASS before configure can fail.

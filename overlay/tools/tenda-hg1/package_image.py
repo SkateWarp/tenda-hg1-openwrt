@@ -7,13 +7,9 @@ import io
 import json
 import tarfile
 from check_image import inspect
+from flash_layout import LAYOUT, START, ROOT, OVERLAY, END
 
-LAYOUT='hg1-stock-single-v2'
 PREFIX='sysupgrade-tenda_hg1'
-START=0x76000
-ROOT=0x280000
-OVERLAY=0x700000
-END=0x800000
 
 def package(kernel, rootfs, destination, factory=None):
     report=inspect(kernel,rootfs)

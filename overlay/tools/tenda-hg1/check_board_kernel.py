@@ -15,15 +15,11 @@ import struct
 import subprocess
 import sys
 
+from flash_layout import KERNEL_LIMIT, LAYOUT, PARTITIONS, ROOTFS_LIMIT
+
 ROOT = Path(__file__).resolve().parents[2]
 KDIR = ROOT / 'build_dir/target-mips_mips32_musl/linux-realtek-luna_taroko'
 PREINIT = ROOT / 'target/linux/realtek-luna/base-files/lib/preinit/79_hg1_overlay'
-EXPECTED_PARTS = (
-    ('boot', 0x000000, 0x040000), ('env', 0x040000, 0x002000),
-    ('env2', 0x042000, 0x002000), ('config', 0x044000, 0x032000),
-    ('k0', 0x076000, 0x20a000), ('r0', 0x280000, 0x480000),
-    ('rootfs_data', 0x700000, 0x100000),
-)
 REQUIRED = (
     'REALTEK_LUNA', 'CPU_BIG_ENDIAN', 'CPU_MIPS32_R1', 'OF', 'OF_RESERVED_MEM',
     'MIPS_RAW_APPENDED_DTB', 'MIPS_CMDLINE_DTB_EXTEND', 'MTD', 'MTD_LUNA_NOR',
@@ -188,7 +184,7 @@ def inspect(tree, config, overlay_source, optical_module=False):
         parts.append({'mtd_index': index, 'label': label[0] if len(label) == 1 else '',
                       'reg': span, 'read_only': 'read-only' in tree[path]})
     check('exact_single_slot_mtd_order', [(p['label'], *p['reg']) for p in parts]
-          == list(EXPECTED_PARTS), parts)
+          == list(PARTITIONS), parts)
     check('boot_env_factory_read_only_firmware_and_overlay_writable', len(parts) == 7
           and [p['read_only'] for p in parts] == [True, True, True, True, False, False, False])
     check('no_dt_subpartitions', not any(children(p) for p in children(partition_path)))
@@ -275,12 +271,12 @@ def inspect(tree, config, overlay_source, optical_module=False):
     outcomes = overlay_dispatch(overlay_source)
     check('persistent_overlay_dispatch', all(o['pass'] for o in outcomes), outcomes)
     facts['layout'] = strings(prop('/', 'firmware-layout'))
-    check('explicit_single_slot_layout', facts['layout'] == ['hg1-stock-single-v2'])
+    check('explicit_single_slot_layout', facts['layout'] == [LAYOUT])
     facts['bank_boot_contract'] = {'A': {'bootloader_root': '31:5', 'rootfs_label': 'r0'},
                                    'B': None,
-                                   'rootfs_payload_max_bytes': 0x480000,
+                                   'rootfs_payload_max_bytes': ROOTFS_LIMIT,
                                    'rootfs_descriptor_reserved_bytes': 0,
-                                   'uimage_max_bytes': 0x20a000}
+                                   'uimage_max_bytes': KERNEL_LIMIT}
     facts['optional_size_settings'] = {k: config.get(k, 'n') for k in (
         'HG1_SMALL_KERNEL', 'DEBUG_KERNEL', 'DEBUG_INFO_NONE', 'DEBUG_INFO',
         'BLK_DEV_INITRD', 'COREDUMP', 'ELF_CORE', 'RFKILL', 'LWTUNNEL',

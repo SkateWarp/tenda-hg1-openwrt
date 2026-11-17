@@ -73,11 +73,13 @@ O5, OMCI, routing/NAT, passthrough and acceleration under controlled conditions.
 The interface reports a failed persistent mount; a temporary RAM overlay is
 not evidence of stable persistent storage.
 
-For later updates on the v2 layout, validate the package before applying it:
+For later updates on the v3 layout, validate the package before applying it:
 
    sysupgrade -T /tmp/hg1-sysupgrade.bin
    sysupgrade /tmp/hg1-sysupgrade.bin
 
-Normal updates preserve the entire overlay. The -n option resets it only after
-both payloads have been verified. Never use -F to bypass board/layout checks.
+Normal updates stage a configuration backup and restore it into a fresh upper.
+The record of optional package requests is kept for reinstallation. The -n
+option resets the overlay after both payloads have been verified.
+Use the separate layout migration procedure from an installed v2 system.
 Power loss during a single-slot update can require U-Boot console recovery.

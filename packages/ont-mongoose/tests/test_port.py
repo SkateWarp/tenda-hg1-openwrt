@@ -104,6 +104,16 @@ with tempfile.TemporaryDirectory(prefix='ont-mongoose-') as tmp:
         check(req('/api/status/system')[1]['bank']=='single','single-slot layout is identified without inventing an alternate bank')
         (root/'proc/cmdline').write_text('root=31:7 ro')
         check(req('/api/status/system')[1]['bank']=='unknown','single-slot layout cannot boot bank B')
+        shared_parts = list(zip(labels[:5], single_sizes[:5]))
+        for root_size, overlay_size, expected in ((0x480000, 0x100000, 'single'),
+                (0x3e0000, 0x1a0000, 'single'), (0x3e0000, 0x100000, 'unknown')):
+            parts = shared_parts + [('r0', root_size), ('rootfs_data', overlay_size)]
+            (root/'proc/mtd').write_text(''.join(
+                f'mtd{i}: {size:08x} 00001000 "{label}"\n'
+                for i,(label,size) in enumerate(parts)))
+            (root/'proc/cmdline').write_text('root=31:5 ro')
+            check(req('/api/status/system')[1]['bank']==expected,
+                  f'persistent NOR layout r0={root_size:x} overlay={overlay_size:x}')
         code,body,_=req('/api/status/omci')
         check(code==200 and body['state']=='O1' and body['los'] is None and body['mib_sync'] is None,'unknown LOS and MIB sync remain null')
         health=(root/'proc/gpon_health').read_text();(root/'proc/gpon_health').unlink()

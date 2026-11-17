@@ -9,13 +9,20 @@ HG1_PREFIX=sysupgrade-tenda_hg1
 HG1_APK_WORLD=/etc/apk/world
 HG1_ROM_APK_WORLD=/rom/etc/apk/world
 HG1_ROM_ETC=/etc
+HG1_LAYOUT=hg1-stock-single-v3
+HG1_KERNEL_MAX=$((0x20a000))
+HG1_ROOTFS_MAX=$((0x3e0000))
+HG1_OVERLAY_OFFSET=$((0x660000))
+HG1_OVERLAY_SIZE=$((0x1a0000))
 
 hg1_layout_check() {
 	local index=0 label offset size flags expected
 	[ "$(tr '\000' '\n' < "$HG1_DT/compatible" | grep -x 'tenda,hg1')" = 'tenda,hg1' ] || return 1
-	[ "$(tr -d '\000' < "$HG1_DT/firmware-layout")" = hg1-stock-single-v2 ] || return 1
+	[ "$(tr -d '\000' < "$HG1_DT/firmware-layout")" = "$HG1_LAYOUT" ] || return 1
 	[ "$(wc -l < "$HG1_PROC/mtd")" -eq 8 ] || return 1
-	for expected in boot:0:262144 env:262144:8192 env2:270336:8192 config:278528:204800 k0:483328:2138112 r0:2621440:4718592 rootfs_data:7340032:1048576; do
+	for expected in boot:0:262144 env:262144:8192 env2:270336:8192 config:278528:204800 \
+		"k0:483328:$HG1_KERNEL_MAX" "r0:2621440:$HG1_ROOTFS_MAX" \
+		"rootfs_data:$HG1_OVERLAY_OFFSET:$HG1_OVERLAY_SIZE"; do
 		label=${expected%%:*}; expected=${expected#*:}; offset=${expected%%:*}; size=${expected#*:}
 		[ "$(cat "$HG1_SYS/mtd$index/name")" = "$label" ] || return 1
 		[ "$(cat "$HG1_SYS/mtd$index/size")" = "$size" ] || return 1
@@ -36,19 +43,19 @@ hg1_image_check() {
 	local image="$1" listing expected sums hash name bytes limit actual
 	[ -f "$image" ] || return 1
 	bytes=$(wc -c < "$image")
-	[ "$bytes" -gt 1024 ] && [ "$bytes" -le 6946816 ] || return 1
+	[ "$bytes" -gt 1024 ] && [ "$bytes" -le "$((HG1_KERNEL_MAX + HG1_ROOTFS_MAX + 90112))" ] || return 1
 	listing=$(tar -tf "$image") || return 1
 	expected=$(printf '%s\n' "$HG1_PREFIX/CONTROL" "$HG1_PREFIX/LAYOUT" "$HG1_PREFIX/SHA256SUMS" "$HG1_PREFIX/kernel" "$HG1_PREFIX/root")
 	[ "$listing" = "$expected" ] || return 1
 	[ "$(hg1_member "$image" CONTROL)" = BOARD=tenda_hg1 ] || return 1
-	[ "$(hg1_member "$image" LAYOUT)" = hg1-stock-single-v2 ] || return 1
+	[ "$(hg1_member "$image" LAYOUT)" = "$HG1_LAYOUT" ] || return 1
 	sums=$(hg1_member "$image" SHA256SUMS) || return 1
 	[ "$(printf '%s\n' "$sums" | wc -l)" -eq 2 ] || return 1
 	for name in kernel root; do
 		hash=$(printf '%s\n' "$sums" | sed -n "s/^\([0-9a-f]\{64\}\)  $name\$/\1/p")
 		[ "${#hash}" -eq 64 ] || return 1
 		bytes=$(hg1_member "$image" "$name" | wc -c)
-		case "$name" in kernel) limit=2138112 ;; root) limit=4718592 ;; esac
+		case "$name" in kernel) limit=$HG1_KERNEL_MAX ;; root) limit=$HG1_ROOTFS_MAX ;; esac
 		[ "$bytes" -ge 96 ] && [ "$bytes" -le "$limit" ] || return 1
 		actual=$(hg1_member "$image" "$name" | sha256sum) || return 1
 		[ "${actual%% *}" = "$hash" ] || return 1

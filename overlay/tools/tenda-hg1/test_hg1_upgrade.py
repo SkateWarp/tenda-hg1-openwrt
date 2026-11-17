@@ -8,7 +8,8 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
-from package_image import package,START,ROOT as ROOT_OFFSET,OVERLAY,END
+from flash_layout import END, LAYOUT, OVERLAY, OVERLAY_SIZE, PARTITIONS, ROOT as ROOT_OFFSET, START
+from package_image import package
 from test_check_image import kernel,rootfs
 ROOT=Path(__file__).resolve().parents[2]
 SCRIPT=ROOT/'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh'
@@ -42,26 +43,24 @@ class Hg1UpgradeTests(unittest.TestCase):
                 (p/applet).symlink_to(busybox)
         for name in ('sys','proc','dt','dev'): (p/name).mkdir()
         (p/'dt/compatible').write_bytes(b'tenda,hg1\0realtek,rtl9602c\0')
-        (p/'dt/firmware-layout').write_bytes(b'hg1-stock-single-v2\0')
+        (p/'dt/firmware-layout').write_bytes(LAYOUT.encode()+b'\0')
         (p/'proc/mounts').write_text('tmpfs / tmpfs rw 0 0\n')
         lines=['dev: size erasesize name']
-        for i,(name,offset,size) in enumerate((('boot',0,0x40000),('env',0x40000,0x2000),
-                ('env2',0x42000,0x2000),('config',0x44000,0x32000),('k0',0x76000,0x20a000),
-                ('r0',0x280000,0x480000),('rootfs_data',0x700000,0x100000))):
+        for i,(name,offset,size) in enumerate(PARTITIONS):
             d=p/'sys'/('mtd'+str(i));d.mkdir()
             for k,v in {'name':name,'offset':offset,'size':size,'erasesize':4096,'flags':'0x800' if i<4 else '0xc00'}.items():
                 (d/k).write_text(str(v)+'\n')
             (p/'dev'/('mtd'+str(i))).write_bytes((b'protected' if i<4 else b'old-config')*10)
             lines.append(f'mtd{i}: {size:08x} 00001000 "{name}"')
         (p/'proc/mtd').write_text('\n'.join(lines)+'\n')
-        (p/'mtd').write_text('''#!/usr/bin/python3
+        (p/'mtd').write_text(f'''#!/usr/bin/python3
 import os,sys
 from pathlib import Path
 p=Path(os.environ['HG1_TEST']);args=sys.argv[1:];d=Path(args[-1])
 assert d.parent==p/'dev' and d.name in ('mtd4','mtd5','mtd6')
 with (p/'calls').open('a') as f:f.write(' '.join(args)+'\\n')
 if os.environ.get('FAIL_MTD')==d.name:sys.exit(1)
-if args[0]=='erase':d.write_bytes(b'\\xff'*1048576)
+if args[0]=='erase':d.write_bytes(b'\\xff'*{OVERLAY_SIZE})
 else:
  data=sys.stdin.buffer.read();d.write_bytes(data)
  if os.environ.get('BAD_READBACK')==d.name:d.write_bytes(b'!'+data[1:])
@@ -113,6 +112,10 @@ esac
         self.assertEqual(data[OVERLAY-START+4:],b'\xff'*(END-OVERLAY-4))
     def test_good_image_preflight_has_no_writes(self):
         r=self.run_shell();self.assertEqual(r.returncode,0,r.stderr);self.assertFalse((self.path/'calls').exists())
+    def test_legacy_geometry_is_rejected_before_writing(self):
+        (self.path/'dt/firmware-layout').write_bytes(b'hg1-stock-single-v2\0')
+        self.assertNotEqual(self.run_shell('hg1_upgrade_write').returncode,0)
+        self.assertFalse((self.path/'calls').exists())
     def test_each_partition_geometry_and_protection_is_checked(self):
         for index in range(7):
             for key in ('name','offset','size','erasesize','flags'):

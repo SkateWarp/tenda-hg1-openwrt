@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=ont-mongoose
 PKG_VERSION:=2026.11.12
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_BUILD_PARALLEL:=1
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk

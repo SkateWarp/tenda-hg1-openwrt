@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# The v2 HG1 layout supplies a dedicated rootfs_data JFFS2 volume.
+# The HG1 layout supplies a dedicated rootfs_data JFFS2 volume.
 # Use fstools first-boot initialization and its normal persistence path.
 # fstools start() can return success even when mount_overlay() failed before
 # pivoting. Check the real root mount, not just its exit status, on this board.
