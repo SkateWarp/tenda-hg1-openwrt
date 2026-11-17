@@ -1,0 +1,7 @@
+# Factory reset with little writable flash
+
+The development image and signed APK feed were built from 9956bf6f4308f37a06fd64737015950187240801. The reset service allocates a 32 KiB reserve after the JFFS2 overlay becomes persistent. A reset request removes the reserve, making room for OverlayFS to create its work directory. At the next boot the reset removes discarded settings before copying defaults. It restores the reserve after the default configuration commits. The preinit hook also accepts the pending directory left by an earlier build.
+
+The regular QEMU test starts with 12 KiB free and ends with 36 KiB free. The interrupted test starts with 8 KiB and ends with 40 KiB. Both tests keep all eleven optional APK versions and verify the optical module and SIP proxy payloads by hash. The interrupted test cuts power before the reserve is restored. The following boot restores the settings. Another test starts from a pending reset queued by an older image and checks the recovery of its settings. The overlay tests install APK payloads with package scripts disabled. An older pending reset on an already saturated overlay can still enter recovery if the overlay mounts read-only.
+
+The 271 compiled host tests pass. The Ethernet base test verifies LuCI access and an independently installed OMCI package before and after reset. The physical HG1 accepted the image through sysupgrade test mode and retained the same boot and all seven partition hashes. Installation of this candidate and live GPON testing are pending.

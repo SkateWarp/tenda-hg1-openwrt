@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3698020,
+    "sha256": "1de90fa79cc929bbb352ab208277f0e2657cd0424d918d077c2103918d238abd"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "optional_package": {
+    "name": "omci-mib",
+    "version": "1-r3",
+    "bytes": 8557,
+    "sha256": "b12aedc8e6accbae510c71b9492e5a723b40a06d11efe711eff6289057bc4206"
+  },
+  "checks": [
+    "Ethernet management boots with a persistent JFFS2 overlay",
+    "The optical APK, initialization service and running optical driver are absent",
+    "The LuCI login page responds over Ethernet",
+    "The standard Software view and SSH are installed",
+    "The target APK manager installs the real signed OMCI tool independently",
+    "The Ethernet settings and optional APK survive a regular reboot",
+    "The factory reset is scheduled from the normal entry point",
+    "Factory reset restores configured defaults and keeps the optional APK version",
+    "Ethernet LuCI responds after factory reset"
+  ]
+}

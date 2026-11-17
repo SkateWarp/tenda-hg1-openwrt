@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3698020,
+    "sha256": "1de90fa79cc929bbb352ab208277f0e2657cd0424d918d077c2103918d238abd"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "7a9a3ad52745e9793a847090173b1738f102709e158ac2dd49f51f18f8633cd3"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. Uses a pending reset scheduled on the previous build with normally writable storage.",
+  "legacy_marker_cleared": true,
+  "retained_versions": {
+    "gpon-provision": "1-r16",
+    "kmod-hg1-gpon": "6.18.63-r1",
+    "kmod-hg1-sip-nat": "6.18.63-r1",
+    "libpthread": "1.2.5-r5",
+    "luci-app-hg1": "27",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r2",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r9",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r9",
+    "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r4"
+  }
+}
