@@ -209,6 +209,35 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         check('Returning to router keeps the saved half bridge client',
             half.mode === 'router' && half.half_bridge_mac === '02:12:34:56:78:9a');
 
+        console.log('Saving separate routed services through LuCI');
+        await navigate('admin/gpon/services', '#cbi-hg1_services');
+        const voice = page.locator('#cbi-hg1_services-voice');
+        const iptv = page.locator('#cbi-hg1_services-iptv');
+        await voice.locator('input[data-widget-id="widget.cbid.hg1_services.voice.enabled"]').check();
+        await voice.getByLabel('Voice VLAN', {exact: true}).fill('40');
+        await voice.getByLabel('Address method', {exact: true}).selectOption('static');
+        await voice.getByLabel('IPv4 address and prefix', {exact: true}).fill('198.18.40.2/24');
+        await voice.getByLabel('IPv4 gateway', {exact: true}).fill('198.18.40.1');
+        const destination = voice.locator('[id="cbid.hg1_services.voice.route"] input[type="text"]').first();
+        await destination.fill('198.18.41.8/32');
+        await destination.press('Enter');
+        await iptv.locator('input[data-widget-id="widget.cbid.hg1_services.iptv.enabled"]').check();
+        await iptv.getByLabel('IGMP membership VLAN', {exact: true}).fill('60');
+        await iptv.getByLabel('Multicast data VLAN', {exact: true}).fill('70');
+        await iptv.getByLabel('Address method', {exact: true}).selectOption('static');
+        await iptv.getByLabel('IPv4 address and prefix', {exact: true}).fill('198.18.60.2/24');
+        await apply();
+        const voiceConfig = await readConfig('hg1_services', 'voice');
+        const iptvConfig = await readConfig('hg1_services', 'iptv');
+        const wanAfterServices = await readConfig('network', 'wan');
+        check('LuCI stores the voice address and destination separately from PPPoE',
+            voiceConfig.enabled === '1' && voiceConfig.vid === '40' && voiceConfig.proto === 'static' &&
+            voiceConfig.address === '198.18.40.2/24' && voiceConfig.route.includes('198.18.41.8/32') &&
+            wanAfterServices.proto === 'pppoe' && wanAfterServices.device === 'gpon0.20');
+        check('LuCI stores distinct IGMP and multicast data VLANs',
+            iptvConfig.enabled === '1' && iptvConfig.membership_vid === '60' && iptvConfig.data_vid === '70' &&
+            iptvConfig.address === '198.18.60.2/24');
+
         console.log('Saving optical identity through LuCI');
         await navigate('admin/gpon/optics', '#cbi-gpon');
         await page.getByLabel('Identity source', {exact: true}).selectOption('manual');

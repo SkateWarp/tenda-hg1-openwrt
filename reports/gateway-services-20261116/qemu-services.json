@@ -1,0 +1,101 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3880628,
+    "sha256": "25c2c5275c150bd6d1d94d626659ccc02d881fbc85ee4e0dec276bbd7276f63d"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IP packet crosses target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the PPP address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "PPPoE and the voice service route concurrent LAN traffic on separate VLANs",
+      "passed": true
+    },
+    {
+      "name": "Netifd starts the real proxy and binds the multicast ingress filter",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true
+    },
+    {
+      "name": "Voice withdrawal keeps those destinations off the Internet uplink",
+      "passed": true
+    },
+    {
+      "name": "No guest panic or OOM",
+      "passed": true
+    }
+  ],
+  "network_isolated": true,
+  "virtual_nic": {
+    "model": "virtio-net-pci",
+    "ctrl_vlan": false,
+    "reason": "The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing."
+  },
+  "policy_scope": "Concurrent PPPoE, dedicated voice routing and split VLAN IPTV using the installed planner, netifd, firewall4, tc and omcproxy.",
+  "ac_liveness": {
+    "session_limit": 1,
+    "lcp_echo_interval_seconds": 2,
+    "lcp_echo_failure": 3,
+    "client_wait_seconds": 60,
+    "scope": "Laboratory AC policy, not an ISP timeout guarantee"
+  }
+}
