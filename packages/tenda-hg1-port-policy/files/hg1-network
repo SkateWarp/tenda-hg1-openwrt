@@ -13,7 +13,7 @@ endpoint=$(uci -q get hg1.main.omci_endpoint || echo 0)
 case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
 case "$policy" in auto|manual) ;; *) fail 'invalid OMCI packet policy';; esac
-case "$endpoint" in 0|11|329) ;; *) fail 'invalid OMCI endpoint';; esac
+case "$endpoint" in 0|11|329|65535) ;; *) fail 'invalid OMCI endpoint';; esac
 if [ "$mode" = passthrough ]; then
     endpoint=$(uci -q get hg1.main.passthrough_endpoint || printf '%s\n' "$endpoint")
     case "$endpoint" in 0|11|329|65535) ;; *) fail 'invalid passthrough endpoint';; esac
@@ -22,16 +22,22 @@ param=/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough
 endpoint_param=/sys/module/luna_gpon/parameters/hg1_packet_uni
 vlan_count=$(hg1-vlan count) || fail 'invalid VLAN translation rules'
 case "$vlan_count" in ''|*[!0-9]*) fail 'invalid VLAN rule count';; esac
+bridge_count=0
+if [ "$mode" = router ]; then
+    bridge_count=$(hg1-vlan bridges) || fail 'invalid direct bridge configuration'
+    case "$bridge_count" in ''|*[!0-9]*) fail 'invalid bridge VLAN count';; esac
+fi
 want=0; [ "$mode" != passthrough ] && [ "$vlan_count" = 0 ] && [ "$policy" = auto ] || want=1
 sw=0; hw=0
 if [ "$mode" = router ] && [ "$vlan_count" = 0 ]; then
     [ "$accel" = off ] || sw=1
-    [ "$accel" != hardware ] || [ "$policy" != manual ] || hw=1
+    [ "$accel" != hardware ] || [ "$policy" != manual ] || [ "$endpoint" = 65535 ] ||
+        [ "$bridge_count" != 0 ] || hw=1
 fi
 if [ "$action" = status ]; then
     actual=unavailable
     [ ! -r "$param" ] || actual=$(cat "$param")
-    printf 'mode=%s\nomci_policy=%s\nomci_endpoint=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nhardware_qualified=false\n' "$mode" "$policy" "$endpoint" "$accel" "$sw" "$hw" "$actual"
+    printf 'mode=%s\nomci_policy=%s\nomci_endpoint=%s\nacceleration_requested=%s\nflow_offloading=%s\nflow_offloading_hw=%s\ntransparent_driver=%s\nbridged_vlans=%s\nhardware_qualified=false\n' "$mode" "$policy" "$endpoint" "$accel" "$sw" "$hw" "$actual" "$bridge_count"
     exit 0
 fi
 retire_wan_vlan() {
@@ -114,7 +120,7 @@ plan() {
     # netifd applies interface MTU to an implicitly configured Ethernet device.
     # PPPoE needs 1500 below PPP for a 1492-byte IP packet. Explicit device
     # sections separate those MTUs without changing the PPP protocol handler.
-    for section in hg1_pppoe_link hg1_pppoe_parent; do
+    for section in hg1_pppoe_link hg1_pppoe_parent hg1_direct_port hg1_direct; do
         if uci -q get "network.$section" >/dev/null; then
             printf 'delete network.%s\n' "$section"
         fi
@@ -131,6 +137,22 @@ set network.lan.device=br-lan
 set firewall.@defaults[0].flow_offloading=$sw
 set firewall.@defaults[0].flow_offloading_hw=$hw
 EOF
+    if [ "$bridge_count" != 0 ]; then
+        # Keep GPON up even when the only selected services are bridged.
+        # The ports must also receive frames addressed to the far endpoint.
+        cat <<'EOF'
+set network.hg1_direct=interface
+set network.hg1_direct.proto=none
+set network.hg1_direct.device=gpon0
+set network.hg1_direct.delegate=0
+set network.hg1_direct_port=device
+set network.hg1_direct_port.name=eth0
+set network.hg1_direct_port.promisc=1
+set network.hg1_pppoe_parent=device
+set network.hg1_pppoe_parent.name=gpon0
+set network.hg1_pppoe_parent.promisc=1
+EOF
+    fi
     if [ "$mode" != router ] && ! uci -q get hg1.router_saved >/dev/null; then
         saved_ignore=$(dhcp_value ignore 0) || return 1
         saved_ra=$(dhcp_value ra server) || return 1
@@ -231,6 +253,10 @@ if [ "$action" = plan ]; then plan; exit 0; fi
 [ -w "$param" ] || fail 'kernel has no HG1 transparent policy control'
 [ "$want" = 1 ] || [ -w "$endpoint_param" ] || fail 'automatic OMCI policy requires the matching HG1 kernel'
 [ "$endpoint" != 65535 ] || [ -w "$endpoint_param" ] || fail 'combined endpoints require the matching HG1 kernel'
+if [ "$endpoint" = 65535 ] && [ "$want" = 0 ]; then
+    grep -qx 'hg1_combined_omci: 1' /proc/gpon_health 2>/dev/null ||
+        fail 'combined routed endpoints require the matching HG1 kernel'
+fi
 mkdir -p /var/lock
 exec 9>/var/lock/hg1-network.lock
 flock -n 9 || fail 'another network change is running'
@@ -340,8 +366,8 @@ if [ "$mode" != passthrough ] && nft list table bridge hg1_guard >/dev/null 2>&1
     nft delete table bridge hg1_guard
 fi
 # Publish only successful software policy state, never a hardware traffic claim.
-printf '{"schema":1,"mode":"%s","omci_policy":"%s","omci_endpoint":%s,"transparent_driver":%s,"software_offload":%s,"hardware_offload":%s,"translation_rules":%s}\n' \
-    "$mode" "$policy" "$endpoint" "$want" "$sw" "$hw" "$vlan_count" > /var/run/hg1-network-status.json.tmp
+printf '{"schema":1,"mode":"%s","omci_policy":"%s","omci_endpoint":%s,"transparent_driver":%s,"software_offload":%s,"hardware_offload":%s,"translation_rules":%s,"bridged_vlans":%s}\n' \
+    "$mode" "$policy" "$endpoint" "$want" "$sw" "$hw" "$vlan_count" "$bridge_count" > /var/run/hg1-network-status.json.tmp
 mv /var/run/hg1-network-status.json.tmp /var/run/hg1-network-status.json
 logger -t hg1-network "Applied mode=$mode software_offload=$sw hardware_offload=$hw (hardware unqualified)" || true
 if [ "$action" = apply ] && [ "$mode" = half_bridge ]; then

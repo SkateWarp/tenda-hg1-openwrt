@@ -13,7 +13,7 @@ static void association_positions(void)
     for(unsigned veip=0;veip<2;veip++)for(unsigned i=0;i<4;i++) {
         const u8 association[]={veip?11:10,3,3,5};
         const u16 target[]={veip?OMCI_VEIP_INST:0x101,2,1,1};
-        struct omci_policy_query q={.uni_class=veip?329:11,.uni_inst=target[0]};
+        struct omci_policy_query q={.endpoints={.ethernet=target[0],.veip=target[0],.ethernet_present=!veip,.veip_present=veip}};
         struct omci_policy_choice choice;
         simple(veip);legacy_vlan_create(42,association[i],target[i],2,0xb1f4,1);
         /* Unrelated entities do not affect this path, even while their
@@ -54,7 +54,7 @@ static void association_positions(void)
 
 static void filter_and_mapper_order(void)
 {
-    struct omci_policy_query q={.uni_class=329,.uni_inst=OMCI_VEIP_INST};
+    struct omci_policy_query q={.endpoints={.veip=OMCI_VEIP_INST,.veip_present=true}};
     struct omci_policy_choice choice;
     simple(true);legacy_vlan_create(1,11,OMCI_VEIP_INST,2,100,1);
     legacy_vlan_create(2,5,1,2,500,1);filter(1,100,0x10);policy_build();
@@ -92,19 +92,19 @@ static void filter_and_mapper_order(void)
 
 static void conflicts_and_updates(void)
 {
-    struct omci_policy_query q={.uni_class=11,.uni_inst=0x101};
+    struct omci_policy_query q={.endpoints={.ethernet=0x101,.ethernet_present=true}};
     struct omci_policy_choice choice;
     simple(false);port(3,1,1,0x102);
     legacy_vlan_create(0x101,0,0,1,100,0);legacy_vlan_create(42,10,0x101,1,200,0);policy_build();
     CHECK(policy.routes==2 && policy.route[0].blocked==OMCI_POLICY_TAG_CONFLICT && !policy.route[1].blocked);
     struct gpon_vlan_packet p=ethernet(75);
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_DISCARD);
-    q.uni_inst=0x102;CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);
+    q.endpoints.ethernet=0x102;CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);
     del(78,42);evto(42,2,0x101);policy_build();
     CHECK(policy.route[0].blocked==OMCI_POLICY_TAG_CONFLICT && !policy.route[1].blocked);
     del(171,42);policy_build();CHECK(!policy.route[0].blocked);
     /* Existing published snapshots remain immutable across Set and Delete. */
-    q.uni_inst=0x101;policy_before=policy;
+    q.endpoints.ethernet=0x101;policy_before=policy;
     const u8 tci[]={0xb1,0xf4};set(78,0x101,OMCI_ATTR_BIT(2),tci,2,OMCI_RC_OK);
     get(78,0x101,OMCI_ATTR_BIT(2));CHECK(be16(response+11)==0xb1f4);
     CHECK(!memcmp(&policy,&policy_before,sizeof(policy)));

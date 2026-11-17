@@ -56,6 +56,7 @@ elif name=='nft':
    guard.write_text(text[text.index('table bridge'):])
 elif name=='hg1-vlan':
  if a[0]=='count':print(s.get('vlan_count',0))
+ elif a[0]=='bridges':print(s.get('bridge_count',0))
  elif a[0]=='render':print(s.get('vlan_plan',''),end='')
  elif a[0]=='snapshot':Path(a[1]).write_text('previous vlan batch\n')
 elif name=='network':s['running']=a[0]=='start'
@@ -73,7 +74,7 @@ class PolicyTransaction(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(prefix='hg1-policy-')
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
-        for d in ('etc/config','etc/init.d','tmp/sysinfo','sys/module/rtl9602c_eth/parameters','var/lock','var/run','bin','usr/sbin'):
+        for d in ('etc/config','etc/init.d','tmp/sysinfo','proc','sys/module/rtl9602c_eth/parameters','var/lock','var/run','bin','usr/sbin'):
             (self.root/d).mkdir(parents=True,exist_ok=True)
         self.initial={p:'old '+p+'\n' for p in ('network','firewall','dhcp','hg1')}
         for p,v in self.initial.items():(self.root/'etc/config'/p).write_text(v)
@@ -89,7 +90,7 @@ class PolicyTransaction(unittest.TestCase):
             p=self.root/d/command;p.write_text(ADAPTER);p.chmod(0o755)
         self.script=self.root/'policy.sh'
         source=SOURCE.read_text()
-        source=re.sub(r'/sys/module/|/sys/class/net/|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
+        source=re.sub(r'/sys/module/|/sys/class/net/|/proc/gpon_health|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
         helper=self.root/'usr/sbin/hg1-half-bridge'
         source=source.replace('/usr/sbin/hg1-half-bridge',str(helper))
@@ -115,6 +116,28 @@ class PolicyTransaction(unittest.TestCase):
         self.assertNotIn('add_list network.hg1_bridge.ports=gpon0',r.stdout)
         r=self.run_policy();self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual(self.param.read_text().strip(),'1')
+    def test_direct_bridging_keeps_automatic_treatment_and_excludes_hardware_offload(self):
+        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'hardware',
+                                  'hg1.main.omci_policy':'manual'})
+        self.state['bridge_count']=1
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        status=json.loads((self.root/'var/run/hg1-network-status.json').read_text())
+        self.assertEqual(status['bridged_vlans'],1)
+        self.assertEqual(status['hardware_offload'],0)
+        self.state['uci']['hg1.main.omci_policy']='auto'
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(self.param.read_text().strip(),'0')
+
+    def test_direct_bridge_conflict_never_stops_the_running_network(self):
+        self.state['uci']['hg1.main.mode']='router'
+        self.state['failures']=['hg1-vlan:bridges:1']
+        result=self.run_policy()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('invalid direct bridge configuration',result.stderr)
+        self.assertNotIn('network:stop',self.state['events'])
+
     def test_invalid_translation_does_not_stop_network(self):
         self.state['failures']=['hg1-vlan:count:1']
         r=self.run_policy();self.assertNotEqual(r.returncode,0)
@@ -152,6 +175,26 @@ class PolicyTransaction(unittest.TestCase):
         self.assertEqual(endpoint.read_text().strip(),'11')
         self.assertFalse((self.root/'var/run/hg1-network-status.json').exists())
         self.assert_restored()
+
+    def test_combined_router_requires_driver_support_and_keeps_automatic_treatment(self):
+        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.omci_policy':'auto',
+                                  'hg1.main.omci_endpoint':'65535','hg1.main.acceleration':'hardware'})
+        result=self.run_policy()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('combined routed endpoints require the matching HG1 kernel',result.stderr)
+        self.assertNotIn('network:stop',self.state['events'])
+        (self.root/'proc/gpon_health').write_text('driver_ready: 1\nhg1_combined_omci: 1\n')
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        endpoint=self.root/'sys/module/luna_gpon/parameters/hg1_packet_uni'
+        self.assertEqual(endpoint.read_text().strip(),'65535')
+        self.assertEqual(self.param.read_text().strip(),'0')
+        self.assertIn('set firewall.@defaults[0].flow_offloading_hw=0',self.state['policy'])
+        self.state['uci']['hg1.main.omci_policy']='manual'
+        result=self.run_policy()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(self.param.read_text().strip(),'1')
+        self.assertIn('set firewall.@defaults[0].flow_offloading_hw=0',self.state['policy'])
 
     def test_combined_passthrough_selection_preserves_the_router_endpoint(self):
         endpoint=self.endpoint_parameter('329')

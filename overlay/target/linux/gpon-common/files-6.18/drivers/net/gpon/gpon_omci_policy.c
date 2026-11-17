@@ -104,14 +104,14 @@ enum omci_policy_result omci_policy_select(const struct omci_service_policy *p,
 	unsigned int i;
 
 	if (!p || !p->ready || !q || !packet || !choice || p->routes > OMCI_POLICY_ROUTES ||
-	    (q->uni_class != 11 && q->uni_class != 329))
+	    (!q->endpoints.ethernet_present && !q->endpoints.veip_present))
 		return OMCI_POLICY_INVALID;
 	for (i = 0; i < p->routes; i++) {
 		const struct omci_service_route *r = &p->route[i].path;
 		struct gpon_vlan_packet tested = *packet;
 		enum gpon_packet_result result;
 
-		if (r->uni_class != q->uni_class || r->uni_inst != q->uni_inst ||
+		if (!omci_endpoint_matches(&q->endpoints, r) ||
 		    (q->downstream && r->gem_port != q->gem))
 			continue;
 		result = omci_policy_route_run(p, i, q->downstream, &tested);
@@ -140,7 +140,7 @@ enum omci_policy_result omci_policy_select(const struct omci_service_policy *p,
 	return OMCI_POLICY_FORWARD;
 }
 
-bool omci_wire_contains(const struct omci_wire_endpoints *e,
+bool omci_endpoint_matches(const struct omci_service_endpoints *e,
 			const struct omci_service_route *r)
 {
 	return (e->ethernet_present && r->uni_class == 11 && r->uni_inst == e->ethernet) ||
@@ -218,7 +218,7 @@ static enum gpon_packet_result policy_wire_tx(const struct omci_service_policy *
 }
 
 enum omci_policy_result omci_policy_select_wire(const struct omci_service_policy *p,
-						const struct omci_wire_endpoints *e,
+						const struct omci_service_endpoints *e,
 						bool downstream, u16 gem,
 						const struct gpon_vlan_packet *packet,
 						struct omci_policy_choice *choice)
@@ -232,7 +232,7 @@ enum omci_policy_result omci_policy_select_wire(const struct omci_service_policy
 	for (i = 0; i < p->routes; i++) {
 		const struct omci_service_route *r = &p->route[i].path;
 
-		if (!omci_wire_contains(e, r) || (r->flags & OMCI_SERVICE_LOCKED) ||
+		if (!omci_endpoint_matches(e, r) || (r->flags & OMCI_SERVICE_LOCKED) ||
 		    !(r->direction & (downstream ? 2 : 1)) ||
 		    (downstream && gem != r->gem_port))
 			continue;

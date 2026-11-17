@@ -172,21 +172,22 @@ static void ambiguous_resources(void)
     struct omci_packet_decision d;u8 bytes[64];
     fresh(true);frame(bytes,100);
     /* Two claimed hardware flows for one route cannot select an owner. */
-    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,2,329,OMCI_VEIP_INST));
+    const struct omci_service_endpoints endpoint = {.veip=OMCI_VEIP_INST,.veip_present=true};
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,2,&endpoint,false));
     CHECK(!omci_runtime_active(&luna_packet_runtime));
     /* A matching but uninstalled alternative remains an ambiguity. */
     policy=luna_packet_candidate;policy.routes=2;policy.route[1]=policy.route[0];
     policy.route[1].path.gem_port=501;
-    CHECK(!omci_runtime_publish(&luna_packet_runtime,&policy,owners,1,329,OMCI_VEIP_INST));
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&policy,owners,1,&endpoint,false));
     CHECK(omci_runtime_active(&luna_packet_runtime));
     CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&d)==OMCI_POLICY_AMBIGUOUS);
     owners[0].alloc=999;
-    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,1,329,OMCI_VEIP_INST));
+    CHECK(!omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,1,&endpoint,false));
     CHECK(luna_packet_runtime.installed[0]==2);
     CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&d)==OMCI_POLICY_DISCARD);
     frame(bytes,500);
     CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,true,500,&d)==OMCI_POLICY_FORWARD);
-    CHECK(omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,129,329,OMCI_VEIP_INST)==-EINVAL);
+    CHECK(omci_runtime_publish(&luna_packet_runtime,&luna_packet_candidate,owners,129,&endpoint,false)==-EINVAL);
     CHECK(!omci_runtime_validate(&luna_packet_runtime,&d));cases++;
 }
 static void reserved_gems(void)
@@ -457,9 +458,78 @@ static void mixed_endpoint_wire(void)
     cases++;
 }
 
+static void mixed_endpoint_routed(void)
+{
+    const u16 branches[8] = {2,2,2,2,2,2,2,2};
+    struct kernel_param parameter = {.arg=&hg1_packet_uni};
+    struct gpon_ext_vlan_row eth_rule = {
+        .f_out_pri=15,.f_in_pri=8,.f_out_vid=4096,.f_in_vid=200,
+        .t_remove=1,.t_out_pri=15,.t_in_pri=8,.t_in_vid=600,.t_in_tpid=4
+    };
+    struct omci_packet_decision decision;
+    u8 mode = 5, bytes[64];
+
+    fresh(true);
+    filter(1,500,0x10);
+    bridge(2);
+    ctp(2,600,0x8001,3);
+    mapper(2,0xffff,0,branches);
+    iw(266,2,2,5,2);
+    port(3,2,3,2);
+    port(4,2,1,0x101);
+    evto(2,2,0x101);
+    evto_rule(2,&eth_rule);
+    set(171,2,OMCI_ATTR_BIT(5),&mode,1,OMCI_RC_OK);
+    filter(3,600,0x10);
+
+    CHECK(!hg1_packet_uni_set("65535",&parameter) && !luna_gpon_packet_wire_mode());
+    CHECK(luna_packet_compile(requested,64)==2);
+    CHECK(luna_packet_downstream_attributes(500)==2 && luna_packet_downstream_attributes(600)==2);
+    luna_data.armed.gem=500;luna_data.armed.alloc=1000;luna_data.armed.installed=true;
+    luna_rx_valid[1]=true;luna_rx_gem[1]=500;
+    luna_svc_owned[0]=luna_svc_ready[0]=true;luna_svc_gem[0]=600;luna_svc_tcont[0]=8;
+    luna_idle_owned[0]=luna_idle_ready[0]=true;luna_idle_alloc[0]=1000;
+    luna_rx_valid[4]=true;luna_rx_gem[4]=600;
+    CHECK(luna_packet_publish());
+    frame(bytes,100);
+    CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.flow==1 &&
+          !decision.wire && decision.packet.tag[0].tci==500);
+    frame(bytes,200);
+    CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.flow==4 &&
+          !decision.wire && decision.packet.tag[0].tci==600);
+    frame(bytes,500);
+    CHECK(luna_gpon_packet_prepare(bytes,64,true,500,&decision) && decision.flow==1 &&
+          !decision.wire && decision.packet.tag[0].tci==100);
+    frame(bytes,600);
+    CHECK(luna_gpon_packet_prepare(bytes,64,true,600,&decision) && decision.flow==4 &&
+          !decision.wire && decision.packet.tag[0].tci==200);
+    CHECK(!luna_gpon_packet_prepare(bytes,64,true,500,&decision));
+
+    /* Both endpoints now accept local VLAN 100 with different treatments.
+     * Withdrawing one GEM must not send the ambiguous packet to the other. */
+    del(171,2);
+    evto(2,2,0x101);
+    eth_rule.f_in_vid=100;
+    evto_rule(2,&eth_rule);
+    set(171,2,OMCI_ATTR_BIT(5),&mode,1,OMCI_RC_OK);
+    CHECK(luna_packet_compile(requested,64)==2);
+    luna_packet_candidate_withdraw();
+    CHECK(!luna_gpon_packet_validate(&decision));
+    CHECK(luna_packet_publish());
+    frame(bytes,100);
+    CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&decision)==OMCI_POLICY_AMBIGUOUS);
+    luna_packet_withdraw_flow(4);
+    CHECK(omci_runtime_prepare(&luna_packet_runtime,bytes,64,false,0,&decision)==OMCI_POLICY_AMBIGUOUS);
+    CHECK(!hg1_packet_uni_set("329",&parameter));
+    CHECK(luna_packet_compile(requested,64)==1 && luna_packet_publish());
+    CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.flow==1 &&
+          decision.packet.tag[0].tci==500);
+    cases++;
+}
+
 int main(void)
 {
-    manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();
+    manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();mixed_endpoint_routed();
     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;

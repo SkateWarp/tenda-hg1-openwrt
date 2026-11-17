@@ -7,14 +7,17 @@
 var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
 
 return view.extend({
-    load: function() { return Promise.all([uci.load('hg1'), uci.load('network'), callStatus()]); },
+    load: function() { return Promise.all([
+        uci.load('hg1'), uci.load('network'), callStatus(), uci.load('hg1_services').catch(function() {})
+    ]); },
     render: function(data) {
         var st = data[2], m = new form.Map('hg1', _('Internet connection'),
-            _('Configure how this device and the Ethernet client share the Internet connection.'));
+            _('Set up Internet access and choose which tagged services go directly to Ethernet.'));
         m.chain('network');
         var s = m.section(form.NamedSection, 'main', 'datapath'), o;
         s.addremove = false;
         o = s.option(form.ListValue, 'mode', _('Operating mode'));
+        var operatingMode = o;
         o.value('router', _('Router with routing, NAT and firewall'));
         o.value('half_bridge', _('PPPoE half bridge'));
         o.value('passthrough', _('Pass all service VLANs transparently to Ethernet'));
@@ -45,6 +48,7 @@ return view.extend({
         }
         o = wan(form.ListValue, 'proto', _('WAN protocol'));
         o.value('none', _('Disabled')); o.value('pppoe', _('PPPoE')); o.value('dhcp', _('DHCP (IPoE)')); o.value('static', _('Static address'));
+        var wanProtocol = o;
         o.rmempty = false;
         o = s.option(form.Value, '_service_vlan', _('WAN service VLAN'));
         o.depends('mode', 'router'); o.depends('mode', 'half_bridge');
@@ -53,6 +57,32 @@ return view.extend({
         o.description = _('Use 0 for untagged traffic. In automatic OMCI mode this is the local VLAN after the operator treatment; in manual mode it is the GPON wire VLAN. Passthrough forwards all service VLANs regardless of this router setting.');
         o.cfgvalue = function() { var d = uci.get('network', 'wan', 'device') || 'gpon0'; return d == 'gpon0' ? '0' : d.replace(/^gpon0\./, ''); };
         o.write = function(section, value) { uci.set('network', 'wan', 'device', +value ? 'gpon0.' + Number(value) : 'gpon0'); };
+        var wanVlan = o;
+        o.validate = function(section, value) {
+            var direct = L.toArray(uci.get('hg1', section, 'bridge_vlan')).map(Number);
+            return operatingMode.formvalue(section) !== 'router' ||
+                wanProtocol.formvalue(section) === 'none' || !direct.includes(Number(value)) ||
+                _('This VLAN is listed under Direct bridge VLANs.');
+        };
+        o = s.option(form.DynamicList, 'bridge_vlan', _('Direct bridge VLANs'));
+        o.depends('mode', 'router');
+        o.retain = true;
+        o.datatype = 'range(1,4094)';
+        o.description = _('Frames on these tagged VLANs pass between GPON and Ethernet. Enter the outer VLAN ID seen at Ethernet after any downstream VLAN treatment.');
+        o.validate = function(section, value) {
+            var selected = Number(value);
+            var active = [];
+            if (wanProtocol.formvalue(section) !== 'none')
+                active.push(Number(wanVlan.formvalue(section)));
+            if (uci.get('hg1_services', 'voice', 'enabled') === '1')
+                active.push(Number(uci.get('hg1_services', 'voice', 'vid')));
+            if (uci.get('hg1_services', 'iptv', 'enabled') === '1') {
+                active.push(Number(uci.get('hg1_services', 'iptv', 'membership_vid')));
+                active.push(Number(uci.get('hg1_services', 'iptv', 'data_vid')));
+            }
+            return !active.includes(selected) || _('This VLAN is assigned to a routed service.');
+        };
+
         o = wan(form.Value, 'username', _('PPPoE username'));
         o.deps = [{ 'hg1.main.mode': 'router', 'network.main.wan_proto': 'pppoe' }, { 'hg1.main.mode': 'half_bridge' }];
         o = wan(form.Value, 'password', _('PPPoE password')); o.password = true;
@@ -81,9 +111,11 @@ return view.extend({
         o.value('0', _('Automatic: prefer VEIP, otherwise Ethernet UNI'));
         o.value('329', _('VEIP'));
         o.value('11', _('Ethernet UNI (PPTP)'));
+        o.value('65535', _('VEIP and Ethernet UNI'));
         o.default = '0'; o.rmempty = false; o.retain = true;
         o.depends({ mode: 'router', omci_policy: 'auto' });
         o.depends({ mode: 'half_bridge', omci_policy: 'auto' });
+        o.description = _('Select both endpoints when the operator provisions separate services on VEIP and Ethernet UNI. Each service uses its local VLAN after the operator’s VLAN treatment.');
         o = s.option(form.ListValue, 'passthrough_endpoint', _('Passthrough service endpoints'));
         o.value('0', _('Automatic (prefer VEIP, otherwise Ethernet UNI)'));
         o.value('329', _('VEIP'));
@@ -103,7 +135,7 @@ return view.extend({
         o.depends('mode', 'router');
         o.retain = true;
         o.rmempty = false;
-        o.description = _('Hardware acceleration is experimental and has not been verified on this device. Automatic OMCI treatment keeps hardware offload disabled. Manual VLAN translation disables both forms of offload so that packets traverse the configured rules.');
+        o.description = _('Hardware acceleration is experimental and has not been verified on this device. Automatic OMCI treatment and direct bridge VLANs keep hardware offload disabled. Manual VLAN translation disables both forms of offload so that packets traverse the configured rules.');
         return m.render().then(function(node) {
             var children = [E('p', { 'class': st.persistent ? 'alert-message success' : 'alert-message warning' },
                 st.persistent ? _('Configuration is stored on the persistent JFFS2 overlay.') : _('Configuration is currently in RAM and will not survive reboot.'))];

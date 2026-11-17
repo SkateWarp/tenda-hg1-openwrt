@@ -627,7 +627,7 @@ static struct gpon_vlan_packet ethernet(u16 tci)
 static void policy_packets(void)
 {
     struct omci_policy_choice choice, before;
-    struct omci_policy_query q={.uni_class=329,.uni_inst=OMCI_VEIP_INST};
+    struct omci_policy_query q={.endpoints={.veip=OMCI_VEIP_INST,.veip_present=true}};
     struct gpon_ext_vlan_row r={.f_out_pri=15,.f_in_pri=8,.f_out_vid=4096,.f_in_vid=100,
         .t_remove=1,.t_out_pri=15,.t_in_pri=8,.t_in_vid=500,.t_in_tpid=4};
     u8 b[24]={0,2};
@@ -654,7 +654,10 @@ static void policy_packets(void)
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);
     CHECK(choice.packet.tag[0].tci==(3u<<13|100));
     q.gem=501;CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_DISCARD);
-    q.gem=500;q.uni_class=11;CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_DISCARD);q.uni_class=329;
+    q.gem=500;
+    struct omci_policy_query other={.endpoints={.ethernet=OMCI_VEIP_INST,.ethernet_present=true},
+                                   .gem=500,.downstream=true};
+    CHECK(omci_policy_select(&policy,&other,&p,&choice)==OMCI_POLICY_DISCARD);
     policy_before=policy;
     del(171,1);CHECK(!memcmp(&policy,&policy_before,sizeof(policy)));
     policy_build();CHECK(!policy.programs);CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);
@@ -671,7 +674,7 @@ static void policy_packets(void)
 }
 static void wire_policy(void)
 {
-    const struct omci_wire_endpoints endpoints = {
+    const struct omci_service_endpoints endpoints = {
         .ethernet = 0x101, .veip = OMCI_VEIP_INST,
         .ethernet_present = true, .veip_present = true
     };
@@ -739,7 +742,7 @@ static void wire_policy(void)
 static void policy_mapper_and_capacity(void)
 {
     const u16 branches[8]={1,2,1,2,0xffff,0xffff,1,2};
-    struct omci_policy_query q={.uni_class=329,.uni_inst=OMCI_VEIP_INST};
+    struct omci_policy_query q={.endpoints={.veip=OMCI_VEIP_INST,.veip_present=true}};
     struct omci_policy_choice choice;
     u8 b[24]={0};
     reset();mapper(1,OMCI_VEIP_INST,7,branches);ctp(1,500,0x8001,3);ctp(2,400,0x8001,3);

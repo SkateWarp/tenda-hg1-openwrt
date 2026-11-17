@@ -1,5 +1,7 @@
 # VLAN translation and QinQ on HG1
 
+Use Remove outer tag to expose the inner VLAN of a QinQ service, or Remove both tags to terminate that stack on an untagged interface. Add two tags builds the return QinQ stack from an untagged frame with explicit inner and outer VID, TPID and priority. Add each direction as a separate rule.
+
 LuCI's GPON → VLAN translation page configures up to 32 ordered rules. Each rule selects the GPON-to-local or local-to-GPON direction, the received tag count, outer TPID and VID, and optionally an inner VID. The first matching rule in that direction terminates classification. Unmatched traffic keeps its tags, and an empty ruleset retains the all-service-VLAN passthrough behavior. Rules support 802.1Q and 802.1ad tags, including priority-tagged VID 0; VID 4095 is rejected.
 
 A rule can change the outer VID, remove the outer tag, change an inner VID while retaining the outer tag, remove the outer tag and change the remaining VID, or add an outer tag. QinQ here means two stacked tags on each frame. Several inner VLANs within one outer service can have separate rules, or a rule with an empty inner VID can remove the common outer tag from all of them. Three-tag frames do not match the one-tag or two-tag selectors.

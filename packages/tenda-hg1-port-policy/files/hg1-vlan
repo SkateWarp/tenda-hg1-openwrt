@@ -4,29 +4,44 @@
 set -eu
 active=/var/run/hg1-vlan.batch
 case "${1:-}" in
-    count|render) exec /usr/libexec/hg1-vlan-render.uc "$1" ;;
+    count|bridges|render) exec /usr/libexec/hg1-vlan-render.uc "$1" ;;
     snapshot)
         [ "$#" = 2 ] || exit 1
         if [ -f "$active" ]; then cp "$active" "$2"; else : > "$2"; fi
         exit 0 ;;
     apply) [ "$#" = 2 ] && [ -f "$2" ] || exit 1 ;;
-    *) echo 'Usage: hg1-vlan count|render|snapshot FILE|apply FILE' >&2; exit 1 ;;
+    *) echo 'Usage: hg1-vlan count|bridges|render|snapshot FILE|apply FILE' >&2; exit 1 ;;
 esac
-# Keep the clsact qdisc and other users' chains. The HG1 owns only chain 4094
-# and the explicit entry at priority 49152/handle 1 in each direction.
-if ! tc qdisc show dev gpon0 | grep -q 'qdisc clsact '; then
-    [ -s "$2" ] || { : > "$active"; exit 0; }
-    tc qdisc add dev gpon0 clsact
+# The managed entries use pref 49152/handle 1. Translation uses chain
+# 4094 on GPON and direct bridging uses ingress chain 4093 on each port.
+prepare_device() {
+    local device="$1" qdiscs
+    qdiscs=$(tc qdisc show dev "$device") || exit 1
+    printf '%s\n' "$qdiscs" | grep -q 'qdisc clsact ' && return 0
+    grep -Fq "dev $device " "$2" || return 1
+    tc qdisc add dev "$device" clsact || exit 1
+}
+clear_hook() {
+    local device="$1" hook="$2" filters chains chain
+    shift 2
+    filters=$(tc filter show dev "$device" "$hook" pref 49152)
+    if printf '%s\n' "$filters" | grep -Eq 'goto chain 409[34]( |$)'; then
+        tc filter del dev "$device" "$hook" pref 49152 protocol all handle 1 matchall
+    fi
+    chains=$(tc -j chain show dev "$device" "$hook")
+    for chain in "$@"; do
+        if printf '%s\n' "$chains" | jsonfilter -e '@[*].chain' | grep -qx "$chain"; then
+            tc chain del dev "$device" "$hook" chain "$chain"
+        fi
+    done
+}
+if prepare_device gpon0 "$2"; then
+    clear_hook gpon0 ingress 4094 4093
+    clear_hook gpon0 egress 4094
 fi
-for hook in ingress egress; do
-    if tc filter show dev gpon0 "$hook" pref 49152 | grep -q 'filter'; then
-        tc filter del dev gpon0 "$hook" pref 49152 protocol all handle 1 matchall
-    fi
-    chains=$(tc -j chain show dev gpon0 "$hook")
-    if printf '%s\n' "$chains" | jsonfilter -e '@[*].chain' | grep -qx 4094; then
-        tc chain del dev gpon0 "$hook" chain 4094
-    fi
-done
+if prepare_device eth0 "$2"; then
+    clear_hook eth0 ingress 4093
+fi
 [ ! -s "$2" ] || tc -batch "$2"
 cp "$2" "$active.tmp"
 mv "$active.tmp" "$active"

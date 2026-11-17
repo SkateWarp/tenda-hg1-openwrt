@@ -57,6 +57,7 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
                      'test "$(uci get hg1.main.omci_endpoint)" = 11 && '
                      'test "$(uci get hg1.main.passthrough_endpoint)" = 65535 && '
                      'test "$(uci get hg1.main.half_bridge_mac)" = 02:12:34:56:78:9a && '
+                     'test "$(uci get hg1.main.bridge_vlan)" = 400 && '
                      'test "$(uci get hg1_services.voice.vid)" = 40 && '
                      'test "$(uci get hg1_services.voice.route)" = 198.18.41.8/32 && '
                      'test "$(uci get hg1_services.iptv.membership_vid)" = 60 && '

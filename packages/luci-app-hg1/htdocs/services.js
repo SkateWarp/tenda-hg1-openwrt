@@ -23,6 +23,10 @@ return view.extend({
             var option = section.option(form.Value, field, title, description);
             option.depends('enabled', '1');
             option.datatype = 'range(1,4094)';
+            option.validate = function(section, value) {
+                var direct = L.toArray(uci.get('hg1', 'main', 'bridge_vlan')).map(Number);
+                return !direct.includes(Number(value)) || _('This VLAN is listed under Direct bridge VLANs.');
+            };
             option.rmempty = false;
             option.retain = true;
             return option;

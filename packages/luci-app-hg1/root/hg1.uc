@@ -191,7 +191,7 @@ function overview() {
         if (length(rules) >= 64) return;
         let rule = {};
         for (let key in ['enabled', 'direction', 'depth', 'outer_proto', 'outer_vid', 'inner_proto', 'inner_vid',
-                         'operation', 'new_vid', 'new_proto', 'new_priority'])
+                         'operation', 'new_vid', 'new_proto', 'new_priority', 'new_inner_vid', 'new_inner_proto', 'new_inner_priority'])
             if (type(s[key]) == 'string' && length(s[key]) <= 32) rule[key] = s[key];
         push(rules, rule);
     });

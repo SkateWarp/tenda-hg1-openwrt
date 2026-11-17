@@ -76,12 +76,51 @@ def multicast_suite(direction):
                           for tags in (original,expected)])
     return rules, pairs
 
+def stack_suite(direction):
+    rules = [dict(enabled='1', direction=direction, depth='2', outer_proto='802.1ad',
+                  outer_vid='330', inner_proto='802.1Q', inner_vid='22', operation='pop_all'),
+             dict(enabled='1', direction=direction, depth='0', operation='push_qinq',
+                  new_proto='802.1ad', new_vid='331', new_priority='5',
+                  new_inner_proto='802.1Q', new_inner_vid='23', new_inner_priority='3')]
+    pairs = []
+    for index, (source, target) in enumerate((
+            ([(0x88a8, 0xf000 | 330), (0x8100, 0x7000 | 22)], []),
+            ([], [(0x88a8, 0xa000 | 331), (0x8100, 0x6000 | 23)]),
+            ([(0x88a8, 330), (0x8100, 21)], [(0x88a8, 330), (0x8100, 21)]))):
+        header = bytes.fromhex('020000000002020000000001')
+        payload = b'\x88\xb5HG1VLAN' + struct.pack('!I', index) + bytes(70)
+        pairs.append([(header + b''.join(struct.pack('!HH', *tag) for tag in tags) + payload).hex()
+                      for tags in (source, target)])
+    return rules, pairs
+
+def bridge_suite(direction, *, translated=False, enabled=True):
+    pairs = []
+
+    def add(tags, expected):
+        def ethernet(values):
+            header = bytes.fromhex('020000000002020000000001')
+            payload = b'\x88\xb5HG1VLAN' + struct.pack('!I', len(pairs)) + bytes(70)
+            return (header + b''.join(struct.pack('!HH', *tag) for tag in values) + payload).hex()
+
+        pairs.append([ethernet(tags), ethernet(expected) if expected is not None and enabled else None])
+
+    for vid in (20, 40, 60, 70, 401):
+        add([(0x8100, vid)], None)
+    add([], None)
+    for bits in range(16):
+        ingress = 801 if translated and direction == 'downstream' else 400
+        egress = 801 if translated and direction == 'upstream' else 400
+        add([(0x8100, bits << 12 | ingress)], [(0x8100, bits << 12 | egress)])
+        qinq = [(0x88a8, bits << 12 | 400), (0x8100, (15 - bits) << 12 | 17)]
+        add(qinq, qinq)
+    return pairs
+
 def receive(iface, source, destination):
-    pairs=json.loads(Path(source).read_text());expected={b for a,b in pairs};received=set();modified=0
+    pairs=json.loads(Path(source).read_text());expected={b for a,b in pairs if b is not None};received=set();modified=0
     s=socket.socket(socket.AF_PACKET,socket.SOCK_RAW,socket.htons(3));s.setsockopt(263,8,1)
     s.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4*1024*1024);s.bind((iface,0));s.settimeout(1)
-    Path(destination+'.ready').touch();deadline=time.monotonic()+35
-    while time.monotonic()<deadline and received!=expected:
+    Path(destination+'.ready').touch();deadline=time.monotonic()+(35 if expected else 2)
+    while time.monotonic()<deadline and (not expected or not expected <= received):
         try:data,anc,flags,addr=s.recvmsg(65535,128)
         except socket.timeout:continue
         if b'HG1VLAN' not in data:continue

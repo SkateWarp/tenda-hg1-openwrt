@@ -35,11 +35,19 @@ Half bridge terminates PPPoE on the configured WAN and assigns the negotiated IP
 
 The port policy package listens for netifd WAN and LAN lifecycle events. It keeps the PPP address on its interface and substitutes a main-table host route through the Ethernet bridge. A permanent neighbour binds that route to the selected MAC. Firewall4 forwards the handed-off address in both directions and exempts it from router NAT rules. When a session ends, the helper closes forwarding, retires its DHCP instance and deletes the route and neighbour. It restores the local route if the old PPP interface still owns the address. A reconnect programs the new address and uses a new two-minute DHCP lease. Saved router DHCP preferences resume when router mode returns.
 
+## Direct bridge VLANs in router mode
+
+Router mode can bridge selected tagged services while terminating others locally. Enter the outer VLAN ID used on Ethernet in `hg1.main.bridge_vlan`. With automatic OMCI treatment this is the local VLAN after the operator's rules. With manual translation it is the VLAN after the configured downstream transformation. The two physical ports forward selected frames directly in both directions. The direct rule preserves the Ethernet frame and its tags. The normal upstream translation, when configured, applies at GPON egress.
+
+Configure Internet, voice and IPTV only on the services to be terminated locally. A VLAN assigned to an active local interface, voice, IPTV membership or IPTV data is rejected as a direct bridge before the network is stopped. WAN protocol Disabled allows a direct-only configuration with local Ethernet management. Up to 32 tagged VLANs can be selected individually. The separate passthrough mode carries the full trunk, including untagged frames.
+
+Direct bridging uses software traffic control. The planner keeps the GPON link up with an unnumbered interface and enables reception of foreign destination MAC addresses on both ports. Hardware flow offload is disabled while direct bridge VLANs are active. Replacing the settings removes the managed classifiers and can restore the prior batch if the transaction fails.
+
 ## Routed voice and IPTV
 
 The gateway services package applies its own named netifd and firewall4 objects in router mode. Voice routes use a separate IPv4 routing table. The selected destinations fail closed while the voice WAN is down. The Internet PPPoE interface retains its own default route.
 
-The IPTV proxy joins groups on a logical interface with the membership VLAN as its only bridge port. For a separate data VLAN, an ingress filter delivers IPv4 multicast to that same logical interface and closes the data VLAN to other traffic. Membership reports go out through the control port. The data VLAN stays outside the bridge. The proxy uses the OpenWrt omcproxy source and the kernel multicast routing table. [OpenWrt omcproxy](https://github.com/openwrt/omcproxy/tree/3abb601ab77f5e914a3203e5d0c8ae7fb1579bae) · [Broadband Forum TR-156](https://www.broadband-forum.org/pdfs/tr-156-4-0-0.pdf)
+The IPTV proxy joins groups on a logical interface with the membership VLAN as its only bridge port. For a separate data VLAN, an ingress filter delivers IPv4 multicast to that same logical interface and closes the data VLAN to other traffic. Membership reports go out through the control port. The data VLAN stays outside the bridge. The proxy uses the OpenWrt omcproxy source and the kernel multicast routing table. Its realm scope includes administratively scoped IPTV groups such as `239.255.0.0/16` and keeps `224.0.0.0/24` local. [OpenWrt omcproxy](https://github.com/openwrt/omcproxy/tree/3abb601ab77f5e914a3203e5d0c8ae7fb1579bae) · [Broadband Forum TR-156](https://www.broadband-forum.org/pdfs/tr-156-4-0-0.pdf) · [RFC 2365](https://datatracker.ietf.org/doc/html/rfc2365)
 
 ## Hardware changes
 

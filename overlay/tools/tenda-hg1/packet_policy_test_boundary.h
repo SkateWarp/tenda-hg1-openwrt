@@ -56,15 +56,17 @@ static void packet_policy_init(u16 uni, u16 gem, u8 flow, bool insert)
     if(insert) {row.f_in_pri=15;row.f_in_vid=4096;row.t_remove=0;row.t_in_pri=3;}
     gpon_ext_vlan_row_encode(&row,p->row[0]);
     CHECK(gpon_vlan_program_valid(p));
-    CHECK(!omci_runtime_publish(&packet_runtime,&packet_candidate,&owner,1,uni,0x101));
+    const struct omci_service_endpoints endpoint={.ethernet=0x101,.veip=0x101,
+        .ethernet_present=uni==11,.veip_present=uni==329};
+    CHECK(!omci_runtime_publish(&packet_runtime,&packet_candidate,&owner,1,&endpoint,false));
 }
 static void packet_policy_wire_init(u16 gem, u8 flow)
 {
-    const struct omci_wire_endpoints endpoints={.veip=0x101,.veip_present=true};
+    const struct omci_service_endpoints endpoints={.veip=0x101,.veip_present=true};
     const struct omci_runtime_owner owner={gem,1000,flow,3};
 
     packet_policy_init(329,gem,flow,false);
-    CHECK(!omci_runtime_publish_wire(&packet_runtime,&packet_candidate,&owner,1,&endpoints));
+    CHECK(!omci_runtime_publish(&packet_runtime,&packet_candidate,&owner,1,&endpoints,true));
 }
 static void packet_policy_frame(u8 *data, bool tagged, u16 vid)
 {

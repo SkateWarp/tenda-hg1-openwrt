@@ -128,7 +128,10 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
-        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('329');
+        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('65535');
+        const bridgeVlan = page.locator('[id="cbid.hg1.main.bridge_vlan"] input[type="text"]').first();
+        await bridgeVlan.fill('400');
+        await bridgeVlan.press('Enter');
         await page.getByLabel('WAN protocol', {exact: true}).selectOption('pppoe');
         await page.getByLabel('WAN service VLAN', {exact: true}).fill('20');
         await page.getByLabel('PPPoE username', {exact: true}).fill('hg1-luci-lab');
@@ -141,13 +144,15 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             wan.password === 'synthetic-luci-only' && wan.mtu === '1492');
         let service = await readConfig('hg1', 'main');
         check('LuCI saves automatic OMCI treatment and the VEIP endpoint',
-            service.omci_policy === 'auto' && service.omci_endpoint === '329');
+            service.omci_policy === 'auto' && service.omci_endpoint === '65535');
         await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('manual');
         await apply();
         service = await readConfig('hg1', 'main');
+        check('LuCI stores the direct bridge VLAN alongside the PPPoE configuration',
+            service.bridge_vlan.includes('400'));
         check('LuCI keeps the selected endpoint when manual treatment hides the field',
-            service.omci_policy === 'manual' && service.omci_endpoint === '329');
+            service.omci_policy === 'manual' && service.omci_endpoint === '65535');
         await navigate('admin/gpon/internet', '#cbi-hg1');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
         await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('11');

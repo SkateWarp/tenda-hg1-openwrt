@@ -23,15 +23,20 @@ function ruleModel(rule) {
     output = input.map(function(t) { return tag(t.vid, t.protocol); });
     var labels = {
         retag_outer: _('Change outer VID'), pop_outer: _('Remove outer tag'),
+        pop_all: _('Remove both tags'),
         retag_inner: _('Change inner VID'), pop_retag_inner: _('Remove outer, change inner VID'),
-        push_outer: _('Add outer tag')
+        push_outer: _('Add outer tag'), push_qinq: _('Add two tags (QinQ)')
     };
     switch (rule.operation) {
     case 'retag_outer': if (output[0]) output[0].vid = rule.new_vid; break;
     case 'pop_outer': output.shift(); break;
+    case 'pop_all': output = []; break;
     case 'retag_inner': if (output[1]) output[1].vid = rule.new_vid; break;
     case 'pop_retag_inner': output.shift(); if (output[0]) output[0].vid = rule.new_vid; break;
     case 'push_outer': output.unshift(tag(rule.new_vid, rule.new_proto || '802.1ad')); break;
+    case 'push_qinq':
+        output = [tag(rule.new_vid, rule.new_proto || '802.1ad'), tag(rule.new_inner_vid, rule.new_inner_proto || '802.1Q')];
+        break;
     }
     return { input: input, output: output, action: labels[rule.operation] || _('Invalid operation') };
 }

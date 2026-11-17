@@ -19,8 +19,7 @@ struct omci_runtime_owner {
 struct omci_policy_runtime {
 	struct omci_service_policy policy;
 	u64 generation;
-	u16 uni_class, uni_inst;
-	struct omci_wire_endpoints endpoints;
+	struct omci_service_endpoints endpoints;
 	bool wire;
 	u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
 };
@@ -34,17 +33,12 @@ struct omci_packet_decision {
 
 void omci_runtime_withdraw(struct omci_policy_runtime *runtime);
 void omci_runtime_withdraw_flow(struct omci_policy_runtime *runtime, u8 flow);
-/* The explicit endpoint must exist in the complete candidate. Publication
- * accepts missing owners, but never calls those routes installed. Conflicting
- * owners leave the affected route unavailable in both directions. */
+/* At least one selected endpoint must exist in the complete candidate.
+ * Missing or conflicting owners leave the affected routes unavailable. */
 int omci_runtime_publish(struct omci_policy_runtime *runtime,
 			 const struct omci_service_policy *policy,
 			 const struct omci_runtime_owner *owners, unsigned int count,
-			 u16 uni_class, u16 uni_inst);
-int omci_runtime_publish_wire(struct omci_policy_runtime *runtime,
-			      const struct omci_service_policy *policy,
-			      const struct omci_runtime_owner *owners, unsigned int count,
-			      const struct omci_wire_endpoints *endpoints);
+			 const struct omci_service_endpoints *endpoints, bool wire);
 bool omci_runtime_active(const struct omci_policy_runtime *runtime);
 enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *runtime,
 			 const u8 *frame, unsigned int length, bool downstream, u16 gem,

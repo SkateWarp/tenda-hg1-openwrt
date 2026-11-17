@@ -10,10 +10,25 @@ UCODE=ROOT/'staging_dir/hostpkg/bin/ucode'
 SOURCE=ROOT/'package/utils/tenda-hg1-port-policy/files/hg1-vlan-render.uc'
 
 class VlanCompiler(unittest.TestCase):
-    def run_rules(self, rules, command='render'):
+    def run_rules(self, rules, command='render', *, bridges=None, mode='router', network=None, services=None):
         with tempfile.TemporaryDirectory(prefix='hg1-vlan-') as temp:
             p=Path(temp)
-            (p/'uci.uc').write_text('export function cursor() { return { foreach: function(c,t,cb) { for (let r in '+json.dumps(rules)+') cb(r); } }; }')
+            config = {
+                'hg1': {'main': {'mode': mode, 'bridge_vlan': bridges},
+                        **{str(i): dict(r, **{'.type': 'vlan_rule'}) for i, r in enumerate(rules)}},
+                'network': network or {}, 'hg1_services': services or {},
+            }
+            (p/'uci.uc').write_text('const config = '+json.dumps(config)+""";
+            export function cursor() {
+                return { get: (p,s,o) => config[p]?.[s]?.[o], get_all: (p,s) => config[p]?.[s],
+                    foreach: function(p,t,cb) {
+                        for (let name in keys(config[p] ?? {})) {
+                            let row = config[p][name];
+                            if (row['.type'] == t) cb({...row, '.name': name});
+                        }
+                    }
+                };
+            }""")
             return subprocess.run([str(UCODE),'-L',temp+'/*.uc',str(SOURCE),command],text=True,capture_output=True)
     def rule(self, **kw):
         r=dict(enabled='1',direction='downstream',depth='2',outer_proto='802.1ad',outer_vid='100',inner_proto='802.1Q',inner_vid='20',operation='retag_inner',new_vid='30');r.update(kw);return r
@@ -34,6 +49,20 @@ class VlanCompiler(unittest.TestCase):
     def test_pop_then_retag_inner(self):
         r=self.run_rules([self.rule(operation='pop_retag_inner')]);self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn('vlan pop pipe action vlan modify protocol 802.1Q id 30 pass',r.stdout)
+    def test_remove_and_add_a_complete_tag_stack(self):
+        rules = [self.rule(operation='pop_all'),
+                 self.rule(direction='upstream', depth='0', operation='push_qinq',
+                           new_vid='300', new_priority='5', new_inner_vid='20', new_inner_priority='3')]
+        r = self.run_rules(rules)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('vlan pop pipe action vlan pop pass',r.stdout)
+        self.assertIn('vlan push protocol 802.1Q id 20 priority 3 pipe action vlan push protocol 802.1ad id 300 priority 5 pass',r.stdout)
+        for invalid in (self.rule(depth='1', operation='pop_all'), self.rule(depth='1', operation='push_qinq'),
+                        self.rule(depth='0', operation='push_qinq', new_inner_vid='4095')):
+            result = self.run_rules([invalid])
+            self.assertNotEqual(result.returncode,0)
+            self.assertEqual(result.stdout,'')
+
     def test_upstream_push_and_outer_retag(self):
         for depth in ('0','1'):
             r=self.run_rules([self.rule(direction='upstream',depth=depth,operation='push_outer',new_proto='802.1ad',new_priority='7')])
@@ -63,6 +92,41 @@ class VlanCompiler(unittest.TestCase):
             with self.subTest(mutation=mutation):
                 r=self.run_rules([self.rule(),self.rule(**mutation)])
                 self.assertNotEqual(r.returncode,0);self.assertEqual(r.stdout,'')
+    def test_bridge_runs_after_downstream_translation_and_before_upstream_translation(self):
+        r=self.run_rules([self.rule(), self.rule(direction='upstream')], bridges=['200','300'])
+        self.assertEqual(r.returncode,0,r.stderr)
+        for link in ('gpon0', 'eth0'):
+            other = 'eth0' if link == 'gpon0' else 'gpon0'
+            for protocol in ('802.1Q', '802.1ad'):
+                for vid in (200,300):
+                    self.assertIn(f'protocol {protocol} flower skip_hw vlan_id {vid} action mirred egress redirect dev {other}',r.stdout)
+            self.assertIn(f'dev {link} ingress chain 4093 ',r.stdout)
+        self.assertIn('retain 0x0fff pipe action goto chain 4093',r.stdout)
+        self.assertIn('ingress chain 4094 pref 500 protocol all matchall skip_hw action goto chain 4093',r.stdout)
+        self.assertIn('egress chain 4094 ',r.stdout)
+        self.assertIn('retain 0x0fff pass',r.stdout)
+        self.assertEqual(self.run_rules([], 'bridges', bridges=['200','300']).stdout,'2\n')
+        self.assertEqual(self.run_rules([], bridges=['200'], mode='passthrough').stdout,'')
+
+    def test_a_bridge_cannot_use_a_routed_vlan(self):
+        wan = {'wan': {'.type':'interface','device':'gpon0.20','proto':'pppoe','disabled':'1'}}
+        services = {'voice': {'enabled':'1','vid':'40'},
+                    'iptv': {'enabled':'1','membership_vid':'60','data_vid':'70'}}
+        for vid in ('20','40','60','70'):
+            r=self.run_rules([self.rule()], bridges=[vid], network=wan, services=services)
+            self.assertNotEqual(r.returncode,0)
+            self.assertIn(f'VLAN {vid} is already assigned',r.stderr)
+            self.assertEqual(r.stdout,'')
+        wan['wan']['proto']='none'
+        self.assertEqual(self.run_rules([], bridges=['20'],network=wan).returncode,0)
+
+    def test_invalid_duplicate_and_untagged_bridge_vids(self):
+        for values in (['0'],['4095'],['3;echo'],['200','0200'],'200',['1']*33):
+            with self.subTest(values=values):
+                r=self.run_rules([self.rule()],bridges=values)
+                self.assertNotEqual(r.returncode,0)
+                self.assertEqual(r.stdout,'')
+
     def test_bounded_rule_count(self):
         r=self.run_rules([self.rule()]*32,'count');self.assertEqual(r.stdout,'32\n')
         r=self.run_rules([self.rule()]*33);self.assertNotEqual(r.returncode,0);self.assertEqual(r.stdout,'')

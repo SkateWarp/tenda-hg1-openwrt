@@ -52,18 +52,17 @@ bool omci_runtime_active(const struct omci_policy_runtime *r)
 	return false;
 }
 
-static int runtime_publish(struct omci_policy_runtime *r, const struct omci_service_policy *p,
-			  const struct omci_runtime_owner *owners, unsigned int count,
-			  u16 uni_class, u16 uni_inst, const struct omci_wire_endpoints *wire)
+int omci_runtime_publish(struct omci_policy_runtime *r, const struct omci_service_policy *p,
+			 const struct omci_runtime_owner *owners, unsigned int count,
+			 const struct omci_service_endpoints *endpoints, bool wire)
 {
 	u8 installed[OMCI_POLICY_ROUTES] = { 0 }, flow[OMCI_POLICY_ROUTES] = { 0 };
 	unsigned int i, j;
 	bool endpoint = false;
 
 	if (!p || !p->ready || p->routes > OMCI_POLICY_ROUTES ||
-	    count > 128 || (count && !owners) ||
-	    (wire ? !wire->ethernet_present && !wire->veip_present :
-		    uni_class != 11 && uni_class != 329)) {
+	    count > 128 || (count && !owners) || !endpoints ||
+	    (!endpoints->ethernet_present && !endpoints->veip_present)) {
 		omci_runtime_withdraw(r);
 		return -EINVAL;
 	}
@@ -72,8 +71,7 @@ static int runtime_publish(struct omci_policy_runtime *r, const struct omci_serv
 		const struct omci_service_route *path = &route->path;
 		bool found = false, conflict = false;
 
-		if (wire ? !omci_wire_contains(wire, path) :
-		    path->uni_class != uni_class || path->uni_inst != uni_inst)
+		if (!omci_endpoint_matches(endpoints, path))
 			continue;
 		endpoint = true;
 		if ((route->blocked && !wire) || (path->flags & OMCI_SERVICE_LOCKED))
@@ -103,8 +101,7 @@ static int runtime_publish(struct omci_policy_runtime *r, const struct omci_serv
 		omci_runtime_withdraw(r);
 		return -ENOENT;
 	}
-	if (r->wire == !!wire && (!wire || !memcmp(&r->endpoints, wire, sizeof(*wire))) &&
-	    r->uni_class == uni_class && r->uni_inst == uni_inst &&
+	if (r->wire == wire && !memcmp(&r->endpoints, endpoints, sizeof(*endpoints)) &&
 	    !memcmp(&r->policy, p, sizeof(*p)) &&
 	    !memcmp(r->installed, installed, sizeof(installed)) &&
 	    !memcmp(r->flow, flow, sizeof(flow)))
@@ -112,35 +109,18 @@ static int runtime_publish(struct omci_policy_runtime *r, const struct omci_serv
 	if (!runtime_advance(r))
 		return -EOVERFLOW;
 	r->policy = *p;
-	r->uni_class = uni_class;
-	r->uni_inst = uni_inst;
-	r->wire = !!wire;
-	if (wire)
-		r->endpoints = *wire;
+	r->endpoints = *endpoints;
+	r->wire = wire;
 	memcpy(r->installed, installed, sizeof(installed));
 	memcpy(r->flow, flow, sizeof(flow));
 	return 0;
-}
-
-int omci_runtime_publish(struct omci_policy_runtime *r, const struct omci_service_policy *p,
-			 const struct omci_runtime_owner *owners, unsigned int count,
-			 u16 uni_class, u16 uni_inst)
-{
-	return runtime_publish(r, p, owners, count, uni_class, uni_inst, NULL);
-}
-
-int omci_runtime_publish_wire(struct omci_policy_runtime *r, const struct omci_service_policy *p,
-			      const struct omci_runtime_owner *owners, unsigned int count,
-			      const struct omci_wire_endpoints *wire)
-{
-	return runtime_publish(r, p, owners, count, 0, 0, wire);
 }
 
 enum omci_policy_result omci_runtime_prepare(const struct omci_policy_runtime *r,
 			 const u8 *frame, unsigned int length, bool downstream, u16 gem,
 			 struct omci_packet_decision *decision)
 {
-	struct omci_policy_query query = { r->uni_class, r->uni_inst, gem, downstream };
+	struct omci_policy_query query = { .endpoints = r->endpoints, .gem = gem, .downstream = downstream };
 	struct omci_policy_choice choice;
 	struct gpon_vlan_packet packet;
 	u16 tpids[2 * GPON_EXT_VLAN_MAX];

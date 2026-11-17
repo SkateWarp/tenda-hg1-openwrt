@@ -54,11 +54,18 @@ enum omci_policy_result {
 	OMCI_POLICY_INVALID,
 };
 
-/* UNI identity is mandatory and typed. RX also supplies the GEM recovered
- * from its currently installed hardware flow, never inferred from VLAN ID.
- * A successful choice only expresses MIB policy, not hardware readiness. */
+/* A physical ONU can expose one Ethernet UNI and one VEIP side by side.
+ * A missing endpoint has present=false, independent of the instance ID. */
+struct omci_service_endpoints {
+	u16 ethernet, veip;
+	bool ethernet_present, veip_present;
+};
+
+/* RX supplies the GEM from its installed hardware flow. The result of
+ * matching the selected endpoints still needs a confirmed hardware owner. */
 struct omci_policy_query {
-	u16 uni_class, uni_inst, gem;
+	struct omci_service_endpoints endpoints;
+	u16 gem;
 	bool downstream;
 };
 struct omci_policy_choice {
@@ -66,15 +73,8 @@ struct omci_policy_choice {
 	u8 route;
 };
 
-/* A physical ONU can expose one Ethernet UNI and one VEIP side by side.
- * A missing endpoint has present=false, independent of the instance ID. */
-struct omci_wire_endpoints {
-	u16 ethernet, veip;
-	bool ethernet_present, veip_present;
-};
-bool omci_wire_contains(const struct omci_wire_endpoints *endpoints,
-			const struct omci_service_route *route);
-
+bool omci_endpoint_matches(const struct omci_service_endpoints *endpoints,
+			  const struct omci_service_route *route);
 enum gpon_packet_result omci_policy_route_run(const struct omci_service_policy *policy,
 					     unsigned int route, bool downstream,
 					     struct gpon_vlan_packet *packet);
@@ -83,7 +83,7 @@ enum omci_policy_result omci_policy_select(const struct omci_service_policy *pol
 					   const struct gpon_vlan_packet *packet,
 					   struct omci_policy_choice *choice);
 enum omci_policy_result omci_policy_select_wire(const struct omci_service_policy *policy,
-						const struct omci_wire_endpoints *endpoints,
+						const struct omci_service_endpoints *endpoints,
 						bool downstream, u16 gem,
 						const struct gpon_vlan_packet *packet,
 						struct omci_policy_choice *choice);
