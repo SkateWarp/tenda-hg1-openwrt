@@ -15,6 +15,8 @@ from qemu_factory_reset import PENDING, RESET_READY
 
 PACKAGES = ('kmod-hg1-gpon', 'pppoe-discovery', 'gpon-provision', 'luci-app-hg1',
             'omci-mib', 'ont-mongoose', 'tenda-hg1-gateway-services')
+PAYLOAD = {'tenda-hg1-port-policy': '/usr/sbin/hg1-network',
+           'gpon-provision': '/etc/init.d/gpon_provision'}
 FILL = '/etc/hg1-space-fixture'
 RESERVE_SIZE = 32768
 SPACE = "df -k /overlay | awk '$NF == \"/overlay\" {print $4}'"
@@ -33,6 +35,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     for name in ('kernel', 'rootfs', 'feed', 'update', 'output'):
         ap.add_argument(f'--{name}', required=True, type=Path)
+    ap.add_argument('--package', choices=PAYLOAD, default='tenda-hg1-port-policy')
     ap.add_argument('--reset-update', type=Path,
                     help='Install the signed reset package before filling the overlay')
     ap.add_argument('--free-kib', type=int, default=92)
@@ -46,9 +49,9 @@ def main():
     filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs)
     feed = json.loads((args.feed / 'package-feed.json').read_text())
     assert feed['rootfs']['sha256'] == report['rootfs']['sha256']
-    name = 'tenda-hg1-port-policy'
-    version = re.fullmatch(r'tenda-hg1-port-policy-(\d+)\.apk', args.update.name)
-    assert version, 'Select a signed network policy APK for this test'
+    name = args.package
+    version = re.fullmatch(re.escape(name) + r'-(\d+(?:-r\d+)?)\.apk', args.update.name)
+    assert version, f'Select a signed {name} APK for this test'
     version = version[1]
     optional = {name: feed['optional_packages'][name] for name in PACKAGES}
     archive = args.output / 'apks.tar'
@@ -85,9 +88,9 @@ def main():
         vm.run(f'for i in $(seq 1 100); do {ready} && break; sleep 1; done; {ready}', timeout=135)
         vm.run('mkdir /tmp/space-test && wget -T 25 http://192.168.1.4/apks.tar -O /tmp/apks.tar && '
                'tar -xf /tmp/apks.tar -C /tmp/space-test && rm /tmp/apks.tar', timeout=40)
-        vm.run('apk --network=no --no-scripts add /tmp/space-test/base/*.apk', timeout=125)
         if args.reset_update:
             vm.run('apk --network=no add /tmp/space-test/reset.apk', timeout=125)
+        vm.run('apk --network=no --no-scripts add /tmp/space-test/base/*.apk', timeout=125)
         vm.run(f'{armed} && ! {PENDING}')
         if args.interrupt:
             vm.run('mkdir -p /etc/apk/commit_hooks.d && '
@@ -97,9 +100,9 @@ def main():
             lines = vm.run('apk --network=no list --installed --manifest').splitlines()
             return dict(line.split() for line in lines if re.fullmatch(r'[A-Za-z0-9_.+-]+ [^\s]+', line))
 
-        def policy_digest():
-            return output_line(vm, 'sha256sum /usr/sbin/hg1-network',
-                               r'[0-9a-f]{64}  /usr/sbin/hg1-network').split()[0]
+        def payload_digest():
+            path = PAYLOAD[name]
+            return output_line(vm, f'sha256sum {path}', r'[0-9a-f]{64}  ' + re.escape(path)).split()[0]
 
         starting = packages()
         assert starting[name] != version
@@ -115,7 +118,7 @@ def main():
         report['free_before_update_kib'] = int(output_line(vm, SPACE, r'\d+'))
         print(f"Free space before update: {report['free_before_update_kib']} KiB", flush=True)
         pad_digest = output_line(vm, f'sha256sum {FILL}', r'[a-f0-9]{64}  ' + FILL) if padding else None
-        original = policy_digest()
+        original = payload_digest()
         checksum_ready = f'sha256sum {RESET_READY}'
         checksum_line = r'[a-f0-9]{64}  ' + re.escape(RESET_READY)
         reserve_digest = output_line(vm, checksum_ready, checksum_line)
@@ -141,7 +144,7 @@ def main():
             vm = VM(args.kernel, filesystem, args.output / 'after-cut', overlay, network=network)
             vm.boot()
             vm.run(f'for i in $(seq 1 100); do {ready} && break; sleep 1; done; {ready}', timeout=135)
-            assert packages() == starting and policy_digest() == original
+            assert packages() == starting and payload_digest() == original
             if pad_digest:
                 assert output_line(vm, f'sha256sum {FILL}', r'[a-f0-9]{64}  ' + FILL) == pad_digest
             vm.run(f'{armed} && ! {PENDING}')
@@ -154,7 +157,7 @@ def main():
         report['transaction'] = result
         report['free_after_update_kib'] = int(output_line(vm, SPACE, r'\d+'))
         installed = packages()
-        changed = policy_digest() != original
+        changed = payload_digest() != original
         report['package_state'] = {'before': starting[name], 'after': installed[name], 'payload_changed': changed}
         if args.expect_enospc:
             assert result['code'] != 0 and 'No space left on device' in result.get('stderr', '')
