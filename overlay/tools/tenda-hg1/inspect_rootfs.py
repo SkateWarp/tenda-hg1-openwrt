@@ -457,6 +457,10 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     check('factory_reset_state_service_enabled',
           reset_link in files and target_path(root, reset_link) == root / reset_state and
           root_read(root, reset_state) == (reset.parent / 'factory-reset-state').read_bytes())
+    reserve_hook = 'lib/apk/commit_hooks.d/20-hg1-reset-reserve'
+    check('apk_factory_reset_reserve_hook_present',
+          reserve_hook in files and bool((root / reserve_hook).stat().st_mode & 0o111) and
+          root_read(root, reserve_hook) == (reset.parent / 'apk-reset-reserve').read_bytes())
     boot = root_read(root, 'etc/init.d/boot')
     reset_library = root_read(root, 'lib/functions/hg1-factory-reset.sh')
     check('factory_defaults_replay_from_ram',

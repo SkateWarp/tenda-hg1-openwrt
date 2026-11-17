@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+
+[ "$#" -eq 1 ] && [ "${APK_SCRIPT:-}" = "$1" ] && [ "$(pwd -P)" = / ] || exit 0
+. /lib/functions/hg1-factory-reset.sh
+hg1_reset_storage && hg1_reset_idle || exit 0
+[ -d "$HG1_RESET_STATE" ] && [ ! -L "$HG1_RESET_STATE" ] &&
+	[ -f "$HG1_RESET_READY" ] && [ ! -L "$HG1_RESET_READY" ] || exit 0
+hg1_reset_pending && exit 0
+
+# APK holds the same database lock as the factory-reset scheduler.
+case "$1" in
+	pre-commit)
+		# Keep the marker present even if power is lost during the update.
+		if [ -s "$HG1_RESET_READY" ] && ! { : > "$HG1_RESET_READY" && sync; }; then
+			echo 'The space reserved for factory reset could not be released.' >&2
+		fi
+		;;
+	post-commit)
+		[ -s "$HG1_RESET_READY" ] && exit 0
+		if ! sync || ! hg1_reset_reserve "$HG1_RESET_READY"; then
+			echo 'The factory reset reserve could not be restored. It will be retried at boot.' >&2
+		fi
+		;;
+esac
+exit 0
