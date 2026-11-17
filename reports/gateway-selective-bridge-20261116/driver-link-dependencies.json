@@ -1,0 +1,68 @@
+{
+  "source": "3291258dd0fa4a922ed94837f10af8bdae06d9d7",
+  "scope": "Cross references from the exact built-in MIPS object files.",
+  "objects": {
+    "rtl9602c_eth.o": "2deb0aff42bbcec93fa95d49f8885de53b06890bb411e19cfc83a6dd30e381bd",
+    "luna_gpon.o": "bb4efd13717f529e101b42874b889f6adfc681a8e8ebeda0e00d1acbf7d5364f",
+    "luna_ponmac.o": "d5b25746521d98e81c193ad2ffb4cbe5597ca23841939469a0db88f95d6819e0"
+  },
+  "references": {
+    "rtl9602c_eth.o": {
+      "luna_gpon.o": [
+        "gpon_pbo_init",
+        "luna_gpon_ctrl_flow_ready",
+        "luna_gpon_data_ready",
+        "luna_gpon_nic_reset_abort",
+        "luna_gpon_nic_reset_begin",
+        "luna_gpon_nic_reset_end",
+        "luna_gpon_packet_enable",
+        "luna_gpon_packet_prepare",
+        "luna_gpon_packet_validate",
+        "luna_gpon_packet_wire_mode",
+        "luna_gpon_receive_ready",
+        "luna_gpon_rx_observe",
+        "luna_gpon_rx_snapshot",
+        "luna_gpon_rx_validate",
+        "luna_gpon_shutdown",
+        "luna_gpon_svc_flow",
+        "luna_gpon_vlan_filter_ok",
+        "luna_mcast_ds_control",
+        "luna_omci_attach_rx",
+        "luna_omci_detach",
+        "luna_omci_enqueue",
+        "luna_omci_report_oper_up",
+        "luna_omci_rx_errors",
+        "luna_omci_set_optical",
+        "luna_omci_set_sn",
+        "luna_omci_set_wan_mac",
+        "luna_vlan_census",
+        "rtl9602c_datapath_tables_init"
+      ],
+      "luna_ponmac.o": []
+    },
+    "luna_gpon.o": {
+      "rtl9602c_eth.o": [
+        "rtl9602c_eth_omci_report_oper_up",
+        "rtl9602c_eth_omci_set_optical",
+        "rtl9602c_eth_set_omci_identity",
+        "rtl9602c_eth_set_omci_sid",
+        "rtl9602c_eth_wan_rx_count"
+      ],
+      "luna_ponmac.o": [
+        "luna_c2_analog_postreset",
+        "luna_c2_clkgate_rstb",
+        "luna_c2_cmu_settle_ms",
+        "luna_c2_minimal_analog",
+        "luna_c2_postmode_perturb",
+        "luna_c2_sds_cfgrst",
+        "luna_c2_skip_rstb_dance",
+        "luna_c2_stock_analog",
+        "luna_ponmac_mode_set"
+      ]
+    },
+    "luna_ponmac.o": {
+      "rtl9602c_eth.o": [],
+      "luna_gpon.o": []
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3882364,
+    "sha256": "290a484c973ae035d1d78a8ae87c4aae0e8b88b4e0f6c48fe5c39b03d21c7773"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IP packet crosses target PPPoE",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the PPP address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "Installed WAN hotplug opens the current half bridge path",
+      "passed": true
+    },
+    {
+      "name": "An unselected Ethernet MAC cannot obtain the half bridge lease",
+      "passed": true
+    },
+    {
+      "name": "Client receives PPP IPv4 and classless routes from the installed DHCP service",
+      "passed": true
+    },
+    {
+      "name": "Selected MAC exchanges traffic using the negotiated IPv4 address",
+      "passed": true
+    },
+    {
+      "name": "New inbound traffic reaches the selected client despite a saved router DNAT rule",
+      "passed": true
+    },
+    {
+      "name": "Firewall reload retains the owned address and NAT exemption",
+      "passed": true
+    },
+    {
+      "name": "Real WAN down event removes the route, firewall owner and DHCP process",
+      "passed": true
+    },
+    {
+      "name": "The same DHCP client renews to the new PPP address after reconnection",
+      "passed": true
+    },
+    {
+      "name": "Returning to router mode restores its DHCP pool and removes the half bridge rules",
+      "passed": true
+    },
+    {
+      "name": "Router NAT forwards traffic after retiring the half bridge",
+      "passed": true
+    },
+    {
+      "name": "No guest panic or OOM",
+      "passed": true
+    }
+  ],
+  "network_isolated": true,
+  "virtual_nic": {
+    "model": "virtio-net-pci",
+    "ctrl_vlan": false,
+    "reason": "The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing."
+  },
+  "policy_scope": "Exact installed half bridge hotplug, DHCP and nftables lifecycle. The lab applies the generated policy while the ASIC gate is absent.",
+  "ac_liveness": {
+    "session_limit": 1,
+    "lcp_echo_interval_seconds": 2,
+    "lcp_echo_failure": 3,
+    "client_wait_seconds": 60,
+    "scope": "Laboratory AC policy, not an ISP timeout guarantee"
+  }
+}

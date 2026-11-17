@@ -98,7 +98,9 @@ def bridge_suite(direction, *, translated=False, enabled=True):
 
     def add(tags, expected):
         def ethernet(values):
-            header = bytes.fromhex('020000000002020000000001')
+            addresses = ('020000000002', '01005e123456', '333300001234', 'ffffffffffff')
+            destination = addresses[len(pairs) % len(addresses)]
+            header = bytes.fromhex(destination + '020000000001')
             payload = b'\x88\xb5HG1VLAN' + struct.pack('!I', len(pairs)) + bytes(70)
             return (header + b''.join(struct.pack('!HH', *tag) for tag in values) + payload).hex()
 

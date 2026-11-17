@@ -1,0 +1,58 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_PENDING",
+  "compiled_source": "3291258dd0fa4a922ed94837f10af8bdae06d9d7",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_files": 383,
+  "staged_files": 265,
+  "current_physical_source": "464a6389933ebc322f2adee4fe8e57f578b55db4",
+  "image": {
+    "bytes": 5335295,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "746214196094fd32c919acb0fca0e71b892fe08b38f1b27de06a9d698edaa7df"
+  },
+  "rootfs": {
+    "bytes": 3882364,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "290a484c973ae035d1d78a8ae87c4aae0e8b88b4e0f6c48fe5c39b03d21c7773"
+  },
+  "kernel": {
+    "bytes": 1443534,
+    "path": "unsigned-kernel.bin",
+    "sha256": "fb4f95c9d74a3170b302cbe9070a6f599e13bc3d4ffe2cfaa9968af028a2b8e0"
+  },
+  "qemu_malta_kernel_sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef",
+  "checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "native_and_mips_tests": 78,
+  "qemu_checks": {
+    "services": 36,
+    "ipv6": 14,
+    "base": 31,
+    "half": 21,
+    "luci": 55
+  },
+  "qemu_browser_persistence": true,
+  "package_count": 118,
+  "packages": {
+    "luci-app-hg1-22.apk": {
+      "bytes": 23688,
+      "sha256": "03511fec0847dc6b93dd416aa44f43869956701ae4aef7aeaab23ddabfca9977"
+    },
+    "tenda-hg1-port-policy-9.apk": {
+      "bytes": 14217,
+      "sha256": "f3592ed6d71040d059a5be8329d486460892f7f72054c41488db1cf611a83d25"
+    },
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r2.apk": {
+      "bytes": 20848,
+      "sha256": "6d00e39bb2a68e372610643ffedccd089e906e69acf4eddeae4c752e606be5e9"
+    }
+  },
+  "reference": "https://github.com/juanmreyesa/ma5671a-openwrt/tree/a851fa767ac79e52bf6b403f170b56055f02a2bf"
+}
