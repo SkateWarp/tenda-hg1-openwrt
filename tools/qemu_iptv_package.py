@@ -1,4 +1,4 @@
-"""Exercise signed IPTV package migration, removal and reset on the MIPS guest."""
+"""Exercise signed IPTV package installation, removal and reset on the MIPS guest."""
 
 import argparse
 import functools
@@ -51,11 +51,11 @@ def attach_optical_fixture(vm, keep_modules=()):
            'ip link set eth1 down; ip link set eth1 name gpon0; ip link set gpon0 up')
 
 
-def test(kernel, rootfs, feed, predecessor, output):
-    image, overlay, report = inputs(kernel, output, rootfs)
-    indexes = [json.loads((p / 'package-feed.json').read_text()) for p in (predecessor, feed)]
-    assert indexes[1]['rootfs']['sha256'] == report['rootfs']['sha256']
-    versions = indexes[1]['optional_packages']
+def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
+    image, overlay, report = inputs(kernel, output, rootfs, overlay_kib * 1024)
+    index = json.loads((feed / 'package-feed.json').read_text())
+    assert index['rootfs']['sha256'] == report['rootfs']['sha256']
+    versions = index['optional_packages']
     report['scope'] += ('; the guest substitutes only the board name, optical sysfs parameters and '
                         'Ethernet devices. Package scripts, netifd, firewall4, tc and the proxy are real.')
     report['checks'] = []
@@ -63,17 +63,20 @@ def test(kernel, rootfs, feed, predecessor, output):
 
     vm = None
     with tempfile.TemporaryDirectory(prefix='hg1-iptv-apks-') as temp:
+        packages = [(feed, index, GATEWAY), (feed, index, IPTV)]
+        if predecessor:
+            earlier = json.loads((predecessor / 'package-feed.json').read_text())
+            packages.append((predecessor, earlier, GATEWAY))
         paths = []
         with tarfile.open(Path(temp) / 'iptv-apks.tar', 'w') as bundle:
-            for directory, index, name in ((predecessor, indexes[0], GATEWAY),
-                                            (feed, indexes[1], GATEWAY), (feed, indexes[1], IPTV)):
-                filename = f"{name}-{index['optional_packages'][name]}.apk"
+            for directory, package_index, name in packages:
+                filename = f"{name}-{package_index['optional_packages'][name]}.apk"
                 path = directory / filename
-                assert record(path) == index['files'][filename]
+                assert record(path) == package_index['files'][filename]
                 bundle.add(path, arcname=filename)
-                report['packages'][filename] = index['files'][filename]
-                paths.append(f'/tmp/{filename}')
-        old, gateway, iptv = map(shlex.quote, paths)
+                report['packages'][filename] = package_index['files'][filename]
+                paths.append(shlex.quote(f'/tmp/{filename}'))
+        gateway, iptv = paths[:2]
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=temp)
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -122,7 +125,14 @@ def test(kernel, rootfs, feed, predecessor, output):
             vm.run('wget -T 20 http://192.168.1.4/iptv-apks.tar -O /tmp/iptv-apks.tar && '
                    'tar -xf /tmp/iptv-apks.tar -C /tmp')
             attach_optical_fixture(vm)
-            vm.run(f'apk --network=no add {old}')
+            if predecessor:
+                vm.run(f'apk --network=no add {paths[2]}')
+            else:
+                check('The Ethernet base has no IPTV package or multicast proxy',
+                      f'! apk info -e {IPTV} && ' + WITHDRAWN)
+                vm.run(f'apk --network=no add {gateway} {iptv}', timeout=240)
+                check('The signed packages install with the IPTV profile disabled',
+                      f'apk info -e {IPTV} && test "$(uci get hg1_services.iptv.enabled)" = 0 && ' + WITHDRAWN)
             rows = ['set hg1.main.mode=router', 'set hg1.main.acceleration=off', 'set hg1.main.ipv6=0',
                     'set network.wan.proto=none', 'set hg1_services.iptv.enabled=1',
                     'set hg1_services.iptv.membership_vid=60', 'set hg1_services.iptv.data_vid=70',
@@ -131,10 +141,13 @@ def test(kernel, rootfs, feed, predecessor, output):
             vm.run("printf '%s\\n' " + ' '.join(map(shlex.quote, rows)) + ' | uci batch && '
                    'cp /etc/config/hg1_services /tmp/iptv-profile && /etc/init.d/hg1-network reload',
                    timeout=150)
-            check('The earlier signed APK supplies the running IPTV proxy', wait_active)
-            vm.run(f'apk --network=no add {gateway} {iptv}', timeout=240)
-            check('A signed upgrade transfers the live proxy and keeps the edited profile',
-                  installed + ' && ' + wait_active)
+            if predecessor:
+                check('The earlier signed APK supplies the running IPTV proxy', wait_active)
+                vm.run(f'apk --network=no add {gateway} {iptv}', timeout=240)
+                check('A signed upgrade transfers the live proxy and keeps the edited profile',
+                      installed + ' && ' + wait_active)
+            else:
+                check('The selected VLANs activate the signed IPTV proxy', installed + ' && ' + wait_active)
             vm.run(f'apk --network=no del {IPTV}', timeout=150)
             check('Removing IPTV retires its interfaces, firewall policy, proxy and filters',
                   f'! apk info -e {IPTV} && apk info -e {GATEWAY} && '
@@ -172,8 +185,11 @@ def test(kernel, rootfs, feed, predecessor, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ('kernel', 'rootfs', 'feed', 'predecessor', 'output'):
+    for key in ('kernel', 'rootfs', 'feed', 'output'):
         parser.add_argument('--' + key, type=Path, required=True)
+    parser.add_argument('--predecessor', type=Path,
+                        help='Start with an earlier APK that bundled the IPTV proxy')
+    parser.add_argument('--overlay-kib', type=int, default=1024, choices=(1024, 1664))
     test(**vars(parser.parse_args()))
 
 

@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3700348,
+    "sha256": "dfc76f5598a3ad9d0c7e1caa8735c0db0f46ce57553d400f2568377e163f3e47"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.; the guest substitutes only the board name, optical sysfs parameters and Ethernet devices. Package scripts, netifd, firewall4, tc and the proxy are real.",
+  "checks": [
+    "The Ethernet base has no IPTV package or multicast proxy",
+    "The signed packages install with the IPTV profile disabled",
+    "The selected VLANs activate the signed IPTV proxy",
+    "Removing IPTV retires its interfaces, firewall policy, proxy and filters",
+    "The former IPTV VLANs can be reassigned to direct bridging",
+    "Reinstall preserves an existing bridge and the inactive saved IPTV profile",
+    "Freeing the VLANs lets the saved IPTV profile run again",
+    "Factory reset keeps the two APK versions and restores the packaged settings"
+  ],
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r10.apk": {
+      "bytes": 4640,
+      "sha256": "adace4d264a6769b31397bc3d7a86f1a19b7f59b55e713062dc60bf0da98d880"
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r10.apk": {
+      "bytes": 18637,
+      "sha256": "b9e34300aaeff18d8c2c2f12884cf0f1d69a318f1b0415668c500a74193648fc"
+    }
+  }
+}
