@@ -8,7 +8,7 @@ return network.registerProtocol('pppoe_half', {
 		return _('PPPoE half bridge');
 	},
 
-	getIfname: pppoe.prototype.getIfname,
+	getIfname: pppoe.getIfname,
 
 	getPackageName: function() {
 		return 'tenda-hg1-port-policy';
@@ -20,7 +20,7 @@ return network.registerProtocol('pppoe_half', {
 
 	renderFormOptions: function(s) {
 		const first = s.children.length;
-		pppoe.prototype.renderFormOptions.call(this, s);
+		pppoe.renderFormOptions.call(this, s);
 		const ipv6 = s.children.slice(first).filter(option =>
 			['ppp_ipv6', 'reqprefix', 'norelease'].includes(option.option));
 		s.children = s.children.filter(option => !ipv6.includes(option));

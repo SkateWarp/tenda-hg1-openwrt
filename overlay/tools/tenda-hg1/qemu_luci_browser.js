@@ -130,6 +130,9 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             const dialog = page.locator('.modal').last();
             const selector = dialog.getByLabel('Protocol', {exact: true});
             await selector.waitFor();
+            const protocols = await selector.locator('option').evaluateAll(options => options.map(option => option.value));
+            if (!protocols.includes(protocol))
+                throw new Error(`WAN protocol ${protocol} is missing from the editor`);
             if (await selector.inputValue() !== protocol) {
                 await selector.selectOption(protocol);
                 await dialog.getByRole('button', {name: 'Switch protocol', exact: true}).click();
