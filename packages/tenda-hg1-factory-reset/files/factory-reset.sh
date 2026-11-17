@@ -151,18 +151,22 @@ hg1_reset_plan() {
 }
 
 hg1_reset_restore() {
-	local path="$1" source="$2"
+	local path="$1" source="$2" attrs expected
 	if [ "$source" = - ] || { [ ! -e "$source" ] && [ ! -L "$source" ]; }; then
 		rm -rf "$path"
 		return
 	fi
 	if [ ! -L "$source" ] && [ ! -L "$path" ] && [ -f "$source" ] && [ -f "$path" ]; then
-		if cmp -s "$source" "$path" &&
-		   [ "$(stat -c '%a:%u:%g' "$path")" = "$(stat -c '%a:%u:%g' "$source")" ]; then
+		attrs=$(stat -c '%a:%u:%g' "$path") && expected=$(stat -c '%a:%u:%g' "$source") || return 1
+		if [ "$attrs" = "$expected" ] && cmp -s "$source" "$path"; then
 			return 0
 		fi
 		if [ "$(stat -c '%h' "$path")" = 1 ]; then
-			cp -a "$source" "$path"
+			if [ "$attrs" = "$expected" ]; then
+				cat "$source" > "$path"
+			else
+				cp -a "$source" "$path"
+			fi
 			return
 		fi
 	fi

@@ -77,7 +77,7 @@ function status() {
         driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),
         half_bridge: jsonfile('/var/run/hg1-half-bridge/status.json', 256),
         iptv: { installed: iptv.installed, conflict: iptv.conflict },
-        sip_proxy_installed: access('/usr/libexec/hg1-siproxd.xz', 'r') === true,
+        sip_proxy_installed: access('/etc/init.d/hg1-sip-proxy', 'x') === true,
         sip_nat_installed: access('/lib/apk/packages/kmod-hg1-sip-nat.list', 'r') === true,
         health: health,
         optical: optical,

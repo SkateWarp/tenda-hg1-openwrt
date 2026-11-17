@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=siproxd
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/hb9xar/siproxd.git
 PKG_SOURCE_DATE:=2025-07-24
@@ -34,12 +34,20 @@ define Package/tenda-hg1-sip-proxy
   CATEGORY:=Network
   SUBMENU:=Telephony
   TITLE:=SIP and RTP proxy for the routed voice service
-  DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +tenda-hg1-port-policy +libgcc +libpthread
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=13), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r8)
+  DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +tenda-hg1-port-policy +tenda-hg1-sip-binary +libgcc +libpthread
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=13), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r9), tenda-hg1-sip-binary (=$(PKG_VERSION)-r$(PKG_RELEASE))
+endef
+
+define Package/tenda-hg1-sip-binary
+  SECTION:=net
+  CATEGORY:=Network
+  SUBMENU:=Telephony
+  TITLE:=Compressed SIP proxy executable
+  DEPENDS:=@TARGET_realtek_luna_taroko
 endef
 
 # The board has a 1 MiB writable partition. Link only the oSIP routines
-# used by the daemon, and keep its compressed executable in the APK.
+# used by the daemon, and store its compressed executable in SquashFS.
 TARGET_CFLAGS += -Os -ffunction-sections -fdata-sections -flto -ffat-lto-objects
 TARGET_LDFLAGS += -flto -Wl,--gc-sections
 
@@ -77,9 +85,13 @@ define Build/Compile
 	xz --memlimit-decompress=1MiB -t $(PKG_BUILD_DIR)/siproxd.xz
 endef
 
+define Package/tenda-hg1-sip-binary/install
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/siproxd.xz $(1)/usr/libexec/hg1-siproxd.xz
+endef
+
 define Package/tenda-hg1-sip-proxy/install
 	$(INSTALL_DIR) $(1)/usr/libexec $(1)/etc/init.d
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/siproxd.xz $(1)/usr/libexec/hg1-siproxd.xz
 	$(INSTALL_BIN) ./files/hg1-sip-proxy.uc $(1)/usr/libexec/
 	$(INSTALL_BIN) ./files/hg1-sip-proxy.init $(1)/etc/init.d/hg1-sip-proxy
 	$(call Hg1/EnableFactoryServices,$(1),hg1-sip-proxy,tenda-hg1-sip-proxy)
@@ -101,4 +113,5 @@ define Package/tenda-hg1-sip-proxy/postrm
 /etc/init.d/hg1-network reload || logger -t hg1-sip-proxy 'Could not withdraw the SIP proxy policy'
 endef
 
+$(eval $(call BuildPackage,tenda-hg1-sip-binary))
 $(eval $(call BuildPackage,tenda-hg1-sip-proxy))

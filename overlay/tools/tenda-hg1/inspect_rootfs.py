@@ -474,6 +474,8 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
     check('optional_software_absent', not optional_installed, installed=optional_installed)
     check('sip_proxy_decompressor_present', 'usr/bin/unxz' in files)
+    check('sip_executable_staged_without_service',
+          'usr/libexec/hg1-siproxd.xz' in files and 'etc/init.d/hg1-sip-proxy' not in files)
     helpers = root_read(root, 'usr/share/firewall4/helpers')
     check('sip_helper_is_explicit', b"option module 'nf_conntrack_sip'\n\toption automatic '0'" in helpers)
     iptv_policy = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'

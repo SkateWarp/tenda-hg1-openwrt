@@ -28,8 +28,10 @@ class GatewayServicePlan(unittest.TestCase):
                 proxy.touch(mode=0o700)
             (path / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
             sip = path / 'siproxd.xz'
+            sip.touch()
+            sip_init = path / 'sip-proxy.init'
             if sip_installed:
-                sip.touch()
+                sip_init.touch(mode=0o700)
             nat_package = path / 'kmod-hg1-sip-nat.list'
             if nat_installed:
                 nat_package.touch()
@@ -37,6 +39,7 @@ class GatewayServicePlan(unittest.TestCase):
                 (path / 'nf_conntrack_sip').mkdir()
                 (path / 'nf_nat_sip').mkdir()
             source = SIP.read_text().replace('/usr/libexec/hg1-siproxd.xz', str(sip))
+            source = source.replace('/etc/init.d/hg1-sip-proxy', str(sip_init))
             source = source.replace('/lib/apk/packages/kmod-hg1-sip-nat.list', str(nat_package))
             for module in ('nf_conntrack_sip', 'nf_nat_sip'):
                 source = source.replace('/sys/module/' + module, str(path / module))

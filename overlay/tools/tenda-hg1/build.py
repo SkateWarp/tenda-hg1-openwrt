@@ -169,7 +169,8 @@ def configure():
                      'CONFIG_KERNEL_IPV6=m', 'CONFIG_KERNEL_IP_MROUTE=y',
                      'CONFIG_KERNEL_IPV6_MROUTE=y', 'CONFIG_PACKAGE_tenda-hg1-gateway-services=m',
                      'CONFIG_PACKAGE_tenda-hg1-iptv=m',
-                     'CONFIG_PACKAGE_tenda-hg1-sip-proxy=m', 'CONFIG_BUSYBOX_CONFIG_UNXZ=y',
+                     'CONFIG_PACKAGE_tenda-hg1-sip-proxy=m', 'CONFIG_PACKAGE_tenda-hg1-sip-binary=y',
+                     'CONFIG_BUSYBOX_CONFIG_UNXZ=y',
                      'CONFIG_PACKAGE_kmod-hg1-sip-nat=m'):
         if required not in config:
             raise RuntimeError('Expanded configuration is missing ' + required)

@@ -30,7 +30,8 @@ export function voice_sip(voice, lan_address) {
         return null;
     if (mode != 'proxy' && mode != 'nat')
         die('Invalid SIP mode\n');
-    if (mode == 'proxy' && access('/usr/libexec/hg1-siproxd.xz', 'r') !== true)
+    if (mode == 'proxy' && (access('/etc/init.d/hg1-sip-proxy', 'x') !== true ||
+        access('/usr/libexec/hg1-siproxd.xz', 'r') !== true))
         return null;
     if (mode == 'nat' && (access('/lib/apk/packages/kmod-hg1-sip-nat.list', 'r') !== true ||
         access('/sys/module/nf_conntrack_sip', 'x') !== true ||

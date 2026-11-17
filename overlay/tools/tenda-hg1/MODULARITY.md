@@ -26,7 +26,7 @@ Install `tenda-hg1-iptv` for IGMP membership and routed multicast. It pulls in t
 
 The optional SIP proxy uses the designated voice VLAN, registrar and RTP network. Choose SIP proxy under Routed services after installing `tenda-hg1-sip-proxy`. Enter the IPv4 address of the LAN SIP client and the operator registrar. The proxy adds routes to the registrar and media network to the voice routing table. The LAN client points its UDP outbound proxy at the device's LAN address and the configured local SIP port. Removing the package withdraws its firewall rules and keeps the selected voice settings and any manually entered routes.
 
-The SIP APK stores a compressed executable with a static oSIP parser. The image provides the BusyBox `unxz` applet required by this build. The service expands its binary and stores transient registrations in RAM. Factory reset restores the routed voice defaults through the settings package and keeps the installed proxy version.
+The Ethernet image includes the compressed SIP executable as read-only data, with the static oSIP parser. This leaves room in the writable partition for settings and package updates. The optional proxy package adds the service and its LuCI option. The service uses BusyBox `unxz` to expand its binary in RAM and keeps transient registrations there. Factory reset restores the routed voice defaults through the settings package and keeps the installed proxy version.
 
 Factory reset stages first-boot scripts in RAM. The normal boot sequence runs them and commits UCI before clearing the persistent reset marker. An interruption leaves the marker in place so the next boot can repeat the restore while retaining the installed package database and binaries.
 
