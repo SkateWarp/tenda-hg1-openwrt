@@ -227,6 +227,7 @@ hg1_reset_finish() {
 		hg1_reset_path "$path" && hg1_reset_restore "$path" "$source" || return 1
 	done
 	sync || return 1
+	rm -rf "$HG1_RESET_DEFAULTS" || return 1
 	rmdir "$HG1_RESET_PENDING" || return 1
 	sync
 }
