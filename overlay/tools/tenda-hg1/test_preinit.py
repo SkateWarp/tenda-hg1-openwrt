@@ -14,16 +14,21 @@ RAM = 'overlayfs:/tmp/root / overlay rw,noatime 0 0\n'
 
 
 def exercise(source, board=b'tenda,hg1\0realtek,rtl9602c\0', mounts=ROM,
-             arguments=('start',), start_rc=0, ram_rc=0, ram_mounts=True, shell=('/bin/sh',)):
+             arguments=('start',), start_rc=0, ram_rc=0, ram_mounts=True, restore_rc=0, shell=('/bin/sh',)):
     with tempfile.TemporaryDirectory(prefix='hg1-preinit-') as td:
         root = Path(td)
         (root/'compatible').write_bytes(board)
         (root/'mounts').write_text(mounts)
         (root/'calls').touch()
+        (root/'mtd6').write_bytes(b'\x85\x19\x03\x20')
+        (root/'hg1.sh').write_text('HG1_DEV="$HG1_TEST"\nhg1_layout_check() { return 0; }\n')
+        (root/'hg1-config.sh').write_text('hg1_config_mount() { return "$RESTORE_RC"; }\n')
         # Replace paths only; control flow is the actual shipped shell code.
         script = source.replace('/sbin/mount_root', 'fake_mount_root')
         script = script.replace('/sys/firmware/devicetree/base/compatible', str(root/'compatible'))
         script = script.replace('/proc/mounts', str(root/'mounts'))
+        for name in ('hg1.sh', 'hg1-config.sh'):
+            script = script.replace('/lib/upgrade/' + name, str(root/name))
         script += r'''
 fake_mount_root() {
     printf 'call' >> "$HG1_TEST/calls"
@@ -39,7 +44,8 @@ mount_root "$@"
 '''
         result = subprocess.run([*shell, '-c', script, 'preinit-test', *arguments],
                                 env=dict(os.environ, HG1_TEST=td, START_RC=str(start_rc),
-                                         RAM_RC=str(ram_rc), RAM_MOUNTS=str(int(ram_mounts))),
+                                         RAM_RC=str(ram_rc), RAM_MOUNTS=str(int(ram_mounts)),
+                                         RESTORE_RC=str(restore_rc)),
                                 capture_output=True, text=True, timeout=5)
         return result, (root/'calls').read_text(), (root/'mounts').read_text()
 
@@ -61,6 +67,9 @@ class PreinitTests(unittest.TestCase):
 
     def test_explicit_mount_failure_uses_ram(self):
         self.check_case('call <start>\ncall <ram>\n', start_rc=7)
+
+    def test_restore_failure_mounts_only_ram(self):
+        self.check_case('call <ram>\n', restore_rc=7)
 
     def test_healthy_jffs2_is_preserved(self):
         self.check_case('call <start>\n', mounts=PERSISTENT)

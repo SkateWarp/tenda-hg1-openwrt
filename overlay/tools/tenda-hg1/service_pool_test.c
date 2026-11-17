@@ -70,6 +70,7 @@ static bool luna_aes_recovery_hold;
 static bool hg1_huawei_failed(void) { return huawei_failed; }
 static bool gpon_data_installed, gpon_data_tcont_installed;
 static bool luna_packet_enabled;
+bool luna_gpon_packet_wire_mode(void) { return false; }
 static u64 packet_flows;
 static int packet_alloc = -1;
 static void luna_packet_withdraw(void) { packet_flows=0; }

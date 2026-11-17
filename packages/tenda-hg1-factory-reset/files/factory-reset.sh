@@ -147,7 +147,11 @@ hg1_reset_plan() {
 
 	awk '{ source[$1] = $2 } END { for (path in source) print path, source[path] }' \
 		"$work/plan" > "$work/merged" &&
-		LC_ALL=C sort "$work/merged" > "$work/apply"
+		LC_ALL=C sort "$work/merged" > "$work/sorted" || return 1
+
+	# Reclaim space from discarded settings before restoring defaults on NOR.
+	awk '$2 == "-"' "$work/sorted" > "$work/apply" &&
+		awk '$2 != "-"' "$work/sorted" >> "$work/apply"
 }
 
 hg1_reset_restore() {

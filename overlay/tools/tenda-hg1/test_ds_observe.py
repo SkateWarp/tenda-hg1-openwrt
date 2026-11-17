@@ -14,11 +14,14 @@ ETH=ROOT/'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
 class DownstreamObservationTests(unittest.TestCase):
     def test_read_boundary_fields_and_lifecycle(self):
         source=(ETH/'luna_gpon.c').read_text()
-        self.assertIn('proc_create_single("gpon_rx_pipeline", 0400, NULL, luna_ds_proc_show);',source)
-        self.assertIn('remove_proc_entry("gpon_rx_pipeline", NULL);',source)
-        self.assertLess(source.index('proc_create_single("gpon_rx_pipeline"'),
-                        source.index('if (IS_ENABLED(CONFIG_LUNA_PROC_DIAG)) {',
-                                     source.index('proc_create_single("gpon_rx_pipeline"')))
+        node = 'luna_status_create("gpon_rx_pipeline", 0400, luna_ds_proc_show);'
+        self.assertIn(node, source)
+        status_setup = source.index('luna_status_create("gpon_vlan"')
+        self.assertLess(source.index(node, status_setup),
+                        source.index('if (IS_ENABLED(CONFIG_LUNA_PROC_DIAG)) {', status_setup))
+        shutdown = (ETH / 'luna_shutdown.inc').read_text()
+        self.assertIn('proc_remove(*node);', shutdown)
+        self.assertIn('luna_status_remove();', shutdown)
         with tempfile.TemporaryDirectory(prefix='hg1-ds-observe-') as td:
             tmp=Path(td)
             (tmp/'ds_proc.inc').write_text(function(source,'luna_ds_seq_show')+function(source,'luna_ds_proc_show'))

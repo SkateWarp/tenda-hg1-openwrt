@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'overlay/tools/tend
 from qemu_control import VM, inputs, record, save
 from qemu_factory_reset import RESET_LIBRARY, interrupt_reset, reset_checkpoint_source
 
+USER_PADDING = '/etc/config/zz_reset_padding'
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -21,6 +23,8 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--reset-library', type=Path,
                         help='Interrupt the reset in QEMU just before clearing its persistent marker')
+    parser.add_argument('--near-full', action='store_true',
+                        help='Fill the overlay with disposable user configuration before reset')
     args = parser.parse_args()
     filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs)
     manifest = json.loads((args.feed / 'package-feed.json').read_text())
@@ -81,9 +85,21 @@ def main():
             vm.run(f'test "$(sha256sum {RESET_LIBRARY} | cut -d" " -f1)" = {source_digest} && '
                    f'test "$(sha256sum {installed_checkpoint} | cut -d" " -f1)" = {checkpoint_digest} && '
                    f'cat {installed_checkpoint} > {RESET_LIBRARY}')
-        vm.run('uci set system.@system[0].hostname=full-overlay-reset-test; uci commit system; '
-               'uci set hg1_services.iptv.enabled=1; uci commit hg1_services; '
-               "echo 'synthetic edit' > /etc/omci-mib.conf; /sbin/firstboot -y", timeout=80)
+        vm.run('uci set system.@system[0].hostname=full-overlay-reset-test && uci commit system && '
+               'uci set hg1_services.iptv.enabled=1 && uci commit hg1_services && '
+               "echo 'synthetic edit' > /etc/omci-mib.conf")
+        if args.near_full:
+            vm.run('rm -f /etc/config/dhcp')
+            available = capacity()['available_kib']
+            if available < 32:
+                raise RuntimeError('Could not reserve a substantial user file to reclaim during reset')
+            vm.run(f"( dd if=/dev/urandom of={USER_PADDING} bs=1024 count={available - 4} "
+                   "2>/tmp/reset-fill.log || grep -q 'No space left on device' /tmp/reset-fill.log ) && "
+                   f'test "$(wc -c < {USER_PADDING})" -ge 32768 && sync')
+            report['before_reset'] = capacity()
+            if report['before_reset']['available_kib'] > 28:
+                raise RuntimeError('The user configuration did not fill the overlay')
+        vm.run('/sbin/firstboot -y && test -d /overlay/.hg1-factory-reset', timeout=80)
         vm.reboot_to_exit()
         vm.close()
         vm = None
@@ -116,6 +132,9 @@ def main():
         if args.reset_library:
             vm.run(f'cmp /rom{RESET_LIBRARY} {RESET_LIBRARY}')
             report['reset_proof']['resumed_after_interruption'] = True
+        if args.near_full:
+            vm.run(f'test ! -e {USER_PADDING} && test -s /etc/config/dhcp')
+            report['reset_proof']['reclaimed_user_configuration'] = True
         print(f'PASS All {len(optional)} optional APK versions and the optical module file survived factory reset',
               flush=True)
         report['status'] = 'PASS'

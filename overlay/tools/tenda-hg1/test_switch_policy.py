@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from test_tx_lifetime import function
 
 ROOT = Path(__file__).resolve().parents[2]
 DRIVER = ROOT/'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c'
@@ -97,10 +98,8 @@ int main(void) {
 class SwitchPolicy(unittest.TestCase):
     def test_actual_transition_with_faults(self):
         source=DRIVER.read_text()
-        body=source.split('static int hg1_sw_update(',1)[1].split('static int rtl9602c_sw_min_init(',1)[0]
-        body='static int hg1_sw_update('+body
-        vlan=source.split('static int rtl9602c_wan_vids_admit(',1)[1].split('/* Both Linux devices',1)[0]
-        body='static int rtl9602c_wan_vids_admit('+vlan+body
+        body='\n'.join(function(source,name) for name in (
+            'rtl9602c_wan_vids_admit', 'hg1_sw_update', 'rtl9602c_hg1_learning'))
         with tempfile.TemporaryDirectory(prefix='hg1-switch-') as name:
             temp=Path(name);c=temp/'test.c';exe=temp/'test'
             c.write_text(PREFIX+body+SUFFIX)

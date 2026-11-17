@@ -46,8 +46,10 @@ class AesKeyLifecycleTests(unittest.TestCase):
                 start = current_driver.index(signature + '\n{')
                 end = current_driver.index('\n}\n', start) + 3
                 functions.append('#ifndef __mips__\n' + current_driver[start:end] + '\n#endif')
-            self.assertIn('proc_create_single("gpon_aes", 0400, NULL, luna_aes_proc_show);', current_driver)
-            self.assertIn('remove_proc_entry("gpon_aes", NULL);', current_driver)
+            self.assertIn('luna_status_create("gpon_aes", 0400, luna_aes_proc_show);', current_driver)
+            shutdown = (CURRENT_ETH / 'luna_shutdown.inc').read_text()
+            self.assertIn('proc_remove(*node);', shutdown)
+            self.assertIn('luna_status_remove();', shutdown)
             (tmp / 'key_driver.inc').write_text('\n'.join(functions))
             (tmp / 'linux').mkdir()
             (tmp / 'linux/types.h').write_text('''#pragma once
