@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-11-17T18:24:40.043721+00:00",
+  "compiled_source": "35e39191160522e9ef4d3d09742cbf282d17a202",
+  "installed_layout": "hg1-stock-single-v3",
+  "payload_bytes": 7905280,
+  "payload_offset": "0x76000",
+  "original_loader_and_both_environments_identical": true,
+  "factory_calibration_identical": true,
+  "expected_firmware_partition_hashes_verified": true,
+  "same_unit_rollback_transfer_and_crc_verified": true,
+  "overlay_before_packages_kib": {
+    "total": 1664,
+    "used": 156,
+    "available": 1508
+  },
+  "overlay_after_packages_kib": {
+    "total": 1664,
+    "used": 992,
+    "available": 672
+  },
+  "saved_archive_file_count": 34,
+  "generated_prior_package_list_replaced_with_current_requests": true,
+  "disabled_none_wan_normalized": true,
+  "installed_package_requests": {
+    "gpon-provision": "1-r19",
+    "kmod-hg1-gpon": "6.18.63-r3",
+    "luci-app-hg1": "33",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r3",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-factory-reset": "8",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r10",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r10",
+    "tenda-hg1-port-policy": "17"
+  },
+  "retained_package_count": 123,
+  "new_iptv_service_enabled": false,
+  "warm_boots": [
+    {
+      "overlay_kib": {
+        "total": 1664,
+        "used": 992,
+        "available": 672
+      },
+      "optical_state": "O1",
+      "los": true,
+      "optical_timeouts": 0,
+      "optical_retries": 0,
+      "native_omci_mib": true,
+      "luci_iptv": true,
+      "original_uboot_on_serial": false
+    },
+    {
+      "overlay_kib": {
+        "total": 1664,
+        "used": 992,
+        "available": 672
+      },
+      "optical_state": "O1",
+      "los": true,
+      "optical_timeouts": 0,
+      "optical_retries": 0,
+      "native_omci_mib": true,
+      "luci_iptv": true,
+      "original_uboot_on_serial": true
+    }
+  ],
+  "serial_listener_initial_banner_match_missing": true,
+  "first_warm_post_boot_verified_after_transient_ssh_disconnect": true,
+  "cold_boot_tested": false,
+  "live_fiber_tested": false,
+  "model": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ]
+  },
+  "same_layout_sysupgrade_validation": {
+    "status": "PASS",
+    "at_utc": "2026-11-17T18:25:38.057438+00:00",
+    "compiled_source": "35e39191160522e9ef4d3d09742cbf282d17a202",
+    "same_layout_candidate": {
+      "bytes": 5058815,
+      "sha256": "62a3100f8d42522a2ac0ce30985a9466092f467f0470f326bc2294d511462ddf"
+    },
+    "all_seven_hashes_unchanged": true,
+    "boot_unchanged": true
+  }
+}
