@@ -128,6 +128,41 @@ class VlanCompiler(unittest.TestCase):
         wan['wan']['proto']='none'
         self.assertEqual(self.run_rules([], bridges=['20'],network=wan).returncode,0)
 
+    def test_bridge_reserves_outer_vid_for_named_and_dotted_qinq(self):
+        network = {
+            'customer': {'.type': 'device', 'type': '8021q', 'name': 'inet',
+                         'ifname': 'provider', 'vid': '20'},
+            'service': {'.type': 'device', 'type': '8021ad', 'name': 'provider',
+                        'ifname': 'gpon0', 'vid': '400'},
+            'wan': {'.type': 'interface', 'proto': 'pppoe'},
+        }
+        for port in ('gpon0', 'eth0', 'br-lan'):
+            network['service']['ifname'] = port
+            for device in ('provider', 'provider.20', 'inet', port + '.400.20'):
+                network['wan']['device'] = device
+                with self.subTest(port=port, device=device):
+                    resolved = self.run_rules([], bridges=['400'], network=network)
+                    self.assertNotEqual(resolved.returncode, 0)
+                    self.assertIn('VLAN 400 is already assigned to wan', resolved.stderr)
+                    self.assertEqual(resolved.stdout, '')
+                    separate = self.run_rules([], bridges=['20'], network=network)
+                    self.assertEqual(separate.returncode, 0, separate.stderr)
+
+    def test_unrelated_or_cyclic_vlan_devices_do_not_reserve_a_bridge(self):
+        network = {
+            'service': {'.type': 'device', 'type': '8021ad', 'name': 'trunk',
+                        'ifname': 'eth1', 'vid': '400'},
+            'customer': {'.type': 'device', 'type': '8021q', 'name': 'inet',
+                         'ifname': 'trunk', 'vid': '20'},
+            'wan': {'.type': 'interface', 'proto': 'dhcp', 'device': 'inet'},
+        }
+        for parent in ('eth1', 'inet'):
+            network['service']['ifname'] = parent
+            with self.subTest(parent=parent):
+                result = self.run_rules([], bridges=['400'], network=network)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('vlan_id 400 action mirred', result.stdout)
+
     def test_saved_iptv_settings_allow_direct_bridge_without_active_runtime(self):
         services = {'iptv': {'enabled':'1','membership_vid':'60','data_vid':'70'}}
         for installed in (False, True):

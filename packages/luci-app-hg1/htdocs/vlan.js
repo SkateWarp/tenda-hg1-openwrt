@@ -3,10 +3,11 @@
 'require form';
 'require uci';
 'require rpc';
+'require view.hg1.vlanownership as vlanOwnership';
 
 var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
 
-function forwardingOptions(map, status) {
+function forwardingOptions(map, status, ownership) {
     var s = map.section(form.NamedSection, 'main', 'datapath');
     var proto = uci.get('network', 'wan', 'proto');
     var half = proto === 'pppoe_half' || uci.get('hg1', 'main', 'mode') === 'half_bridge';
@@ -26,11 +27,7 @@ function forwardingOptions(map, status) {
         o.datatype = 'range(1,4094)';
         o.description = _('Enter the outer VLAN seen on Ethernet after downstream VLAN treatment. Selected services bridge directly in both directions.');
         o.validate = function(section, value) {
-            var device = uci.get('network', 'wan', 'device') || '';
-            var tag = device.match(/^gpon0\.([0-9]+)(?:\.|$)/);
-            var active = [];
-            if (proto !== 'none' && tag)
-                active.push(Number(tag[1]));
+            var active = ownership.outer.map(Number);
             if (uci.get('hg1_services', 'voice', 'enabled') === '1')
                 active.push(Number(uci.get('hg1_services', 'voice', 'vid')));
             if (status.iptv?.installed && status.iptv.conflict == null &&
@@ -38,7 +35,8 @@ function forwardingOptions(map, status) {
                 active.push(Number(uci.get('hg1_services', 'iptv', 'membership_vid')));
                 active.push(Number(uci.get('hg1_services', 'iptv', 'data_vid')));
             }
-            return !active.includes(Number(value)) || _('This VLAN is assigned to a routed service.');
+            return !L.toArray(value).some(function(vid) { return active.includes(Number(vid)); }) ||
+                _('This VLAN is assigned to a routed service.');
         };
     }
 
@@ -103,13 +101,13 @@ function forwardingOptions(map, status) {
 
 return view.extend({
     load: function() {
-        return Promise.all([uci.load('hg1'), uci.load('gpon'), uci.load('network'),
+        return Promise.all([uci.load('hg1'), uci.load('gpon'), vlanOwnership.load(),
             uci.load('hg1_services').catch(function() {}), callStatus()]);
     },
     render: function(data) {
         var m = new form.Map('hg1', _('VLAN forwarding'));
         m.chain('gpon');
-        forwardingOptions(m, data[4]);
+        forwardingOptions(m, data[4], data[2]);
         var s = m.section(form.GridSection, 'vlan_rule', _('Translation rules'),
             _('The first matching rule in each direction applies. Unmatched frames keep their tags. Configure the return direction separately.'));
         s.anonymous = true; s.addremove = true; s.sortable = true; s.nodescriptions = true;

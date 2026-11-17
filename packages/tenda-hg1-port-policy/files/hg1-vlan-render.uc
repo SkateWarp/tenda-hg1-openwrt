@@ -3,7 +3,7 @@
 // Only validated numeric fields and fixed enum tokens enter the tc batch.
 'use strict';
 import { cursor } from 'uci';
-import { iptv_configuration } from 'hg1_iptv';
+import { routed_vlan_owners } from 'hg1_iptv';
 import { network_mode } from 'hg1_network';
 
 const multicast_mac = {
@@ -27,30 +27,7 @@ function bridge_vlans(config) {
         die('Enter up to 32 directly bridged VLANs\n');
     if (!length(values)) return [];
 
-    let routed = {}, aliases = {};
-    function device_vid(device) {
-        let parts = match(device ?? '', /^(gpon0|eth0|br-lan)\.([0-9]{1,4})(\.[0-9]{1,4})*$/);
-        return parts ? int(parts[2]) : aliases[device];
-    }
-    config.foreach('network', 'device', d => {
-        if (index(['8021q', '8021ad'], d.type) < 0 || !d.name) return;
-        if (index(['gpon0', 'eth0', 'br-lan'], d.ifname) >= 0) aliases[d.name] = int(d.vid);
-    });
-    config.foreach('network', 'interface', i => {
-        let name = i['.name'];
-        if (index(['hg1_voice', 'hg1_iptv', 'hg1_iptv_data', 'hg1_direct'], name) >= 0 ||
-            (name != 'wan' && i.disabled == '1') || i.proto == 'none') return;
-        let vid = device_vid(i.device);
-        if (vid) routed[vid] = name;
-    });
-    let voice = config.get_all('hg1_services', 'voice') ?? {};
-    let iptv = iptv_configuration(config).profile;
-    if (voice.enabled == '1') routed[number(voice.vid, 4094, 'voice VID')] = 'Voice';
-    if (iptv.enabled == '1') {
-        routed[number(iptv.membership_vid, 4094, 'membership VID')] = 'IPTV membership';
-        routed[number(iptv.data_vid || iptv.membership_vid, 4094, 'multicast data VID')] = 'IPTV data';
-    }
-
+    let routed = routed_vlan_owners(config);
     let vids = [];
     for (let value in values) {
         let vid = number(value, 4094, 'direct bridge VID');

@@ -26,6 +26,7 @@ class GatewayServicePlan(unittest.TestCase):
             proxy = path / 'omcproxy'
             if installed:
                 proxy.touch(mode=0o700)
+            (path / 'hg1_network.uc').write_text(IPTV.with_name('hg1_network.uc').read_text())
             (path / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
             sip = path / 'siproxd.xz'
             sip.touch()
@@ -46,7 +47,13 @@ class GatewayServicePlan(unittest.TestCase):
             (path / 'hg1_sip.uc').write_text(source)
             (path / 'uci.uc').write_text('let db = ' + json.dumps(config) + """; export function cursor() {
                 return { get_all: (p, s) => db[p]?.[s], get: (p, s, o) => o ?
-                    db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'] };
+                    db[p]?.[s]?.[o] : db[p]?.[s]?.['.type'],
+                    foreach: function(p,t,cb) {
+                        for (let name in keys(db[p] ?? {})) {
+                            let row = db[p][name];
+                            if (row?.['.type'] == t) cb({...row, '.name': name});
+                        }
+                    } };
             }""")
             command = [str(SOURCE), mode] if args is None else [str(PROXY), *args]
             return subprocess.run([str(UCODE), '-L', temp+'/*.uc', *command],
@@ -163,6 +170,48 @@ class GatewayServicePlan(unittest.TestCase):
         result = self.render(iptv=iptv, bridges=['80'])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('set network.hg1_iptv_link.ports=gpon0.60\n', result.stdout)
+
+    def test_named_wan_conflicts_only_with_the_same_routed_service(self):
+        network = {
+            'tag': {'.type': 'device', 'name': 'wan-tag', 'type': '8021q',
+                    'vid': '40', 'ifname': 'gpon0'},
+            'wan': {'.type': 'interface', 'device': 'wan-tag', 'proto': 'pppoe'},
+        }
+        voice = dict(enabled='1', vid='40', proto='dhcp', route=['203.0.113.8/32'])
+        iptv = dict(enabled='1', membership_vid='60', data_vid='40', proto='dhcp')
+        result = self.render(voice=voice, network=network)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('distinct interfaces', result.stderr)
+        self.assertEqual(result.stdout, '')
+        deferred = self.render(iptv=iptv, network=network)
+        self.assertEqual(deferred.returncode, 0, deferred.stderr)
+        self.assertNotIn('set network.hg1_iptv', deferred.stdout)
+        # Equal numeric VIDs on another port or a different TPID can coexist.
+        for link, proto, wan in (('eth0', '8021q', 'wan-tag'),
+                                 ('gpon0', '8021ad', 'wan-tag')):
+            with self.subTest(link=link, proto=proto, wan=wan):
+                network['tag'].update(ifname=link, type=proto)
+                network['wan']['device'] = wan
+                for profile, values in (('voice', voice), ('iptv', iptv)):
+                    result = self.render(network=network, **{profile: values})
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('set network.hg1_' + profile, result.stdout)
+
+        # The named parent can receive unstacked voice. IPTV's data device
+        # installs drop filters that would also affect the WAN's inner traffic.
+        network['tag'].update(ifname='gpon0', type='8021q')
+        network['wan']['device'] = 'wan-tag.20'
+        result = self.render(voice=voice, network=network)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('set network.hg1_voice.device=wan-tag\n', result.stdout)
+        result = self.render(iptv=iptv, network=network)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('set network.hg1_iptv', result.stdout)
+        network['hg1_iptv'] = {'.type': 'interface'}
+        result = self.render(iptv=iptv, network=network)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('distinct interfaces', result.stderr)
+        self.assertEqual(result.stdout, '')
 
     def test_non_router_retires_only_its_managed_sections(self):
         for mode in ('passthrough', 'half_bridge'):

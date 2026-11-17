@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 'use strict';
 import { access } from 'fs';
-import { network_mode } from 'hg1_network';
+import { network_mode, vlan_device_resolver, interface_vlan_owners, wan_service_vlans } from 'hg1_network';
 
 function vid(value) {
     if (type(value) != 'string' || match(value, /^[0-9]{1,4}$/)?.[0] != value)
@@ -10,7 +10,7 @@ function vid(value) {
     return number <= 4094 ? number : 0;
 }
 
-export function iptv_configuration(config) {
+export function iptv_configuration(config, resolve) {
     let installed = access('/usr/libexec/hg1-omcproxy', 'x') === true;
     let profile = installed ? config.get_all('hg1_services', 'iptv') ?? {} : {};
     let conflict = null;
@@ -23,9 +23,7 @@ export function iptv_configuration(config) {
         let assigned = type(bridged) == 'array' ? map(bridged, vid) : [];
         let voice = config.get_all('hg1_services', 'voice');
         if (voice?.enabled == '1') push(assigned, vid(voice.vid));
-        let wan = config.get_all('network', 'wan');
-        let tag = match(wan?.device ?? '', /^gpon0\.([0-9]{1,4})(\.[0-9]{1,4})*$/);
-        if (wan?.proto != 'none' && tag) push(assigned, vid(tag[1]));
+        push(assigned, wan_service_vlans(config, resolve).iptv);
 
         for (let vlan in [vid(profile.membership_vid), vid(profile.data_vid || profile.membership_vid)]) {
             if (vlan && index(assigned, vlan) >= 0) {
@@ -36,4 +34,25 @@ export function iptv_configuration(config) {
     }
 
     return { installed, conflict, profile: conflict == null ? profile : {} };
+}
+
+// Direct bridging redirects either TPID and all inner tags with the given
+// outer VID. Check both ports before installing a redirect.
+export function routed_vlan_owners(config) {
+    let resolve = vlan_device_resolver(config);
+    let routed = interface_vlan_owners(config, resolve);
+
+    function assign(value, owner) {
+        let tag = vid(value);
+        if (!tag) die('Invalid VLAN for ' + owner + '\n');
+        routed[tag] = owner;
+    }
+    let voice = config.get_all('hg1_services', 'voice');
+    if (voice?.enabled == '1') assign(voice.vid, 'Voice');
+    let iptv = iptv_configuration(config, resolve).profile;
+    if (iptv.enabled == '1') {
+        assign(iptv.membership_vid, 'IPTV membership');
+        assign(iptv.data_vid || iptv.membership_vid, 'IPTV data');
+    }
+    return routed;
 }

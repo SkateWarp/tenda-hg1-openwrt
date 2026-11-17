@@ -20,12 +20,12 @@ mode=$(hg1_network_mode) || fail 'missing datapath mode'
 case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
 wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
 wan_service_vlan() {
-    local dev vid
+    local vid
     [ "$mode" != passthrough ] || { printf '0\n'; return 0; }
     vid=$(uci -q get gpon.identity.service_vlan || true)
     if [ -z "$vid" ]; then
-        dev=$(uci -q get network.wan.device || echo gpon0)
-        case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) vid=0 ;; esac
+        /usr/libexec/hg1-wan-device.uc vid
+        return $?
     fi
     case "$vid" in ''|*[!0-9]*) return 1 ;; esac
     [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
@@ -80,23 +80,36 @@ if [ "$action" = status ]; then
     exit 0
 fi
 retire_wan_vlan() {
-    # netifd can leave an unused VLAN netdev after its interface is disabled.
-    # Such a device can consume its VID before the bridge receives the frame.
-    # Remove only the saved WAN's validated VLAN child, while WAN is disabled.
+    # A disabled WAN can leave VLAN devices which receive the tags ahead of
+    # the full trunk. Only retire the configured chain after checking each
+    # live device and ensuring that deleting it cannot take down a sibling.
     [ "$(uci -q get hg1.main.mode)" = passthrough ] || return 0
     [ "$(uci -q get network.wan.disabled)" = 1 ] || return 1
-    local dev vid parent child
-    dev=$(uci -q get network.wan.device) || return 0
-    case "$dev" in gpon0.*) ;; *) return 0 ;; esac
-    vid=${dev#gpon0.}
-    case "$vid" in ''|*[!0-9]*) return 1 ;; esac
-    [ "${#vid}" -le 4 ] && [ "$vid" -ge 1 ] && [ "$vid" -le 4094 ] || return 1
-    [ -e "/sys/class/net/$dev/iflink" ] || return 0
-    parent=$(cat /sys/class/net/gpon0/ifindex) || return 1
-    child=$(cat "/sys/class/net/$dev/iflink") || return 1
-    [ "$parent" = "$child" ] || return 1
-    ip -d -o link show dev "$dev" | grep -q 'vlan protocol 802.1Q id ' || return 1
-    ip link delete dev "$dev"
+    local chain dev parent proto vid child upper parent_id linked_id
+    chain=$(/usr/libexec/hg1-wan-device.uc retire) || return 1
+    [ -n "$chain" ] || return 0
+    while read -r dev parent proto vid child; do
+        [ -e "/sys/class/net/$dev/iflink" ] || continue
+        parent_id=$(cat "/sys/class/net/$parent/ifindex") || return 1
+        linked_id=$(cat "/sys/class/net/$dev/iflink") || return 1
+        [ -n "$parent_id" ] && [ "$parent_id" = "$linked_id" ] || return 1
+        ip -d -o link show dev "$dev" | awk -v proto="$proto" -v vid="$vid" '
+            { for (i = 1; i+4 <= NF; i++)
+                if ($i == "vlan" && $(i+1) == "protocol" && $(i+2) == proto &&
+                    $(i+3) == "id" && $(i+4) == vid) found = 1 }
+            END { exit !found }' || return 1
+        for upper in "/sys/class/net/$dev"/upper_*; do
+            [ -e "$upper" ] || continue
+            [ "$child" != '-' ] && [ "${upper##*/upper_}" = "$child" ] || return 1
+        done
+    done <<EOF
+$chain
+EOF
+    while read -r dev parent proto vid child; do
+        [ ! -e "/sys/class/net/$dev/iflink" ] || ip link delete dev "$dev" || return 1
+    done <<EOF
+$chain
+EOF
 }
 dhcp_value() {
     local field="$1" fallback="$2" value
@@ -241,22 +254,7 @@ EOF
         fi
         proto=$(uci -q get network.wan.proto || echo none)
         if [ "$proto" = pppoe ] || [ "$proto" = pppoe_half ]; then
-            wan_device=$(uci -q get network.wan.device || echo gpon0)
-            case "$wan_device" in ''|*[!a-zA-Z0-9_.-]*) fail 'invalid WAN device';; esac
-            [ "${#wan_device}" -le 15 ] || fail 'invalid WAN device'
-            cat <<EOF
-set network.hg1_pppoe_link=device
-set network.hg1_pppoe_link.name=$wan_device
-set network.hg1_pppoe_link.mtu=1500
-EOF
-            case "$wan_device" in gpon0.*)
-                cat <<EOF
-set network.hg1_pppoe_parent=device
-set network.hg1_pppoe_parent.name=gpon0
-set network.hg1_pppoe_parent.mtu=1500
-EOF
-                ;;
-            esac
+            /usr/libexec/hg1-wan-device.uc pppoe-mtu || return 1
         fi
         if [ "$mode" = half_bridge ]; then
             cat <<EOF

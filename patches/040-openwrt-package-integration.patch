@@ -501,7 +501,7 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..5b98365839a0802929c44e9d4e761f0aad5b65c6 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..cd8b4607523d6702fcf58e511b544ce8b484a800 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
 @@ -6,17 +6,29 @@ include $(TOPDIR)/rules.mk
@@ -510,7 +510,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5b98365839a0802929c44e9d4e761f0a
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=19
++PKG_RELEASE:=20
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -533,7 +533,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5b98365839a0802929c44e9d4e761f0a
 +	+TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:kmod-hg1-gpon \
 +	+TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:tenda-hg1-port-policy \
 +	+!TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:onu-cwmp
-+  EXTRA_DEPENDS:=$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),tenda-hg1-port-policy (>=16))
++  EXTRA_DEPENDS:=$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),tenda-hg1-port-policy (>=18))
  endef
  
  define Package/gpon-provision/description
@@ -607,7 +607,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..5b98365839a0802929c44e9d4e761f0a
  $(eval $(call BuildPackage,gpon-provision))
 +$(eval $(call BuildPackage,gpon-factory-data))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d042a2bc88 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..620e1050463310f6cd775a3848f47b5b5f1b92af 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -6,6 +6,9 @@
@@ -644,7 +644,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
  
  # logd starts after this START=09 script, so syslog alone loses every boot-time line
  # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
-@@ -33,6 +50,417 @@ log() {
+@@ -33,6 +50,416 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -691,6 +691,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
 +
 +hg1_identity_value() {
 +	local value
++	if [ "$1" = wan_vlan ]; then printf '%s' "$wan_vid"; return 0; fi
 +	value=
 +	if [ "$1" = ploam_passwd ]; then
 +		case "$password_mode" in
@@ -699,17 +700,6 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
 +		custom) config_get value identity ploam_passwd; printf '%s' "$value" ;;
 +		*) return 1 ;;
 +		esac
-+		return 0
-+	fi
-+	if [ "$1" = wan_vlan ]; then
-+		if [ "$(uci -q get hg1.main.mode || true)" = passthrough ]; then
-+			printf '0'
-+			return 0
-+		fi
-+		config_get value identity service_vlan
-+		if [ -n "$value" ]; then printf '%s' "$value"; return 0; fi
-+		value=$(uci -q get network.wan.device 2>/dev/null)
-+		case "$value" in gpon0.*) printf '%s' "${value#gpon0.}" ;; *) printf '0' ;; esac
 +		return 0
 +	fi
 +	if [ "$1" = farend ]; then
@@ -793,7 +783,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
 +
 +hg1_stage_identity() {
 +	local part=config source tmp name val pw sn password_mode farend olt_clock
-+	local fake_ok fake_ok_param
++	local fake_ok fake_ok_param wan_vid
 +	umask 077
 +	hg1_status missing not-run false false || return 1
 +	rm -f "$HG1_PLAN" || return 1
@@ -868,6 +858,15 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
 +			return 1
 +		fi
 +	done
++	# Resolve the local VLAN graph once before any identity parameter is written.
++	if [ "$(uci -q get hg1.main.mode || true)" = passthrough ]; then
++		wan_vid=0
++	else
++		config_get wan_vid identity service_vlan
++		if [ -z "$wan_vid" ]; then
++			wan_vid=$(/usr/libexec/hg1-wan-device.uc vid) || wan_vid=
++		fi
++	fi
 +	for name in sn ploam_passwd $HG1_ID_NAMES; do
 +		val=$(hg1_identity_value "$name")
 +		if ! hg1_identity_valid "$name" "$val"; then
@@ -1062,7 +1061,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +798,17 @@ set_wifi_cal() {
+@@ -370,6 +797,17 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -1080,7 +1079,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d0
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -449,9 +888,21 @@ start_service() {
+@@ -449,9 +887,21 @@ start_service() {
  	procd_close_instance
  }
  

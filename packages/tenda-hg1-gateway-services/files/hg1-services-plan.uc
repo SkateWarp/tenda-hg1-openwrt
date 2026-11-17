@@ -3,6 +3,7 @@
 'use strict';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
+import { vlan_device_resolver, wan_service_vlans } from 'hg1_network';
 import { ipv4, voice_sip } from 'hg1_sip';
 
 const config = cursor();
@@ -153,9 +154,9 @@ for (let id in ['hg1_voice', 'hg1_voice_dhcp', 'hg1_lan_voice', 'hg1_sip_signal'
 
 if (ARGV[0] == 'router') {
     let voice = config.get_all('hg1_services', 'voice') ?? {};
-    let iptv = iptv_configuration(config).profile;
-    let wan = config.get_all('network', 'wan') ?? {};
-    let internet = wan.proto != 'none' ? wan.device ?? 'gpon0' : null;
+    let resolve = vlan_device_resolver(config);
+    let iptv = iptv_configuration(config, resolve).profile;
+    let reserved = wan_service_vlans(config, resolve);
     let voice_dev, membership, data;
     if (flag(voice.enabled ?? '0', 'voice enable') == '1')
         voice_dev = vlan(voice.vid, 'voice VLAN');
@@ -163,9 +164,18 @@ if (ARGV[0] == 'router') {
         membership = vlan(iptv.membership_vid, 'IGMP membership VLAN');
         data = vlan(iptv.data_vid || iptv.membership_vid, 'multicast data VLAN');
     }
-    if ((internet && (voice_dev == internet || membership == internet || data == internet)) ||
+    if ((voice_dev && int(voice.vid) == reserved.voice) ||
+        (membership && (int(iptv.membership_vid) == reserved.iptv || int(iptv.data_vid || iptv.membership_vid) == reserved.iptv)) ||
         (voice_dev && (voice_dev == membership || voice_dev == data)))
         die('Voice and IPTV VLANs must use distinct interfaces from the Internet WAN\n');
+    if (voice_dev && int(voice.vid) == reserved.iptv) {
+        // The WAN uses an inner VLAN. Its existing 802.1Q parent can also
+        // receive unstacked voice traffic. A duplicate VLAN netdev cannot.
+        let outer = resolve(config.get('network', 'wan', 'device')).tags[0].name;
+        if (match(outer, /^[A-Za-z0-9_.-]{1,15}$/)?.[0] != outer || outer == '.' || outer == '..')
+            die('Invalid WAN VLAN device name\n');
+        voice_dev = outer;
+    }
     if (voice_dev) voice_service(voice, voice_dev);
     if (membership) iptv_service(iptv, membership, data);
 }

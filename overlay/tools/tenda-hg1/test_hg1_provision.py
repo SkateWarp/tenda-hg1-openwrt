@@ -7,12 +7,14 @@ import subprocess
 import tempfile
 import unittest
 
+from wan_device_fixture import wan_reader
+
 ROOT = Path(__file__).resolve().parents[2]
 INIT = Path(os.environ.get('HG1_PROVISION_SOURCE_TREE', str(ROOT))) / 'package/utils/gpon-provision/files/gpon_provision.init'
 
 
 class ProvisionTests(unittest.TestCase):
-    def stage(self, change=None, options=None, defaults=False):
+    def stage(self, change=None, options=None, defaults=False, devices=None):
         with tempfile.TemporaryDirectory(prefix='hg1-staging-') as name:
             d = Path(name)
             params = d / 'params'
@@ -42,7 +44,12 @@ esac
             (d / 'onu-software-version.sh').write_text((ROOT / 'package/utils/gpon-provision/files/onu-software-version.sh').read_text())
             for key, value in (options or {}).items():
                 (d / 'options' / key).write_text(value)
+            network = dict(devices or {})
+            network['network.wan.device'] = (options or {}).get('wan_device', 'gpon0')
+            (d / 'network.json').write_text(json.dumps({'uci': network}))
+            reader = wan_reader(d, ROOT)
             source = INIT.read_text().replace('. /lib/functions/gpon-cal.sh', ':')
+            source = source.replace('/usr/libexec/hg1-wan-device.uc', str(reader))
             source = source.replace('. /lib/functions/onu-identity.sh', '. "$HG1_TEST/onu-identity.sh"')
             source = source.replace('. /lib/functions/onu-software-version.sh', '. "$HG1_TEST/onu-software-version.sh"')
             source = source.replace('. /usr/share/libubox/jshn.sh', '. '+str(ROOT/'staging_dir/target-mips_mips32_musl/usr/share/libubox/jshn.sh'))
@@ -81,7 +88,7 @@ hg1_stage_identity
             if defaults:
                 harness = harness.replace('hg1_stage_identity\n', 'identity_defaults\n')
             result = subprocess.run((['/usr/bin/busybox', 'ash'] if defaults else ['/bin/sh']) + ['-c', harness, 'test', name],
-                                    env=dict(os.environ, HG1_TEST=name, PATH=str(ROOT/'staging_dir/host/bin')+os.pathsep+os.environ['PATH']), capture_output=True)
+                                    env=dict(os.environ, HG1_TEST=name, HG1_WAN_FIXTURE=str(d/'network.json'), PATH=str(ROOT/'staging_dir/host/bin')+os.pathsep+os.environ['PATH']), capture_output=True)
             if defaults:
                 self.assertEqual(result.returncode, 0, result.stderr.decode())
             status = json.loads(result.stdout) if defaults and result.returncode == 0 else json.loads((d / 'status').read_text())
@@ -405,6 +412,21 @@ hg1_stage_identity
         self.assertNotEqual(rc, 0)
         self.assertEqual(status['reason'], 'invalid-identity')
         self.assertEqual(values['onu_sn'], 'untouched')
+
+    def test_staged_automatic_vid_uses_outer_tag_and_honours_explicit_zero(self):
+        devices = {'network.inner': 'device', 'network.inner.type': '8021q',
+                   'network.inner.name': 'internet', 'network.inner.ifname': 'operator',
+                   'network.inner.vid': '20', 'network.outer': 'device',
+                   'network.outer.type': '8021ad', 'network.outer.name': 'operator',
+                   'network.outer.ifname': 'gpon0', 'network.outer.vid': '400'}
+        for override, expected in ((None, '400'), ('0', '0')):
+            with self.subTest(override=override):
+                options = {'wan_device': 'internet'}
+                if override is not None:
+                    options['service_vlan'] = override
+                rc, _, values = self.stage(options=options, devices=devices)
+                self.assertEqual(rc, 0)
+                self.assertEqual(values['onu_wan_vlan'], expected + '\n')
 
     def test_passthrough_stages_default_gem_selection(self):
         rc, _, values = self.stage(options={'mode': 'passthrough', 'service_vlan': '100', 'wan_device': 'gpon0.20'})

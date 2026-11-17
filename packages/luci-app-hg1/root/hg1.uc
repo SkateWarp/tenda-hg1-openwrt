@@ -5,7 +5,7 @@
 import { open, rename, unlink, chmod, popen, access } from 'fs';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
-import { network_mode } from 'hg1_network';
+import { network_mode, vlan_device_resolver, interface_vlan_owners, wan_service_vlans } from 'hg1_network';
 
 function textfile(path, limit) {
     let f = open(path, 'r');
@@ -44,6 +44,28 @@ function identity_defaults() {
     for (let key in ['ploam_passwd', 'loid_passwd'])
         output.secrets[key] = input.secrets?.[key] === true;
     return output;
+}
+
+// LuCI sends the topology visible in its UCI session, including pending edits.
+function vlan_ownership(request) {
+    let rows = request.args.sections;
+    if (type(rows) != 'array') return { error: true };
+    let by_type = { device: [], interface: [] }, wan;
+    for (let row in rows) {
+        if (type(row) != 'object' || index(['device', 'interface'], row['.type']) < 0)
+            return { error: true };
+        push(by_type[row['.type']], row);
+        if (row['.type'] == 'interface' && row['.name'] == 'wan') wan = row;
+    }
+    let config = {
+        foreach: (pkg, t, cb) => { for (let row in by_type[t]) cb(row); },
+        get_all: (pkg, name) => name == 'wan' ? wan : null
+    };
+    let resolve = vlan_device_resolver(config);
+    return {
+        outer: keys(interface_vlan_owners(config, resolve)),
+        wan_service_vlans: wan_service_vlans(config, resolve)
+    };
 }
 
 function status() {
@@ -308,5 +330,5 @@ function optical_recover(req) {
         { ok: false, error: 'Recovery was refused or failed. Check the optical status and saved settings.' };
 }
 
-return { hg1: { identity_defaults: { call: identity_defaults }, status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
+return { hg1: { vlan_ownership: { args: { sections: [] }, call: vlan_ownership }, identity_defaults: { call: identity_defaults }, status: { call: status }, overview: { call: overview }, telemetry_get: { call: telemetry_get },
     telemetry_set: { args: { text: '' }, call: telemetry_set }, optical_recover: { call: optical_recover } } };

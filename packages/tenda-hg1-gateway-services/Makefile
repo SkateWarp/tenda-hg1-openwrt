@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omcproxy
-PKG_RELEASE:=10
+PKG_RELEASE:=11
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=$(PROJECT_GIT)/project/omcproxy.git
 PKG_SOURCE_DATE:=2026-03-07
@@ -19,7 +19,7 @@ define Package/tenda-hg1-gateway-services
   CATEGORY:=Network
   TITLE:=Routed service configuration
   DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-port-policy +ucode +ucode-mod-uci
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=17)
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=18)
 endef
 
 define Package/tenda-hg1-iptv

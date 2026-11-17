@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=17
+PKG_RELEASE:=18
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -55,6 +55,7 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DATA) ./files/hg1_iptv.uc ./files/hg1_network.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/hg1-vlan-render.uc $(1)/usr/libexec/hg1-vlan-render.uc
+	$(INSTALL_BIN) ./files/hg1-wan-device.uc $(1)/usr/libexec/hg1-wan-device.uc
 endef
 
 # prepare_rootfs runs package postinst scripts before enabling init services.

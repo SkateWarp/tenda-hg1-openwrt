@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import unittest
 
+from wan_device_fixture import wan_reader
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1-network'
 HALF_BRIDGE = SOURCE.with_name('hg1-half-bridge')
@@ -72,7 +74,7 @@ elif name=='wan-param':
  Path(a[1]).write_text(a[0]+'\n')
 elif name=='ip':
  if a[:3]==['-d','-o','link']:
-  print('7: gpon0.20@gpon0: <UP> vlan protocol 802.1Q id 20')
+  print(s.get('link_details', {}).get(a[-1], '7: gpon0.20@gpon0: <UP> vlan protocol 802.1Q id 20'))
  elif a[:3]==['link','delete','dev']:
   (r/'sys/class/net'/a[3]/'iflink').unlink()
  else:save();sys.exit(2)
@@ -113,7 +115,8 @@ class PolicyTransaction(unittest.TestCase):
                           'sync|stop) logger "half-bridge $1" ;; *) exit 2 ;; esac\n')
         helper.chmod(0o755)
         Path(str(helper)+'.real').write_text(HALF_BRIDGE.read_text().replace('/lib/functions/hg1-network.sh', str(MODE)))
-        self.script.write_text(source)
+        reader = wan_reader(self.root, ROOT)
+        self.script.write_text(source.replace('/usr/libexec/hg1-wan-device.uc', str(reader)))
 
     def run_policy(self,action='apply'):
         (self.root/'state.json').write_text(json.dumps(self.state))
@@ -645,6 +648,62 @@ proto_pppoe_half_setup "$2" gpon0.20
         events=self.state['events']
         self.assertLess(events.index('uci:batch'), events.index('ip:link delete dev gpon0.20'))
         self.assertLess(events.index('ip:link delete dev gpon0.20'),events.index('network:start'))
+
+    def stacked_wan(self):
+        self.state['uci'].update({
+            'network.wan.device': 'internet', 'network.inner': 'device', 'network.inner.name': 'internet',
+            'network.inner.type': '8021q', 'network.inner.ifname': 'operator', 'network.inner.vid': '20',
+            'network.outer': 'device', 'network.outer.name': 'operator', 'network.outer.type': '8021ad',
+            'network.outer.ifname': 'gpon0', 'network.outer.vid': '400',
+        })
+        self.state['link_details'] = {'operator': 'vlan protocol 802.1ad id 400',
+                                      'internet': 'vlan protocol 802.1Q id 20'}
+        net = self.root/'sys/class/net'
+        for dev, idx, parent in (('gpon0', 1, None), ('operator', 2, 1), ('internet', 3, 2)):
+            (net/dev).mkdir(parents=True)
+            (net/dev/'ifindex').write_text(str(idx)+'\n')
+            if parent is not None:
+                (net/dev/'iflink').write_text(str(parent)+'\n')
+        (net/'operator/upper_internet').symlink_to(net/'internet')
+        return net
+
+    def test_stacked_wan_retirement_preserves_other_consumers_and_checks_exact_vid(self):
+        net = self.stacked_wan()
+        (net/'operator/upper_shared').mkdir()
+        self.assertNotEqual(self.run_policy().returncode, 0)
+        self.assertFalse(any(e.startswith('ip:link delete dev') for e in self.state['events']))
+        (net/'operator/upper_shared').rmdir()
+        self.state['link_details']['operator'] = 'vlan protocol 802.1ad id 4000'
+        self.assertNotEqual(self.run_policy().returncode, 0)
+        self.assertFalse(any(e.startswith('ip:link delete dev') for e in self.state['events']))
+        self.state['link_details']['operator'] = 'vlan protocol 802.1ad id 400'
+        self.assertEqual(self.run_policy().returncode, 0)
+        self.assertEqual([e for e in self.state['events'] if e.startswith('ip:link delete dev')],
+                         ['ip:link delete dev internet', 'ip:link delete dev operator'])
+
+    def test_stacked_wan_uses_outer_vid_without_shadowing_user_device(self):
+        self.stacked_wan()
+        self.state['uci']['hg1.main.mode'] = 'router'
+        result = self.run_policy('plan')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('set network.hg1_pppoe_link=', result.stdout)
+        self.assertIn('set network.hg1_pppoe_parent.name=gpon0', result.stdout)
+        (self.root/'proc/hg1_optics').write_text('{"running":1}')
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        result = self.run_policy('sync-service-vlan')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(parameter.read_text(), '400\n')
+        self.state['uci']['gpon.identity.service_vlan'] = '0'
+        self.assertEqual(self.run_policy('sync-service-vlan').returncode, 0)
+        self.assertEqual(parameter.read_text(), '0\n')
+
+    def test_implicit_padded_wan_retires_netifds_decimal_device_name(self):
+        child = self.make_vlan()
+        self.state['uci']['network.wan.device'] = 'gpon0.0020'
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(child.exists())
 
     def test_vanished_vlan_does_not_need_a_delete(self):
         self.state['uci']['network.wan.device']='gpon0.20'

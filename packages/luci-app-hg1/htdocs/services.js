@@ -3,12 +3,13 @@
 'require form';
 'require uci';
 'require rpc';
+'require view.hg1.vlanownership as vlanOwnership';
 
 var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
 
 return view.extend({
     load: function() {
-        return Promise.all([uci.load('hg1_services'), uci.load('hg1'), callStatus()]);
+        return Promise.all([uci.load('hg1_services'), uci.load('hg1'), callStatus(), vlanOwnership.load()]);
     },
 
     render: function(data) {
@@ -31,6 +32,8 @@ return view.extend({
             option.datatype = 'range(1,4094)';
             option.validate = function(section, value) {
                 var direct = L.toArray(uci.get('hg1', 'main', 'bridge_vlan')).map(Number);
+                if (value && data[3].wan_service_vlans[section] === Number(value))
+                    return _('This VLAN is assigned to the Internet interface.');
                 return !direct.includes(Number(value)) || _('This VLAN is listed under Direct bridge VLANs.');
             };
             option.rmempty = false;

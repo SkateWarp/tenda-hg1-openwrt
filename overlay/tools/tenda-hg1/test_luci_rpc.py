@@ -66,6 +66,21 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
+    def test_bridge_ownership_uses_staged_topology(self):
+        rows = [
+            {'.type': 'interface', '.name': 'wan', 'device': 'internet', 'proto': 'pppoe'},
+            {'.type': 'device', 'type': '8021q', 'name': 'internet', 'ifname': 'operator', 'vid': '20'},
+            {'.type': 'device', 'type': '8021ad', 'name': 'operator', 'ifname': 'gpon0', 'vid': '400'},
+            {'.type': 'interface', '.name': 'wan6', 'proto': 'dhcpv6', 'device': 'eth0.600'},
+        ]
+        ownership = self.call('vlan_ownership', {'sections': rows})
+        self.assertEqual(set(ownership['outer']), {'400', '600'})
+        self.assertEqual(ownership['wan_service_vlans'], {'voice': None, 'iptv': None})
+        rows[-2].update(type='8021q', vid='700')
+        rows[0]['device'] = 'operator'
+        self.assertEqual(self.call('vlan_ownership', {'sections': rows})['wan_service_vlans'],
+                         {'voice': 700, 'iptv': 700})
+
     def test_identity_defaults_accept_only_bounded_nonsecret_fields(self):
         (self.root/'identity-defaults-output').write_text(json.dumps({
             'schema':1, 'available':True, 'values':{'sn':'TEST01234567',
