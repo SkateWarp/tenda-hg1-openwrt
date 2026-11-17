@@ -12,12 +12,15 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'overlay/tools/tenda-hg1'))
 from qemu_control import VM, inputs, record, save
+from qemu_factory_reset import RESET_LIBRARY, interrupt_reset, reset_checkpoint_source
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('kernel', 'rootfs', 'feed', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
+    parser.add_argument('--reset-library', type=Path,
+                        help='Interrupt the reset in QEMU just before clearing its persistent marker')
     args = parser.parse_args()
     filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs)
     manifest = json.loads((args.feed / 'package-feed.json').read_text())
@@ -30,6 +33,10 @@ def main():
             path = args.feed / filename
             assert record(path) == manifest['files'][filename]
             tar.add(path, arcname=filename)
+        if args.reset_library:
+            checkpoint = args.output / 'reset-checkpoint.sh'
+            checkpoint.write_text(reset_checkpoint_source(args.reset_library.read_text()))
+            tar.add(checkpoint, arcname=checkpoint.name)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.output))
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -62,11 +69,26 @@ def main():
         module_cmd = "find /lib/modules -name luna_gpon.ko -exec sha256sum '{}' ';'"
         digest, = [line.split()[0] for line in vm.run(module_cmd).splitlines()
                    if re.match(r'^[0-9a-f]{64}  /lib/modules/', line)]
+        proxy = 'tenda-hg1-sip-proxy' in optional
+        if proxy:
+            proxy_cmd = 'sha256sum /usr/libexec/hg1-siproxd.xz'
+            proxy_digest, = [line.split()[0] for line in vm.run(proxy_cmd).splitlines()
+                             if re.match(r'^[0-9a-f]{64}  /usr/libexec/hg1-siproxd.xz$', line)]
+        if args.reset_library:
+            source_digest = record(args.reset_library)['sha256']
+            checkpoint_digest = record(checkpoint)['sha256']
+            installed_checkpoint = f'/tmp/optional/{checkpoint.name}'
+            vm.run(f'test "$(sha256sum {RESET_LIBRARY} | cut -d" " -f1)" = {source_digest} && '
+                   f'test "$(sha256sum {installed_checkpoint} | cut -d" " -f1)" = {checkpoint_digest} && '
+                   f'cat {installed_checkpoint} > {RESET_LIBRARY}')
         vm.run('uci set system.@system[0].hostname=full-overlay-reset-test; uci commit system; '
                'uci set hg1_services.iptv.enabled=1; uci commit hg1_services; '
                "echo 'synthetic edit' > /etc/omci-mib.conf; /sbin/firstboot -y", timeout=80)
         vm.reboot_to_exit()
         vm.close()
+        vm = None
+        if args.reset_library:
+            interrupt_reset(args.kernel, filesystem, args.output / 'interrupted', overlay, network=network)
         vm = VM(args.kernel, filesystem, args.output / 'reset', overlay, network=network)
         vm.boot()
         vm.run(f'for i in $(seq 1 110); do {predicate} && break; sleep 1; done; {predicate}', timeout=145)
@@ -78,11 +100,24 @@ def main():
                'cmp /etc/config/hg1_services /usr/share/hg1/factory-defaults/'
                'tenda-hg1-gateway-services/etc/config/hg1_services && '
                'cmp /etc/omci-mib.conf /usr/share/hg1/factory-defaults/omci-mib/etc/omci-mib.conf && '
-               'test -L /etc/rc.d/S99hg1-iptv && test ! -e /overlay/.hg1-factory-reset')
+               'test -L /etc/rc.d/S99hg1-iptv && test ! -e /overlay/.hg1-factory-reset && '
+               'test ! -d /tmp/.hg1-factory-reset-defaults && ! grep -q " /etc/uci-defaults " /proc/mounts')
+        if proxy:
+            assert proxy_digest in vm.run(proxy_cmd)
+            vm.run('test -L /etc/rc.d/S98hg1-sip-proxy && ! pidof siproxd')
+            vm.run('! apk info -e tenda-hg1-sip-binary || { '
+                   'cmp /rom/usr/libexec/hg1-siproxd.xz /usr/libexec/hg1-siproxd.xz && '
+                   'test ! -e /overlay/upper/usr/libexec/hg1-siproxd.xz; }')
         report['after_factory_reset'] = capacity()
         report['reset_proof'] = {'retained_versions': optional, 'gpon_module_sha256': digest,
                                   'defaults_restored': True}
-        print('PASS All eight APK versions and the optical module file survived factory reset', flush=True)
+        if proxy:
+            report['reset_proof']['sip_proxy_archive_sha256'] = proxy_digest
+        if args.reset_library:
+            vm.run(f'cmp /rom{RESET_LIBRARY} {RESET_LIBRARY}')
+            report['reset_proof']['resumed_after_interruption'] = True
+        print(f'PASS All {len(optional)} optional APK versions and the optical module file survived factory reset',
+              flush=True)
         report['status'] = 'PASS'
         print(json.dumps({'status': 'PASS', 'optional_packages': len(optional),
                           'before': report['before'], 'after': report['after']}, indent=2))

@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3697368,
+    "sha256": "07783efc78371abf382892e4a161c8ef52069926321e4fc754d32a42291881ad"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. APK payloads are written on JFFS2 with package scripts disabled.",
+  "optional_packages": {
+    "gpon-provision": "1-r16",
+    "kmod-hg1-gpon": "6.18.63-r1",
+    "kmod-hg1-sip-nat": "6.18.63-r1",
+    "libpthread": "1.2.5-r5",
+    "luci-app-hg1": "27",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r2",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r9",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r9",
+    "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r4"
+  },
+  "before": {
+    "total_kib": 1024,
+    "used_kib": 84,
+    "available_kib": 940
+  },
+  "after": {
+    "total_kib": 1024,
+    "used_kib": 940,
+    "available_kib": 84
+  },
+  "after_factory_reset": {
+    "total_kib": 1024,
+    "used_kib": 940,
+    "available_kib": 84
+  },
+  "reset_proof": {
+    "retained_versions": {
+      "gpon-provision": "1-r16",
+      "kmod-hg1-gpon": "6.18.63-r1",
+      "kmod-hg1-sip-nat": "6.18.63-r1",
+      "libpthread": "1.2.5-r5",
+      "luci-app-hg1": "27",
+      "omci-mib": "1-r3",
+      "ont-mongoose": "2026.11.12-r2",
+      "pppoe-discovery": "2.5.2-r3",
+      "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r9",
+      "tenda-hg1-iptv": "2026.03.07~3abb601a-r9",
+      "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r4"
+    },
+    "gpon_module_sha256": "cc57f8657aa4beab8f4552f9b5fbe10e0dd8749f85ee497c3f60fe6a8adb3192",
+    "defaults_restored": true,
+    "sip_proxy_archive_sha256": "179b2eb7be5c330303e2cb56f1b04f1cf055c69790a131cc03e9e634494d1bdf"
+  }
+}

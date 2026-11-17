@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7656724,
+    "sha256": "1298fef542c3219c86379f00819e15d837ade54cd6db976bb015ac6ad4db7fe3"
+  },
+  "rootfs": {
+    "bytes": 3697368,
+    "sha256": "07783efc78371abf382892e4a161c8ef52069926321e4fc754d32a42291881ad"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. Kernel SIP helpers are built into this Malta control kernel. The fixture supplies their sysfs directories if built-ins omit them. APK install scripts are skipped to avoid loading the board modules; the actual firewall planner and removal scripts are exercised.",
+  "checks": [
+    "The installed policy compiles only an explicit SIP helper rule",
+    "The first authorized INVITE creates a SIP media expectation and rewrites SDP",
+    "Related RTP arrives at the LAN client through the voice VLAN",
+    "An unconfigured LAN client cannot use the SIP NAT listener",
+    "Removing SIP NAT withdraws the configured listener and preserves the profile"
+  ],
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r9.apk": {
+      "bytes": 4637,
+      "sha256": "57145a2d102206448d034ade4a283fbe834b146985977dd4b1145ec2e9484832"
+    },
+    "kmod-hg1-sip-nat-6.18.63-r1.apk": {
+      "bytes": 16205,
+      "sha256": "a878825493e93bc0e49722a41649c7e18394a56d0c484b3d9fc290a6576d5888"
+    }
+  }
+}

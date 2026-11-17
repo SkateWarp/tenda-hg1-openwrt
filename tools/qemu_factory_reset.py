@@ -97,8 +97,18 @@ def trigger(vm, command):
     raise RuntimeError('Factory reset did not request a reboot')
 
 
-def interrupt_reset(kernel, rootfs, directory, overlay):
-    vm = VM(kernel, rootfs, directory, overlay, network=[])
+def reset_checkpoint_source(source):
+    point = '\trmdir "$HG1_RESET_PENDING" || return 1\n'
+    if source.count(point) != 1:
+        raise RuntimeError('Could not instrument the power interruption checkpoint')
+    checkpoint = (f'\tcp -a /rom{RESET_LIBRARY} {RESET_LIBRARY} || return 1\n'
+                  '\tsync\n\techo HG1_RESET_TEST_CHECKPOINT > /dev/console\n'
+                  '\twhile :; do sleep 1; done\n')
+    return source.replace(point, checkpoint + point)
+
+
+def interrupt_reset(kernel, rootfs, directory, overlay, network=()):
+    vm = VM(kernel, rootfs, directory, overlay, network=network)
     try:
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
@@ -198,17 +208,9 @@ sync""")
             raise RuntimeError('The APK database, requested package list or installed module files changed')
         check('The APK database, world file, module payloads and optional executable are byte identical')
 
-        # Interrupt the real apply path after deleting an edited setting and
-        # before it is re-created. This instrumentation exists only in QEMU.
-        source = args.reset_library.read_text()
-        point = '\t\trm -rf "$path" || return 1\n'
-        if source.count(point) != 1:
-            raise RuntimeError('Could not instrument the power interruption checkpoint')
-        checkpoint = (f'\t\tif [ "$path" = {FIXTURE_CONFIG} ]; then\n'
-                      f'\t\t\tcp -a /rom{RESET_LIBRARY} {RESET_LIBRARY} || return 1\n'
-                      '\t\t\tsync\n\t\t\techo HG1_RESET_TEST_CHECKPOINT > /dev/console\n'
-                      '\t\t\twhile :; do sleep 1; done\n\t\tfi\n')
-        transfer(vm, RESET_LIBRARY, source.replace(point, point + checkpoint).encode())
+        # Interrupt after applying the settings and before clearing the
+        # persistent reset marker. This instrumentation exists only in QEMU.
+        transfer(vm, RESET_LIBRARY, reset_checkpoint_source(args.reset_library.read_text()).encode())
         vm.run('uci set hg1_reset_fixture.main.value=interrupted; uci commit hg1_reset_fixture; '
                f'/sbin/jffs2reset -y && test -d {PENDING}')
         vm.reboot_to_exit()

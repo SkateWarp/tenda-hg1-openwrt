@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3697368,
+    "sha256": "07783efc78371abf382892e4a161c8ef52069926321e4fc754d32a42291881ad"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. Optical board controls are synthetic; package scripts, SIP and RTP are exercised.",
+  "checks": [
+    "The signed APK starts the managed proxy as nobody with a scoped voice rule",
+    "The installed proxy registers across the LAN and configured voice VLAN",
+    "The call offer and answer advertise the correct interfaces and relay ports",
+    "RTP crosses the configured voice VLAN in both directions",
+    "RTP from an unconfigured voice-side address is blocked",
+    "Reloading the service withdraws and restores the proxy with the selected mode",
+    "Removing the SIP APK withdraws the proxy and keeps its profile and LuCI"
+  ],
+  "network_isolated": true,
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r9.apk": {
+      "bytes": 4637,
+      "sha256": "57145a2d102206448d034ade4a283fbe834b146985977dd4b1145ec2e9484832"
+    },
+    "tenda-hg1-sip-proxy-2025.07.24~0bb5dd4a-r4.apk": {
+      "bytes": 2599,
+      "sha256": "413126480d44344b308a392925ee1b3b48e792c7d339df1698c141487ce1df41"
+    },
+    "libpthread-1.2.5-r5.apk": {
+      "bytes": 771,
+      "sha256": "5fcfc21c1a4deeab30d6b040d931b3989f02c9b2e8564e805fca865e84ce0d10"
+    }
+  }
+}

@@ -37,13 +37,17 @@ def settled(condition, attempts=40):
             'sleep 1; done; exit 1 )')
 
 
-def attach_optical_fixture(vm):
+def attach_optical_fixture(vm, keep_modules=()):
+    bindings = ''.join(f'mkdir /tmp/lab-modules/{name}; '
+                       f'if [ -d /sys/module/{name} ]; then '
+                       f'mount -o bind /sys/module/{name} /tmp/lab-modules/{name}; fi; '
+                       for name in keep_modules)
     vm.run("set -e; printf 'tenda,hg1\\n' > /tmp/sysinfo/board_name; "
            'mkdir -p /tmp/lab-modules/rtl9602c_eth/parameters /tmp/lab-modules/luna_gpon/parameters; '
            'echo N > /tmp/lab-modules/rtl9602c_eth/parameters/hg1_vlan_passthrough; '
            'echo 0 > /tmp/lab-modules/luna_gpon/parameters/hg1_packet_uni; '
            'echo 0 > /tmp/lab-modules/luna_gpon/parameters/onu_wan_vlan; '
-           'mount -o bind /tmp/lab-modules /sys/module; '
+           + bindings + 'mount -o bind /tmp/lab-modules /sys/module; '
            'ip link set eth1 down; ip link set eth1 name gpon0; ip link set gpon0 up')
 
 
