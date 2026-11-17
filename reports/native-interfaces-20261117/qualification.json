@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "source_commit": "e74ab7c7d2e49354708ec5f2b1729fd35920a7ea",
+  "source_verified_on_github": true,
+  "source_manifest_sha256": "5a07296fe6da7b857e9d80c7e782f925baa4eb37657732cfc8829e683912ce25",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "build_id": "2026-11-17T16:13:08.348827+00:00",
+  "rootfs": {
+    "bytes": 3700072,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "b6800b8e3ce16a57c5e4db9d2cd257cdaf64eb5e4c3db069b33dc8f9d2c65ae6"
+  },
+  "sysupgrade": {
+    "bytes": 5058815,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "2023b8f50f46fadb7e55d27eb3a1b3924f6a14ed2408fbd5e72815983b6479df"
+  },
+  "luci_app": {
+    "version": "33",
+    "bytes": 24493,
+    "sha256": "6364209ef8fb62945268529c77e80e61ba8234fde60f107b356dbe559f6fcf8b"
+  },
+  "browser": {
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+    "fixture": {
+      "bytes": 14990,
+      "sha256": "f4feda7e4e0a4cde691e86c79741eef6dca975ddc23fcabe667738f10a390d1c"
+    },
+    "checks": [
+      "LuCI permits first-time local setup without an embedded password",
+      "LuCI sets the root password and accepts a fresh authenticated session",
+      "hg1-overview renders without a LuCI/RPC exception",
+      "interfaces-bookmark renders without a LuCI/RPC exception",
+      "hg1-services renders without a LuCI/RPC exception",
+      "hg1-optics renders without a LuCI/RPC exception",
+      "hg1-vlan renders without a LuCI/RPC exception",
+      "interfaces renders without a LuCI/RPC exception",
+      "telemetry renders without a LuCI/RPC exception",
+      "Opening GPON selects the connection overview",
+      "GPON navigation follows the setup workflow",
+      "Telemetry is listed under Services",
+      "Earlier routes do not duplicate the visible navigation",
+      "The GPON menu opens the optical form",
+      "Unauthenticated clients cannot read HG1 telemetry credentials",
+      "Interfaces saves the standard PPPoE credentials, MTU and IPv6 preference",
+      "The shared VLAN form carries the automatic GEM placeholder",
+      "The shared VLAN form saves operator handling, selective bridging and the service VID",
+      "Passthrough inherits the current Ethernet UNI preference",
+      "Switching GPON forwarding retains both endpoint preferences and the interface settings",
+      "Switching GPON forwarding retains both endpoint preferences and the interface settings",
+      "Half bridge uses the standard PPPoE credentials once",
+      "IPv4-only half bridge hides the IPv6 controls",
+      "Interfaces stores half bridge and the Ethernet client on WAN",
+      "The overview reports address sharing without the persistent-storage success banner",
+      "Returning to routed PPPoE hides the half bridge client and retains credentials",
+      "The standard PPPoE protocol and IPv6 selection survived the round trip",
+      "Browser JavaScript completes without errors"
+    ]
+  },
+  "traffic": {
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+    "policy_scope": "Exact installed half bridge hotplug, DHCP and nftables lifecycle. The lab applies the generated policy while the ASIC gate is absent.",
+    "checks": [
+      "Target firewall selects the LAN zone before the bridge exists",
+      "Zone default preserves extra devices and is stable on repeated execution",
+      "Target netifd and pppd establish PPPoE over VLAN 20",
+      "Target dnsmasq supplies LAN DHCP address and gateway",
+      "LAN ICMP routes through the target WAN",
+      "1492-byte IPv4 packet crosses the routed WAN",
+      "UDP reply proves target NAT uses the WAN address",
+      "TCP transfers 128 KiB each way through target NAT",
+      "Target PPPoE reconnects after server loss with a new address",
+      "New sessions use the new NAT address after reconnect",
+      "Installed WAN hotplug opens the current half bridge path",
+      "An unselected Ethernet MAC cannot obtain the half bridge lease",
+      "Client receives PPP IPv4 and classless routes from the installed DHCP service",
+      "Selected MAC exchanges traffic using the negotiated IPv4 address",
+      "New inbound traffic reaches the selected client despite a saved router DNAT rule",
+      "Firewall reload retains the owned address and NAT exemption",
+      "Real WAN down event removes the route, firewall owner and DHCP process",
+      "The same DHCP client renews to the new PPP address after reconnection",
+      "Returning to router mode restores its DHCP pool and removes the half bridge rules",
+      "Router NAT forwards traffic after retiring the half bridge",
+      "No guest panic or OOM"
+    ]
+  },
+  "reset": {
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. APK payloads are written on JFFS2 with package scripts disabled.",
+    "retained_packages": 11,
+    "available_before_reset_kib": 12,
+    "available_after_reset_kib": 44,
+    "optical_startup_disabled": true,
+    "resumed_after_interruption": true
+  },
+  "physical_sysupgrade_test": {
+    "status": "PASS",
+    "tested_commit": "e74ab7c7d2e49354708ec5f2b1729fd35920a7ea",
+    "physical_source": "9956bf6f4308f37a06fd64737015950187240801",
+    "image": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "2023b8f50f46fadb7e55d27eb3a1b3924f6a14ed2408fbd5e72815983b6479df"
+    },
+    "physical_installed_gpon_version": "6.18.63-r1",
+    "physical_available_kib": 48,
+    "physical_optical_state": {
+      "driver_ready": "1",
+      "activation_ready": "1",
+      "init_error": "0",
+      "onu_state": "1",
+      "los": "1",
+      "nic_reset_pending": "0"
+    },
+    "sysupgrade_test_exit_code": 0,
+    "original_boot_continues": true,
+    "temporary_image_removed": true,
+    "all_seven_mtd_hashes_unchanged": true,
+    "at_utc": "2026-11-17T16:15:26.243271+00:00"
+  },
+  "model_review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "finish_reasons": [
+      "stop"
+    ],
+    "output_token_max": 131072
+  },
+  "stock_mtu": {
+    "captured_dates": [
+      "2026-07-13",
+      "2026-07-25"
+    ],
+    "ethernet_netdevs": {
+      "nas0": 1500,
+      "nas0_0": 1500,
+      "pon0": 1500
+    },
+    "ppp_netdevs_inactive": true,
+    "v26_new_wan_form": 1500,
+    "v26_new_pppoe_form": 1492
+  },
+  "installed_openwrt_mtu": {
+    "eth0": 1500,
+    "gpon0": 1500
+  },
+  "fiber_tested": false,
+  "candidate_booted_on_physical_hardware": false
+}
