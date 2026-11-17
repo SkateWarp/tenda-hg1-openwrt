@@ -1,0 +1,153 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_PENDING",
+  "source_commit": "35e39191160522e9ef4d3d09742cbf282d17a202",
+  "source_manifest_sha256": "c8c6ef46d4267319362ac826dfe74e07b8e8541e7d9c4dbaf5ae84ce58d77ea5",
+  "build_id": "2026-11-17T17:09:51.177648+00:00",
+  "layout": "hg1-stock-single-v3",
+  "rootfs": {
+    "bytes": 3700348,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "dfc76f5598a3ad9d0c7e1caa8735c0db0f46ce57553d400f2568377e163f3e47"
+  },
+  "rootfs_headroom_bytes": 362884,
+  "sysupgrade": {
+    "bytes": 5058815,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "62a3100f8d42522a2ac0ce30985a9466092f467f0470f326bc2294d511462ddf"
+  },
+  "overlay_kib": 1664,
+  "reclaimed_kib": 640,
+  "qemu_migration": {
+    "status": "PASS",
+    "checks": [
+      "The v2 fixture has a sysupgrade configuration backup and its package request list",
+      "The restore journal rejects corrupt data, ignores an unmatched payload and commits once",
+      "v3 retains the saved WAN and optical settings and all updated packages after reboot"
+    ],
+    "scope": "Physical layout is checked against the compiled DTB. Malta runs actual HG1 userspace and JFFS2 on private 4 KiB file-backed MTD. The restore is invoked on a separate MTD before booting its overlay. Package scripts are disabled because this kernel does not emulate the optical ASIC.",
+    "legacy_fixture": {
+      "reused": true,
+      "backup": {
+        "bytes": 5832,
+        "sha256": "498bdbcdefc9cffdfe59db8d973e5345852c92d8535478fa77ed54d891567731"
+      },
+      "world": {
+        "bytes": 522,
+        "sha256": "0ce5aebc3f10f3d1f34eb11a446a88a0abf0b4b3b71e58b378982919ff551d28"
+      }
+    },
+    "image": {
+      "layout": "hg1-stock-single-v3",
+      "flash_offset": "0x76000",
+      "bytes": 7905280,
+      "sha256": "ead537b6deab65646f14ac1fa1c08cd615c8f60e9e97e330f94189a5e631d2fe",
+      "crc32": "ebac2aa5",
+      "overlay_bytes": 1703936,
+      "estimated_restore_bytes": 25972,
+      "saved_package_requests": true
+    },
+    "rootfs": {
+      "bytes": 3700348,
+      "sha256": "dfc76f5598a3ad9d0c7e1caa8735c0db0f46ce57553d400f2568377e163f3e47"
+    },
+    "restore_checkpoint": {
+      "scope": "Resumed the measured upgrade from the completed restore and verified older package set",
+      "overlay": {
+        "bytes": 1703936,
+        "sha256": "516e4e49f34bff00f9e8a2ab890fec0efff5e673e49992a4bf01203b50d951fd"
+      },
+      "fixture_record": {
+        "bytes": 1317,
+        "sha256": "6069bddd6bcad154f8961795cd338eed72b1d43227f9c4109a16570524fd78e0"
+      }
+    },
+    "before_package_upgrade_kib": 684,
+    "after_package_upgrade_kib": 636,
+    "after_reboot_kib": 660,
+    "updated_packages": {
+      "kmod-hg1-gpon": [
+        "6.18.63-r2",
+        "6.18.63-r3"
+      ],
+      "ont-mongoose": [
+        "2026.11.12-r2",
+        "2026.11.12-r3"
+      ]
+    },
+    "test_runner": {
+      "bytes": 11793,
+      "sha256": "ba703efcecd692d4a80b7d1a0d2ed2959afe16461e0d6f5cf56f1babdc31d232"
+    }
+  },
+  "qemu_traffic": {
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1024 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+    "checks": [
+      "Target firewall selects the LAN zone before the bridge exists",
+      "Zone default preserves extra devices and is stable on repeated execution",
+      "Target netifd and pppd establish PPPoE over VLAN 20",
+      "Target dnsmasq supplies LAN DHCP address and gateway",
+      "LAN ICMP routes through the target WAN",
+      "1492-byte IPv4 packet crosses the routed WAN",
+      "UDP reply proves target NAT uses the WAN address",
+      "TCP transfers 128 KiB each way through target NAT",
+      "Target PPPoE reconnects after server loss with a new address",
+      "New sessions use the new NAT address after reconnect",
+      "Installed WAN hotplug opens the current half bridge path",
+      "An unselected Ethernet MAC cannot obtain the half bridge lease",
+      "Client receives PPP IPv4 and classless routes from the installed DHCP service",
+      "Selected MAC exchanges traffic using the negotiated IPv4 address",
+      "New inbound traffic reaches the selected client despite a saved router DNAT rule",
+      "Firewall reload retains the owned address and NAT exemption",
+      "Real WAN down event removes the route, firewall owner and DHCP process",
+      "The same DHCP client renews to the new PPP address after reconnection",
+      "Returning to router mode restores its DHCP pool and removes the half bridge rules",
+      "Router NAT forwards traffic after retiring the half bridge",
+      "No guest panic or OOM"
+    ]
+  },
+  "qemu_reset": {
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. APK payloads are written on JFFS2 with package scripts disabled.",
+    "retained_packages": 11,
+    "available_before_kib": 16,
+    "available_after_kib": 608,
+    "resumed_after_interruption": true,
+    "optical_startup_disabled": true
+  },
+  "physical_v2_preflight": {
+    "status": "PASS",
+    "source": "35e39191160522e9ef4d3d09742cbf282d17a202",
+    "active_layout": "hg1-stock-single-v2",
+    "v3_candidate": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "62a3100f8d42522a2ac0ce30985a9466092f467f0470f326bc2294d511462ddf"
+    },
+    "legacy_validator_rejected_v3": true,
+    "all_seven_mtd_hashes_unchanged": true,
+    "boot_continues": true,
+    "at_utc": "2026-11-17T17:13:24.336291+00:00"
+  },
+  "same_unit_backup_verified": true,
+  "private_configuration_migration_prepared": true,
+  "private_package_request_count_validated": 9,
+  "model_reviews": {
+    "hg1-v3-migration-review": {
+      "model": "opencode-go/glm-5.3",
+      "effort": "max",
+      "finish_reasons": [
+        "stop"
+      ],
+      "output_token_max": 131072
+    },
+    "hg1-v3-fstools-ready-review": {
+      "model": "opencode-go/glm-5.3",
+      "effort": "max",
+      "finish_reasons": [
+        "stop"
+      ],
+      "output_token_max": 131072
+    }
+  },
+  "physical_v3_install_tested": false,
+  "live_fiber_tested": false
+}
