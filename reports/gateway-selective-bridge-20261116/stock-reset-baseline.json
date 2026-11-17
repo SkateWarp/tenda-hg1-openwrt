@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3882364,
+    "sha256": "290a484c973ae035d1d78a8ae87c4aae0e8b88b4e0f6c48fe5c39b03d21c7773"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "fixture_sha256": "0dda010ec6decec35bfd0d00344ce3ecc34ff14b4bfcaaff406742fe504f43d1",
+  "checks": [
+    "The signed optional package is installed through the target APK manager",
+    "An ordinary reboot keeps the optional package and its edited configuration",
+    "The stock factory reset erases both the optional package and its configuration"
+  ],
+  "package_retention_supported_by_stock_reset": false
+}
