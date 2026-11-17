@@ -1,0 +1,250 @@
+{
+  "status": "PASS",
+  "compiled_source": "21d1686fea32df87f61b17bc63a6528b9663c21e",
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "rootfs": {
+    "bytes": 3698460,
+    "path": "unsigned-rootfs.bin",
+    "sha256": "f951624fce176db3709db4647bcfefd78de474ee01f8a61dd1f223552941f9d4"
+  },
+  "sysupgrade": {
+    "bytes": 5058815,
+    "path": "hg1-sysupgrade.bin",
+    "sha256": "45359667d7f11add72e008bfd971daa0572e4279fd476045c3d384a62226a5f2"
+  },
+  "kernel_and_dtb_match_previous_build": true,
+  "host_tests": {
+    "network_and_provisioning": 74,
+    "busybox_transaction": 3
+  },
+  "qemu": {
+    "ipoe_bridge_checks": [
+      {
+        "name": "Target firewall selects the LAN zone before the bridge exists",
+        "passed": true
+      },
+      {
+        "name": "Zone default preserves extra devices and is stable on repeated execution",
+        "passed": true
+      },
+      {
+        "name": "Target netifd obtains an IPv4 lease on routed VLAN 20",
+        "passed": true
+      },
+      {
+        "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+        "passed": true,
+        "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+      },
+      {
+        "name": "LAN ICMP routes through the target WAN",
+        "passed": true
+      },
+      {
+        "name": "1500-byte IPv4 packet crosses the routed WAN",
+        "passed": true
+      },
+      {
+        "name": "UDP reply proves target NAT uses the WAN address",
+        "passed": true
+      },
+      {
+        "name": "TCP transfers 128 KiB each way through target NAT",
+        "passed": true
+      },
+      {
+        "name": "Target odhcp6c obtains the delegated prefix",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56"
+      },
+      {
+        "name": "LAN client obtains a delegated SLAAC address and RA default route",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56",
+        "addresses": [
+          "2001:db8:4200:0:64c1:c2ff:fee6:c99a"
+        ],
+        "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1799sec hoplimit 64 pref medium"
+      },
+      {
+        "name": "IPv6 UDP round trip preserves the delegated LAN source",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56",
+        "source": "2001:db8:4200:0:64c1:c2ff:fee6:c99a"
+      },
+      {
+        "name": "1500-byte IPv6 packet crosses the routed WAN",
+        "passed": true,
+        "prefix": "2001:db8:4200::/56"
+      },
+      {
+        "name": "ipoe-active-downstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "ipoe-active-upstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "Taking the routed WAN down withdraws both address families",
+        "passed": true
+      },
+      {
+        "name": "ipoe-wan-down-downstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "ipoe-wan-down-upstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "ipoe-renewed-downstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "ipoe-renewed-upstream preserves selected frame bytes and keeps the other VLANs local",
+        "passed": true,
+        "expected": 32,
+        "received": 32,
+        "missing": 0,
+        "modified": 0,
+        "missing_examples": [],
+        "unexpected_examples": []
+      },
+      {
+        "name": "IPv4 NAT uses the renewed WAN lease with direct bridging active",
+        "passed": true
+      },
+      {
+        "name": "Target odhcp6c obtains the delegated prefix",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56"
+      },
+      {
+        "name": "LAN client obtains a delegated SLAAC address and RA default route",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56",
+        "addresses": [
+          "2001:db8:4300:0:64c1:c2ff:fee6:c99a"
+        ],
+        "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1797sec hoplimit 64 pref medium"
+      },
+      {
+        "name": "IPv6 UDP round trip preserves the delegated LAN source",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56",
+        "source": "2001:db8:4300:0:64c1:c2ff:fee6:c99a"
+      },
+      {
+        "name": "1500-byte IPv6 packet crosses the routed WAN",
+        "passed": true,
+        "prefix": "2001:db8:4300::/56"
+      },
+      {
+        "name": "No guest panic or OOM during dual-stack IPoE test",
+        "passed": true
+      }
+    ],
+    "optional_package_checks": [
+      "The Ethernet base has LuCI and leaves GPON and its RPC object uninstalled",
+      "APK installs the signed provisioning and LuCI packages through their normal scripts",
+      "The LuCI package registers the GPON RPC interface in the same boot",
+      "The new installation records optical startup as disabled",
+      "LuCI still responds after package installation"
+    ]
+  },
+  "signed_apks": {
+    "tenda-hg1-port-policy-15.apk": "7d41d3c2d5c157b1c2c41beaeff616e92d49f992c4cb34b811bb3cfb49080f30",
+    "gpon-provision-1-r18.apk": "6b4a80059eaa925b5bb75cae3321807fb4a38413ae25c34a771f3484818629da"
+  },
+  "physical_live_reload": {
+    "status": "PASS",
+    "package_version": "15",
+    "compiled_source": "21d1686fea32df87f61b17bc63a6528b9663c21e",
+    "apk_count": 122,
+    "reload_exit_code": 0,
+    "same_runtime_boot": true,
+    "identity_config_hash_matches": true,
+    "kernel_rootfs_bootloader_and_factory_partitions_preserved": true,
+    "authenticated_luci_available": true,
+    "native_omci_mib_read": true,
+    "optics_health": {
+      "driver_ready": "1",
+      "activation_ready": "1",
+      "init_error": "0",
+      "onu_state": "1",
+      "los": "1",
+      "nic_reset_pending": "0"
+    },
+    "optical_timeout_matches": 0,
+    "storage_initial_enospc_recovered": true,
+    "space_available_during_retry_kib": 100,
+    "factory_reset_reserve_bytes": 32768,
+    "optical_provisioner_installed": "1-r17",
+    "overlay_available_kib": 68,
+    "at_utc": "2026-11-17T12:13:01.574885+00:00"
+  },
+  "physical_image_validation": {
+    "status": "PASS",
+    "tested_commit": "21d1686fea32df87f61b17bc63a6528b9663c21e",
+    "physical_source": "9956bf6f4308f37a06fd64737015950187240801",
+    "image": {
+      "bytes": 5058815,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "45359667d7f11add72e008bfd971daa0572e4279fd476045c3d384a62226a5f2"
+    },
+    "sysupgrade_test_exit_code": 0,
+    "original_boot_continues": true,
+    "temporary_image_removed": true,
+    "all_seven_mtd_hashes_unchanged": true,
+    "at_utc": "2026-11-17T12:14:02.733256+00:00"
+  },
+  "review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "output_token_max": 131072,
+    "finish_reasons": [
+      "stop"
+    ]
+  },
+  "physical_olt_tested": false,
+  "live_vid_change_implemented": false
+}
