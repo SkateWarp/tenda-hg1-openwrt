@@ -1,0 +1,177 @@
+"""Exercise signed IPTV package migration, removal and reset on the MIPS guest."""
+
+import argparse
+import functools
+import http.server
+import json
+from pathlib import Path
+import shlex
+import tarfile
+import tempfile
+import threading
+
+from qemu_ethernet_base import VM, check_web, free_port, inputs, record, save
+
+
+GATEWAY = 'tenda-hg1-gateway-services'
+IPTV = 'tenda-hg1-iptv'
+ACTIVE = ('test "$(uci -q get network.hg1_iptv)" = interface && '
+          'grep -q br-hg1-iptv /proc/net/ip_mr_vif && '
+          'tc filter show dev gpon0.70 ingress | grep -q br-hg1-iptv')
+WITHDRAWN = ('! uci -q get network.hg1_iptv && ! uci -q get firewall.hg1_iptv && '
+             '! pidof hg1-omcproxy && ! grep -q br-hg1-iptv /proc/net/ip_mr_vif && '
+             '! test -s /var/run/hg1-iptv-filter && ! ip link show dev br-hg1-iptv')
+DIAGNOSTICS = ('uci -q show network.hg1_iptv; uci -q show network.hg1_iptv_data; '
+               'cat /var/run/hg1-iptv-filter /proc/net/ip_mr_vif; '
+               'tc filter show dev gpon0.70 ingress; '
+               'ubus call service list \'{"name":"hg1-iptv"}\'; '
+               'sha256sum /tmp/iptv-profile /etc/config/hg1_services; '
+               'logread | grep -E "hg1-iptv|hg1-omcproxy|hg1-network|procd:" | tail -35')
+
+
+def settled(condition, attempts=40):
+    # netifd can send successive interface events during one apply. Check
+    # twice with a short interval and retry if the service is still restarting.
+    return (f'( for i in $(seq 1 {attempts}); do '
+            f'( {condition} ) && sleep 2 && ( {condition} ) && exit 0; '
+            'sleep 1; done; exit 1 )')
+
+
+def attach_optical_fixture(vm):
+    vm.run("set -e; printf 'tenda,hg1\\n' > /tmp/sysinfo/board_name; "
+           'mkdir -p /tmp/lab-modules/rtl9602c_eth/parameters /tmp/lab-modules/luna_gpon/parameters; '
+           'echo N > /tmp/lab-modules/rtl9602c_eth/parameters/hg1_vlan_passthrough; '
+           'echo 0 > /tmp/lab-modules/luna_gpon/parameters/hg1_packet_uni; '
+           'echo 0 > /tmp/lab-modules/luna_gpon/parameters/onu_wan_vlan; '
+           'mount -o bind /tmp/lab-modules /sys/module; '
+           'ip link set eth1 down; ip link set eth1 name gpon0; ip link set gpon0 up')
+
+
+def test(kernel, rootfs, feed, predecessor, output):
+    image, overlay, report = inputs(kernel, output, rootfs)
+    indexes = [json.loads((p / 'package-feed.json').read_text()) for p in (predecessor, feed)]
+    assert indexes[1]['rootfs']['sha256'] == report['rootfs']['sha256']
+    versions = indexes[1]['optional_packages']
+    report['scope'] += ('; the guest substitutes only the board name, optical sysfs parameters and '
+                        'Ethernet devices. Package scripts, netifd, firewall4, tc and the proxy are real.')
+    report['checks'] = []
+    report['packages'] = {}
+
+    vm = None
+    with tempfile.TemporaryDirectory(prefix='hg1-iptv-apks-') as temp:
+        paths = []
+        with tarfile.open(Path(temp) / 'iptv-apks.tar', 'w') as bundle:
+            for directory, index, name in ((predecessor, indexes[0], GATEWAY),
+                                            (feed, indexes[1], GATEWAY), (feed, indexes[1], IPTV)):
+                filename = f"{name}-{index['optional_packages'][name]}.apk"
+                path = directory / filename
+                assert record(path) == index['files'][filename]
+                bundle.add(path, arcname=filename)
+                report['packages'][filename] = index['files'][filename]
+                paths.append(f'/tmp/{filename}')
+        old, gateway, iptv = map(shlex.quote, paths)
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=temp)
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def boot(name):
+            port = free_port()
+            network = [
+                '-netdev', 'user,id=lan,restrict=on,net=192.168.1.0/24,'
+                f'hostfwd=tcp:127.0.0.1:{port}-192.168.1.12:443,'
+                f'guestfwd=tcp:192.168.1.4:80-tcp:127.0.0.1:{server.server_port}',
+                '-device', 'virtio-net-pci,netdev=lan,mac=52:54:00:12:34:01,romfile=',
+                '-netdev', 'user,id=pon,restrict=on,net=198.18.100.0/24',
+                '-device', 'virtio-net-pci,netdev=pon,mac=52:54:00:12:34:02,romfile=',
+            ]
+            guest = VM(kernel, image, output / name, overlay, network=network)
+            ready = ("grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && "
+                     "pidof netifd >/dev/null && pidof uhttpd >/dev/null")
+            try:
+                guest.boot()
+                guest.run(f'for i in $(seq 1 110); do {ready} && break; sleep 1; done; {ready}', timeout=145)
+                check_web(port)
+            except BaseException:
+                guest.close()
+                raise
+            return guest, port
+
+        def check(name, command):
+            try:
+                vm.run(command, timeout=155)
+                check_web(port)
+            except RuntimeError:
+                report['failed_check'] = name
+                report['guest_state'] = vm.run(DIAGNOSTICS, timeout=30, check=False)
+                raise
+            report['checks'].append(name)
+            print('PASS', name, flush=True)
+
+        wait_active = settled(ACTIVE)
+        wait_withdrawn = settled(WITHDRAWN, attempts=20)
+        installed = (f'apk info -e {GATEWAY} && apk info -e {IPTV} && '
+                     'cmp /tmp/iptv-profile /etc/config/hg1_services')
+        bridge = ("tc filter show dev gpon0 ingress chain 4093 | grep -q 'vlan_id 60' && "
+                  "tc filter show dev eth0 ingress chain 4093 | grep -q 'vlan_id 70'")
+        try:
+            vm, port = boot('initial')
+            vm.run('wget -T 20 http://192.168.1.4/iptv-apks.tar -O /tmp/iptv-apks.tar && '
+                   'tar -xf /tmp/iptv-apks.tar -C /tmp')
+            attach_optical_fixture(vm)
+            vm.run(f'apk --network=no add {old}')
+            rows = ['set hg1.main.mode=router', 'set hg1.main.acceleration=off', 'set hg1.main.ipv6=0',
+                    'set network.wan.proto=none', 'set hg1_services.iptv.enabled=1',
+                    'set hg1_services.iptv.membership_vid=60', 'set hg1_services.iptv.data_vid=70',
+                    'set hg1_services.iptv.proto=static', 'set hg1_services.iptv.address=198.18.60.2/24',
+                    'commit hg1', 'commit network', 'commit hg1_services']
+            vm.run("printf '%s\\n' " + ' '.join(map(shlex.quote, rows)) + ' | uci batch && '
+                   'cp /etc/config/hg1_services /tmp/iptv-profile && /etc/init.d/hg1-network reload',
+                   timeout=150)
+            check('The earlier signed APK supplies the running IPTV proxy', wait_active)
+            vm.run(f'apk --network=no add {gateway} {iptv}', timeout=240)
+            check('A signed upgrade transfers the live proxy and keeps the edited profile',
+                  installed + ' && ' + wait_active)
+            vm.run(f'apk --network=no del {IPTV}', timeout=150)
+            check('Removing IPTV retires its interfaces, firewall policy, proxy and filters',
+                  f'! apk info -e {IPTV} && apk info -e {GATEWAY} && '
+                  'cmp /tmp/iptv-profile /etc/config/hg1_services && ' + wait_withdrawn)
+            vm.run('uci add_list hg1.main.bridge_vlan=60 && uci add_list hg1.main.bridge_vlan=70 && '
+                   'uci commit hg1 && /etc/init.d/hg1-network reload', timeout=150)
+            check('The former IPTV VLANs can be reassigned to direct bridging', bridge)
+            vm.run(f'apk --network=no add {iptv}', timeout=150)
+            check('Reinstall preserves an existing bridge and the inactive saved IPTV profile',
+                  installed + ' && ' + bridge + ' && ' + WITHDRAWN)
+            vm.run('uci delete hg1.main.bridge_vlan && uci commit hg1 && /etc/init.d/hg1-network reload',
+                   timeout=150)
+            check('Freeing the VLANs lets the saved IPTV profile run again', installed + ' && ' + wait_active)
+            vm.run('/sbin/firstboot -y')
+            vm.reboot_to_exit()
+            vm.close()
+            vm, port = boot('reset')
+            check('Factory reset keeps the two APK versions and restores the packaged settings',
+                  f'apk list --installed --manifest {GATEWAY} | grep -Fx "{GATEWAY} {versions[GATEWAY]}" && '
+                  f'apk list --installed --manifest {IPTV} | grep -Fx "{IPTV} {versions[IPTV]}" && '
+                  'cmp /etc/config/hg1_services '
+                  '/usr/share/hg1/factory-defaults/tenda-hg1-gateway-services/etc/config/hg1_services && '
+                  'test -L /etc/rc.d/S99hg1-iptv && ' + WITHDRAWN)
+            report['status'] = 'PASS'
+        except BaseException as error:
+            report.update(status='FAIL', error=str(error))
+            raise
+        finally:
+            if vm is not None:
+                vm.close()
+            server.shutdown()
+            server.server_close()
+            save(output / 'iptv-package.json', report)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ('kernel', 'rootfs', 'feed', 'predecessor', 'output'):
+        parser.add_argument('--' + key, type=Path, required=True)
+    test(**vars(parser.parse_args()))
+
+
+if __name__ == '__main__':
+    main()

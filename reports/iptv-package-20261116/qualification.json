@@ -1,0 +1,61 @@
+{
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_PENDING",
+  "source_commit": "8519243f97814b588ececcf53ab7e418c12c57db",
+  "artifacts": {
+    "rootfs": {
+      "bytes": 3614908,
+      "path": "unsigned-rootfs.bin",
+      "sha256": "ba43fbbc283296cab4f2c50598ce235dacb4f813b39dc39119251be813889724"
+    },
+    "kernel": {
+      "bytes": 1346770,
+      "path": "unsigned-kernel.bin",
+      "sha256": "5bbf85923afd5cc0fcafc97016261ee7992d20dead8b4620e08b36fdb7b4427e"
+    },
+    "sysupgrade": {
+      "bytes": 4976895,
+      "path": "hg1-sysupgrade.bin",
+      "sha256": "bffc0053524bc47c08504d3a68e2e1e605fd2ab72bf7b5d90b71ec54cfc3889b"
+    }
+  },
+  "optional_packages": {
+    "gpon-provision": "1-r16",
+    "luci-app-hg1": "24",
+    "kmod-hg1-gpon": "6.18.63-r1",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r2",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r6",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r6",
+    "pppoe-discovery": "2.5.2-r3"
+  },
+  "package_count": 122,
+  "jffs2_after_optional_payloads": {
+    "total_kib": 1024,
+    "used_kib": 912,
+    "available_kib": 112
+  },
+  "qemu_checks": [
+    "The earlier signed APK supplies the running IPTV proxy",
+    "A signed upgrade transfers the live proxy and keeps the edited profile",
+    "Removing IPTV retires its interfaces, firewall policy, proxy and filters",
+    "The former IPTV VLANs can be reassigned to direct bridging",
+    "Reinstall preserves an existing bridge and the inactive saved IPTV profile",
+    "Freeing the VLANs lets the saved IPTV profile run again",
+    "Factory reset keeps the two APK versions and restores the packaged settings"
+  ],
+  "full_overlay_reset": {
+    "retained_versions": {
+      "gpon-provision": "1-r16",
+      "kmod-hg1-gpon": "6.18.63-r1",
+      "luci-app-hg1": "24",
+      "omci-mib": "1-r3",
+      "ont-mongoose": "2026.11.12-r2",
+      "pppoe-discovery": "2.5.2-r3",
+      "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r6",
+      "tenda-hg1-iptv": "2026.03.07~3abb601a-r6"
+    },
+    "gpon_module_sha256": "cc57f8657aa4beab8f4552f9b5fbe10e0dd8749f85ee497c3f60fe6a8adb3192",
+    "defaults_restored": true
+  },
+  "hardware_tested": false
+}

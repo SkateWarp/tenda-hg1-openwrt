@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3614908,
+    "sha256": "ba43fbbc283296cab4f2c50598ce235dacb4f813b39dc39119251be813889724"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1 MiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. APK payloads are written on JFFS2 with package scripts disabled.",
+  "optional_packages": {
+    "gpon-provision": "1-r16",
+    "kmod-hg1-gpon": "6.18.63-r1",
+    "luci-app-hg1": "24",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r2",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r6",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r6"
+  },
+  "before": {
+    "total_kib": 1024,
+    "used_kib": 84,
+    "available_kib": 940
+  },
+  "after": {
+    "total_kib": 1024,
+    "used_kib": 912,
+    "available_kib": 112
+  }
+}
