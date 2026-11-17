@@ -14,7 +14,7 @@ struct rtl9602c_eth {
     void *pon_tx_disable;
     struct net_device *wan_ndev;
     void *sw;
-    bool hw_up, rx_binding_required, pon_vlan_filter_ok;
+    bool hw_up, rx_binding_required, pon_vlan_filter_ok, hg1_policy_incomplete;
 };
 struct luna_gpon_nic_ops {
     int (*luna_gpon_nic_reset_begin)(void);
@@ -46,6 +46,7 @@ static struct omci_onu onu;
 static const int rtl9602c_offload_ops, rtl9602c_rx_ops;
 static const int rtl9602c_eth_omci_send, rtl9602c_eth_tx_idle, rtl9602c_uni_admin_set;
 static bool hg1_vlan_passthrough;
+#define hg1_raw_tags() hg1_vlan_passthrough
 static unsigned int omci_mds_seed = 89;
 static int attach_error, start_error, reset_error;
 static bool pause_start, vlan_filter_confirmed;
@@ -133,6 +134,9 @@ int main(void)
     assert(!begins && !ends);
     assert(rtl9602c_pon_attach(&ops, &onu, start) == -ENODEV);
     rtl9602c_pon_nic = &nic;
+    nic.hg1_policy_incomplete = true;
+    assert(rtl9602c_pon_attach(&ops, &onu, start) == -EBUSY && !attached);
+    nic.hg1_policy_incomplete = false;
     attach_error = -ENOMEM;
     assert(rtl9602c_pon_attach(&ops, &onu, start) == -ENOMEM);
     assert(!started && !detached && !rtl9602c_pon_present());

@@ -111,7 +111,7 @@ static void rtl9602c_offload_resume(void *cookie)
 	struct rtl9602c_eth *ep = cookie;
 	unsigned long flags;
 
-	if (!ep->offload_managed)
+	if (!ep->offload_managed || !hg1_l34_ingress_isolated())
 		return;
 	spin_lock_irqsave(&ep->offload_retire_lock, flags);
 	if (!ep->offload_stopping && READ_ONCE(ep->l34.inhibited)) {

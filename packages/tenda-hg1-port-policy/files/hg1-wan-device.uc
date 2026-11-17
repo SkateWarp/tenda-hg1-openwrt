@@ -23,6 +23,14 @@ switch (ARGV[0]) {
 case 'vid':
     print((optical ? path.outer_vid : 0) + '\n');
     break;
+case 'l34':
+    // The kernel checks the live netdevices, VLAN QoS and GEM ownership.
+    // Avoid requesting hardware for tag stacks its NETIF cannot produce.
+    let proto = config.get('network', 'wan', 'proto');
+    let eligible = index(['pppoe', 'dhcp', 'static'], proto) >= 0 &&
+        (device == 'gpon0' || (optical && path.depth == 1 && path.outer_type == '8021q' && path.outer_vid > 0));
+    print(eligible ? '1\n' : '0\n');
+    break;
 case 'retire':
     // Check and remove leaf devices before their parents. These names come
     // from UCI. The caller must verify parent ifindex, TPID and VID in Linux.
@@ -59,5 +67,5 @@ case 'pppoe-mtu':
         set_mtu('hg1_pppoe_parent', 'gpon0');
     break;
 default:
-    die('Use vid, retire or pppoe-mtu\n');
+    die('Use vid, l34, retire or pppoe-mtu\n');
 }

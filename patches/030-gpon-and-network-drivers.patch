@@ -424,7 +424,7 @@ index b8224eb58e9cf597a874093e32ed64fb5eca05f1..e063c727000dd948f678619592109bce
  # The OLT role of the core: activation and provisioning that check every
  # answer.  Gated: only an OLT target selects it (CONFIG_GPON_OLT_ROLE).
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
-index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8a50b4179 100644
+index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..5f401a2f25b4fee31bc51dd4e1a79ab64abf6eb1 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
 @@ -6,6 +6,7 @@
@@ -453,7 +453,41 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  		return true;
  	}
  	return false;
-@@ -67,25 +70,50 @@ static bool gpon_edge_gw_mac(struct net_device *dev, __be32 gw, u8 *mac)
+@@ -57,6 +60,33 @@ static bool gpon_edge_rides(struct net_device *l3, struct net_device *port)
+ 	return is_vlan_dev(l3) && vlan_dev_real_dev(l3) == port;
+ }
+ 
++bool gpon_edge_vlan_has_qos(const struct net_device *dev)
++{
++#if IS_ENABLED(CONFIG_VLAN_8021Q)
++	return is_vlan_dev(dev) &&
++	       (READ_ONCE(vlan_dev_priv(dev)->nr_egress_mappings) ||
++		READ_ONCE(vlan_dev_priv(dev)->nr_ingress_mappings));
++#else
++	return false;
++#endif
++}
++
++/* VID zero in the interface table means untagged. Priority-tagged
++ * Ethernet, S-tags and stacked tags require the Linux packet path.
++ */
++static bool gpon_edge_ctag(const struct net_device *dev, const struct net_device *wan)
++{
++#if IS_ENABLED(CONFIG_VLAN_8021Q)
++	/* vlan_dev_real_dev() skips every VLAN in the stack. */
++	return is_vlan_dev(dev) && vlan_dev_priv(dev)->real_dev == wan &&
++	       vlan_dev_vlan_proto(dev) == htons(ETH_P_8021Q) &&
++	       vlan_dev_vlan_id(dev) > 0 && vlan_dev_vlan_id(dev) < VLAN_N_VID - 1 &&
++	       !gpon_edge_vlan_has_qos(dev);
++#else
++	return false;
++#endif
++}
++
+ static bool gpon_edge_gw_mac(struct net_device *dev, __be32 gw, u8 *mac)
+ {
+ 	struct neighbour *n = __ipv4_neigh_lookup_noref(dev, (__force u32)gw);
+@@ -67,25 +97,53 @@ static bool gpon_edge_gw_mac(struct net_device *dev, __be32 gw, u8 *mac)
  	return is_valid_ether_addr(mac);
  }
  
@@ -478,7 +512,8 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
 - */
 +/* Validate the flow against the active PPP channel under the route's RCU lock. */
 +static bool gpon_edge_pppoe(struct net_device *ppp, struct net_device *wan,
-+			   u16 sid, const u8 *dmac, struct gpon_edge *e)
++			   u16 sid, const u8 *dmac, struct gpon_edge *e,
++			   bool ctag_only)
 +{
 +	struct net_device_path_stack stack;
 +	const struct net_device_path *session = &stack.path[0];
@@ -501,7 +536,9 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
 +	if (stack.num_paths == 3) {
 +		if (lower->type != DEV_PATH_VLAN || !lower->dev ||
 +		    lower->encap.proto != htons(ETH_P_8021Q) ||
-+		    !lower->encap.id || lower->encap.id >= VLAN_N_VID - 1)
++		    !lower->encap.id || lower->encap.id >= VLAN_N_VID - 1 ||
++		    (ctag_only && (!gpon_edge_ctag(lower->dev, wan) ||
++				   vlan_dev_vlan_id(lower->dev) != lower->encap.id)))
 +			return false;
 +		e->wan_vlan = lower->encap.id;
 +	}
@@ -523,7 +560,7 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  /* The LAN half of an edge: an ordinary router enslaves the LAN port to a
   * bridge and the address lives on that master upper. */
  static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
-@@ -93,20 +121,25 @@ static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
+@@ -93,20 +151,26 @@ static int gpon_edge_lan(struct net_device *lan, struct gpon_edge *e,
  {
  	struct net_device *lan_l3 = gpon_edge_l3_dev(lan);
  
@@ -544,14 +581,17 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  	return 0;
  }
  
- int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
- 		       u32 peer, struct net_device *odev, const u8 *dmac,
+-int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+-		       u32 peer, struct net_device *odev, const u8 *dmac,
 -		       struct gpon_edge *e, const char **why)
-+		       u16 pppoe_sid, struct gpon_edge *e, const char **why)
++static int gpon_edge_read_ipv4(struct net_device *lan, struct net_device *wan,
++			       u32 peer, struct net_device *odev, const u8 *dmac,
++			       u16 pppoe_sid, struct gpon_edge *e, const char **why,
++			       bool ctag_only)
  {
  	struct net_device *wan_l3;
  	struct flowi4 fl4 = { .daddr = htonl(peer) };
-@@ -144,30 +177,36 @@ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
+@@ -144,30 +208,42 @@ int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
  		goto out_put;
  	}
  	wan_l3 = rt->dst.dev;
@@ -565,7 +605,7 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
 +	e->wan_ifindex = wan_l3->ifindex;
 +	e->wan_mtu = READ_ONCE(wan_l3->mtu);
 +	if (pppoe_sid) {
-+		if (odev != wan || !gpon_edge_pppoe(wan_l3, wan, pppoe_sid, dmac, e)) {
++		if (odev != wan || !gpon_edge_pppoe(wan_l3, wan, pppoe_sid, dmac, e, ctag_only)) {
 +			*why = "the live PPPoE path disagrees with the flow";
 +			ret = -EOPNOTSUPP;
 +			goto out_put;
@@ -579,6 +619,12 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  		goto out_put;
  	}
 -	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL)) {
++	if (ctag_only && ((odev != wan && odev != wan_l3) ||
++			  (wan_l3 != wan && !gpon_edge_ctag(wan_l3, wan)))) {
++		*why = "the WAN redirect or VLAN treatment cannot be expressed by one C-tag";
++		ret = -EOPNOTSUPP;
++		goto out_put;
++	}
 +	if (!gpon_edge_ipv4(wan_l3, &e->wan_ip, NULL, NULL)) {
  		*why = "the WAN interface carries no IPv4 address yet";
  		goto out_put;
@@ -600,7 +646,40 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  			ether_addr_copy(e->gw_mac, dmac);
  		} else {
  			*why = "the next hop's MAC is not resolved yet";
-@@ -220,11 +259,13 @@ int gpon_edge_read_v6(struct net_device *lan, struct net_device *wan,
+@@ -183,6 +259,32 @@ out:
+ 	return ret;
+ }
+ 
++int gpon_edge_read_via(struct net_device *lan, struct net_device *wan,
++		       u32 peer, struct net_device *odev, const u8 *dmac,
++		       u16 pppoe_sid, struct gpon_edge *e, const char **why)
++{
++	return gpon_edge_read_ipv4(lan, wan, peer, odev, dmac, pppoe_sid, e, why, false);
++}
++
++int gpon_edge_read_ctag(struct net_device *lan, struct net_device *wan,
++			u32 peer, struct net_device *odev, const u8 *dmac,
++			u16 pppoe_sid, u16 pushed_vid, struct gpon_edge *e,
++			const char **why)
++{
++	int ret = gpon_edge_read_ipv4(lan, wan, peer, odev, dmac, pppoe_sid, e, why, true);
++
++	if (ret)
++		return ret;
++	/* A redirect to the VLAN upper acquires its tag there. A redirect to
++	 * the physical port must carry the tag as a flow action instead.
++	 */
++	if (pushed_vid != (odev == wan ? e->wan_vlan : 0)) {
++		*why = "the VLAN push disagrees with the WAN route and redirect";
++		return -EOPNOTSUPP;
++	}
++	return 0;
++}
++
+ /* The WAN interface an IPv6 flow @sa -> @da leaves by, from its own route:
+  * the tag, the egress MAC and the IPv4 address the interface table carries.
+  * The source matters: OpenWrt's default routes are "from" the delegated
+@@ -220,11 +322,13 @@ int gpon_edge_read_v6(struct net_device *lan, struct net_device *wan,
  		ret = -EOPNOTSUPP;
  		goto out;
  	}
@@ -615,7 +694,7 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  	ether_addr_copy(e->wan_mac, gpon_edge_rides(wan_l3, wan)
  				    ? wan_l3->dev_addr : wan->dev_addr);
  	ret = gpon_edge_lan(lan, e, why);
-@@ -243,15 +284,18 @@ out:
+@@ -243,15 +347,18 @@ out:
  int gpon_edge_read(struct net_device *lan, struct net_device *wan,
  		   u32 peer, struct gpon_edge *e, const char **why)
  {
@@ -636,10 +715,10 @@ index 5e2663e07bf272447ea8fdbe3d6785b94c71b3ff..4098a1dcae744bbdb6e014ac6abab7c8
  	       ether_addr_equal(a->lan_mac, b->lan_mac);
  }
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
-index 09d25b29bc790c8facc56d9760c02801af2f376b..9e89b3964fe0ca600da6923b093ec4e963736c53 100644
+index 09d25b29bc790c8facc56d9760c02801af2f376b..453584f46cd996d705d1e95d9195f81a33ea61a3 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.h
-@@ -32,33 +32,32 @@ struct gpon_edge {
+@@ -32,33 +32,39 @@ struct gpon_edge {
  	u32	gw_ip;			/* the next hop that address egresses to */
  	u32	lan_ip;			/* the ONU's own address on the LAN	*/
  	u32	lan_net;		/* the LAN subnet, masked		*/
@@ -681,9 +760,43 @@ index 09d25b29bc790c8facc56d9760c02801af2f376b..9e89b3964fe0ca600da6923b093ec4e9
  		       u32 peer, struct net_device *odev, const u8 *dmac,
 -		       struct gpon_edge *e, const char **why);
 +		       u16 pppoe_sid, struct gpon_edge *e, const char **why);
++
++/* RTL9602C has one optional C-tag in its WAN interface table. */
++int gpon_edge_read_ctag(struct net_device *lan, struct net_device *wan,
++			u32 peer, struct net_device *odev, const u8 *dmac,
++			u16 pppoe_sid, u16 pushed_vid, struct gpon_edge *e,
++			const char **why);
++bool gpon_edge_vlan_has_qos(const struct net_device *dev);
  
  /* Byte-equality, so a caller can tell "the edge moved" from "nothing changed"
   * without re-deriving what any individual field means. */
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.c
+index 97ae56b0add47a00c9c83a24d58659665f15aae8..d42105250ca08477124cd108e75d3033a20b47c8 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.c
+@@ -114,7 +114,8 @@ static bool gpon_flow_vlan_carry(const struct gpon_flow_offload *fo,
+ 		act->vlan_pop = 1;
+ 		return true;
+ 	}
+-	if (fa->vlan.proto != htons(ETH_P_8021Q) || !fa->vlan.vid ||
++	if ((fo->ops->wan_vlan_vid_only && fa->vlan.prio) ||
++	    fa->vlan.proto != htons(ETH_P_8021Q) || !fa->vlan.vid ||
+ 	    fa->vlan.vid >= VLAN_N_VID - 1)
+ 		return false;
+ 	act->vlan_vid = fa->vlan.vid;
+diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.h b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.h
+index 21c29984f261b9e76c12f476c6486f8c3042e234..e13da5874703c37cc00de4f57cb00898434bb8c2 100644
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_flow_offload.h
+@@ -76,6 +76,8 @@ struct gpon_flow_ops {
+ 	 * a US push / DS pop as DATA (act->vlan_*) and install() decides.
+ 	 * false = refused and attributed through note_vlan_action, as before. */
+ 	bool wan_vlan;
++	/* This backend can program a VID but cannot set the pushed PCP. */
++	bool wan_vlan_vid_only;
+ 
+ 	/* The engine forwards routed IPv6 flows; false = refused as not-ipv4. */
+ 	bool ipv6;
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
 index ae27534e5b58de42f162ca7d628adcabf71f4c57..9c39e859190a69055f87acbaea6e6517ea9fa45a 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c
@@ -6410,7 +6523,7 @@ index f395d43af8505d0a52964276062be99826177905..702f503ca5b3de88a0d2a410bb2c76a3
  		  unsigned int rx_port);
  bool luna_loop_port_down(struct luna_loop *l, unsigned int port);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
-index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c4114c188d3 100644
+index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..2c95e212a2a8cbfdcfa9f9bf2ec40808552f20f0 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
 @@ -4,7 +4,9 @@
@@ -6423,27 +6536,87 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  #include <linux/dma-mapping.h>
  #include <linux/timer.h>
  #include <linux/of.h>
-@@ -29,6 +31,19 @@
+@@ -29,6 +31,79 @@
  #include "luna_loop.h"		/* LAN loop detection, the switch engine on this die */
  #include "luna_gmac_logic.h"	/* family GMAC ring packings (flowcore) */
  #include "gpon_hwaddr.h"	/* the ONE station-address ladder (drivers/net/gpon) */
 +#include "hg1_datapath.h"
 +#include "hg1_packet_skb.h"
 +
-+static bool hg1_vlan_passthrough;
++enum hg1_datapath_mode {
++	HG1_MANAGED,
++	HG1_MANUAL,
++	HG1_PASSTHROUGH,
++};
++
++static enum hg1_datapath_mode hg1_mode;
++
++/* Full CPU bridging needs a different switch configuration from routing. */
++static bool hg1_vlan_passthrough(void)
++{
++	return READ_ONCE(hg1_mode) == HG1_PASSTHROUGH;
++}
++
++static bool hg1_raw_tags(void)
++{
++	return READ_ONCE(hg1_mode) != HG1_MANAGED;
++}
++
++static int hg1_passthrough_get(char *buf, const struct kernel_param *kp)
++{
++	/* Older port-policy compares the result with Y/N and writes it back
++	 * on rollback. A distinct token forces it to apply its own mode. */
++	if (READ_ONCE(hg1_mode) == HG1_MANUAL)
++		return sprintf(buf, "manual\n");
++	return sprintf(buf, "%c\n", hg1_vlan_passthrough() ? 'Y' : 'N');
++}
++
++static int hg1_mode_get(char *buf, const struct kernel_param *kp)
++{
++	static const char * const names[] = { "managed", "manual", "passthrough" };
++
++	return sprintf(buf, "%s\n", names[READ_ONCE(hg1_mode)]);
++}
++
++static int hg1_mode_set(const char *val, const struct kernel_param *kp);
++static const struct kernel_param_ops hg1_mode_ops = {
++	.set = hg1_mode_set,
++	.get = hg1_mode_get,
++};
++module_param_cb(hg1_datapath_mode, &hg1_mode_ops, NULL, 0600);
++MODULE_PARM_DESC(hg1_datapath_mode,
++	"HG1 managed routing, manual routing or full passthrough; both ports must be down");
 +static int hg1_passthrough_set(const char *val, const struct kernel_param *kp);
 +static const struct kernel_param_ops hg1_passthrough_ops = {
 +	.set = hg1_passthrough_set,
-+	.get = param_get_bool,
++	.get = hg1_passthrough_get,
 +};
-+module_param_cb(hg1_vlan_passthrough, &hg1_passthrough_ops,
-+		&hg1_vlan_passthrough, 0600);
++module_param_cb(hg1_vlan_passthrough, &hg1_passthrough_ops, NULL, 0600);
 +MODULE_PARM_DESC(hg1_vlan_passthrough,
-+	"HG1 transparent VLAN policy; change only with both network devices down");
++	"Legacy VLAN mode: Y selects passthrough, N selects managed, manual restores raw routing");
++
++static int hg1_l34_ingress_isolated_get(char *buf, const struct kernel_param *kp)
++{
++	return sprintf(buf, "%c\n", hg1_l34_ingress_isolated() ? 'Y' : 'N');
++}
++
++/* Kernel command-line parameters call set even for a read-only sysfs file. */
++static int hg1_l34_ingress_isolated_set(const char *val, const struct kernel_param *kp)
++{
++	return -EPERM;
++}
++
++static const struct kernel_param_ops hg1_l34_isolation_ops = {
++	.set = hg1_l34_ingress_isolated_set,
++	.get = hg1_l34_ingress_isolated_get,
++};
++module_param_cb(hg1_l34_ingress_isolated, &hg1_l34_isolation_ops, NULL, 0444);
++MODULE_PARM_DESC(hg1_l34_ingress_isolated,
++	"Hardware can restrict routed lookups to the admitted downstream GEM");
  
  /* US-OMCI TX tuning knobs (see rtl9602c_eth_omci_xmit): the ...
   * dev/MEASURED-rtl9602c_eth.c.md sec 2. */
-@@ -351,11 +366,15 @@ struct rtl9602c_rxq {
+@@ -351,11 +426,18 @@ struct rtl9602c_rxq {
  	dma_addr_t	ring_dma;
  	struct sk_buff	**skb;
  	dma_addr_t	*buf_dma;
@@ -6455,11 +6628,14 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  struct rtl9602c_eth {
 +	u32 hg1_l2_saved[9];
 +	bool hg1_l2_saved_valid;
++	bool hg1_policy_incomplete;
++	bool hg1_format_saved;
++	u8 hg1_tag_format[2];
 +	bool rx_binding_required;
  	/* ★ THE PER-CHIP TABLE. The switch LUT block MOVED between ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 21. */
  	const struct luna_sw_map *swm;
-@@ -365,6 +384,10 @@ struct rtl9602c_eth {
+@@ -365,6 +447,10 @@ struct rtl9602c_eth {
  	struct net_device *ndev;
  	struct net_device *wan_ndev;	/* gpon0: WAN data-GEM netdev (DS demux'd from PON port 2, US steered to GPON_DATA_FLOW) */
  	struct device	*dev;
@@ -6470,7 +6646,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  	struct rtl9602c_rxq rxq[2];	/* [0] data (<= RX_RING_SIZE, DT), [1] control */
  	unsigned int	n_rxq;
-@@ -373,12 +396,15 @@ struct rtl9602c_eth {
+@@ -373,12 +459,15 @@ struct rtl9602c_eth {
  	dma_addr_t	rx_buf_dma[RX_RING_SIZE];
  	struct sk_buff	*ctl_skb[CTL_RING_SIZE];
  	dma_addr_t	ctl_buf_dma[CTL_RING_SIZE];
@@ -6486,7 +6662,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	unsigned int	tx_head, tx_dirty;
  	spinlock_t	tx_lock;	/* serialises tx_head/tx_ring: xmit (process)
  					 * vs OMCI inject (poll-timer softirq) */
-@@ -398,11 +424,14 @@ struct rtl9602c_eth {
+@@ -398,11 +487,14 @@ struct rtl9602c_eth {
  					 * 1: soft re-arm failed -> IP cycle */
  	u32		dbg_rearm;	/* soft TxFDP re-arms (publish + watchdog) */
  	struct work_struct recover_work;
@@ -6502,7 +6678,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	u32		dbg_tx_recover;	/* completed GMAC power-cycle recoveries */
  
  	/* Dedicated US-OMCI TX ring (the stock OMCC TX ring, default ring 4).
-@@ -436,9 +465,14 @@ struct rtl9602c_eth {
+@@ -436,9 +528,14 @@ struct rtl9602c_eth {
  	struct napi_struct napi;
  	int		irq;	/* GMAC0 INTC input (platform_get_irq); <=0 = pure-poll fallback */
  	struct rtl9602c_l34 l34;	/* switch L3/L4 (NAPT) hardware-offload engine */
@@ -6513,12 +6689,12 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	struct gpon_flow_offload *fo;	/* the COMMON TC lifecycle, drivers/net/gpon/ */
 -	struct notifier_block l34_addr_nb;	/* releases the WAN rows when its address leaves */
-+	struct notifier_block l34_addr_nb, l34_dev_nb;
++	struct notifier_block l34_addr_nb, l34_dev_nb, l34_neigh_nb;
 +	struct work_struct l34_retire_work;
  #endif
  	/* Host uplink port, learned from the RX descriptor src_port_num. All RX
  	 * arrives on the board's single connected LAN port, so this resolves to the
-@@ -459,6 +493,10 @@ struct rtl9602c_eth {
+@@ -459,6 +556,10 @@ struct rtl9602c_eth {
  	u32		dbg_ctl_rx;	/* frames the control ring delivered */
  	u32		dbg_rxlen;	/* raw length of the last captured RX frame */
  	u8		dbg_rxbuf[48];	/* first bytes of the last RX frame (pre-pull) */
@@ -6529,7 +6705,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  	/* OMCI (OMCC stream) trap, armed by the GPON driver once it installs the
  	 * OMCC GEM datapath (rtl9602c_eth_set_omci_sid). */
-@@ -472,6 +510,8 @@ struct rtl9602c_eth {
+@@ -472,6 +573,8 @@ struct rtl9602c_eth {
  
  static struct rtl9602c_eth *g_ep;	/* single-instance, for /proc diag */
  
@@ -6538,7 +6714,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  static inline u32 ep_rd(struct rtl9602c_eth *ep, u32 r) { return ioread32(ep->base + r); }
  static inline void ep_wr(struct rtl9602c_eth *ep, u32 r, u32 v) { iowrite32(v, ep->base + r); }
  
-@@ -624,7 +664,7 @@ EXPORT_SYMBOL(rtl9602c_eth_set_omci_sid);
+@@ -624,7 +727,7 @@ EXPORT_SYMBOL(rtl9602c_eth_set_omci_sid);
   * dev/MEASURED-rtl9602c_eth.c.md sec 30. */
  void rtl9602c_eth_set_omci_identity(const u8 *sn8)
  {
@@ -6547,18 +6723,21 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  EXPORT_SYMBOL(rtl9602c_eth_set_omci_identity);
  
-@@ -683,19 +723,97 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
+@@ -681,21 +784,233 @@ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 un
+ 
+ /* The WAN is VLAN-transparent: every VID reaches the CPU from the PON, tagged, since an OLT never
   * names its multicast VLAN to the ONU. The VLANs written after this one take their own entries. */
- static int rtl9602c_wan_vids_admit(struct rtl9602c_eth *ep)
+-static int rtl9602c_wan_vids_admit(struct rtl9602c_eth *ep)
++static int rtl9602c_wan_vids_admit(struct rtl9602c_eth *ep, enum hg1_datapath_mode mode)
  {
 -	u32 mbr = BIT(ep->swm->pon_port) | BIT(ep->swm->cpu_port);
-+	u32 mbr = hg1_vlan_passthrough ? 0xf :
++	u32 mbr = mode == HG1_PASSTHROUGH ? 0xf :
 +		BIT(ep->swm->pon_port) | BIT(ep->swm->cpu_port);
  	u16 vid;
  
 -	for (vid = 1; vid < 4095; vid++)
-+	for (vid = hg1_vlan_passthrough ? 0 : 1;
-+	     vid < (hg1_vlan_passthrough ? 4096 : 4095); vid++)
++	for (vid = mode != HG1_MANAGED ? 0 : 1;
++	     vid < (mode != HG1_MANAGED ? 4096 : 4095); vid++)
  		if (rtl9602c_vlan_write(ep, vid, mbr, 0, 0x1) < 0)
 -			return vid;
 +			return vid + 1; /* preserve an error at VID0 */
@@ -6577,7 +6756,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +	return (ioread32(ep->sw + offset) & mask) == (next & mask) ? 0 : -EIO;
 +}
 +
-+static int rtl9602c_hg1_learning(struct rtl9602c_eth *ep)
++static int rtl9602c_hg1_learning(struct rtl9602c_eth *ep, bool transparent)
 +{
 +	static const u32 regs[] = { 0x17008, 0x1700c, 0x1c00c, 0x1c004,
 +				   0x1c000, 0x1c008, 0x17020, 0x17024, 0x17000 };
@@ -6587,7 +6766,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +	unsigned int i;
 +	int ret;
 +
-+	if (!hg1_vlan_passthrough) {
++	if (!transparent) {
 +		if (!ep->hg1_l2_saved_valid)
 +			return 0;
 +		/* Restore learning last, after its limit/miss policy. */
@@ -6642,98 +6821,224 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +	iowrite32(0xfff, ep->sw + SW_ABLTY_FORCE_MODE(ep, port));
 +}
 +
-+static int rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
++/* Program only the switch VLAN and learning policy. The initial NIC bring-up
++ * also configures the clocks, DMA and PON link; a live mode change does not. */
++static int rtl9602c_sw_vlan_policy(struct rtl9602c_eth *ep,
++				  enum hg1_datapath_mode mode, bool strict)
  {
++	bool transparent = mode == HG1_PASSTHROUGH;
++	bool raw = mode != HG1_MANAGED;
++	unsigned int p;
++	int rc;
++	u32 lan_ext = 0x7, pon = BIT(ep->swm->pon_port) | BIT(ep->swm->cpu_port);
++
++	if (strict && !raw) {
++		rc = rtl9602c_vlan_write(ep, 0, pon, 0, 1);
++		if (rc)
++			return rc;
++		rc = rtl9602c_vlan_write(ep, 4095, pon, 0, 1);
++		if (rc)
++			return rc;
++	}
++	rc = rtl9602c_wan_vids_admit(ep, mode);
++	if (rc && strict)
++		return -ETIMEDOUT;
++	if (rc)
++		netdev_warn(ep->ndev,
++			    "swcore VLAN table BUSY at VID %d: a WAN VLAN from that one on is dropped before the CPU\n",
++			    rc - 1);
++	/* As stock's 4005: every port and the CPU's extension ports, all untagged */
++	rc = rtl9602c_vlan_write(ep, SW_DEFAULT_VID, 0xf,
++				of_machine_is_compatible("tenda,hg1") ? 0 : 0xf, lan_ext);
++	if (rc < 0 && strict)
++		return rc;
++	if (rc < 0)
++		netdev_warn(ep->ndev,
++			    "swcore VLAN 4k-table engine still BUSY after %u tries (rc=%d): default VLAN %u may not be installed, LAN egress may stay filtered\n",
++			    SW_TBL_TRIES, rc, SW_DEFAULT_VID);
++	/* As stock's 4025: the PON floods to the CPU only */
++	if (pon_vid && !transparent) {
++		rc = rtl9602c_vlan_write(ep, pon_vid, pon,
++				of_machine_is_compatible("tenda,hg1") ? 0 : pon, 0x1);
++		if (rc < 0 && strict)
++			return rc;
++		if (rc < 0)
++			netdev_warn(ep->ndev,
++				    "swcore VLAN table BUSY writing the PON VLAN %u: WAN broadcasts may reach the LAN ports\n",
++				    pon_vid);
++	}
++	iowrite32(0, ep->sw + SW_VLAN_PORT_ACCEPT_FRAME_TYPE);	/* accept all frame types */
++	/* PVID is a 12-bit element array packed TWO PER WORD, so a ...
++	 * dev/MEASURED-rtl9602c_eth.c.md sec 39. */
++	for (p = 0; p < SW_VLAN_PB_VID_PORTS; p++) {
++		void __iomem *w;
++		u32 vid = p == ep->swm->pon_port ? SW_WAN_PVID : SW_DEFAULT_VID;
++
++		if (!(ep->swm->port_mask & BIT(p)))
++			continue;	/* not a port on this chip */
++
++		/* One VID per LAN port: member = that port + the CPU
++		 * port, UNTAGGED on the port and TAGGED toward the CPU,
++		 * which is what lets eth0.<vid> demux the socket. The
++		 * CPU port keeps SW_DEFAULT_VID itself. */
++		/* ⚠ COPPER SOCKETS ONLY.  The CPU port carries the tagged
++		 * trunk, and the PON port is the FIBRE -- giving either
++		 * its own LAN VID would put the WAN datapath in a
++		 * per-socket VLAN.  Both come from the chip's own map,
++		 * never from a literal: pon_port is 2 here and 4 on the
++		 * RTL9603CVD, so a hardcoded skip would be wrong on the
++		 * next board. */
++		if (!transparent && port_vlans && p != ep->swm->cpu_port &&
++		    p != ep->swm->pon_port) {
++			u32 mbr = BIT(p) | BIT(ep->swm->cpu_port);
++
++			vid = SW_PORT_VID_BASE + p;
++			rc = rtl9602c_vlan_write(ep, vid, mbr, BIT(p), lan_ext);
++			if (rc < 0 && strict)
++				return rc;
++			if (rc < 0)
++				netdev_warn(ep->ndev,
++					    "swcore VLAN table BUSY writing per-port VLAN %u for port %u: that socket will not be separable\n",
++					    vid, p);
++		}
++
++		w = ep->sw + sw_packed_off(SW_VLAN_PB_VID, p,
++					   SW_VLAN_PB_VID_BITS);
++		iowrite32(sw_packed_ins(ioread32(w), p,
++					SW_VLAN_PB_VID_BITS,
++					vid), w);
++	}
++	iowrite32(0xf, ep->sw + SW_VLAN_INGRESS);	/* ingress filter, ports 0-3 */
++	/* Keep DEI/CFI and priority tags as well as the VID in transparent
++	 * mode. Multicast egress must follow the ordinary keep-format mode. */
++	for (p = 0; p < 4; p++)
++		iowrite32((ioread32(ep->sw + SW_VLAN_EGRESS_TAG + 4*p) & ~3u) | 1u,
++			  ep->sw + SW_VLAN_EGRESS_TAG + 4*p);
++	if (of_machine_is_compatible("tenda,hg1")) {
++		for (p = 0; p < 2; p++) {
++			u32 old = ioread32(ep->sw + 0x27000 + 4*p);
++			u32 value = hg1_isolation_word(old, 2*p, transparent);
++			iowrite32(value, ep->sw + 0x27000 + 4*p);
++			if (ioread32(ep->sw + 0x27000 + 4*p) != value)
++				return -EIO;
++		}
++		rc = rtl9602c_hg1_learning(ep, transparent);
++		if (rc)
++			return rc;
++	}
++	if (raw && !ep->hg1_format_saved) {
++		for (p = 0; p < 2; p++)
++			ep->hg1_tag_format[p] = ioread32(ep->sw + 0x2a010 + 4*p);
++		ep->hg1_format_saved = true;
++	}
++	if (ep->hg1_format_saved) {
++		for (p = 0; p < 2; p++) {
++			rc = hg1_sw_update(ep, 0x2a010 + 4*p, 0xff,
++					   raw ? 0xff : ep->hg1_tag_format[p]);
++			if (rc)
++				return rc;
++		}
++		if (!raw)
++			ep->hg1_format_saved = false;
++	}
++	iowrite32(SW_VLAN_CTRL_VAL | (raw ? BIT(2) : 0),
++		  ep->sw + SW_VLAN_CTRL);
++	if (strict && (ioread32(ep->sw + SW_VLAN_CTRL) & (BIT(2) | SW_VLAN_CTRL_VAL)) !=
++		      (SW_VLAN_CTRL_VAL | (raw ? BIT(2) : 0)))
++		return -EIO;
++#if IS_MODULE(CONFIG_LUNA_GPON)
++	ep->pon_vlan_filter_ok = pon_vid != 0;
++#endif
++	rtl9602c_pon_notify(luna_gpon_vlan_filter_ok, pon_vid != 0);
++	return 0;
++}
++
++static int rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
++{
++	int ret;
++
  	if (!ep->sw)
 -		return;
 +		return -ENODEV;
  
  	/* Stock switch-init prerequisites (full-init-sequence ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 33. */
-@@ -737,26 +855,32 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+@@ -737,71 +1052,9 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  			netdev_err(ep->ndev, "control ACL not installed (%d): ARP shares the data ring under a flood\n",
  				   rc);
  	}
 -	/* 0x27000 (PISO) is a 5-bit isolation-vector INDEX per port, ...
 -	 * dev/MEASURED-rtl9602c_eth.c.md sec 37. */
-+	/* HG1 uses the recovered two packed 11-bit isolation masks. */
- 	{
- 		int p, rc;
- 
- 		u32 lan_ext = 0x7, pon = BIT(ep->swm->pon_port) | BIT(ep->swm->cpu_port);
- 
- 		rc = rtl9602c_wan_vids_admit(ep);
-+		if (rc && hg1_vlan_passthrough)
-+			return -ETIMEDOUT;
- 		if (rc)
- 			netdev_warn(ep->ndev,
- 				    "swcore VLAN table BUSY at VID %d: a WAN VLAN from that one on is dropped before the CPU\n",
+-	{
+-		int p, rc;
+-
+-		u32 lan_ext = 0x7, pon = BIT(ep->swm->pon_port) | BIT(ep->swm->cpu_port);
+-
+-		rc = rtl9602c_wan_vids_admit(ep);
+-		if (rc)
+-			netdev_warn(ep->ndev,
+-				    "swcore VLAN table BUSY at VID %d: a WAN VLAN from that one on is dropped before the CPU\n",
 -				    rc);
-+				    rc - 1);
- 		/* As stock's 4005: every port and the CPU's extension ports, all untagged */
+-		/* As stock's 4005: every port and the CPU's extension ports, all untagged */
 -		rc = rtl9602c_vlan_write(ep, SW_DEFAULT_VID, 0xf, 0xf, lan_ext);
-+		rc = rtl9602c_vlan_write(ep, SW_DEFAULT_VID, 0xf,
-+					of_machine_is_compatible("tenda,hg1") ? 0 : 0xf, lan_ext);
-+		if (rc < 0 && hg1_vlan_passthrough)
-+			return rc;
- 		if (rc < 0)
- 			netdev_warn(ep->ndev,
- 				    "swcore VLAN 4k-table engine still BUSY after %u tries (rc=%d): default VLAN %u may not be installed, LAN egress may stay filtered\n",
- 				    SW_TBL_TRIES, rc, SW_DEFAULT_VID);
- 		/* As stock's 4025: the PON floods to the CPU only */
+-		if (rc < 0)
+-			netdev_warn(ep->ndev,
+-				    "swcore VLAN 4k-table engine still BUSY after %u tries (rc=%d): default VLAN %u may not be installed, LAN egress may stay filtered\n",
+-				    SW_TBL_TRIES, rc, SW_DEFAULT_VID);
+-		/* As stock's 4025: the PON floods to the CPU only */
 -		if (pon_vid && rtl9602c_vlan_write(ep, pon_vid, pon, pon, 0x1) < 0)
-+		if (pon_vid && !hg1_vlan_passthrough &&
-+		    rtl9602c_vlan_write(ep, pon_vid, pon,
-+				of_machine_is_compatible("tenda,hg1") ? 0 : pon, 0x1) < 0)
- 			netdev_warn(ep->ndev,
- 				    "swcore VLAN table BUSY writing the PON VLAN %u: WAN broadcasts may reach the LAN ports\n",
- 				    pon_vid);
-@@ -781,7 +905,7 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
- 			 * never from a literal: pon_port is 2 here and 4 on the
- 			 * RTL9603CVD, so a hardcoded skip would be wrong on the
- 			 * next board. */
+-			netdev_warn(ep->ndev,
+-				    "swcore VLAN table BUSY writing the PON VLAN %u: WAN broadcasts may reach the LAN ports\n",
+-				    pon_vid);
+-		iowrite32(0, ep->sw + SW_VLAN_PORT_ACCEPT_FRAME_TYPE);	/* accept all frame types */
+-		/* PVID is a 12-bit element array packed TWO PER WORD, so a ...
+-		 * dev/MEASURED-rtl9602c_eth.c.md sec 39. */
+-		for (p = 0; p < SW_VLAN_PB_VID_PORTS; p++) {
+-			void __iomem *w;
+-			u32 vid = p == ep->swm->pon_port ? SW_WAN_PVID : SW_DEFAULT_VID;
+-
+-			if (!(ep->swm->port_mask & BIT(p)))
+-				continue;	/* not a port on this chip */
+-
+-			/* One VID per LAN port: member = that port + the CPU
+-			 * port, UNTAGGED on the port and TAGGED toward the CPU,
+-			 * which is what lets eth0.<vid> demux the socket. The
+-			 * CPU port keeps SW_DEFAULT_VID itself. */
+-			/* ⚠ COPPER SOCKETS ONLY.  The CPU port carries the tagged
+-			 * trunk, and the PON port is the FIBRE -- giving either
+-			 * its own LAN VID would put the WAN datapath in a
+-			 * per-socket VLAN.  Both come from the chip's own map,
+-			 * never from a literal: pon_port is 2 here and 4 on the
+-			 * RTL9603CVD, so a hardcoded skip would be wrong on the
+-			 * next board. */
 -			if (port_vlans && p != ep->swm->cpu_port &&
-+			if (!hg1_vlan_passthrough && port_vlans && p != ep->swm->cpu_port &&
- 			    p != ep->swm->pon_port) {
- 				u32 mbr = BIT(p) | BIT(ep->swm->cpu_port);
- 
-@@ -799,8 +923,33 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
- 						vid), w);
- 		}
- 		iowrite32(0xf, ep->sw + SW_VLAN_INGRESS);	/* ingress filter, ports 0-3 */
+-			    p != ep->swm->pon_port) {
+-				u32 mbr = BIT(p) | BIT(ep->swm->cpu_port);
+-
+-				vid = SW_PORT_VID_BASE + p;
+-				if (rtl9602c_vlan_write(ep, vid, mbr, BIT(p), lan_ext) < 0)
+-					netdev_warn(ep->ndev,
+-						    "swcore VLAN table BUSY writing per-port VLAN %u for port %u: that socket will not be separable\n",
+-						    vid, p);
+-			}
+-
+-			w = ep->sw + sw_packed_off(SW_VLAN_PB_VID, p,
+-						   SW_VLAN_PB_VID_BITS);
+-			iowrite32(sw_packed_ins(ioread32(w), p,
+-						SW_VLAN_PB_VID_BITS,
+-						vid), w);
+-		}
+-		iowrite32(0xf, ep->sw + SW_VLAN_INGRESS);	/* ingress filter, ports 0-3 */
 -		iowrite32(SW_VLAN_CTRL_VAL, ep->sw + SW_VLAN_CTRL); /* enable VLAN function */
 -		luna_gpon_vlan_filter_ok(pon_vid != 0);
-+		/* Keep DEI/CFI and priority tags as well as the VID in transparent
-+		 * mode. Multicast egress must follow the ordinary keep-format mode. */
-+		for (p = 0; p < 4; p++)
-+			iowrite32((ioread32(ep->sw + SW_VLAN_EGRESS_TAG + 4*p) & ~3u) | 1u,
-+				  ep->sw + SW_VLAN_EGRESS_TAG + 4*p);
-+		if (of_machine_is_compatible("tenda,hg1")) {
-+			for (p = 0; p < 2; p++) {
-+				u32 old = ioread32(ep->sw + 0x27000 + 4*p);
-+				u32 value = hg1_isolation_word(old, 2*p, hg1_vlan_passthrough);
-+				iowrite32(value, ep->sw + 0x27000 + 4*p);
-+				if (ioread32(ep->sw + 0x27000 + 4*p) != value)
-+					return -EIO;
-+			}
-+			rc = rtl9602c_hg1_learning(ep);
-+			if (rc)
-+				return rc;
-+		}
-+		if (hg1_vlan_passthrough) {
-+			iowrite32(ioread32(ep->sw + 0x2a010) | 0xff, ep->sw + 0x2a010);
-+			iowrite32(ioread32(ep->sw + 0x2a014) | 0xff, ep->sw + 0x2a014);
-+		}
-+		iowrite32(SW_VLAN_CTRL_VAL | (hg1_vlan_passthrough ? BIT(2) : 0),
-+			  ep->sw + SW_VLAN_CTRL);
-+#if IS_MODULE(CONFIG_LUNA_GPON)
-+		ep->pon_vlan_filter_ok = pon_vid != 0;
-+#endif
-+		rtl9602c_pon_notify(luna_gpon_vlan_filter_ok, pon_vid != 0);
- 	}
+-	}
++	ret = rtl9602c_sw_vlan_policy(ep, READ_ONCE(hg1_mode), hg1_raw_tags());
++	if (ret)
++		return ret;
  	/* Force the CPU port link UP. CRITICAL: the bootloader leaves ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 40. */
-@@ -816,10 +965,8 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
+ 	iowrite32(SW_ABLTY_1G_FD_UP, ep->sw + SW_FORCE_P_ABLTY(ep, ep->swm->cpu_port));
+@@ -816,10 +1069,8 @@ static void rtl9602c_sw_min_init(struct rtl9602c_eth *ep)
  
  	/* Force the PON port link UP for the same reason: the ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 42. */
@@ -6746,7 +7051,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  
  /* THE FIRST RUNG of the declared precedence (bootarg -> ...
-@@ -879,11 +1026,23 @@ static void rtl9602c_wan_mac(u8 *out, const u8 *base)
+@@ -879,11 +1130,23 @@ static void rtl9602c_wan_mac(u8 *out, const u8 *base)
  static int rtl9602c_eth_set_mac_address(struct net_device *ndev, void *p)
  {
  	struct rtl9602c_eth *ep = netdev_priv(ndev);
@@ -6773,7 +7078,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	/* Keep the WAN (gpon0) identity tracking the board MAC provisioned onto eth0
  	 * (rtk_factory), applying the stock model offset: WAN = LAN + wan_mac_offset
  	 * (see rtl9602c_wan_mac). This is the MAC the ISP/OLT identifies the ONU by. */
-@@ -892,16 +1051,43 @@ static int rtl9602c_eth_set_mac_address(struct net_device *ndev, void *p)
+@@ -892,16 +1155,43 @@ static int rtl9602c_eth_set_mac_address(struct net_device *ndev, void *p)
  
  		rtl9602c_wan_mac(wmac, ndev->dev_addr);
  		eth_hw_addr_set(ep->wan_ndev, wmac);
@@ -6822,7 +7127,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  
  /* ===== M2: G.988 OMCI responder + upstream OMCC TX ...
-@@ -971,6 +1157,7 @@ static unsigned int txd_take_slot(struct rtl9602c_eth *ep, struct sk_buff *skb,
+@@ -971,6 +1261,7 @@ static unsigned int txd_take_slot(struct rtl9602c_eth *ep, struct sk_buff *skb,
  	ep->tx_skb[i] = skb;		/* the LAN ring reclaim frees it */
  	ep->tx_buf_dma[i] = da;
  	ep->tx_buf_len[i] = len;
@@ -6830,7 +7135,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	ep->tx_ring[i].addr = da | DMA_BUS_WINDOW;
  	return i;
  }
-@@ -1030,7 +1217,7 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
+@@ -1030,7 +1321,7 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
  	spin_lock_irqsave(&ep->tx_lock, flags);
  	/* The GPON driver calls in from ITS OWN timer/softirq, so the ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 57. */
@@ -6839,7 +7144,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  		dma_unmap_single(ep->dev, da, len, DMA_TO_DEVICE);
  		dev_kfree_skb_any(skb);
-@@ -1105,32 +1292,60 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
+@@ -1105,32 +1396,60 @@ static int rtl9602c_eth_omci_xmit_ring0(struct rtl9602c_eth *ep, const u8 *omci,
  	return 0;
  }
  
@@ -6848,7 +7153,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +static bool hg1_omci_packet_policy(const struct rtl9602c_eth *ep)
 +{
 +	return ep->rx_binding_required &&
-+	       (!READ_ONCE(hg1_vlan_passthrough) || rtl9602c_pon_call(luna_gpon_packet_wire_mode, false));
++	       (!hg1_raw_tags() || rtl9602c_pon_call(luna_gpon_packet_wire_mode, false));
 +}
 +
 +static bool rtl9602c_packet_write(u8 *frame, unsigned int *length,
@@ -6910,7 +7215,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1141,7 +1356,17 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1141,7 +1460,17 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
  				   TX_RING_SIZE, OMCI_RESV)) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
@@ -6929,7 +7234,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		dev_kfree_skb_any(skb);
  		ndev->stats.tx_dropped++;
  		return NETDEV_TX_OK;
-@@ -1151,7 +1376,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1151,7 +1480,8 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  	if (i == tx_eor_slot(ep))
  		word0 |= D_EOR;
  	ep->tx_ring[i].opts2 = rtl9602c_omci_txd_word2(0);	/* stock cputag|efid */
@@ -6939,7 +7244,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	ep->tx_ring[i].opts4 = 0;
  	txd_publish(ep, i, word0, true);   /* WAN: the throughput A/B may skip it */
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
-@@ -1164,7 +1390,18 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
+@@ -1164,7 +1494,20 @@ static netdev_tx_t rtl9602c_eth_wan_xmit(struct sk_buff *skb, struct net_device
  static int rtl9602c_eth_wan_open(struct net_device *ndev)
  {
  	struct rtl9602c_eth *ep = *(struct rtl9602c_eth **)netdev_priv(ndev);
@@ -6953,12 +7258,14 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +		return -ESHUTDOWN;
 +	if (READ_ONCE(ep->recovery_error))
 +		return READ_ONCE(ep->recovery_error);
++	if (READ_ONCE(ep->hg1_policy_incomplete))
++		return -EIO;
 +	if (READ_ONCE(ep->in_recovery))
 +		return -EBUSY;
  	/* Set the WAN identity the OLT/ISP uses to recognise this ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 128. */
  	/* An assigned MAC (an ISP's original ONU, cloned: operator 2026-10-22) is kept across ifup; the
-@@ -1175,20 +1412,33 @@ static int rtl9602c_eth_wan_open(struct net_device *ndev)
+@@ -1175,20 +1518,33 @@ static int rtl9602c_eth_wan_open(struct net_device *ndev)
  		rtl9602c_wan_mac(wmac, ep->ndev->dev_addr);
  		eth_hw_addr_set(ndev, wmac);
  	}
@@ -6995,7 +7302,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	return rc;
  }
  
-@@ -1260,7 +1510,7 @@ static int rtl9602c_eth_omci_xmit(struct rtl9602c_eth *ep, const u8 *omci,
+@@ -1260,7 +1616,7 @@ static int rtl9602c_eth_omci_xmit(struct rtl9602c_eth *ep, const u8 *omci,
  	}
  
  	spin_lock_irqsave(&ep->tx_lock, flags);
@@ -7004,7 +7311,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  		dma_unmap_single(ep->dev, da, len, DMA_TO_DEVICE);
  		dev_kfree_skb_any(skb);
-@@ -1363,13 +1613,15 @@ EXPORT_SYMBOL(rtl9602c_eth_omci_selftest);
+@@ -1363,13 +1719,15 @@ EXPORT_SYMBOL(rtl9602c_eth_omci_selftest);
  
  /* OMCI (ITU-T G.988): THE RESPONDER IS THE COMMON CORE'S; ...
   * dev/MEASURED-rtl9602c_eth.c.md sec 67. */
@@ -7021,7 +7328,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  	if (rc)
  		ep->dbg_omci_unhandled++;
-@@ -1379,17 +1631,55 @@ static void rtl9602c_eth_omci_input(struct rtl9602c_eth *ep, const u8 *msg,
+@@ -1379,17 +1737,55 @@ static void rtl9602c_eth_omci_input(struct rtl9602c_eth *ep, const u8 *msg,
   * dev/MEASURED-rtl9602c_eth.c.md sec 68. */
  void rtl9602c_eth_omci_set_optical(s16 rx_level, s16 tx_level)
  {
@@ -7079,7 +7386,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int budget,
  			   bool napi_ctx)
  {
-@@ -1398,14 +1688,36 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1398,14 +1794,36 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  	while (rx_done < budget) {
  		unsigned int i = q->head;
@@ -7119,7 +7426,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		ep->dbg_filled++;		/* HW handed this descriptor back */
  
  		/* Secure the REPLACEMENT before consuming the frame: every arm
-@@ -1413,7 +1725,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1413,7 +1831,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  		fresh = luna_rx_alloc(ndev, ep->dev, RX_BUF_SIZE, &fresh_dma);
  		if (!fresh) {
  			ndev->stats.rx_dropped++;
@@ -7128,7 +7435,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  			q->head = (i + 1) % q->n;
  			rx_done++;
  			continue;
-@@ -1421,24 +1733,37 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1421,24 +1839,37 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  
  		/* A frame longer than one buffer spans several descriptors; only a
  		 * whole one (first AND last segment) is a frame, as stock drops the rest. */
@@ -7176,7 +7483,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  			/* DS OMCI on the OMCC. Capture for /proc, then hand the raw G.988
  			 * message (prefix stripped) to the responder. */
  			ep->dbg_omci_rx++;
-@@ -1447,16 +1772,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1447,16 +1878,15 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			       min_t(unsigned int, fr.len, sizeof(ep->dbg_omci_rxbuf)));
  			rtl9602c_eth_omci_input(ep, skb->data + fr.off, fr.len);
  			dev_kfree_skb_any(skb);
@@ -7201,7 +7508,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  			ep->dbg_good++;
  			/* Capture the raw frame (prefix included) for /proc diag; the frame itself
-@@ -1465,22 +1789,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1465,22 +1895,13 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  			memcpy(ep->dbg_rxbuf, skb->data,
  			       min_t(unsigned int, fr.off + fr.len, sizeof(ep->dbg_rxbuf)));
  			eth_rx_frame_put(skb, &fr);
@@ -7228,7 +7535,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  					ep->host_port = sp;
  				/* DS-OFFER diag (find why the WAN DHCP OFFER misses gpon0):
  				 * log any DHCP-to-client (UDP dst port 68) DS frame + where
-@@ -1492,12 +1807,40 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1492,12 +1913,40 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  				    dst[23] == 0x11 &&
  				    dst[36] == 0x00 && dst[37] == 0x44)
  					pr_info("rtl9602c-eth: DHCP-DS sp=%u opts3=%08x dst=%pM -> %s\n",
@@ -7267,12 +7574,12 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +						dev_kfree_skb_any(skb);
 +						goto rx_rearm;
 +					}
-+				} else if (!READ_ONCE(hg1_vlan_passthrough))
++				} else if (!hg1_raw_tags())
 +					rtl9602c_pon_notify(luna_mcast_untag, skb, rdev);
  			}
  			if (!netif_running(rdev)) {
  				rdev->stats.rx_dropped++;
-@@ -1517,8 +1860,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
+@@ -1517,8 +1966,7 @@ static int rtl9602c_eth_rx(struct rtl9602c_eth *ep, struct rtl9602c_rxq *q, int
  		}
  rx_rearm:
  		/* hand the slot back to HW with the buffer secured above */
@@ -7282,7 +7589,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		q->head = (i + 1) % q->n;
  		rx_done++;
  	}
-@@ -1552,6 +1894,9 @@ static void rtl9602c_eth_tx_rekick(struct rtl9602c_eth *ep)
+@@ -1552,6 +2000,9 @@ static void rtl9602c_eth_tx_rekick(struct rtl9602c_eth *ep)
  
  	/* Park detection keys on the OLDEST PENDING descriptor (dirty ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 77. */
@@ -7292,7 +7599,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	if (ep->tx_head != ep->tx_dirty &&
  	    (ep->tx_ring[tx_slot(ep, ep->tx_dirty)].opts1 & D_OWN)) {
  		parked = true;
-@@ -1617,6 +1962,11 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
+@@ -1617,6 +2068,11 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
  
  	if (work < budget && napi_complete_done(napi, work)) {
@@ -7304,7 +7611,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		/* Re-arm. W1C-ack any status latched while masked FIRST so we do
  		 * not immediately re-fire on a stale bit, THEN set the mask bits. */
  		iowrite16(ioread16(ep->base + R_ISR), ep->base + R_ISR);
-@@ -1628,6 +1978,7 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
+@@ -1628,6 +2084,7 @@ static int rtl9602c_eth_napi_poll(struct napi_struct *napi, int budget)
  			ep->dbg_rx_repoll++;
  			napi_schedule(napi);
  		}
@@ -7312,7 +7619,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	}
  	return work;
  }
-@@ -1677,6 +2028,7 @@ static int rtl9602c_eth_alloc_rings(struct rtl9602c_eth *ep)
+@@ -1677,6 +2134,7 @@ static int rtl9602c_eth_alloc_rings(struct rtl9602c_eth *ep)
  		struct rtl9602c_rxq *q = &ep->rxq[i];
  
  		q->head = 0;
@@ -7320,7 +7627,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		q->ring = dma_alloc_coherent(ep->dev, q->n * sizeof(struct rx_desc), &q->ring_dma,
  					     GFP_KERNEL);
  		if (!q->ring)
-@@ -1896,6 +2248,21 @@ static void rtl9602c_ipsel_cycle(void)
+@@ -1896,6 +2354,21 @@ static void rtl9602c_ipsel_cycle(void)
  	luna_ipsel_cycle_gmac0();
  }
  
@@ -7342,7 +7649,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  /* TX-DMA park recovery (process context, scheduled by the ...
   * dev/MEASURED-rtl9602c_eth.c.md sec 84. */
  static void rtl9602c_eth_recover_work(struct work_struct *work)
-@@ -1906,39 +2273,57 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1906,39 +2379,63 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  	unsigned long flags;
  	unsigned int i, k;
  	bool use_rst = !!recover_rst;	/* snapshot: param is runtime-writable */
@@ -7356,6 +7663,12 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +	ret = rtl9602c_nic_reset_begin();
 +	if (ret) {
 +		netdev_warn(ndev, "TX recovery waits for offload retirement (%d)\n", ret);
++		return;
++	}
++	/* A policy rollback may have failed while recovery waited for the
++	 * optical owner. Keep the optical admission hold for the retry. */
++	if (READ_ONCE(ep->hg1_policy_incomplete)) {
++		rtl9602c_nic_reset_done(false);
 +		return;
 +	}
 +	/* Both netdevices and the GPON timer share these rings. Close their
@@ -7415,7 +7728,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	} else {
  		rtl9602c_ipsel_cycle();
  	}
-@@ -1975,7 +2360,7 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1975,7 +2472,7 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  		struct rtl9602c_rxq *q = &ep->rxq[k];
  
  		for (i = 0; i < q->n; i++)
@@ -7424,7 +7737,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		q->head = 0;
  	}
  	wmb();				/* ring state before the engine restart */
-@@ -1985,15 +2370,21 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
+@@ -1985,15 +2482,21 @@ static void rtl9602c_eth_recover_work(struct work_struct *work)
  	ep->stall_since = 0;
  	spin_unlock_irqrestore(&ep->tx_lock, flags);
  	if (!use_rst)
@@ -7452,7 +7765,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  
  /* gpon_pbo_init() — re-run the gpon driver's full PON ...
-@@ -2120,15 +2511,21 @@ static int rtl9602c_uboot_swcore_bringup(struct rtl9602c_eth *ep)
+@@ -2120,15 +2623,21 @@ static int rtl9602c_uboot_swcore_bringup(struct rtl9602c_eth *ep)
  static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  {
  	struct net_device *ndev = ep->ndev;
@@ -7476,7 +7789,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	ep->closing = false;
  	ep->stall_since = 0;
  
-@@ -2147,7 +2544,8 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2147,7 +2656,8 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  			goto fail;
  		/* Faithful full stock-equivalent datapath init, in stock ...
  		 * dev/MEASURED-rtl9602c_eth.c.md sec 135. */
@@ -7486,7 +7799,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		rtl9602c_hw_program(ep);
  		rtl9602c_tx_align(ep);	/* fresh engine: CDO=0 -> rot 0 */
  		/* SAME-BOARD DIFF FIX (stock-WORKING vs ours-BROKEN): the ...
-@@ -2170,13 +2568,14 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2170,13 +2680,14 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  		}
  		/* Re-establish the FULL PON US/DS-NIC datapath against the ...
  		 * dev/MEASURED-rtl9602c_eth.c.md sec 95. */
@@ -7502,7 +7815,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	ep_wr(ep, R_TxFDP1, ep->tx_ring_dma | DMA_BUS_WINDOW);
  	/* TxCDO is NOT writable on the live inherited engine — do not ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 98. */
-@@ -2229,7 +2628,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
+@@ -2229,7 +2740,9 @@ static int rtl9602c_eth_hw_start(struct rtl9602c_eth *ep)
  	rtl9602c_tx_align(ep);	/* SW producer -> live engine position (CDO) */
  
  hw_ready:
@@ -7513,7 +7826,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  	napi_enable(&ep->napi);
  	/* Clear any IRQ status latched during bring-up before unmasking the line. */
-@@ -2252,7 +2653,7 @@ hw_ready:
+@@ -2252,7 +2765,7 @@ hw_ready:
  		  jiffies + ((ep->irq > 0) ? REKICK_INTERVAL : POLL_INTERVAL));
  
  	ep->hw_up = true;
@@ -7522,7 +7835,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	return 0;
  
  fail:
-@@ -2266,8 +2667,23 @@ fail:
+@@ -2266,8 +2779,23 @@ fail:
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
  	}
  	rtl9602c_hw_stop(ep);
@@ -7547,7 +7860,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	netdev_err(ndev,
  		   "switch bring-up failed (%d): eth0 stays DOWN rather than up on a half-programmed fabric\n",
  		   ret);
-@@ -2278,7 +2694,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
+@@ -2278,7 +2806,16 @@ static int rtl9602c_eth_open(struct net_device *ndev)
  {
  	struct rtl9602c_eth *ep = netdev_priv(ndev);
  	int ret;
@@ -7557,12 +7870,14 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +		return -ESHUTDOWN;
 +	if (READ_ONCE(ep->recovery_error))
 +		return READ_ONCE(ep->recovery_error);
++	if (READ_ONCE(ep->hg1_policy_incomplete))
++		return -EIO;
 +	if (READ_ONCE(ep->in_recovery))
 +		return -EBUSY;
  	if (!ep->hw_up) {
  		ret = rtl9602c_eth_hw_start(ep);
  		if (ret)
-@@ -2286,8 +2709,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
+@@ -2286,8 +2823,14 @@ static int rtl9602c_eth_open(struct net_device *ndev)
  		luna_mib_phy_reapply(ndev);
  		luna_loop_start(ep->loop);
  	}
@@ -7577,7 +7892,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	return 0;
  }
  
-@@ -2318,6 +2747,12 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2318,6 +2861,12 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  	/* tx_lock taken first so the ring-full test precedes any skb ...
  	 * dev/MEASURED-rtl9602c_eth.c.md sec 137. */
  	spin_lock_irqsave(&ep->tx_lock, flags);
@@ -7590,7 +7905,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	if (luna_gmac_tx_ring_full(ep->tx_head, ep->tx_dirty,
  				   TX_RING_SIZE, OMCI_RESV)) {
  		spin_unlock_irqrestore(&ep->tx_lock, flags);
-@@ -2363,6 +2798,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2363,6 +2912,7 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  	ep->tx_buf_dma[i] = da;
  	ep->tx_buf_len[i] = len;
  
@@ -7598,19 +7913,19 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	ep->tx_ring[i].addr = da | DMA_BUS_WINDOW;	/* TX desc.addr bus window |= 0x20000000 */
  	/* Program the descriptor cpu-tag so the GMAC inserts a cpu-tag carrying a
  	 * NON-ZERO egress portmask; the switch (TAG_AWARE) parses it and directs
-@@ -2409,6 +2845,46 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
+@@ -2409,6 +2959,100 @@ static netdev_tx_t rtl9602c_eth_xmit(struct sk_buff *skb,
  #include "rtl9602c_ipmc.c"
  #endif
  
 +#include "hg1_offload_retire.inc"
 +
-+static int hg1_passthrough_set(const char *val, const struct kernel_param *kp)
++static int hg1_change_mode(enum hg1_datapath_mode mode)
 +{
 +	struct rtl9602c_eth *ep;
-+	bool enable;
-+	int ret = kstrtobool(val, &enable);
-+	if (ret)
-+		return ret;
++	enum hg1_datapath_mode previous;
++	bool fabric_up;
++	int ret, restored = 0;
++
 +	if (!of_machine_is_compatible("tenda,hg1"))
 +		return -EOPNOTSUPP;
 +	rtnl_lock();
@@ -7623,16 +7938,48 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +		ret = -EBUSY;
 +		goto out;
 +	}
++	previous = READ_ONCE(hg1_mode);
++	if (READ_ONCE(ep->terminal) || READ_ONCE(ep->in_recovery) ||
++	    READ_ONCE(ep->recovery_error)) {
++		ret = -EBUSY;
++		goto out;
++	}
++	if (previous == mode && !ep->hg1_policy_incomplete) {
++		ret = 0;
++		goto out;
++	}
++	fabric_up = READ_ONCE(ep->hw_up);
++	if (fabric_up) {
++		/* Both netdevs can be down while the GMAC is still serving OMCI.
++		 * Stop optical FSM register updates across this switch transaction. */
++		ret = rtl9602c_pon_call(luna_gpon_nic_reset_begin, 0);
++		if (ret)
++			goto out;
++	}
 +#ifdef CONFIG_GPON_FLOW_OFFLOAD
 +	mutex_lock(&rtl9602c_l34_tc_mutex);
 +	ret = rtl9602c_l34_retire_edge(ep);
-+	mutex_unlock(&rtl9602c_l34_tc_mutex);
 +#else
 +	ret = rtl9602c_l34_quiesce(&ep->l34);
 +#endif
++	if (fabric_up && !ret) {
++		ret = rtl9602c_sw_vlan_policy(ep, mode, true);
++		if (ret)
++			restored = rtl9602c_sw_vlan_policy(ep, previous, true);
++		WRITE_ONCE(ep->hg1_policy_incomplete, restored != 0);
++	}
++#ifdef CONFIG_GPON_FLOW_OFFLOAD
++	mutex_unlock(&rtl9602c_l34_tc_mutex);
++#endif
 +	if (!ret) {
-+		WRITE_ONCE(*(bool *)kp->arg, enable);
-+		rtl9602c_pon_notify(luna_gpon_packet_enable, !enable);
++		WRITE_ONCE(hg1_mode, mode);
++		rtl9602c_pon_notify(luna_gpon_packet_enable, mode == HG1_MANAGED);
++	}
++	if (fabric_up) {
++		if (ep->hg1_policy_incomplete)
++			rtl9602c_pon_notify(luna_gpon_nic_reset_abort);
++		else
++			rtl9602c_pon_notify(luna_gpon_nic_reset_end);
 +	}
 +out:
 +#if IS_MODULE(CONFIG_LUNA_GPON)
@@ -7642,10 +7989,32 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +	return ret;
 +}
 +
++static int hg1_mode_set(const char *val, const struct kernel_param *kp)
++{
++	if (sysfs_streq(val, "managed"))
++		return hg1_change_mode(HG1_MANAGED);
++	if (sysfs_streq(val, "manual"))
++		return hg1_change_mode(HG1_MANUAL);
++	if (sysfs_streq(val, "passthrough"))
++		return hg1_change_mode(HG1_PASSTHROUGH);
++	return -EINVAL;
++}
++
++static int hg1_passthrough_set(const char *val, const struct kernel_param *kp)
++{
++	bool enable;
++	int ret;
++
++	if (sysfs_streq(val, "manual"))
++		return hg1_change_mode(HG1_MANUAL);
++	ret = kstrtobool(val, &enable);
++	return ret ? ret : hg1_change_mode(enable ? HG1_PASSTHROUGH : HG1_MANAGED);
++}
++
  static const struct net_device_ops rtl9602c_eth_netdev_ops = {
  #ifdef CONFIG_GPON_FLOW_OFFLOAD
  	.ndo_setup_tc		= rtl9602c_l34_setup_tc,
-@@ -2439,6 +2915,8 @@ static ssize_t rtl9602c_ethdump_write(struct file *f, const char __user *ubuf,
+@@ -2439,6 +3083,8 @@ static ssize_t rtl9602c_ethdump_write(struct file *f, const char __user *ubuf,
  	verb[cnt] = '\0';
  	if (strncmp(verb, "omci_inject", 11))
  		return -EINVAL;
@@ -7654,7 +8023,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	/* Arm the GMAC OMCI state (CPUTAGCR=0x901eff04, the cpu-tag trap + routing) as
  	 * the OLT-driven path would via gpon_install_omcc -> set_omci_sid. Without the
  	 * OLT the GMAC sits at the non-OMCI 0x981aff04, so the self-test must arm it to
-@@ -2450,7 +2928,7 @@ static ssize_t rtl9602c_ethdump_write(struct file *f, const char __user *ubuf,
+@@ -2450,7 +3096,7 @@ static ssize_t rtl9602c_ethdump_write(struct file *f, const char __user *ubuf,
  		msg[2] = 0x2f;			/* MIB-Reset response (AK) */
  		msg[3] = 0x0a;			/* DevID baseline */
  		msg[4] = 0x00; msg[5] = 0x02;	/* ME ONU-data */
@@ -7663,7 +8032,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		rtl9602c_eth_omci_xmit(ep, msg, sizeof(msg));
  	}
  	return cnt;
-@@ -2462,9 +2940,16 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2462,9 +3108,16 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  	unsigned int i, own = 0, hwfilled = 0;
  
  	if (!ep) { seq_puts(m, "no device\n"); return 0; }
@@ -7683,7 +8052,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		return 0;
  	}
  
-@@ -2479,6 +2964,15 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2479,6 +3132,15 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  		   ep->rxq[0].head, ep->dbg_rx_repoll, ep->ctl_ring_on, ep->dbg_ctl_rx);
  	seq_printf(m, "last RX frame (pre-pull, len=%u): %*ph\n",
  		   ep->dbg_rxlen, (int)sizeof(ep->dbg_rxbuf), ep->dbg_rxbuf);
@@ -7699,7 +8068,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	seq_printf(m, "omci: trap=%u rx=%u lastlen=%u msg=%*ph\n",
  		   ep->omci_trap_on, ep->dbg_omci_rx, ep->dbg_omci_rxlen,
  		   (int)sizeof(ep->dbg_omci_rxbuf), ep->dbg_omci_rxbuf);
-@@ -2490,9 +2984,9 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
+@@ -2490,9 +3152,9 @@ static int rtl9602c_ethdump_show(struct seq_file *m, void *v)
  	 * is corruption on a well-framed PDU, and one figure for both would make
  	 * a broken reassembler read as a noisy fibre. */
  	{
@@ -7711,7 +8080,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  		seq_printf(m, "omci_rx_drop: bad_mic=%u runt=%u\n", bad_mic, runt);
  	}
  	{
-@@ -2650,13 +3144,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
+@@ -2650,13 +3312,37 @@ static int rtl9602c_eth_omci_send(void *cookie, const u8 *msg, unsigned int len)
  	return rtl9602c_eth_omci_xmit(cookie, msg, len);
  }
  
@@ -7750,7 +8119,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  
  /* Gate ONE copper port: down = its MAC link forced down and its PHY powered
-@@ -2788,7 +3306,7 @@ static int rtl9602c_uni_admin_set(void *cookie, unsigned int port, bool locked)
+@@ -2788,7 +3474,7 @@ static int rtl9602c_uni_admin_set(void *cookie, unsigned int port, bool locked)
  static void rtl9602c_eth_omci_release(void *cookie)
  {
  	WRITE_ONCE(g_ep, NULL);
@@ -7759,7 +8128,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  }
  
  static int rtl9602c_loop_gate(struct net_device *ndev, unsigned int port, bool down)
-@@ -2809,6 +3327,91 @@ static const struct luna_loop_ops rtl9602c_loop_ops = {
+@@ -2809,6 +3495,91 @@ static const struct luna_loop_ops rtl9602c_loop_ops = {
  	.gate	= rtl9602c_loop_gate,
  };
  
@@ -7813,7 +8182,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +		ret = -ENODEV;
 +		goto out;
 +	}
-+	if (rtl9602c_pon_present()) {
++	if (rtl9602c_pon_present() || ep->hg1_policy_incomplete) {
 +		ret = -EBUSY;
 +		goto out;
 +	}
@@ -7826,7 +8195,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +		goto out;
 +
 +	ops->luna_omci_set_wan_mac(ep->wan_ndev->dev_addr);
-+	ops->luna_gpon_packet_enable(ep->rx_binding_required && !READ_ONCE(hg1_vlan_passthrough));
++	ops->luna_gpon_packet_enable(ep->rx_binding_required && !hg1_raw_tags());
 +	/* The first poll can run inside start(). Preserve the VLAN isolation
 +	 * already programmed by Ethernet if the fabric was started earlier. */
 +	ops->luna_gpon_vlan_filter_ok(ep->hw_up && ep->pon_vlan_filter_ok);
@@ -7851,7 +8220,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  static int rtl9602c_eth_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
-@@ -2831,7 +3434,25 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2831,7 +3602,25 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  	ep->ndev = ndev;
  	ep->dev = dev;
  	spin_lock_init(&ep->tx_lock);
@@ -7871,13 +8240,13 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
 +			return dev_err_probe(dev, ret, "could not hold the optical transmitter off\n");
 +	}
 +#endif
-+	rtl9602c_pon_notify(luna_gpon_packet_enable, ep->rx_binding_required && !READ_ONCE(hg1_vlan_passthrough));
++	rtl9602c_pon_notify(luna_gpon_packet_enable, ep->rx_binding_required && !hg1_raw_tags());
 +	ep->l34.inhibited = ep->offload_managed;
 +	ep->offload_error = -EAGAIN;
  
  	ep->base = devm_platform_ioremap_resource(pdev, 0);
  	if (IS_ERR(ep->base))
-@@ -2848,8 +3469,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2848,8 +3637,9 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  	}
  	ep->rxq[0].skb = ep->rx_skb;
  	ep->rxq[0].buf_dma = ep->rx_buf_dma;
@@ -7888,7 +8257,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	/* The board's own WAN MAC offset from its stock (X100DG: LAN+1). */
  	of_property_read_u32(dev->of_node, "realtek,wan-mac-offset", &wan_mac_offset);
  
-@@ -2920,10 +3542,10 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2920,10 +3710,10 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			/* The COMMON lifecycle owns the cookie map and the entry; ...
  			 * dev/MEASURED-rtl9602c_eth.c.md sec 118. */
  			ep->fo = gpon_flow_offload_new(&rtl9602c_l34_flow_ops, ep);
@@ -7903,7 +8272,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  			}
  			if (!ep->fo) {
  				dev_warn(dev, "L34: the common TC lifecycle could not be created; software forwarding\n");
-@@ -2936,10 +3558,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2936,10 +3726,12 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			}
  			/* the flowdump node renders the lifecycle's own diag line */
  			ep->l34.fo = ep->fo;
@@ -7920,7 +8289,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  #endif
  		}
  	}
-@@ -2965,18 +3589,24 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -2965,18 +3757,24 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  		ep->irq = -1;
  	netif_napi_add(ndev, &ep->napi, rtl9602c_eth_napi_poll);
  
@@ -7949,7 +8318,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  
  	dev_info(dev, "RTL9602C NIC at %pR, MAC %pM (inherited IO_CMD %08x)\n",
  		 platform_get_resource(pdev, IORESOURCE_MEM, 0),
-@@ -3002,7 +3632,7 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -3002,7 +3800,7 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  			 * changes once rtk_factory provisions the real board MAC onto eth0. */
  			rtl9602c_wan_mac(wmac, ndev->dev_addr);
  			eth_hw_addr_set(wan, wmac);
@@ -7958,7 +8327,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  			netif_carrier_off(wan);
  			if (devm_register_netdev(dev, wan) == 0)
  				ep->wan_ndev = wan;
-@@ -3013,6 +3643,11 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
+@@ -3013,6 +3811,11 @@ static int rtl9602c_eth_probe(struct platform_device *pdev)
  
  	ep->omci_mds = (u8)omci_mds_seed;	/* poison seed: fail the OLT's ME2 audit so a warm
  						 * re-admit re-provisions (we hold no persistent MIB) */
@@ -7970,7 +8339,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  	proc_create("ethdump", 0644, NULL, &rtl9602c_ethdump_pops);
  	return 0;
  }
-@@ -3025,9 +3660,11 @@ MODULE_DEVICE_TABLE(of, rtl9602c_eth_of_match);
+@@ -3025,9 +3828,11 @@ MODULE_DEVICE_TABLE(of, rtl9602c_eth_of_match);
  
  static struct platform_driver rtl9602c_eth_driver = {
  	.probe	= rtl9602c_eth_probe,
@@ -7983,7 +8352,7 @@ index 9918a814b5c344dab1ff32f6974a4477ea7d5b46..b67fd16471336782f49e486aaa938c41
  };
  module_platform_driver(rtl9602c_eth_driver);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c
-index 3edcb13fef36d676842908d178bf0d2abed7ea5b..3f98fff2ae2d97967dc69c043ade1664fbc1d752 100644
+index 3edcb13fef36d676842908d178bf0d2abed7ea5b..3183bc076b96e4455817c9676757fecdb1454a3e 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_ipmc.c
 @@ -11,8 +11,7 @@
@@ -8047,7 +8416,7 @@ index 3edcb13fef36d676842908d178bf0d2abed7ea5b..3f98fff2ae2d97967dc69c043ade1664
 +	 * unicast installs and GPON withdrawal, after that snapshot is released. */
 +	mutex_lock(&rtl9602c_l34_tc_mutex);
 +	if (m->uncertain || rtl9602c_l34_programming_blocked(&ep->l34) ||
-+	    READ_ONCE(hg1_vlan_passthrough) ||
++	    hg1_raw_tags() ||
 +	    (ep->offload_managed && !rtl9602c_pon_call(luna_gpon_data_ready, false))) {
 +		m->why = "GPON service resources are unavailable";
 +		n_sg = 0;
@@ -8091,10 +8460,10 @@ index 3edcb13fef36d676842908d178bf0d2abed7ea5b..3f98fff2ae2d97967dc69c043ade1664
  {
  }
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
-index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea0c3c42ce 100644
+index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..a7248d68aadb3c141fab1244591f772d944d29fa 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
-@@ -19,6 +19,7 @@
+@@ -19,12 +19,14 @@
  #include <linux/bug.h>
  #include <linux/delay.h>
  #include <linux/jiffies.h>
@@ -8102,7 +8471,14 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  #include "rtl9602c_l34_logic.h"	/* hoisted logic */
  #include <linux/errno.h>
  #include <linux/proc_fs.h>
-@@ -45,6 +46,8 @@ static inline void l34_wr(struct rtl9602c_l34 *l, u32 off, u32 val)
+ #include <linux/seq_file.h>
+ #include <linux/string.h>
+ #include <linux/uaccess.h>
++#include <net/arp.h>
+ 
+ #include "luna_l34_acc.h"
+ #include "luna_gpon_nic.h"
+@@ -45,6 +47,8 @@ static inline void l34_wr(struct rtl9602c_l34 *l, u32 off, u32 val)
  	writel(val, l->sw + off);
  }
  
@@ -8111,7 +8487,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  /* l34_field_get() moved to rtl9602c_l34_logic.c (flowcore, ...
   * dev/MEASURED-rtl9602c_l34.c.md sec 1. */
  /* ★ THE BODY MOVED TO FAMILY TIER, 2026-09-16 (luna_l34_acc.h).  This is the ONE
-@@ -90,12 +93,22 @@ static int l34_prog_wr(void *ctx, u8 tbl, u16 idx, const u32 *w, unsigned int n)
+@@ -90,12 +94,22 @@ static int l34_prog_wr(void *ctx, u8 tbl, u16 idx, const u32 *w, unsigned int n)
  
  /* Enable the L34 NAT engine. DEFERRED from init: writing the ...
   * dev/MEASURED-rtl9602c_l34.c.md sec 3. */
@@ -8137,7 +8513,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  
  	v = l34_rd(l, L34_SWTCR0);
  	v &= ~(0x3u << L34_SWTCR0_NATMODE_SH);
-@@ -131,9 +144,13 @@ static void l34_engine_on(struct rtl9602c_l34 *l)
+@@ -131,9 +145,13 @@ static void l34_engine_on(struct rtl9602c_l34 *l)
  	l34_wr(l, L34_HSBA_CTRL, v);
  #endif
  
@@ -8153,7 +8529,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  }
  
  int rtl9602c_l34_init(struct rtl9602c_l34 *l, void __iomem *sw)
-@@ -254,8 +271,11 @@ int rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f)
+@@ -254,8 +272,11 @@ int rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f)
  	in_bucket  = l34_hash_in(is_tcp, f->nat_sip, f->nat_sport);
  
  	mutex_lock(&l->lock);
@@ -8167,7 +8543,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  
  	naptr_idx = l34_free_way(l, L34_TBL_NAPTR_IN, in_bucket, L34_WORDS_NAPTR_IN,
  				 L34_NAPTR_VALID_LSP, L34_NAPTR_VALID_W);
-@@ -280,6 +300,7 @@ int rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f)
+@@ -280,6 +301,7 @@ int rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f)
  	f->out_owned = f->in_owned = true;
  	l34_naptr_encode(naptr, f->orig_sip, f->orig_sport, f->egress_netif,
  			 f->nat_sport, is_tcp);
@@ -8175,17 +8551,43 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	ret = l34_tbl_write(l, L34_TBL_NAPTR_IN, naptr_idx, naptr, L34_WORDS_NAPTR_IN);
  	if (ret)
  		goto out;
-@@ -519,7 +540,8 @@ static int l34_neigh_del(struct rtl9602c_l34 *l, struct l34_flow *f)
+@@ -514,13 +536,32 @@ static int l34_neigh_del(struct rtl9602c_l34 *l, struct l34_flow *f)
+ 	ret = l34_neigh_clear(l, f->hw_index);
+ 	if (ret)
+ 		return ret;
+-	memset(n, 0, sizeof(*n));
++	if (n->watch_ifindex) {
++		unsigned long flags;
++
++		raw_spin_lock_irqsave(&l->lookup_lock, flags);
++		memset(n, 0, sizeof(*n));
++		raw_spin_unlock_irqrestore(&l->lookup_lock, flags);
++	} else {
++		memset(n, 0, sizeof(*n));
++	}
+ 	f->neigh_owned = false;
  	return 0;
  }
  
 -static int l34_neigh_add(struct rtl9602c_l34 *l, struct l34_flow *f,
+-			 u32 ip, const u8 *mac)
++/* A managed owner subscribes before the final ARP check. A MAC change or
++ * deletion after this check closes master lookup in the atomic notifier. */
++static bool l34_peer_mac(const struct neighbour *peer, u8 *mac)
++{
++	if (READ_ONCE(peer->dead) || !(READ_ONCE(peer->nud_state) & NUD_VALID))
++		return false;
++	neigh_ha_snapshot((char *)mac, peer, peer->dev);
++	return is_valid_ether_addr(mac);
++}
++
 +/* The TC caller is absent when RTL9602C_FLOWOFFLOAD is disabled. */
 +static int __maybe_unused l34_neigh_add(struct rtl9602c_l34 *l, struct l34_flow *f,
- 			 u32 ip, const u8 *mac)
++			 u32 ip, const u8 *mac, struct neighbour *peer)
  {
  	u32 w[L34_WORDS_L2UC] = {}, arp[L34_WORDS_ARP] = {};
-@@ -528,11 +550,16 @@ static int l34_neigh_add(struct rtl9602c_l34 *l, struct l34_flow *f,
+ 	struct l34_neigh *n;
+@@ -528,11 +569,16 @@ static int l34_neigh_add(struct rtl9602c_l34 *l, struct l34_flow *f,
  	bool moving = false;
  	int l2idx, ret;
  
@@ -8203,7 +8605,39 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	for (i = 0; i < ARRAY_SIZE(l->lan_neigh); i++) {
  		n = &l->lan_neigh[i];
  		if (!n->users || n->ip != ip)
-@@ -661,7 +688,7 @@ static int l34_cf_wan_setup(struct rtl9602c_l34 *l, u8 idx)
+@@ -543,6 +589,11 @@ static int l34_neigh_add(struct rtl9602c_l34 *l, struct l34_flow *f,
+ 		ret = -ENOSPC;
+ 		if (n->users == 0xffff)
+ 			goto out;
++		if (peer && (n->watch_ifindex != peer->dev->ifindex ||
++			     !ether_addr_equal(n->mac, mac))) {
++			ret = -ESTALE;
++			goto out;
++		}
+ 		if (memcmp(n->mac, mac, 6)) {
+ 			slot = i;
+ 			moving = true;
+@@ -591,6 +642,19 @@ resolve:
+ 		f->neigh_owned = true;
+ 	}
+ 	memcpy(n->mac, mac, 6);
++	if (peer) {
++		unsigned long flags;
++		u8 current_mac[ETH_ALEN];
++
++		raw_spin_lock_irqsave(&l->lookup_lock, flags);
++		n->watch_ifindex = peer->dev->ifindex;
++		raw_spin_unlock_irqrestore(&l->lookup_lock, flags);
++		if (!l34_peer_mac(peer, current_mac) ||
++		    !ether_addr_equal(current_mac, mac)) {
++			ret = -ESTALE;
++			goto out;
++		}
++	}
+ 	n->arp_was_used = l34_field_get(w, L2UC_ARPUSED_LSP, L2UC_ARPUSED_W);
+ 	for (i = 0; i < ARRAY_SIZE(l->lan_neigh); i++)
+ 		if (l->lan_neigh[i].l2_pinned && l->lan_neigh[i].l2idx == l2idx)
+@@ -661,7 +725,7 @@ static int l34_cf_wan_setup(struct rtl9602c_l34 *l, u8 idx)
  
  int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
  			   const u8 *wan_mac, u32 gw_ip, const u8 *gw_mac,
@@ -8212,7 +8646,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  {
  	/* ★ THE PPPoE SLOT IS STEP 7, AND IT IS IN THE SAME ATOMIC PROGRAM AS
  	 * THE NEXT HOP THAT POINTS AT IT.  Writing them separately would leave a
-@@ -677,8 +704,14 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
+@@ -677,8 +741,14 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
  		return -ENODEV;
  	if (idx >= L34_EXTIP_SLOTS)	/* NAPTR EXTIP_IDX is only 3 bits wide */
  		return -EINVAL;
@@ -8227,7 +8661,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	/* The NETIF entry is a CLAIM: rewriting it under a live flow moves
  	 * that flow's egress without its owner ever being told. */
  	if (l34_has_owners(l)) {
-@@ -692,8 +725,11 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
+@@ -692,8 +762,11 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
  			goto out;
  		}
  	}
@@ -8241,7 +8675,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  
  	/* gateway dst MAC -> L2 unicast table; capture the assigned index. It
  	 * is an ALLOCATION, so it precedes the program rather than joining it. */
-@@ -714,6 +750,7 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
+@@ -714,6 +787,7 @@ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
  	l34_netif_encode(step[0].w, wan_mac, wan_ip,
  			 vlan ? vlan : SW_WAN_PVID);
  	l34_field_set(step[0].w, L34_NETIF_CTAG_LSP, L34_NETIF_CTAG_W, vlan != 0);
@@ -8249,7 +8683,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  
  	/* Lower-half WAN route via NEXTHOP[idx]. */
  	step[1].tbl = L34_TBL_L3ROUTE;
-@@ -817,14 +854,21 @@ int rtl9602c_l34_lan_setup(struct rtl9602c_l34 *l, u8 idx, u32 lan_ip,
+@@ -817,14 +891,21 @@ int rtl9602c_l34_lan_setup(struct rtl9602c_l34 *l, u8 idx, u32 lan_ip,
  	l34_rt_cpu_encode(step[2].w, lan_ip, idx);
  
  	mutex_lock(&l->lock);
@@ -8273,7 +8707,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	ret = l34_prog_run(step, ARRAY_SIZE(step), l34_prog_wr, l);
  out:
  	mutex_unlock(&l->lock);
-@@ -894,6 +938,10 @@ int rtl9602c_l34_wan_release(struct rtl9602c_l34 *l, bool core_empty)
+@@ -894,6 +975,10 @@ int rtl9602c_l34_wan_release(struct rtl9602c_l34 *l, bool core_empty)
  	if (!l->ready)
  		return -ENODEV;
  	mutex_lock(&l->lock);
@@ -8284,7 +8718,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	if (core_empty) {
  		unsigned int swept;
  
-@@ -921,6 +969,27 @@ out:
+@@ -921,6 +1006,27 @@ out:
  	return ret;
  }
  
@@ -8312,7 +8746,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  /* Program BOTH interface slots from one reading of the live ...
   * dev/MEASURED-rtl9602c_l34.c.md sec 7. */
  int rtl9602c_l34_provision(struct rtl9602c_l34 *l, const struct gpon_edge *e)
-@@ -930,7 +999,7 @@ int rtl9602c_l34_provision(struct rtl9602c_l34 *l, const struct gpon_edge *e)
+@@ -930,7 +1036,7 @@ int rtl9602c_l34_provision(struct rtl9602c_l34 *l, const struct gpon_edge *e)
  	l->provisioned = false;
  	ret = rtl9602c_l34_wan_setup(l, L34_NETIF_WAN, e->wan_ip, e->wan_mac,
  				     e->gw_ip, e->gw_mac, GMAC_PON_PORT,
@@ -8321,7 +8755,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  	if (ret)
  		return ret;
  	ret = rtl9602c_l34_lan_setup(l, L34_NETIF_LAN, e->lan_ip, e->lan_mac,
-@@ -973,7 +1042,7 @@ static ssize_t l34_proc_write(struct file *fp, const char __user *ub,
+@@ -973,7 +1079,7 @@ static ssize_t l34_proc_write(struct file *fp, const char __user *ub,
  			   &port, &vlan) != 16)
  			return -EINVAL;
  		ret = rtl9602c_l34_wan_setup(l, L34_NETIF_WAN, wip, wmac, gip, gmac,
@@ -8330,7 +8764,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  		pr_info("rtl9602c_l34: wan_setup -> %d\n", ret);
  	} else if (buf[0] == 'l') {
  		unsigned int prefix, vlan;
-@@ -1010,7 +1079,7 @@ static ssize_t l34_proc_write(struct file *fp, const char __user *ub,
+@@ -1010,7 +1116,7 @@ static ssize_t l34_proc_write(struct file *fp, const char __user *ub,
  		 * the source, which is how a reader (and l34_iface_safety's
  		 * ordering arm) checks that the write is held. */
  		ret = -EBUSY;
@@ -8339,7 +8773,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  			ret = l34_tbl_write(l, (enum l34_tbl)tbl, tidx, w,
  					    got - 2);
  		mutex_unlock(&l->lock);
-@@ -1066,7 +1135,7 @@ static void l34_proc_show_iface(struct seq_file *sf, struct rtl9602c_l34 *l)
+@@ -1066,7 +1172,7 @@ static void l34_proc_show_iface(struct seq_file *sf, struct rtl9602c_l34 *l)
  	unsigned int i;
  	u32 ip, v, mac_lo, mac_hi, valid;
  
@@ -8348,7 +8782,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  		seq_puts(sf, "engine off -- interface tables not read back\n");
  		return;
  	}
-@@ -1277,6 +1346,9 @@ static int l34_proc_show(struct seq_file *sf, void *v)
+@@ -1277,6 +1383,9 @@ static int l34_proc_show(struct seq_file *sf, void *v)
  	 * nothing installed printed `hits=0` and then dumped 1278 set bits. */
  	l34_hit_sweep(l);
  	seq_printf(sf, "provisioned %u\n", l->provisioned ? 1 : 0);
@@ -8359,7 +8793,7 @@ index 7fd23ceb57f84b0ab9f05ce8fc88a4e404689511..192a31b430a23813538ebc1fbf856fea
  		unsigned int nu, no, ni;
  
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
-index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4153c8b31 100644
+index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..af39b75d663c9b79f5fdfa391f53c581b5d405de 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
 @@ -26,6 +26,12 @@
@@ -8375,7 +8809,15 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4
  /* Indirect table-access block (byte offsets within the ...
   * dev/MEASURED-rtl9602c_l34.h.md sec 7. */
  #define L34_CMD			0x800100	/* command/trigger register */
-@@ -214,6 +220,7 @@ struct rtl9602c_ipmc {
+@@ -197,6 +203,7 @@ struct l34_flow {
+ };
+ 
+ struct l34_neigh {
++	int watch_ifindex; /* published IP/MAC protected by lookup_lock */
+ 	u32 ip;
+ 	u16 l2idx, users;
+ 	u8 mac[6];
+@@ -214,6 +221,7 @@ struct rtl9602c_ipmc {
  	struct ipmc_sg		sg[IPMC_GROUPS];
  	unsigned int		n_sg;
  	bool			lost;		/* an (S,G) did not fit: route nothing */
@@ -8383,7 +8825,7 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4
  	/* the sync work's own (one work item never runs twice at once) */
  	struct ipmc_sg		snap[IPMC_GROUPS];
  	u8			vif_kind[IPMC_VIFS];
-@@ -234,10 +241,13 @@ struct rtl9602c_ipmc {
+@@ -234,10 +242,13 @@ struct rtl9602c_ipmc {
  };
  
  struct rtl9602c_l34 {
@@ -8398,7 +8840,7 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4
  	bool		provisioned;	/* the interface tables hold real values */
  	struct gpon_edge edge;		/* ...and THESE are the values they hold */
  	/* ★ AN INVALID HARDWARE ROW MAY STILL HAVE A LIVE OR PENDING OWNER, so
-@@ -314,16 +324,24 @@ struct rtl9602c_l34 {
+@@ -314,16 +325,24 @@ struct rtl9602c_l34 {
  	struct rtl9602c_ipmc ipmc;
  };
  
@@ -8425,14 +8867,16 @@ index 227bcd986c9f1082a050ae6f895ed2e7b79004d9..9df31f940ec54fc8a4792d83a86f51a4
  int  rtl9602c_l34_flow_add(struct rtl9602c_l34 *l, struct l34_flow *f);
  int  rtl9602c_l34_flow_del(struct rtl9602c_l34 *l, struct l34_flow *f);
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
-index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d90606320 100644
+index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..8d5dbaf6b0ffea4f3b3577f9b3e52b33e16d0774 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c
-@@ -5,12 +5,75 @@
+@@ -5,12 +5,77 @@
  #include <linux/if_vlan.h>
  #include <linux/inetdevice.h>	/* in_ifaddr, the WAN address notifier */
  #include <net/flow_offload.h>	/* struct flow_cls_offload, the block cb type */
 +#include <net/net_namespace.h>
++#include <net/netevent.h>
++#include <net/route.h>
  #include <net/pkt_cls.h>	/* FLOW_CLS_*, FLOW_BLOCK_*, flow_block_cb_*   */
  #include "gpon_flow_block.h"
  
@@ -8504,21 +8948,113 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
  
  /* The driver behind a netdev. ⚠ THE TWO NETDEVS DO NOT STORE ...
   * dev/MEASURED-rtl9602c_l34_tc.c.md sec 3. */
-@@ -95,6 +158,13 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+@@ -27,6 +92,8 @@ static struct rtl9602c_eth *rtl9602c_eth_of(struct net_device *dev)
+ 
+ struct rtl9602c_l34_priv {
+ 	struct l34_flow	f;		/* handed back to flow_del */
++	u16 lan_slot;
++	bool lan_owned;
+ 	unsigned long	last_hit;	/* fed by the stats op */
+ };
+ 
+@@ -42,7 +109,65 @@ static bool rtl9602c_l34_is_lan_side(void *sh, struct net_device *dev)
+ 	return dev && dev->netdev_ops != &rtl9602c_eth_wan_ops;
+ }
+ 
+-/* The upstream leg owns NAPT; the downstream leg owns its LAN neighbour. */
++/* The HG1 has one customer port. Resolve the return packet on its routed
++ * LAN and validate the path Linux would take to the Ethernet destination.
++ * A remote client behind another router requires a different ARP rewrite. */
++static int rtl9602c_l34_claim_lan(struct rtl9602c_eth *ep,
++				 const struct gpon_edge *edge, u32 host,
++				 const struct net_device *ingress,
++				 struct rtl9602c_l34_priv *p)
++{
++	struct flowi4 fl4 = { .daddr = htonl(host) };
++	struct net_device_path_stack path;
++	struct list_head *iter;
++	struct l34_flow ref = {};
++	struct neighbour *peer = NULL;
++	struct rtable *rt;
++	u8 mac[ETH_ALEN];
++	int ret = -EOPNOTSUPP;
++
++	if (!edge->lan_prefix || edge->lan_prefix > 32 ||
++	    ((host ^ edge->lan_net) >> (32 - edge->lan_prefix)) ||
++	    host == edge->lan_ip)
++		return ret;
++	rt = ip_route_output_key(dev_net(ep->ndev), &fl4);
++	if (IS_ERR(rt))
++		return PTR_ERR(rt);
++	if (rt->rt_type != RTN_UNICAST || rt->rt_uses_gateway ||
++	    rt->dst.lwtstate || rt->dst.dev->ifindex != edge->lan_ifindex ||
++	    !netif_running(rt->dst.dev) ||
++	    (ingress != ep->ndev && ingress != rt->dst.dev))
++		goto put;
++	peer = neigh_lookup(&arp_tbl, &fl4.daddr, rt->dst.dev);
++	if (!peer || !l34_peer_mac(peer, mac))
++		goto put;
++
++	rcu_read_lock();
++	iter = &rt->dst.dev->adj_list.lower;
++	if (!dev_fill_forward_path(rt->dst.dev, mac, &path) &&
++	    (path.num_paths == 1 ||
++	     (path.num_paths == 2 && path.path[0].type == DEV_PATH_BRIDGE &&
++	      path.path[0].dev == rt->dst.dev &&
++	      path.path[0].bridge.vlan_mode == DEV_PATH_BR_VLAN_KEEP &&
++	      netdev_next_lower_dev_rcu(rt->dst.dev, &iter) == ep->ndev &&
++	      !netdev_next_lower_dev_rcu(rt->dst.dev, &iter))) &&
++	    path.path[path.num_paths - 1].type == DEV_PATH_ETHERNET &&
++	    path.path[path.num_paths - 1].dev == ep->ndev)
++		ret = 0;
++	rcu_read_unlock();
++	if (!ret) {
++		ret = l34_neigh_add(&ep->l34, &ref, host, mac, peer);
++		p->lan_slot = ref.hw_index;
++		p->lan_owned = ref.neigh_owned;
++	}
++put:
++	if (peer)
++		neigh_release(peer);
++	ip_rt_put(rt);
++	return ret;
++}
++
++/* The other RTL9602C boards retain their separate downstream ARP owner. */
+ static int l34_refuse(struct rtl9602c_l34 *l, const char *why)
+ {
+ 	unsigned int i;
+@@ -95,6 +220,15 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
  	*idx_out = 0;
  	if (!ep || !ep->l34.ready)
  		return -ENODEV;
 +	if (READ_ONCE(ep->l34.inhibited) ||
 +	    (ep->offload_managed && !rtl9602c_pon_call(luna_gpon_data_ready, false)))
 +		return l34_refuse(&ep->l34, "GPON service resources are unavailable");
-+	if (READ_ONCE(hg1_vlan_passthrough))
++	if (hg1_vlan_passthrough())
 +		return l34_refuse(&ep->l34, "transparent bridge must not route or NAT");
++	if (ep->offload_managed && !hg1_l34_ingress_isolated())
++		return l34_refuse(&ep->l34, "downstream GEM isolation is unverified");
 +	if (READ_ONCE(ep->l34.retiring) && rtl9602c_l34_retire_edge(ep))
 +		return l34_refuse(&ep->l34, "the previous WAN configuration is retiring");
  	/* Record the key BEFORE any refusal: a flow that is declined is exactly
  	 * the one nothing else names.  See struct l34_offer. */
  	{
-@@ -123,27 +193,13 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+@@ -112,10 +246,12 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+ 	}
+ 	if (ctx->ds_leg || a->nat_is_da) {
+ 		ep->l34.ds_legs++;
++		if (ep->offload_managed)
++			return GPON_FLOW_DECLINED;
+ 		if (!a->dmac_valid || !ctx->odev ||
+ 		    !rtl9602c_l34_is_lan_side(sh, ctx->odev))
+ 			return -EOPNOTSUPP;
+-		ret = l34_neigh_add(&ep->l34, f, a->nat_addr, a->gw_dmac);
++		ret = l34_neigh_add(&ep->l34, f, a->nat_addr, a->gw_dmac, NULL);
+ 		if (!ret) {
+ 			*idx_out = f->hw_index;
+ 			p->last_hit = jiffies;
+@@ -123,32 +259,11 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
  		return ret;
  	}
  
@@ -8529,10 +9065,11 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 -	 * VLAN or PPPoE device, and `a->gw_dmac` is the L2 destination this flow
 -	 * rewrites to -- on a PPPoE link that is the access concentrator, which no
 -	 * neighbour table can ever supply. */
- 	ret = gpon_edge_read_via(ep->ndev, ep->wan_ndev, k->ip_da, ctx->odev,
+-	ret = gpon_edge_read_via(ep->ndev, ep->wan_ndev, k->ip_da, ctx->odev,
 -				 a->dmac_valid ? a->gw_dmac : NULL, &edge, &why);
++	ret = gpon_edge_read_ctag(ep->ndev, ep->wan_ndev, k->ip_da, ctx->odev,
 +				 a->dmac_valid ? a->gw_dmac : NULL, a->pppoe_sid,
-+				 &edge, &why);
++				  a->vlan_vid, &edge, &why);
  	if (ret)
  		return l34_refuse(&ep->l34, why);
 -	/* ★ THE SESSION COMES FROM THE FLOW, NOT FROM THE NETDEVICE. `gpon_edge`
@@ -8545,12 +9082,15 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 -	edge.wan_pppoe_sid = a->pppoe_sid;
 -	/* The tag comes from the flow too: on PPPoE over gpon0.<vid> the routed
 -	 * device is the ppp one, which carries no VID of its own. */
-+	if (edge.wan_pppoe_sid && a->vlan_vid != edge.wan_vlan)
-+		return l34_refuse(&ep->l34, "the PPPoE VLAN disagrees with the flow");
- 	if (gpon_flow_wan_vid(a, edge.wan_vlan, &edge.wan_vlan))
- 		return l34_refuse(&ep->l34,
- 				  "the rule's VLAN push disagrees with the WAN "
-@@ -161,40 +217,17 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+-	if (gpon_flow_wan_vid(a, edge.wan_vlan, &edge.wan_vlan))
+-		return l34_refuse(&ep->l34,
+-				  "the rule's VLAN push disagrees with the WAN "
+-				  "device's own tag");
+-
+ 	/* The rule's own next hop and NAT address must be the ones ...
+ 	 * dev/MEASURED-rtl9602c_l34_tc.c.md sec 8. */
+ 	if (a->dmac_valid && !ether_addr_equal(a->gw_dmac, edge.gw_mac))
+@@ -161,40 +276,17 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
  				  "interface does not hold");
  
  	if (!ep->l34.provisioned || !gpon_edge_same(&edge, &ep->l34.edge)) {
@@ -8597,10 +9137,61 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
  		if (ret) {
  			pr_warn_ratelimited("rtl9602c-l34: the interface tables would not program (%d); staying on software forwarding\n",
  				ret);
-@@ -289,9 +322,16 @@ static void rtl9602c_l34_fo_release(void *data)
+@@ -216,6 +308,13 @@ static int rtl9602c_l34_op_install(void *sh, const struct gpon_flow_key *k,
+ 	f->egress_netif = L34_NETIF_WAN;
+ 	f->nexthop      = L34_NETIF_WAN;
+ 
++	if (ep->offload_managed) {
++		ret = rtl9602c_l34_claim_lan(ep, &edge, k->ip_sa, ctx->idev, p);
++		if (ret) {
++			l34_refuse(&ep->l34, "the client has no verified on-link LAN neighbour");
++			return ret;
++		}
++	}
+ 	ret = rtl9602c_l34_flow_add(&ep->l34, f);
+ 	if (ret) {
+ 		l34_refuse(&ep->l34, ret == -ENOSPC
+@@ -248,6 +347,8 @@ static int rtl9602c_l34_op_remove(void *sh, u32 idx, void *priv)
+ {
+ 	struct rtl9602c_eth *ep = sh;
+ 	struct rtl9602c_l34_priv *p = priv;
++	struct l34_flow lan = { .hw_index = p->lan_slot, .neigh_owned = p->lan_owned };
++	int ret;
+ 
+ 	/* ⚠ `idx` IS THE CORE'S PUBLISHED INDEX AND IT IS NOT AN IDENTITY.  This
+ 	 * used to assign it over p->f.hw_index -- so a cleanup after an install
+@@ -255,11 +356,23 @@ static int rtl9602c_l34_op_remove(void *sh, u32 idx, void *priv)
+ 	 * which belongs to somebody else.  The flow's own retained indices are
+ 	 * the only ones that name what it actually claimed. */
+ 	(void)idx;
+-	if (!p->f.out_owned && !p->f.in_owned && !p->f.neigh_owned)
++	if (!p->f.out_owned && !p->f.in_owned && !p->f.neigh_owned && !p->lan_owned)
+ 		return 0;	/* nothing claimed: cleanup succeeds, engine or not */
+ 	if (!ep || !ep->l34.ready)
+ 		return -ENODEV;
+-	return rtl9602c_l34_flow_del(&ep->l34, &p->f);
++	ret = rtl9602c_l34_flow_del(&ep->l34, &p->f);
++	if (!ret && p->lan_owned) {
++		ret = rtl9602c_l34_flow_del(&ep->l34, &lan);
++		p->lan_owned = lan.neigh_owned;
++	}
++	if (ret && ep->offload_managed && !READ_ONCE(ep->l34.retiring)) {
++		/* A failed deletion leaves an uncertain row owned for retry.
++		 * The lookup gate must close before software resumes the flow. */
++		rtl9602c_l34_close_edge(ep);
++		if (ep->l34.fo)
++			schedule_work(&ep->l34_retire_work);
++	}
++	return ret;
+ }
+ 
+ static int rtl9602c_l34_op_stats(void *sh, u32 idx, void *priv,
+@@ -289,9 +402,18 @@ static void rtl9602c_l34_fo_release(void *data)
  {
  	struct rtl9602c_eth *ep = data;
  
++	if (ep->offload_managed)
++		unregister_netevent_notifier(&ep->l34_neigh_nb);
 +	unregister_netdevice_notifier(&ep->l34_dev_nb);
  	unregister_inetaddr_notifier(&ep->l34_addr_nb);
 +	cancel_work_sync(&ep->l34_retire_work);
@@ -8614,7 +9205,15 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
  }
  
  /* ★★ THE CORE OFFERS THIS ATTRIBUTION AND THIS FAMILY THREW ...
-@@ -319,7 +359,6 @@ static const struct gpon_flow_ops rtl9602c_l34_flow_ops = {
+@@ -310,6 +432,7 @@ static const struct gpon_flow_ops rtl9602c_l34_flow_ops = {
+ 	.is_lan_side	= rtl9602c_l34_is_lan_side,
+ 	.note_vlan_action = rtl9602c_l34_op_note_vlan,
+ 	.wan_vlan	= true,		/* NETIF VLANID + CTAG_IF carry the tag */
++	.wan_vlan_vid_only = true,
+ 	.install	= rtl9602c_l34_op_install,
+ 	.remove		= rtl9602c_l34_op_remove,
+ 	.abort_install	= rtl9602c_l34_op_remove,
+@@ -319,7 +442,6 @@ static const struct gpon_flow_ops rtl9602c_l34_flow_ops = {
  
  /* ── the TC block, same shape as the Cortina family's ...
   * dev/MEASURED-rtl9602c_l34_tc.c.md sec 14. */
@@ -8622,7 +9221,7 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
  static LIST_HEAD(rtl9602c_l34_block_cb_list);
  
  static int rtl9602c_l34_block_cb(enum tc_setup_type type, void *type_data,
-@@ -345,35 +384,90 @@ static int rtl9602c_l34_block_cb(enum tc_setup_type type, void *type_data,
+@@ -345,35 +467,146 @@ static int rtl9602c_l34_block_cb(enum tc_setup_type type, void *type_data,
  	return err;
  }
  
@@ -8674,16 +9273,10 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 +	    ((dev->ifindex == edge->wan_ifindex && ip == edge->wan_ip) ||
 +	     (dev->ifindex == edge->lan_ifindex && ip == edge->lan_ip)))
 +		rtl9602c_l34_schedule_retirement(ep);
- 	mutex_unlock(&rtl9602c_l34_tc_mutex);
--	if (ret)
--		netdev_warn(ep->ndev, "L34: WAN %pI4 left and its tables were NOT released (%d)\n",
--			    &ifa->ifa_local, ret);
--	else
--		netdev_info(ep->ndev, "L34: WAN %pI4 left; its tables are released\n",
--			    &ifa->ifa_local);
- 	return NOTIFY_DONE;
- }
- 
++	mutex_unlock(&rtl9602c_l34_tc_mutex);
++	return NOTIFY_DONE;
++}
++
 +static int rtl9602c_l34_netdev_event(struct notifier_block *nb,
 +				     unsigned long event, void *ptr)
 +{
@@ -8693,10 +9286,21 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 +
 +	/* NETDEV_DOWN follows the transition out of netif_running(). */
 +	switch (event) {
++	case NETDEV_CHANGE:
++		/* rtnetlink has applied new VLAN priority maps. */
++		if (!gpon_edge_vlan_has_qos(dev))
++			return NOTIFY_DONE;
++		break;
 +	case NETDEV_DOWN:
 +	case NETDEV_UNREGISTER:
 +	case NETDEV_CHANGEADDR:
 +	case NETDEV_CHANGEMTU:
++		break;
++	case NETDEV_PRECHANGEUPPER:
++	case NETDEV_CHANGEUPPER:
++		if (!ep->offload_managed)
++			return NOTIFY_DONE;
++		dev = ((struct netdev_notifier_changeupper_info *)ptr)->upper_dev;
 +		break;
 +	default:
 +		return NOTIFY_DONE;
@@ -8708,7 +9312,52 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 +	     dev->ifindex == edge->wan_lower_ifindex ||
 +	     dev->ifindex == edge->lan_ifindex))
 +		rtl9602c_l34_schedule_retirement(ep);
-+	mutex_unlock(&rtl9602c_l34_tc_mutex);
+ 	mutex_unlock(&rtl9602c_l34_tc_mutex);
+-	if (ret)
+-		netdev_warn(ep->ndev, "L34: WAN %pI4 left and its tables were NOT released (%d)\n",
+-			    &ifa->ifa_local, ret);
+-	else
+-		netdev_info(ep->ndev, "L34: WAN %pI4 left; its tables are released\n",
+-			    &ifa->ifa_local);
+ 	return NOTIFY_DONE;
+ }
+ 
++/* NETEVENT_NEIGH_UPDATE is atomic. Only an IP actually owned by the
++ * accelerator can close lookup. A normal NUD refresh keeps the row live. */
++static int rtl9602c_l34_neigh_event(struct notifier_block *nb,
++				    unsigned long event, void *ptr)
++{
++	struct rtl9602c_eth *ep = container_of(nb, struct rtl9602c_eth, l34_neigh_nb);
++	struct rtl9602c_l34 *l = &ep->l34;
++	const struct neighbour *peer = ptr;
++	unsigned long flags;
++	unsigned int i;
++	bool valid, retire = false;
++	u8 mac[ETH_ALEN];
++	u32 host;
++
++	if (event != NETEVENT_NEIGH_UPDATE || peer->tbl != &arp_tbl ||
++	    !net_eq(dev_net(peer->dev), dev_net(ep->ndev)))
++		return NOTIFY_DONE;
++	memcpy(&host, peer->primary_key, sizeof(host));
++	host = ntohl(host);
++	valid = l34_peer_mac(peer, mac);
++	raw_spin_lock_irqsave(&l->lookup_lock, flags);
++	for (i = 0; i < ARRAY_SIZE(l->lan_neigh); i++) {
++		const struct l34_neigh *n = &l->lan_neigh[i];
++
++		if (n->watch_ifindex != peer->dev->ifindex || n->ip != host)
++			continue;
++		if (!valid || !ether_addr_equal(n->mac, mac)) {
++			WRITE_ONCE(l->retiring, true);
++			l34_lookup_set_locked(l, false);
++			retire = true;
++		}
++		break;
++	}
++	raw_spin_unlock_irqrestore(&l->lookup_lock, flags);
++	if (retire)
++		schedule_work(&ep->l34_retire_work);
 +	return NOTIFY_DONE;
 +}
 +
@@ -8723,6 +9372,12 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
 +	if (ret)
 +		return ret;
 +	ret = register_netdevice_notifier(&ep->l34_dev_nb);
++	if (!ret && ep->offload_managed) {
++		ep->l34_neigh_nb.notifier_call = rtl9602c_l34_neigh_event;
++		ret = register_netevent_notifier(&ep->l34_neigh_nb);
++		if (ret)
++			unregister_netdevice_notifier(&ep->l34_dev_nb);
++	}
 +	if (ret)
 +		unregister_inetaddr_notifier(&ep->l34_addr_nb);
 +	return ret;
@@ -8731,3 +9386,19 @@ index 15c204e9c3d1b241bfd4f0c6d70226a2a314fd24..560ae688565964cdae33c434392ba74d
  static int rtl9602c_l34_setup_block(struct net_device *dev,
  				    struct flow_block_offload *f)
  {
+@@ -391,8 +624,15 @@ static int rtl9602c_l34_setup_block(struct net_device *dev,
+ static int rtl9602c_l34_setup_tc(struct net_device *dev,
+ 				 enum tc_setup_type type, void *type_data)
+ {
++	struct rtl9602c_eth *ep = rtl9602c_eth_of(dev);
++
+ 	switch (type) {
+ 	case TC_SETUP_BLOCK:
++		/* On the managed port, only nft's flowtable supplies a paired
++		 * connection. An ordinary flower rule may describe one leg. */
++		if (ep && ep->offload_managed)
++			return -EOPNOTSUPP;
++		fallthrough;
+ 	case TC_SETUP_FT:
+ 		return rtl9602c_l34_setup_block(dev, type_data);
+ 	default:

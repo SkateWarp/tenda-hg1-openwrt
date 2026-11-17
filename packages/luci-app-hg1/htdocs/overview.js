@@ -148,6 +148,9 @@ function snapshot(data) {
     var policyText = policy.mode === st.mode ? _('Last applied mode: %s.').format(mode) : _('The selected mode has not been confirmed as applied.');
     if (enabled) policyText += ' ' + _('Translation uses the CPU; flow offload is disabled when these rules are applied.');
     else if (policy.hardware_offload === 1) policyText += ' ' + _('Hardware flow offload was requested; physical acceleration is not yet qualified.');
+    else if (policy.hardware_fallback === 'wan') policyText += ' ' + _('Software handles this WAN protocol or VLAN stack.');
+    else if (policy.hardware_fallback === 'gem') policyText += ' ' + _('Software handles routing because the Ethernet driver cannot verify which GPON service delivered the return traffic.');
+    else if (policy.hardware_fallback === 'driver') policyText += ' ' + _('Software handles routing with the installed Ethernet driver.');
     else if (policy.software_offload === 1) policyText += ' ' + _('Software flow offload was requested.');
     var rows = rules.map(function(rule, i) {
         var model = ruleModel(rule), upstream = rule.direction === 'upstream', disabled = rule.enabled === '0';

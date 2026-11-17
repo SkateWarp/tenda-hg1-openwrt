@@ -153,6 +153,7 @@ static void rtl9602c_eth_tx_fetch(struct rtl9602c_eth *e) { CHECK(lock_depth); }
 #define GPON_CTRL_FLOW 3
 #define CHECKSUM_PARTIAL 1
 static bool hg1_vlan_passthrough;
+#define hg1_raw_tags() hg1_vlan_passthrough
 static void skb_put(struct sk_buff *s, unsigned n) { CHECK(s->len+n<=s->capacity); s->len+=n; }
 #include "packet_policy_test_boundary.h"
 static bool skb_vlan_tag_present(struct sk_buff *s) { return s->vlan_present; }

@@ -47,6 +47,7 @@ struct rtl9602c_eth {
     struct timer_list poll_timer;
     unsigned tx_lock;
     bool terminal, closing, hw_up, in_recovery;
+    bool hg1_policy_incomplete;
     int recovery_error, irq;
     u32 dbg_tx_recover;
     unsigned long stall_since;
@@ -406,6 +407,9 @@ static void admission_cases(void)
     CHECK(!starts && !identities);cases++;
     reset(0); ep.in_recovery=true;
     CHECK(rtl9602c_eth_open(&lan)==-EBUSY && rtl9602c_eth_wan_open(&wan)==-EBUSY);
+    ep.hg1_policy_incomplete=true;
+    CHECK(rtl9602c_eth_open(&lan)==-EIO && rtl9602c_eth_wan_open(&wan)==-EIO);
+    ep.hg1_policy_incomplete=false;
     CHECK(!starts && !identities); cases++;
     reset(0); ep.hw_up=false;
     CHECK(!rtl9602c_eth_open(&lan) && starts==1 && ep.hw_up && !lan.stopped && lan.carrier);

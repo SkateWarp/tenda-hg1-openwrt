@@ -227,7 +227,8 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
                        'set network.customer.vid=20',
                        'set network.operator=device', 'set network.operator.type=8021ad',
                        'set network.operator.name=operator', 'set network.operator.ifname=gpon0',
-                       'set network.operator.vid=400', 'add_list hg1.main.bridge_vlan=401']
+                       'set network.operator.vid=400', 'set hg1.main.acceleration=hardware',
+                       'set hg1.main.omci_policy=manual']
         if ipoe_ipv6:
             config += ['set network.wan.proto=dhcp', 'add_list hg1.main.bridge_vlan=400']
         else:
@@ -244,6 +245,14 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
                    "if hg1-network plan >/tmp/bad-plan 2>/tmp/why; then exit 1; fi; "
                    "test ! -s /tmp/bad-plan; uci revert hg1")
         if named_qinq:
+            vm.run("set -e; hg1-network status > /tmp/hg1-qinq-policy; "
+                   "grep -qx hardware_fallback=wan /tmp/hg1-qinq-policy; "
+                   "grep -qx flow_offloading=1 /tmp/hg1-qinq-policy; "
+                   "grep -qx flow_offloading_hw=0 /tmp/hg1-qinq-policy; "
+                   "hg1-network plan > /tmp/hg1-policy; "
+                   'grep -Fqx "set firewall.@defaults[0].flow_offloading_hw=0" /tmp/hg1-policy; '
+                   "uci add_list hg1.main.bridge_vlan=401; uci commit hg1")
+            check('A routed QinQ WAN requesting hardware acceleration selects software before any direct VLAN is added', True)
             reject_outer_bridge()
             check('Named customer WAN reserves outer VID 400 before network startup', True)
         if ipv6:

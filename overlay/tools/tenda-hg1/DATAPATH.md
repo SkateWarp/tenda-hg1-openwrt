@@ -57,9 +57,21 @@ The gateway services package applies its own named netifd and firewall4 objects 
 
 The IPTV proxy joins groups on a logical interface with the membership VLAN as its only bridge port. For a separate data VLAN, an ingress filter delivers IPv4 multicast to that same logical interface and closes the data VLAN to other traffic. Membership reports go out through the control port. The data VLAN stays outside the bridge. The proxy uses the OpenWrt omcproxy source and the kernel multicast routing table. Its realm scope includes administratively scoped IPTV groups such as `239.255.0.0/16` and keeps `224.0.0.0/24` local. [OpenWrt omcproxy](https://github.com/openwrt/omcproxy/tree/3abb601ab77f5e914a3203e5d0c8ae7fb1579bae) · [Broadband Forum TR-156](https://www.broadband-forum.org/pdfs/tr-156-4-0-0.pdf) · [RFC 2365](https://datatracker.ietf.org/doc/html/rfc2365)
 
-## Hardware changes
+## Driver modes and older policy packages
+
+The Ethernet driver exposes `hg1_datapath_mode` under `/sys/module/rtl9602c_eth/parameters`. In `managed` mode the optical driver applies the selected OMCI packet policy. In `manual` mode the CPU receives raw VLAN tags and the switch uses the routed port isolation masks. In `passthrough` mode the switch admits every VLAN on the copper trunk and directs traffic through the software bridge. Both network devices must be down to change modes. If the shared MAC is still serving OMCI, the driver pauses optical reconciliation, updates the switch VLAN table and learning policy, and resumes reconciliation after the change. A failed update restores the preceding switch policy. If restoration also fails, both network devices refuse to reopen until a successful retry or reboot.
+
+The legacy `hg1_vlan_passthrough` file still reports `Y` for passthrough and `N` for managed mode and accepts the original boolean inputs. The optional manual mode adds one read-back value, `manual`. An older port-policy package sees that value as a change and writes its own requested boolean. If its transaction fails, writing the saved `manual` token restores the exact forwarding mode.
+
+The read-only `hg1_l34_ingress_isolated` capability reports `N` on this implementation. The optical driver installs GEM 4095 alongside the primary data GEM and enables the global non-multicast pass setting at register `0x4080`. The upstream classifier assigns the primary SID. It provides no evidence that a downstream packet was admitted on that GEM before NAT lookup. The current Ethernet ACL assigns CPU priority to control EtherTypes. Qualifying a downstream GEM trap requires measuring whether it intercepts frames before the HG1 applies L34 forwarding. Hardware flow installation stays disabled across all three modes.
+
+## Hardware forwarding
 
 The HG1 kernel includes the RTL9602C L34/TC backend and diagnostics. The larger single-slot kernel region allows the reference networking performance optimization to remain enabled. The implementation retains upstream PPPoE session-ID handling and the WAN `/32` CPU route, and programs the live WAN MTU into NETIF rather than assuming 1500.
+
+The RTL9602C route lookup has no verified way to restrict incoming packets to the Internet GEM. The optical receiver also installs multicast GEM 4095 and permits non-multicast frames. Until the switch can establish which GEM delivered a return packet before applying NAT, the HG1 keeps hardware lookup disabled. The read-only driver parameter `hg1_l34_ingress_isolated` reports this capability. Selecting hardware acceleration leaves eligible traffic on the Linux software flowtable. LuCI shows the reason after the policy is applied.
+
+The backend can represent an untagged WAN or one 802.1Q VLAN with VID 1 through 4094. It checks each immediate lower device, the VLAN action and its priority. Provider tags, stacked tags, priority tags and non-default VLAN priority mappings use software. The same limit applies to IPoE and PPPoE. Direct bridge services keep their own forwarding policy.
 
 For IPv4 PPPoE, the route must lead through a live PPP channel terminating on the WAN port, directly or through one 802.1Q device. The first flow and later flows must agree with that channel's session ID, access concentrator MAC and VLAN. The backend uses the PPPoE lower device's source MAC and the IPCP peer for its WAN tables. This keeps flows to several destinations on the same next hop even when the route uses `default dev pppoe-wan`. A change of session or concentrator requires retirement of the preceding edge before reprogramming. [Linux PPPoE forward path](https://github.com/torvalds/linux/blob/v6.18/drivers/net/ppp/pppoe.c#L929-L949)
 
@@ -70,10 +82,7 @@ A failed GMAC reset leaves DMA memory owned until a confirmed MAC stop. The proc
 Failed startup follows the same ownership rule. Fresh rings that were never published can be freed, and exposed rings require completion of the existing bounded CMD reset before release. A failed cleanup retains all mappings and records its reset error separately from the initial startup error. The diagnostic dump returns without reading rings or GMAC registers before startup or after an unconfirmed reset. This MAC completion contract does not establish physical PON pipeline retirement, SID reuse, or complete platform unbind and reboot teardown.
 
 The remote discriminator is a 16-bit hardware hash, not an exact five-tuple.
-Its collisions, reverse PPPoE decapsulation, firewall interaction under load,
-and hardware/software fallback still need on-device qualification. This is
-why hardware mode is explicitly experimental, not the shipping default.
-No throughput number is inferred from emulation or table packing tests.
+Qualification on the ASIC still requires collision tests, reverse PPPoE decapsulation, firewall checks under load and a measured service isolation test. Emulation exercises the software forwarding path.
 
 ## Reverse-engineering evidence
 

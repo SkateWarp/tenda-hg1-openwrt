@@ -13,6 +13,8 @@ typedef u16 __be16;
 typedef u32 __be32;
 
 #define ETH_ALEN 6
+#define IS_ENABLED(x) (x)
+#define CONFIG_VLAN_8021Q 1
 #define ETH_P_8021Q 0x8100
 #define ETH_P_PPP_SES 0x8864
 #define VLAN_N_VID 4096
@@ -51,10 +53,11 @@ struct net_device {
     unsigned int type, mtu;
     int ifindex;
     bool running;
-    u16 vlan;
+    u16 vlan, vlan_proto;
+    unsigned int nr_egress_mappings, nr_ingress_mappings;
     u8 dev_addr[ETH_ALEN];
     struct in_device *in;
-    struct net_device *master, *real;
+    struct net_device *master, *real_dev;
 };
 struct neighbour { unsigned int nud_state; u8 mac[ETH_ALEN]; };
 struct flowi4 { __be32 daddr; };
@@ -88,9 +91,17 @@ static struct in_device *__in_dev_get_rcu(struct net_device *dev)
     return dev->in;
 }
 #define in_dev_for_each_ifa_rcu(ifa, in) for ((ifa) = (in)->addr; (ifa); (ifa) = NULL)
-static bool is_vlan_dev(struct net_device *dev) { return dev->real != NULL; }
-static u16 vlan_dev_vlan_id(struct net_device *dev) { return dev->vlan; }
-static struct net_device *vlan_dev_real_dev(struct net_device *dev) { return dev->real; }
+static bool is_vlan_dev(const struct net_device *dev) { return dev->real_dev != NULL; }
+static u16 vlan_dev_vlan_id(const struct net_device *dev) { return dev->vlan; }
+static struct net_device *vlan_dev_real_dev(const struct net_device *dev)
+{
+    struct net_device *lower = dev->real_dev;
+    while (is_vlan_dev(lower))
+        lower = lower->real_dev;
+    return lower;
+}
+static __be16 vlan_dev_vlan_proto(const struct net_device *dev) { return htons(dev->vlan_proto); }
+#define vlan_dev_priv(dev) (dev)
 static bool netif_running(const struct net_device *dev) { return dev->running; }
 static struct net_device *dev_net(struct net_device *dev) { return dev; }
 static struct neighbour *__ipv4_neigh_lookup_noref(struct net_device *dev, u32 address)
@@ -146,7 +157,7 @@ static struct net_device wan = {
 };
 static struct net_device vlan = {
     .mtu = 1500, .ifindex = 4, .running = true, .vlan = 20,
-    .real = &wan, .dev_addr = { 2, 0, 0, 0, 0, 2 },
+    .real_dev = &wan, .dev_addr = { 2, 0, 0, 0, 0, 2 },
 };
 static struct net_device ppp = {
     .type = ARPHRD_PPP, .running = true, .ifindex = 5, .mtu = 1492, .in = &wan_in,
@@ -162,6 +173,10 @@ static void fixture(bool tagged)
 {
     wan_addr = (struct in_ifaddr) { htonl(0xc633642a), htonl(0xc6336401), 32, 0 };
     lan_addr = (struct in_ifaddr) { htonl(0xc0000201), htonl(0xc0000201), 24, 0 };
+    vlan.vlan = 20;
+    vlan.vlan_proto = ETH_P_8021Q;
+    vlan.nr_egress_mappings = vlan.nr_ingress_mappings = 0;
+    vlan.real_dev = &wan;
     ppp.running = true;
     wan.running = vlan.running = lan.running = bridge.running = true;
     ppp.ifindex = 5;
@@ -267,12 +282,58 @@ static void ethernet_route(void)
     assert(path_reads == reads);
 }
 
+static void ctag_routes(void)
+{
+    struct gpon_edge edge;
+    struct net_device outer = { .real_dev = &wan, .vlan = 400, .vlan_proto = 0x88a8 };
+    for (unsigned int tagged = 0; tagged < 2; tagged++) {
+        fixture(tagged);
+        assert(!gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2,
+                                    tagged ? 20 : 0, &edge, &why));
+        assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2,
+                                   tagged ? 0 : 20, &edge, &why) == -EOPNOTSUPP);
+    }
+    for (unsigned int which = 0; which < 8; which++) {
+        fixture(true);
+        switch (which) {
+        case 0: vlan.vlan_proto = 0x88a8; break;
+        case 1: vlan.vlan = 0; break;
+        case 2: vlan.vlan = 4095; break;
+        case 3: vlan.real_dev = &outer; break;
+        case 4: vlan.nr_egress_mappings = 1; break;
+        case 5: vlan.nr_ingress_mappings = 1; break;
+        case 6: vlan.vlan = 21; break;
+        case 7: path.num_paths = 4; break;
+        }
+        assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0xa1b2, 20, &edge, &why) == -EOPNOTSUPP);
+        if (which >= 6) continue;
+        route.dst.dev = &vlan;
+        vlan.in = &wan_in;
+        assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &vlan, ac, 0, 0, &edge, &why) == -EOPNOTSUPP);
+        assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0, vlan.vlan, &edge, &why) == -EOPNOTSUPP);
+        assert(!gpon_edge_read_via(&lan, &wan, 0xcb007108, &wan, ac, 0, &edge, &why));
+    }
+    fixture(false);
+    route.dst.dev = &wan;
+    wan.in = &wan_in;
+    assert(!gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0, 0, &edge, &why));
+    assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0, 20, &edge, &why) == -EOPNOTSUPP);
+    route.dst.dev = &vlan;
+    vlan.in = &wan_in;
+    assert(!gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &vlan, ac, 0, 0, &edge, &why));
+    assert(!gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0, 20, &edge, &why));
+    assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &wan, ac, 0, 0, &edge, &why) == -EOPNOTSUPP);
+    assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &vlan, ac, 0, 20, &edge, &why) == -EOPNOTSUPP);
+    assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &lan, ac, 0, 0, &edge, &why) == -EOPNOTSUPP);
+}
+
 int main(void)
 {
     accepted_paths();
     refused_paths();
     ethernet_route();
+    ctag_routes();
     assert(!refs && !rcu_depth);
-    puts("PASS: live PPPoE edge, VLAN and source MAC, IPCP peer, redial, IPoE next hop");
+    puts("PASS: live PPPoE edge, VLAN and source MAC, IPCP peer, redial, IPoE next hop, 802.1Q/802.1ad/QinQ/priority admission");
     return 0;
 }

@@ -2,6 +2,13 @@
 #ifndef HG1_DATAPATH_H
 #define HG1_DATAPATH_H
 
+/* The current L34 classifier selects the primary SID on upstream egress.
+ * There is no verified downstream GEM check before a routed lookup. */
+static inline int hg1_l34_ingress_isolated(void)
+{
+	return 0;
+}
+
 /* RTL9602C physical port isolation: two 11-bit fields per 32-bit word.
  * Recovered HG1 V26 register contract; see tools/tenda-hg1/DATAPATH.md.
  * Transparent traffic traverses the CPU bridge so OMCI remains independent.

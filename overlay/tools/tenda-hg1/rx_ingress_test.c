@@ -86,6 +86,7 @@ static unsigned alloc_fail, unmaps, rearms, barriers, consumed, omci_frames, rep
 static unsigned notes, untags, lan_frames, wan_frames, checks, scenarios;
 static bool barrier_pending, metadata_after_barrier, invalidate_after_unmap;
 static bool hg1_vlan_passthrough = true;
+#define hg1_raw_tags() hg1_vlan_passthrough
 static bool data_admitted = true;
 static bool luna_gpon_data_ready(void) { return data_admitted; }
 static bool receive_only_admitted;

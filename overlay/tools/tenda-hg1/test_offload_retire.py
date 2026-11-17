@@ -14,6 +14,23 @@ GPON = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon'
 
 
 class OffloadRetirementTests(unittest.TestCase):
+    def test_wan_vlan_actions(self):
+        core = (GPON / 'gpon_flow_offload.c').read_text()
+        header = (GPON / 'gpon_flow_offload.h').read_text()
+        family = (ETH / 'rtl9602c_l34_tc.c').read_text()
+        with tempfile.TemporaryDirectory(prefix='hg1-tc-vlan-') as name:
+            tmp = Path(name)
+            start = header.index('struct gpon_flow_act {')
+            (tmp / 'flow_act.inc').write_text(header[start:header.index('\n};', start) + 3])
+            start = core.index('static bool gpon_flow_vlan_carry(')
+            end = core.index('static int gpon_flow_entry_retire(', start)
+            (tmp / 'flow_decode.inc').write_text(core[start:end])
+            start = family.index('static const struct gpon_flow_ops rtl9602c_l34_flow_ops =')
+            ops = family[start:family.index('\n};', start)]
+            fields = re.findall(r'^\s*(\.wan_vlan(?:_vid_only)?\s*=\s*[^,]+,)', ops, re.M)
+            (tmp / 'l34_vlan_ops.inc').write_text('\n'.join(fields))
+            self.run_component(tmp, 'l34_vlan_action_test.c')
+
     def test_live_pppoe_route(self):
         source = (GPON / 'gpon_edge.c').read_text()
         header = (GPON / 'gpon_edge.h').read_text()
@@ -27,6 +44,27 @@ class OffloadRetirementTests(unittest.TestCase):
             (tmp / 'pppoe_edge.inc').write_text(
                 header[struct_start:struct_end] + '\n\n' + source[start:end] + source[tail:])
             self.run_component(tmp, 'l34_pppoe_test.c')
+
+    def test_managed_client_neighbour(self):
+        driver = (ETH / 'rtl9602c_l34.c').read_text()
+        tc = (ETH / 'rtl9602c_l34_tc.c').read_text()
+        with tempfile.TemporaryDirectory(prefix='hg1-l34-client-') as name:
+            tmp = Path(name)
+            for file, source, names in (
+                ('client_tables.inc', driver, (
+                    'static int l34_neigh_clear(', 'static int l34_neigh_del(',
+                    'static bool l34_peer_mac(', 'static int __maybe_unused l34_neigh_add(')),
+                ('client_offload.inc', tc, (
+                    'static int rtl9602c_l34_claim_lan(', 'static int rtl9602c_l34_op_install(',
+                    'static int rtl9602c_l34_op_remove(', 'static int rtl9602c_l34_op_stats(',
+                    'static int rtl9602c_l34_neigh_event(')),
+            ):
+                bodies = []
+                for signature in names:
+                    start = source.rindex(signature)
+                    bodies.append(source[start:source.index('\n}\n', start) + 3])
+                (tmp / file).write_text('\n'.join(bodies))
+            self.run_component(tmp, 'l34_client_neighbour_test.c')
 
     def test_multicast_ownership_after_failed_programming(self):
         source = (ETH / 'rtl9602c_ipmc.c').read_text()

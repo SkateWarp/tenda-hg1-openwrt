@@ -281,7 +281,7 @@ class PolicyTransaction(unittest.TestCase):
     def test_automatic_and_manual_policy_apply_endpoint_and_offload_boundary(self):
         endpoint=self.endpoint_parameter()
         self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'hardware'})
-        for policy,uni,transparent,hardware in [('auto','329','0',0),('manual','11','1',1),('auto','0','0',0)]:
+        for policy,uni,transparent,hardware in [('auto','329','0',0),('manual','11','1',0),('auto','0','0',0)]:
             with self.subTest(policy=policy,uni=uni):
                 self.state['uci'].update({'hg1.main.omci_policy':policy,'hg1.main.omci_endpoint':uni})
                 result=self.run_policy()
@@ -294,6 +294,62 @@ class PolicyTransaction(unittest.TestCase):
                 self.assertEqual(applied['hardware_offload'],hardware)
                 self.assertEqual(applied['software_offload'],1)
                 self.assertIn('set firewall.@defaults[0].flow_offloading_hw='+str(hardware),self.state['policy'])
+
+    def test_legacy_driver_keeps_hardware_request_on_software(self):
+        self.state['uci'].update({'hg1.main.mode':'router', 'hg1.main.omci_policy':'manual',
+                                  'network.wan.device':'gpon0.20'})
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        policy = json.loads((self.root/'var/run/hg1-network-status.json').read_text())
+        self.assertEqual((policy['software_offload'], policy['hardware_offload'], policy['hardware_fallback']),
+                         (1, 0, 'driver'))
+        self.assertEqual(self.param.read_text().strip(), '1')
+
+    def test_explicit_driver_mode_reserves_hardware_for_representable_wan(self):
+        mode = self.param.with_name('hg1_datapath_mode')
+        mode.write_text('managed\n')
+        self.param.with_name('hg1_l34_ingress_isolated').write_text('Y\n')
+        self.state['uci'].update({'hg1.main.mode':'router', 'hg1.main.omci_policy':'manual',
+                                  'network.tag':'device', 'network.tag.type':'8021ad', 'network.tag.name':'s400',
+                                  'network.tag.vid':'400', 'network.tag.ifname':'gpon0'})
+        cases = [('gpon0', 'manual', 1), ('gpon0.20', 'manual', 1), ('s400.20', 'passthrough', 0),
+                 ('s400', 'passthrough', 0), ('gpon0.0', 'passthrough', 0), ('eth0.20', 'passthrough', 0)]
+        for device, expected, hardware in cases:
+            with self.subTest(device=device):
+                self.state['uci']['network.wan.device'] = device
+                result = self.run_policy()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(mode.read_text().strip(), expected)
+                policy = json.loads((self.root/'var/run/hg1-network-status.json').read_text())
+                self.assertEqual(policy['hardware_offload'], hardware)
+                self.assertEqual(policy['software_offload'], 1)
+                self.assertEqual(policy['hardware_fallback'], '' if hardware else 'wan')
+
+    def test_unproven_downstream_service_uses_software(self):
+        mode = self.param.with_name('hg1_datapath_mode')
+        mode.write_text('managed\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'hg1.main.omci_policy': 'manual',
+                                  'network.wan.device': 'gpon0.20'})
+        capability = self.param.with_name('hg1_l34_ingress_isolated')
+        for answer in (None, 'N', 'invalid'):
+            with self.subTest(answer=answer):
+                if answer is not None:
+                    capability.write_text(answer + '\n')
+                result = self.run_policy()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                policy = json.loads((self.root/'var/run/hg1-network-status.json').read_text())
+                self.assertEqual((policy['software_offload'], policy['hardware_offload'],
+                                  policy['hardware_fallback']), (1, 0, 'gem'))
+                self.assertEqual(mode.read_text().strip(), 'passthrough')
+
+    def test_failed_change_restores_exact_raw_routing_mode(self):
+        mode = self.param.with_name('hg1_datapath_mode')
+        mode.write_text('manual\n')
+        self.state['failures'] = ['firewall:reload:1']
+        result = self.run_policy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(mode.read_text().strip(), 'manual')
+        self.assert_restored()
 
     def test_failed_endpoint_change_restores_previous_selection(self):
         endpoint=self.endpoint_parameter('11')

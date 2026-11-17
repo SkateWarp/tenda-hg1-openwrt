@@ -54,17 +54,24 @@ typedef uint16_t u16;
 #include "optical_registers.inc"
 #include "wan_vid_identity.inc"
 struct work_struct { void (*fn)(struct work_struct *); bool pending; };
-struct net_device { int ifindex, net; };
+struct net_device { int ifindex, net; bool vlan_qos; };
+static bool gpon_edge_vlan_has_qos(const struct net_device *dev) { return dev->vlan_qos; }
 struct notifier_block { int unused; };
 struct in_device { struct net_device *dev; };
 struct in_ifaddr { struct in_device *ifa_dev; u32 ifa_local; };
 struct netdev_notifier_info { struct net_device *dev; };
-enum { NETDEV_UP, NETDEV_DOWN, NETDEV_GOING_DOWN, NETDEV_UNREGISTER,
+enum { NETDEV_UP, NETDEV_CHANGE, NETDEV_DOWN, NETDEV_GOING_DOWN, NETDEV_UNREGISTER,
        NETDEV_CHANGEADDR, NETDEV_CHANGEMTU };
 #define NOTIFY_DONE 0
 #define dev_net(dev) ((dev)->net)
 #define net_eq(a, b) ((a) == (b))
 #define netdev_notifier_info_to_dev(p) (((struct netdev_notifier_info *)(p))->dev)
+struct netdev_notifier_changeupper_info {
+    struct netdev_notifier_info info;
+    struct net_device *upper_dev;
+};
+enum { NETDEV_PRECHANGEUPPER = 32, NETDEV_CHANGEUPPER };
+
 static u32 ntohl(u32 value)
 {
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
@@ -96,6 +103,10 @@ struct rtl9602c_eth {
     struct net_device *ndev, *wan_ndev;
 };
 struct luna_offload_ops { int (*quiesce)(void *, bool); void (*resume)(void *); int (*block_atomic)(void *); };
+/* Model a capable adapter for the existing withdrawal tests as well as the
+ * HG1, whose silicon ingress has not yet been qualified. */
+static bool isolated_ingress;
+#define hg1_l34_ingress_isolated() isolated_ingress
 static struct rtl9602c_eth ep = {
     .l34.lock = LOCK_INIT, .l34.lookup_lock = LOCK_INIT, .offload_retire_lock = LOCK_INIT
 };
@@ -491,6 +502,7 @@ static void reset(void)
     ep.l34.inhibited = ep.l34.retiring = false;
     ep.l34.owners = 2; ep.l34.groups = 3;
     ep.offload_managed = true;
+    isolated_ingress = true;
     ep.offload_closed = ep.offload_stopping = false;
     ep.offload_error = 0;
     ep.fo = &ep;
@@ -760,6 +772,15 @@ static void assert_closed_before_work(void)
 
 static void wan_events(void)
 {
+    for (unsigned int event = NETDEV_PRECHANGEUPPER; event <= NETDEV_CHANGEUPPER; event++) {
+        struct netdev_notifier_changeupper_info info = {
+            .info.dev = &other_port, .upper_dev = &lan_bridge,
+        };
+        wan_fixture();
+        rtl9602c_l34_netdev_event(&ep.l34_dev_nb, event, &info);
+        assert_closed_before_work();
+        cases++;
+    }
     wan_fixture();
     addr_removed(&other_port, ep.l34.edge.wan_ip);
     addr_removed(&other_net_ppp, ep.l34.edge.wan_ip);
@@ -777,6 +798,17 @@ static void wan_events(void)
     wan_fixture();
     addr_removed(&lan_bridge, ep.l34.edge.lan_ip);
     assert_closed_before_work();
+    cases++;
+
+    wan_fixture();
+    netdev_event(&wan_vlan, NETDEV_CHANGE);
+    other_port.vlan_qos = true;
+    netdev_event(&other_port, NETDEV_CHANGE);
+    assert(ep.l34.provisioned && (cfg & BIT(0)) && !schedules);
+    wan_vlan.vlan_qos = true;
+    netdev_event(&wan_vlan, NETDEV_CHANGE);
+    assert_closed_before_work();
+    wan_vlan.vlan_qos = other_port.vlan_qos = false;
     cases++;
 
     const struct { struct net_device *dev; unsigned event; } changes[] = {
@@ -1022,6 +1054,12 @@ int main(void)
 #ifdef HG1_OFFLOAD_IPMC
     puts("Optional IP multicast gate policy: full acknowledgement required.");
 #endif
+    reset();
+    isolated_ingress = false;
+    assert(!rtl9602c_offload_quiesce(&ep, true));
+    rtl9602c_offload_resume(&ep);
+    assert(ep.l34.inhibited && ep.offload_closed && !ep.l34.engine_on);
+    cases++;
     crypto_gate();
     live_service_vid();
     lifecycle(); faults(); nic_reset(); optical_stop();
