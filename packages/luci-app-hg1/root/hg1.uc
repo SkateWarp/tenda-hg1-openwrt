@@ -5,6 +5,7 @@
 import { open, rename, unlink, chmod, popen, access } from 'fs';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
+import { network_mode } from 'hg1_network';
 
 function textfile(path, limit) {
     let f = open(path, 'r');
@@ -72,7 +73,7 @@ function status() {
     return {
         board: trim(textfile('/tmp/sysinfo/board_name', 128) || 'unknown'),
         persistent: match(textfile('/proc/mounts', 32768) || '', /\S+ \/overlay jffs2 rw[, ]/) != null,
-        mode: c.get('hg1', 'main', 'mode'),
+        mode: network_mode(c),
         acceleration_requested: c.get('hg1', 'main', 'acceleration'),
         hardware_qualified: false,
         driver_passthrough: trim(textfile('/sys/module/rtl9602c_eth/parameters/hg1_vlan_passthrough', 16) || 'unavailable'),

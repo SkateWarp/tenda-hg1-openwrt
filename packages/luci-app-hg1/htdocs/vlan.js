@@ -2,12 +2,116 @@
 'require view';
 'require form';
 'require uci';
+'require rpc';
+
+var callStatus = rpc.declare({ object: 'hg1', method: 'status', expect: { '': {} } });
+
+function forwardingOptions(map, status) {
+    var s = map.section(form.NamedSection, 'main', 'datapath', _('Forwarding'));
+    var proto = uci.get('network', 'wan', 'proto');
+    var half = proto === 'pppoe_half' || uci.get('hg1', 'main', 'mode') === 'half_bridge';
+    var o = s.option(form.ListValue, 'mode', _('Forwarding mode'));
+    o.value('router', _('Local services'));
+    o.value('passthrough', _('Full VLAN passthrough'));
+    o.rmempty = false;
+    o.cfgvalue = function(section) {
+        return uci.get('hg1', section, 'mode') === 'passthrough' ? 'passthrough' : 'router';
+    };
+    o.description = _('Local services use the WAN interface. Full passthrough carries the received VLAN trunk to Ethernet.');
+
+    if (!half) {
+        o = s.option(form.DynamicList, 'bridge_vlan', _('Direct bridge VLANs'));
+        o.depends('mode', 'router');
+        o.retain = true;
+        o.datatype = 'range(1,4094)';
+        o.description = _('Enter the outer VLAN seen on Ethernet after downstream VLAN treatment. Selected services bridge directly in both directions.');
+        o.validate = function(section, value) {
+            var device = uci.get('network', 'wan', 'device') || '';
+            var tag = device.match(/^gpon0\.([0-9]+)(?:\.|$)/);
+            var active = [];
+            if (proto !== 'none' && tag)
+                active.push(Number(tag[1]));
+            if (uci.get('hg1_services', 'voice', 'enabled') === '1')
+                active.push(Number(uci.get('hg1_services', 'voice', 'vid')));
+            if (status.iptv?.installed && status.iptv.conflict == null &&
+                uci.get('hg1_services', 'iptv', 'enabled') === '1') {
+                active.push(Number(uci.get('hg1_services', 'iptv', 'membership_vid')));
+                active.push(Number(uci.get('hg1_services', 'iptv', 'data_vid')));
+            }
+            return !active.includes(Number(value)) || _('This VLAN is assigned to a routed service.');
+        };
+    }
+
+    o = s.option(form.ListValue, 'omci_policy', _('Operator VLAN rules'));
+    o.value('auto', _('Apply the OLT configuration'));
+    o.value('manual', _('Keep the GPON tags for local configuration'));
+    o.default = 'auto';
+    o.rmempty = false;
+    o.retain = true;
+    o.depends('mode', 'router');
+
+    function endpoint(field, dependencies) {
+        var option = s.option(form.ListValue, field, _('OMCI service endpoint'));
+        option.value('0', _('Automatic (prefer VEIP, otherwise Ethernet UNI)'));
+        option.value('329', _('VEIP'));
+        option.value('11', _('Ethernet UNI (PPTP)'));
+        option.value('65535', _('VEIP and Ethernet UNI'));
+        option.default = '0';
+        option.rmempty = false;
+        option.retain = true;
+        option.depends(dependencies);
+        option.description = _('Select both endpoints when the operator provisions separate services on each.');
+        return option;
+    }
+    endpoint('omci_endpoint', { mode: 'router', omci_policy: 'auto' });
+    o = endpoint('passthrough_endpoint', { mode: 'passthrough' });
+    o.cfgvalue = function(section) {
+        return uci.get('hg1', section, 'passthrough_endpoint') ||
+            uci.get('hg1', section, 'omci_endpoint') || '0';
+    };
+
+    o = s.option(form.Value, '_service_vlan', _('GPON service VLAN (OMCI)'));
+    o.uciconfig = 'gpon';
+    o.ucisection = 'identity';
+    o.ucioption = 'service_vlan';
+    o.datatype = 'range(0,4094)';
+    o.placeholder = _('Automatic from WAN device');
+    o.retain = true;
+    o.depends('mode', 'router');
+    o.description = _('Selects a data GEM using the OLT’s VLAN rules (MEs 84 and 171). Use the provider-facing outer VID when translating tags. Enter 0 for the default GEM.');
+
+    if (!half && proto !== 'pppoe') {
+        o = s.option(form.ListValue, 'ipv6', _('Routed IPv6'));
+        o.value('auto', _('Automatic'));
+        o.value('0', _('Disabled'));
+        o.depends('mode', 'router');
+        o.retain = true;
+        o.rmempty = false;
+    }
+
+    if (!half) {
+        o = s.option(form.ListValue, 'acceleration', _('Forwarding acceleration'));
+        o.value('off', _('Disabled'));
+        o.value('software', _('Software flow offload'));
+        o.value('hardware', _('Hardware L34 offload (experimental)'));
+        o.depends('mode', 'router');
+        o.retain = true;
+        o.rmempty = false;
+        o.description = _('Direct bridge VLANs and automatic OMCI rules restrict hardware offload. Enabled translation rules disable both forms of offload.');
+    }
+}
+
 return view.extend({
-    load: function() { return uci.load('hg1'); },
-    render: function() {
-        var m = new form.Map('hg1', _('VLAN translation'),
-            _('Rules run on GPON service traffic in router and passthrough modes, independently of VEIP or PPTP Ethernet UNI association. The first matching rule in each direction wins. Unmatched frames retain their tags. Configure the return direction separately. Translation forces software and hardware flow offload off.'));
-        var s = m.section(form.GridSection, 'vlan_rule', _('Translation rules'));
+    load: function() {
+        return Promise.all([uci.load('hg1'), uci.load('gpon'), uci.load('network'),
+            uci.load('hg1_services').catch(function() {}), callStatus()]);
+    },
+    render: function(data) {
+        var m = new form.Map('hg1', _('VLAN forwarding'));
+        m.chain('gpon');
+        forwardingOptions(m, data[4]);
+        var s = m.section(form.GridSection, 'vlan_rule', _('Translation rules'),
+            _('The first matching rule in each direction applies. Unmatched frames keep their tags. Configure the return direction separately.'));
         s.anonymous = true; s.addremove = true; s.sortable = true; s.nodescriptions = true;
         var o = s.option(form.Flag, 'enabled', _('Enabled')); o.default = '1'; o.rmempty = false;
         o = s.option(form.ListValue, 'direction', _('Direction'));
@@ -65,6 +169,9 @@ return view.extend({
             if (['direction','destination','depth','operation'].indexOf(field.option) >= 0)
                 field.textvalue = function(section) { var value = this.cfgvalue(section), index = this.keylist.indexOf(value); return index >= 0 ? this.vallist[index] : value; };
         });
-        return m.render();
+        return m.render().then(function(node) {
+            return E('div', {}, [E('p', {}, E('a', { href: L.url('admin', 'network', 'network') },
+                _('Configure the WAN protocol and device in Network → Interfaces'))), node]);
+        });
     }
 });

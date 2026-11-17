@@ -4,6 +4,7 @@
 'use strict';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
+import { network_mode } from 'hg1_network';
 
 const multicast_mac = {
     ipv4_multicast: '01:00:5e:00:00:00/ff:ff:ff:80:00:00',
@@ -20,7 +21,7 @@ function choice(value, choices, field) {
     return value;
 }
 function bridge_vlans(config) {
-    if (config.get('hg1', 'main', 'mode') != 'router') return [];
+    if (network_mode(config) != 'router') return [];
     let values = config.get('hg1', 'main', 'bridge_vlan') ?? [];
     if (type(values) != 'array' || length(values) > 32)
         die('Enter up to 32 directly bridged VLANs\n');

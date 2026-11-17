@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-hg1
-PKG_RELEASE:=29
+PKG_RELEASE:=30
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
 include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
@@ -11,8 +11,8 @@ define Package/luci-app-hg1
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=PON network and optical configuration
-  DEPENDS:=+luci-base +luci-mod-network +luci-mod-system +luci-app-firewall +gpon-provision +tenda-hg1-port-policy +rpcd-mod-ucode
-  EXTRA_DEPENDS:=gpon-provision (>=1-r19), tenda-hg1-port-policy (>=16)
+  DEPENDS:=+luci-base +luci-mod-network +luci-mod-system +luci-app-firewall +luci-proto-ppp +gpon-provision +tenda-hg1-port-policy +rpcd-mod-ucode
+  EXTRA_DEPENDS:=gpon-provision (>=1-r19), tenda-hg1-port-policy (>=17)
   PKGARCH:=all
 endef
 
@@ -31,6 +31,8 @@ endef
 define Package/luci-app-hg1/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/hg1
 	$(INSTALL_DATA) ./htdocs/*.js ./htdocs/*.css $(1)/www/luci-static/resources/view/hg1/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/protocol
+	$(INSTALL_DATA) ./protocol/pppoe_half.js $(1)/www/luci-static/resources/protocol/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/system/led-trigger
 	$(INSTALL_DATA) ./root/led-trigger/*.js $(1)/www/luci-static/resources/view/system/led-trigger/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode $(1)/usr/share/rpcd/acl.d $(1)/usr/share/luci/menu.d $(1)/etc/uci-defaults

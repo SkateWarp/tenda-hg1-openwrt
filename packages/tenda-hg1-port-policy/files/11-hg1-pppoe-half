@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+
+. /lib/functions.sh
+[ "$(board_name)" = tenda,hg1 ] || exit 0
+
+mode=$(uci -q get hg1.main.mode)
+proto=$(uci -q get network.wan.proto)
+if [ "$mode" = router ] && [ "$proto" = none ] && [ "$(uci -q get network.wan.auto)" = 0 ]; then
+	uci -q delete network.wan.auto && uci -q commit network
+	exit $?
+fi
+[ "$mode" = half_bridge ] || exit 0
+case "$proto" in pppoe|pppoe_half) ;; *) exit 0 ;; esac
+
+if [ "$proto" = pppoe ]; then
+	mac=$(/usr/sbin/hg1-half-bridge validate) || exit 0
+	ipv6=$(uci -q get network.wan.ipv6 || echo 0)
+	[ "$ipv6" != 0 ] || ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
+	case "$ipv6" in 0|1|auto) ;; *) exit 1 ;; esac
+	uci -q batch <<EOF || exit 1
+set network.wan.proto=pppoe_half
+set network.wan.half_bridge_mac=$mac
+set network.wan.ipv6=$ipv6
+commit network
+EOF
+fi
+
+uci -q set hg1.main.mode=router || exit 1
+uci -q delete hg1.main.half_bridge_mac
+uci -q commit hg1

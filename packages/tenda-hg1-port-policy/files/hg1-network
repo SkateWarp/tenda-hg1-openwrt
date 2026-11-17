@@ -3,6 +3,7 @@
 # Apply one managed forwarding policy.
 # No credentials in logs, no direct register access, no flash writes.
 set -eu
+. /lib/functions/hg1-network.sh
 fail() { echo "hg1-network: $*" >&2; exit 1; }
 action=${1:-status}
 case "$action" in
@@ -15,7 +16,7 @@ case "$action" in
         ;;
     *) fail 'use status, plan, apply, boot or sync-service-vlan' ;;
 esac
-mode=$(uci -q get hg1.main.mode) || fail 'missing datapath mode'
+mode=$(hg1_network_mode) || fail 'missing datapath mode'
 case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
 wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
 wan_service_vlan() {
@@ -106,6 +107,11 @@ dhcp_value() {
     esac
     printf '%s\n' "$value"
 }
+wan_flag() {
+    local value
+    value=$(uci -q get "$1" || printf '%s' "$2")
+    case "$value" in 0|1) printf '%s\n' "$value" ;; *) fail 'invalid WAN startup setting' ;; esac
+}
 half_bridge_firewall() {
     local part section position
     for part in chain forward srcnat dstnat; do
@@ -129,6 +135,8 @@ EOF
     done
 }
 plan() {
+    was_passthrough=0
+    case " $(uci -q get network.hg1_bridge.ports || true) " in *' gpon0 '*) was_passthrough=1 ;; esac
     if [ -x /usr/libexec/hg1-services-plan.uc ]; then
         /usr/libexec/hg1-services-plan.uc "$mode" || return 1
     fi
@@ -197,17 +205,42 @@ set dhcp.lan.ndp=disabled
 EOF
     fi
     if [ "$mode" = passthrough ]; then
+        if ! uci -q get hg1.passthrough_saved >/dev/null; then
+            wan_auto=$(wan_flag network.wan.auto 1) || return 1
+            wan_disabled=$(wan_flag network.wan.disabled 0) || return 1
+            # Earlier passthrough profiles had already suspended WAN.
+            if [ "$wan_auto:$wan_disabled" = 0:1 ] && [ "$was_passthrough" = 1 ]; then
+                wan_auto=1; wan_disabled=0
+            fi
+            cat <<EOF
+set hg1.passthrough_saved=wan_startup
+set hg1.passthrough_saved.auto=$wan_auto
+set hg1.passthrough_saved.disabled=$wan_disabled
+EOF
+        fi
         cat <<EOF
 add_list network.hg1_bridge.ports=gpon0
 set network.wan.auto=0
 set network.wan6.auto=0
 set network.wan.disabled=1
 set network.wan6.disabled=1
-set network.wan.ipv6=0
 EOF
     else
+        restore_legacy_ipv6=0
+        if uci -q get hg1.passthrough_saved >/dev/null; then
+            wan_auto=$(wan_flag hg1.passthrough_saved.auto 1) || return 1
+            wan_disabled=$(wan_flag hg1.passthrough_saved.disabled 0) || return 1
+            cat <<EOF
+set network.wan.auto=$wan_auto
+set network.wan.disabled=$wan_disabled
+delete hg1.passthrough_saved
+EOF
+        elif [ "$was_passthrough" = 1 ]; then
+            printf '%s\n' 'set network.wan.auto=1' 'set network.wan.disabled=0'
+            restore_legacy_ipv6=1
+        fi
         proto=$(uci -q get network.wan.proto || echo none)
-        if [ "$proto" = pppoe ]; then
+        if [ "$proto" = pppoe ] || [ "$proto" = pppoe_half ]; then
             wan_device=$(uci -q get network.wan.device || echo gpon0)
             case "$wan_device" in ''|*[!a-zA-Z0-9_.-]*) fail 'invalid WAN device';; esac
             [ "${#wan_device}" -le 15 ] || fail 'invalid WAN device'
@@ -227,18 +260,33 @@ EOF
         fi
         if [ "$mode" = half_bridge ]; then
             cat <<EOF
-set network.wan.auto=1
-set network.wan.disabled=0
-set network.wan.ipv6=0
 set network.wan6.auto=0
 set network.wan6.disabled=1
 EOF
+            if [ "$proto" != pppoe_half ]; then
+                if ! uci -q get hg1.router_saved.ppp_ipv6 >/dev/null; then
+                    ipv6=$(uci -q get network.wan.ipv6 || uci -q get hg1.main.ipv6 || echo auto)
+                    case "$ipv6" in auto|0|1) ;; *) fail 'invalid IPv6 policy';; esac
+                    printf 'set hg1.router_saved.ppp_ipv6=%s\n' "$ipv6"
+                fi
+                printf '%s\n' 'set network.wan.auto=1' 'set network.wan.disabled=0' 'set network.wan.ipv6=0'
+            fi
             printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp' 'commit hg1'
             return
         fi
-        ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
-        case "$ipv6" in auto|0) ;; *) fail 'invalid IPv6 policy';; esac
-        auto=1; [ "$proto" != none ] || auto=0
+        if [ "$proto" = pppoe ]; then
+            ipv6=$(uci -q get network.wan.ipv6 || uci -q get hg1.main.ipv6 || echo auto)
+            if [ "$ipv6" = 0 ]; then
+                if [ "$restore_legacy_ipv6" = 1 ]; then
+                    ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
+                else
+                    ipv6=$(uci -q get hg1.router_saved.ppp_ipv6 || echo 0)
+                fi
+            fi
+        else
+            ipv6=$(uci -q get hg1.main.ipv6 || echo auto)
+        fi
+        case "$ipv6" in auto|0|1) ;; *) fail 'invalid IPv6 policy';; esac
         saved=dhcp.lan
         if uci -q get hg1.router_saved >/dev/null; then saved=hg1.router_saved; fi
         ignore=$(dhcp_value ignore 0 "$saved") || return 1
@@ -249,7 +297,7 @@ EOF
         ndp=$(dhcp_value ndp disabled "$ipv6_source") || return 1
         previous_ipv6=$(uci -q get hg1.main.applied_ipv6 || echo auto)
         wan6=0
-        if [ "$ipv6" = auto ]; then
+        if [ "$ipv6" != 0 ]; then
             if [ "$ipv6_source" = hg1.ipv6_saved ]; then
                 printf '%s\n' 'delete hg1.ipv6_saved'
             elif [ "$previous_ipv6" = 0 ]; then
@@ -272,9 +320,7 @@ EOF
             ra=disabled; dhcpv6=disabled; ndp=disabled
         fi
         cat <<EOF
-set network.wan.auto=$auto
 set network.wan6.auto=$wan6
-set network.wan.disabled=0
 set network.wan6.disabled=0
 set network.wan.ipv6=$ipv6
 set dhcp.lan.ignore=$ignore

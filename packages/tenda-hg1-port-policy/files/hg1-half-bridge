@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Hand the live PPP IPv4 lease and its route to one Ethernet client.
 set -efu
+. /lib/functions/hg1-network.sh
 
 run=/var/run/hg1-half-bridge
 wan=pppoe-wan
@@ -12,7 +13,7 @@ fail() { echo "hg1-half-bridge: $*" >&2; exit 1; }
 
 client_mac() {
     local mac
-    mac=$(uci -q get "hg1.main.$1" | tr 'A-F' 'a-f')
+    mac=$(uci -q get "$1" | tr 'A-F' 'a-f')
     [ "${#mac}" -eq 17 ] && [ "$mac" != 00:00:00:00:00:00 ] &&
         printf '%s\n' "$mac" | grep -Eq '^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$' || return 1
     printf '%s\n' "$mac"
@@ -62,11 +63,13 @@ owned_neighbor() {
 }
 
 snapshot() {
-    local upstream downstream ip gateway wi li mtu dns servers server
+    local upstream downstream ip gateway wi li mtu dns servers server proto
+    proto=$(uci -q get network.wan.proto) || return 1
+    case "$proto" in pppoe|pppoe_half) ;; *) return 1 ;; esac
     upstream=$(ubus call network.interface.wan status) || return 1
     downstream=$(ubus call network.interface.lan status) || return 1
     [ "$(field "$upstream" '@.up')" = true ] &&
-        [ "$(field "$upstream" '@.proto')" = pppoe ] &&
+        [ "$(field "$upstream" '@.proto')" = "$proto" ] &&
         [ "$(field "$upstream" '@.l3_device')" = "$wan" ] &&
         [ "$(field "$downstream" '@.up')" = true ] &&
         [ "$(field "$downstream" '@.l3_device')" = "$lan" ] || return 1
@@ -208,8 +211,12 @@ action=${1:-status}
 case "$action" in
     status) cat "$run/status.json" 2>/dev/null || printf '%s\n' '{"state":"inactive"}'; exit 0 ;;
     validate)
-        [ "$(uci -q get network.wan.proto)" = pppoe ] || fail 'a PPPoE WAN is required'
-        client_mac half_bridge_mac || fail 'a unicast Ethernet client MAC is required'
+        case "$(uci -q get network.wan.proto)" in
+            pppoe) mac=hg1.main.half_bridge_mac ;;
+            pppoe_half) mac=network.wan.half_bridge_mac ;;
+            *) fail 'a PPPoE WAN is required' ;;
+        esac
+        client_mac "$mac" || fail 'a unicast Ethernet client MAC is required'
         exit 0
         ;;
     sync|stop) ;;
@@ -234,12 +241,13 @@ retire() {
     write_status "$1"
 }
 
-if [ "$action" = stop ] || [ "$(uci -q get firewall.hg1_half_bridge)" != include ]; then
+if [ "$action" = stop ] || [ "$(hg1_network_mode)" != half_bridge ] ||
+   [ "$(uci -q get firewall.hg1_half_bridge)" != include ]; then
     retire inactive
     exit 0
 fi
 
-if ! mac=$(client_mac applied_half_bridge_mac) || [ "$(uci -q get dhcp.lan.ignore)" != 1 ]; then
+if ! mac=$(client_mac hg1.main.applied_half_bridge_mac) || [ "$(uci -q get dhcp.lan.ignore)" != 1 ]; then
     retire error
     fail 'half bridge requires a client MAC and control of LAN DHCP'
 fi

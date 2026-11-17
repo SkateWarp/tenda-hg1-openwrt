@@ -3,10 +3,11 @@
 'use strict';
 import { cursor } from 'uci';
 import { voice_sip } from 'hg1_sip';
+import { network_mode } from 'hg1_network';
 
 let config = cursor();
 let voice = config.get_all('hg1_services', 'voice') ?? {};
-if (config.get('hg1', 'main', 'mode') != 'router' || voice.enabled != '1')
+if (network_mode(config) != 'router' || voice.enabled != '1')
     exit(0);
 let sip = voice_sip(voice);
 if (sip?.mode != 'proxy')

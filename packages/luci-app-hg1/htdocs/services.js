@@ -139,7 +139,7 @@ return view.extend({
 
         return map.render().then(function(node) {
             var notices = [];
-            if (uci.get('hg1', 'main', 'mode') !== 'router')
+            if (data[2].mode !== 'router')
                 notices.push(E('p', { 'class': 'alert-message warning' },
                     _('Routed services are used when the operating mode is Router.')));
             if (!iptvStatus.installed)

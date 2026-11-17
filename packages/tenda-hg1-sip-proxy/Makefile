@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=siproxd
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/hb9xar/siproxd.git
 PKG_SOURCE_DATE:=2025-07-24
@@ -35,7 +35,7 @@ define Package/tenda-hg1-sip-proxy
   SUBMENU:=Telephony
   TITLE:=SIP and RTP proxy for the routed voice service
   DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +tenda-hg1-port-policy +tenda-hg1-sip-binary +libgcc +libpthread
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=13), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r9), tenda-hg1-sip-binary (=$(PKG_VERSION)-r$(PKG_RELEASE))
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=17), tenda-hg1-gateway-services (>=2026.03.07~3abb601a-r10), tenda-hg1-sip-binary (=$(PKG_VERSION)-r$(PKG_RELEASE))
 endef
 
 define Package/tenda-hg1-sip-binary
@@ -100,7 +100,8 @@ endef
 define Package/tenda-hg1-sip-proxy/postinst
 #!/bin/sh
 [ -z "$${IPKG_INSTROOT:-}" ] || exit 0
-[ "$$(uci -q get hg1.main.mode)" = router ] &&
+. /lib/functions/hg1-network.sh
+[ "$$(hg1_network_mode)" = router ] &&
     [ "$$(uci -q get hg1_services.voice.enabled)" = 1 ] &&
     [ "$$(uci -q get hg1_services.voice.sip_mode)" = proxy ] || exit 0
 /etc/init.d/hg1-network reload || logger -t hg1-sip-proxy 'Could not apply the saved SIP proxy profile'

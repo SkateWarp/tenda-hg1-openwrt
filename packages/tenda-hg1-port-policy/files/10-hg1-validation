@@ -21,7 +21,7 @@ uci -q delete network.lan.ip6class
 # The profile supplies one bridge. Give it a stable name for mode changes.
 uci -q rename 'network.@device[0]=hg1_bridge'
 uci -q set network.wan.proto='none'
-uci -q set network.wan.auto='0'
+uci -q delete network.wan.auto
 uci -q set network.wan.device='gpon0'
 uci -q set network.wan.mtu='1492'
 uci -q set network.wan.keepalive='6 20'

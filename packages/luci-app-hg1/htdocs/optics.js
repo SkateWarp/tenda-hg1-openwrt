@@ -148,9 +148,6 @@ return view.extend({
         [128,129,130,131,132,133,134,160,161,162,163].forEach(function(v) { o.value(String(v), '0x' + v.toString(16)); });
         o.depends('source', 'manual'); o.retain = true;
         o.description = _('ME 257 (ONU2-G), instance 0, attribute 2 (OMCC version). Automatic follows the selected OLT compatibility profile.');
-        o = s.option(form.Value, 'service_vlan', _('GPON service VLAN (OMCI)'));
-        o.datatype = 'range(0,4094)'; o.placeholder = _('Automatic from WAN device');
-        o.description = _('Local service selection from provisioned VLAN rules (MEs 84 and 171). Enter the provider-facing outer VLAN when using VLAN translation. Leave the field empty to follow the WAN device, or enter 0 for default GEM selection. With a compatible driver, Save & Apply updates the selection while optics are running.');
         var status = E('div', {}, statusNode(data[1]));
         poll.add(function() { return callStatus().then(function(st) { status.replaceChildren(statusNode(st)); }); }, 10);
         return m.render().then(function(node) { return E('div', {}, [status, node]); });

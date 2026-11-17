@@ -25,7 +25,8 @@ prepare_binary() {
 
 start_service() {
     local inbound outbound ip temporary
-    [ "$(uci -q get hg1.main.mode)" = router ] &&
+    . /lib/functions/hg1-network.sh
+    [ "$(hg1_network_mode)" = router ] &&
         [ "$(uci -q get hg1_services.voice.enabled)" = 1 ] &&
         [ "$(uci -q get hg1_services.voice.sip_mode)" = proxy ] || return 0
     . /lib/functions/network.sh

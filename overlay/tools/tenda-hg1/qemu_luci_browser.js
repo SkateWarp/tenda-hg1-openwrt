@@ -27,7 +27,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         if (!pass) throw new Error(name);
     };
     try {
-        await page.goto(base + 'admin/gpon/internet', { waitUntil: 'domcontentloaded', timeout: 120000 });
+        await page.goto(base + 'admin/gpon/vlan', { waitUntil: 'domcontentloaded', timeout: 120000 });
         console.log('Login page received');
         await page.locator('input[name="luci_username"]').fill('root');
         await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_PASSWORD);
@@ -44,7 +44,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         await page.getByRole('button', {name: 'Save', exact: true}).click();
         await page.getByText('The system password has been successfully changed.', {exact: true}).waitFor();
         await context.clearCookies();
-        await page.goto(base + 'admin/gpon/internet', {waitUntil: 'domcontentloaded', timeout: 120000});
+        await page.goto(base + 'admin/gpon/vlan', {waitUntil: 'domcontentloaded', timeout: 120000});
         await page.locator('input[name="luci_username"]').fill('root');
         await page.locator('input[name="luci_password"]').fill(process.env.HG1_LUCI_NEW_PASSWORD);
         await page.getByRole('button', {name: 'Log in', exact: true}).click();
@@ -52,10 +52,10 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         check('LuCI sets the root password and accepts a fresh authenticated session', true);
         const pages = [
             ['admin/gpon/overview', 'Connection overview', 'hg1-overview'],
-            ['admin/gpon/internet', 'Internet connection', 'hg1-network'],
+            ['admin/gpon/internet', 'Interfaces', 'interfaces-bookmark'],
             ['admin/gpon/services', 'Routed services', 'hg1-services'],
             ['admin/gpon/optics', 'Identity and optics', 'hg1-optics'],
-            ['admin/gpon/vlan', 'VLAN translation', 'hg1-vlan'],
+            ['admin/gpon/vlan', 'VLAN forwarding', 'hg1-vlan'],
             ['admin/network/network', 'Interfaces', 'interfaces'],
             ['admin/network/dhcp', 'DHCP', 'dhcp'],
             ['admin/network/dns', 'DNS', 'dns'],
@@ -87,7 +87,7 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
         const gponMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^GPON$/})});
         const menuLabels = (await gponMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
         check('GPON navigation follows the setup workflow', JSON.stringify(menuLabels) === JSON.stringify([
-            'Connection overview', 'Identity and optics', 'Internet connection', 'Routed services', 'VLAN translation'
+            'Connection overview', 'Identity and optics', 'VLAN forwarding', 'Routed services'
         ]), {menu: menuLabels});
         const servicesMenu = page.locator('#topmenu > li').filter({has: page.locator('a.menu', {hasText: /^Services$/})});
         const serviceLabels = (await servicesMenu.locator('ul > li > a').allTextContents()).map(s => s.trim());
@@ -124,95 +124,96 @@ const { chromium } = require(process.env.HG1_PLAYWRIGHT_MODULE);
             await page.locator(map).waitFor();
         }
 
-        console.log('Saving PPPoE settings through LuCI');
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
+        async function editWan(protocol) {
+            await navigate('admin/network/network', '#cbi-network');
+            await page.locator('tr[data-sid="wan"]').getByRole('button', {name: 'Edit', exact: true}).click();
+            const dialog = page.locator('.modal').last();
+            const selector = dialog.getByLabel('Protocol', {exact: true});
+            await selector.waitFor();
+            if (await selector.inputValue() !== protocol) {
+                await selector.selectOption(protocol);
+                await dialog.getByRole('button', {name: 'Switch protocol', exact: true}).click();
+            }
+            if (protocol === 'pppoe' || protocol === 'pppoe_half')
+                await dialog.getByLabel('PAP/CHAP username', {exact: true}).waitFor();
+            return dialog;
+        }
+        async function saveWan(dialog) {
+            await dialog.getByRole('button', {name: 'Save', exact: true}).click();
+            await dialog.waitFor({state: 'hidden'});
+            await apply();
+        }
+
+        console.log('Saving PPPoE in the native interface editor');
+        let wanDialog = await editWan('pppoe');
+        await wanDialog.getByLabel('PAP/CHAP username', {exact: true}).fill('hg1-luci-lab');
+        await wanDialog.getByLabel('PAP/CHAP password', {exact: true}).fill('synthetic-luci-only');
+        await wanDialog.getByText('Advanced Settings', {exact: true}).click();
+        await wanDialog.getByLabel('Obtain IPv6 address', {exact: true}).selectOption('1');
+        await wanDialog.getByLabel('Override MTU', {exact: true}).last().fill('1492');
+        await saveWan(wanDialog);
+        let wan = await readConfig('network', 'wan');
+        check('Interfaces saves the standard PPPoE credentials, MTU and IPv6 preference',
+            wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
+                wan.password === 'synthetic-luci-only' && wan.mtu === '1492' && wan.ipv6 === '1');
+
+        await navigate('admin/gpon/vlan', '#cbi-hg1');
         await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
-        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('65535');
+        await page.getByLabel('OMCI service endpoint', {exact: true}).filter({visible: true}).selectOption('11');
         const bridgeVlan = page.locator('[id="cbid.hg1.main.bridge_vlan"] input[type="text"]').first();
         await bridgeVlan.fill('400');
         await bridgeVlan.press('Enter');
-        await page.getByLabel('WAN protocol', {exact: true}).selectOption('pppoe');
-        await page.getByLabel('WAN service VLAN', {exact: true}).fill('20');
-        await page.getByLabel('PPPoE username', {exact: true}).fill('hg1-luci-lab');
-        await page.getByLabel('PPPoE password', {exact: true}).fill('synthetic-luci-only');
-        await page.getByLabel('PPP MTU', {exact: true}).fill('1492');
+        const serviceVlan = page.getByLabel('GPON service VLAN (OMCI)', {exact: true});
+        check('The shared VLAN form carries the automatic GEM placeholder',
+            await serviceVlan.getAttribute('placeholder') === 'Automatic from WAN device');
+        await serviceVlan.fill('100');
         await apply();
-        let wan = await readConfig('network', 'wan');
-        check('LuCI Save and Apply commits PPPoE, VLAN, credentials and MTU',
-            wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
-            wan.password === 'synthetic-luci-only' && wan.mtu === '1492');
         let service = await readConfig('hg1', 'main');
-        check('LuCI saves automatic OMCI treatment and the VEIP endpoint',
-            service.omci_policy === 'auto' && service.omci_endpoint === '65535');
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('manual');
-        await apply();
-        service = await readConfig('hg1', 'main');
-        check('LuCI stores the direct bridge VLAN alongside the PPPoE configuration',
-            service.bridge_vlan.includes('400'));
-        check('LuCI keeps the selected endpoint when manual treatment hides the field',
-            service.omci_policy === 'manual' && service.omci_endpoint === '65535');
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('Operator VLAN rules', {exact: true}).selectOption('auto');
-        await page.getByLabel('OMCI service endpoint', {exact: true}).selectOption('11');
-        await apply();
-        service = await readConfig('hg1', 'main');
-        check('LuCI saves the Ethernet UNI endpoint', service.omci_policy === 'auto' && service.omci_endpoint === '11');
+        check('The shared VLAN form saves operator handling, selective bridging and the service VID',
+            service.omci_policy === 'auto' && service.omci_endpoint === '11' && service.bridge_vlan.includes('400') &&
+            (await readConfig('gpon', 'identity')).service_vlan === '100');
         for (const mode of ['passthrough', 'router']) {
-            await navigate('admin/gpon/internet', '#cbi-hg1');
-            await page.getByLabel('Operating mode', {exact: true}).selectOption(mode);
-            const passthrough = page.getByLabel('Passthrough service endpoints', {exact: true});
+            await navigate('admin/gpon/vlan', '#cbi-hg1');
+            await page.getByLabel('Forwarding mode', {exact: true}).selectOption(mode);
+            const endpoint = page.getByLabel('OMCI service endpoint', {exact: true}).filter({visible: true});
             if (mode === 'passthrough') {
-                check('Passthrough inherits Ethernet UNI when its preference has not been saved',
-                    await passthrough.inputValue() === '11');
-                await passthrough.selectOption({label: 'VEIP and Ethernet UNI'});
-            } else {
-                check('Router configuration hides the passthrough endpoint selector',
-                    !(await passthrough.isVisible()));
+                check('Passthrough inherits the current Ethernet UNI preference', await endpoint.inputValue() === '11');
+                await endpoint.selectOption('65535');
             }
             await apply();
-            const hg1 = await readConfig('hg1', 'main');
-            check('LuCI retains combined passthrough and independent router endpoint in ' + mode,
-                hg1.passthrough_endpoint === '65535' && hg1.omci_endpoint === '11');
+            const settings = await readConfig('hg1', 'main');
             wan = await readConfig('network', 'wan');
-            check('LuCI saves ' + mode + ' without deleting hidden WAN credentials',
-                hg1.mode === mode && wan.device === 'gpon0.20' && wan.proto === 'pppoe' &&
-                wan.username === 'hg1-luci-lab' && wan.password === 'synthetic-luci-only',
-                { requested_mode: mode, saved_mode: hg1.mode, saved_protocol: wan.proto, saved_device: wan.device,
-                    username_retained: wan.username === 'hg1-luci-lab', password_retained: wan.password === 'synthetic-luci-only' });
+            check('Switching GPON forwarding retains both endpoint preferences and the interface settings',
+                settings.mode === mode && settings.passthrough_endpoint === '65535' && settings.omci_endpoint === '11' &&
+                wan.username === 'hg1-luci-lab' && wan.password === 'synthetic-luci-only');
         }
 
-        console.log('Saving PPPoE half bridge through LuCI');
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('WAN protocol', {exact: true}).selectOption('dhcp');
-        await apply();
-        check('Router is using its ordinary DHCP protocol before the mode change',
-            (await readConfig('network', 'wan')).proto === 'dhcp');
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('Operating mode', {exact: true}).selectOption('half_bridge');
-        const clientMac = page.getByLabel('Ethernet client MAC', {exact: true});
-        await clientMac.fill('02:12:34:56:78:9a');
-        check('WAN PPPoE controls are available in half bridge',
-            await page.getByLabel('PPPoE username', {exact: true}).isVisible() &&
-            await page.getByLabel('WAN service VLAN', {exact: true}).isVisible() &&
-            !(await page.getByLabel('Forwarding acceleration', {exact: true}).isVisible()));
-        await apply();
-        let half = await readConfig('hg1', 'main');
+        console.log('Saving PPPoE half bridge in the native interface editor');
+        wanDialog = await editWan('pppoe_half');
+        const client = wanDialog.getByLabel('Ethernet client MAC', {exact: true});
+        await client.fill('02:12:34:56:78:9a');
+        check('Half bridge uses the standard PPPoE credentials once', await wanDialog.getByLabel(
+            'PAP/CHAP username', {exact: true}).inputValue() === 'hg1-luci-lab');
+        await wanDialog.getByText('Advanced Settings', {exact: true}).click();
+        check('IPv4-only half bridge hides the IPv6 controls', !(await wanDialog.getByLabel(
+            'Obtain IPv6 address', {exact: true}).isVisible()));
+        await saveWan(wanDialog);
         wan = await readConfig('network', 'wan');
-        check('LuCI saves half bridge, its client MAC and PPPoE credentials',
-            half.mode === 'half_bridge' && half.half_bridge_mac === '02:12:34:56:78:9a' &&
-            wan.proto === 'pppoe' && wan.device === 'gpon0.20' && wan.username === 'hg1-luci-lab' &&
-            wan.password === 'synthetic-luci-only');
-        await page.getByText('Waiting for the PPPoE address.', {exact: true}).waitFor();
-        check('Half bridge shows a pending lease before the PPP session', true);
-        await navigate('admin/gpon/internet', '#cbi-hg1');
-        await page.getByLabel('Operating mode', {exact: true}).selectOption('router');
-        check('Router mode hides the half bridge client selector', !(await clientMac.isVisible()));
-        await apply();
-        half = await readConfig('hg1', 'main');
-        check('Returning to router keeps the saved half bridge client',
-            half.mode === 'router' && half.half_bridge_mac === '02:12:34:56:78:9a');
+        check('Interfaces stores half bridge and the Ethernet client on WAN',
+            wan.proto === 'pppoe_half' && wan.half_bridge_mac === '02:12:34:56:78:9a' &&
+            wan.ipv6 === '1' && (await readConfig('hg1', 'main')).mode === 'router');
+        await navigate('admin/gpon/overview', '.hg1-overview');
+        check('The overview reports address sharing without the persistent-storage success banner',
+            (await page.locator('.hg1-overview').innerText()).includes('Waiting to share an IPv4 address') &&
+            !(await page.getByText(/Configuration is stored|Writable JFFS2 overlay mounted/).count()));
+        wanDialog = await editWan('pppoe');
+        check('Returning to routed PPPoE hides the half bridge client and retains credentials',
+            !(await wanDialog.getByLabel('Ethernet client MAC', {exact: true}).isVisible()) &&
+            await wanDialog.getByLabel('PAP/CHAP username', {exact: true}).inputValue() === 'hg1-luci-lab');
+        await saveWan(wanDialog);
+        wan = await readConfig('network', 'wan');
+        check('The standard PPPoE protocol and IPv6 selection survived the round trip',
+            wan.proto === 'pppoe' && wan.ipv6 === '1' && wan.password === 'synthetic-luci-only');
 
         console.log('Saving separate routed services through LuCI');
         await navigate('admin/gpon/services', '#cbi-hg1_services');

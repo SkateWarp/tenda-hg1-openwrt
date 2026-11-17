@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=16
+PKG_RELEASE:=17
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -31,6 +31,7 @@ endef
 define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/10-hg1-validation $(1)/etc/uci-defaults/
+	$(INSTALL_BIN) ./files/11-hg1-pppoe-half $(1)/etc/uci-defaults/
 	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/usr/sbin
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/package-history.keep $(1)/lib/upgrade/keep.d/hg1-package-history
@@ -42,12 +43,16 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_BIN) ./files/hg1-network $(1)/usr/sbin/hg1-network
 	$(INSTALL_BIN) ./files/hg1-half-bridge $(1)/usr/sbin/hg1-half-bridge
 	$(INSTALL_BIN) ./files/hg1-half-dhcp.init $(1)/etc/init.d/hg1-half-dhcp
+	$(INSTALL_DIR) $(1)/lib/netifd/proto
+	$(INSTALL_BIN) ./files/pppoe_half.sh $(1)/lib/netifd/proto/
+	$(INSTALL_DIR) $(1)/lib/functions
+	$(INSTALL_DATA) ./files/hg1-network.sh $(1)/lib/functions/
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface $(1)/usr/share/hg1
 	$(INSTALL_DATA) ./files/98-hg1-half-bridge $(1)/etc/hotplug.d/iface/
 	$(INSTALL_DATA) ./files/half-bridge-*.nft $(1)/usr/share/hg1/
 	$(INSTALL_BIN) ./files/hg1-vlan $(1)/usr/sbin/hg1-vlan
 	$(INSTALL_DIR) $(1)/usr/share/ucode
-	$(INSTALL_DATA) ./files/hg1_iptv.uc $(1)/usr/share/ucode/
+	$(INSTALL_DATA) ./files/hg1_iptv.uc ./files/hg1_network.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/hg1-vlan-render.uc $(1)/usr/libexec/hg1-vlan-render.uc
 endef

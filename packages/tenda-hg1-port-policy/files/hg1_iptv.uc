@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 'use strict';
 import { access } from 'fs';
+import { network_mode } from 'hg1_network';
 
 function vid(value) {
     if (type(value) != 'string' || match(value, /^[0-9]{1,4}$/)?.[0] != value)
@@ -16,7 +17,7 @@ export function iptv_configuration(config) {
 
     // Services assigned while the IPTV runtime was absent keep their VLANs
     // when it is reinstalled. Keep the saved IPTV fields for editing in LuCI.
-    if (profile.enabled == '1' && config.get('hg1', 'main', 'mode') == 'router' &&
+    if (profile.enabled == '1' && network_mode(config) == 'router' &&
         !config.get('network', 'hg1_iptv')) {
         let bridged = config.get('hg1', 'main', 'bridge_vlan');
         let assigned = type(bridged) == 'array' ? map(bridged, vid) : [];

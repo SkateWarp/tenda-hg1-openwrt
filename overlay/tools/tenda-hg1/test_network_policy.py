@@ -16,6 +16,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1-network'
 HALF_BRIDGE = SOURCE.with_name('hg1-half-bridge')
+MODE = SOURCE.with_name('hg1-network.sh')
 ADAPTER = r'''#!/usr/bin/python3
 import json, os, sys
 from pathlib import Path
@@ -41,7 +42,12 @@ if name=='uci':
     s['uci']={k:v for k,v in s['uci'].items() if k!=name and not k.startswith(name+'.')}
   for pkg in ('network','firewall','dhcp','hg1'):
    (r/'etc/config'/pkg).write_text(policy)
- elif a[0]!='revert':save();sys.exit(2)
+ elif a[0]=='set':
+  k,v=a[1].split('=',1);s['uci'][k]=v
+ elif a[0]=='delete':
+  if a[1] not in s['uci']:save();sys.exit(1)
+  del s['uci'][a[1]]
+ elif a[0] not in ('revert','commit'):save();sys.exit(2)
 elif name=='nft':
  guard=r/'guard'
  if a[:2]==['list','table']:
@@ -93,7 +99,7 @@ class PolicyTransaction(unittest.TestCase):
             d='etc/init.d' if command in ('network','firewall','dnsmasq','odhcpd') else 'bin'
             p=self.root/d/command;p.write_text(ADAPTER);p.chmod(0o755)
         self.script=self.root/'policy.sh'
-        source=SOURCE.read_text()
+        source=SOURCE.read_text().replace('/lib/functions/hg1-network.sh', str(MODE))
         source=re.sub(r'/sys/module/|/sys/class/net/|/proc/gpon_health|/proc/hg1_optics|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
         # The optical driver rejects identity writes while active, even for
@@ -106,7 +112,7 @@ class PolicyTransaction(unittest.TestCase):
         helper.write_text('#!/bin/sh\ncase "$1" in validate) exec sh "$0.real" validate ;; '
                           'sync|stop) logger "half-bridge $1" ;; *) exit 2 ;; esac\n')
         helper.chmod(0o755)
-        Path(str(helper)+'.real').write_text(HALF_BRIDGE.read_text())
+        Path(str(helper)+'.real').write_text(HALF_BRIDGE.read_text().replace('/lib/functions/hg1-network.sh', str(MODE)))
         self.script.write_text(source)
 
     def run_policy(self,action='apply'):
@@ -191,7 +197,7 @@ class PolicyTransaction(unittest.TestCase):
         result = self.run_policy('sync-service-vlan')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(parameter.read_text(), '80\n')
-        self.assertEqual(self.state['events'], ['uci:get hg1.main.mode', 'uci:get gpon.identity.service_vlan',
+        self.assertEqual(self.state['events'], ['uci:get hg1.main.mode', 'uci:get network.wan.proto', 'uci:get gpon.identity.service_vlan',
                                                f'wan-param:80 {parameter}'])
         self.assertTrue(self.state['running'])
         self.assertFalse((self.root/'var/run/hg1-network-status.json').exists())
@@ -381,6 +387,129 @@ class PolicyTransaction(unittest.TestCase):
                 self.assertNotIn('network:stop',self.state['events'])
                 self.assert_restored()
 
+    def test_native_half_bridge_retains_credentials_and_ppp_ipv6_when_returning_to_routing(self):
+        self.state['uci'].update({'hg1.main.mode': 'router', 'network.wan.proto': 'pppoe_half',
+            'network.wan.half_bridge_mac': '02:12:34:56:78:9A', 'network.wan.ipv6': '1',
+            'network.wan.username': 'fixture', 'network.wan.password': 'synthetic',
+            'network.wan.device': 'gpon0.20', 'dhcp.lan.ra': 'relay'})
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings = self.state['uci']
+        self.assertEqual(settings['hg1.main.mode'], 'router')
+        self.assertEqual(settings['hg1.main.applied_half_bridge_mac'], '02:12:34:56:78:9a')
+        self.assertEqual(settings['network.hg1_pppoe_link.mtu'], '1500')
+        self.assertEqual(settings['network.wan6.disabled'], '1')
+        self.assertEqual(settings['network.wan.ipv6'], '1')
+        self.assertEqual(settings['dhcp.lan.ignore'], '1')
+        settings['network.wan.proto'] = 'pppoe'
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings = self.state['uci']
+        self.assertEqual(settings['network.wan.ipv6'], '1')
+        self.assertEqual(settings['network.wan.username'], 'fixture')
+        self.assertEqual(settings['network.wan.password'], 'synthetic')
+        self.assertEqual(settings['dhcp.lan.ra'], 'relay')
+        self.assertNotIn('hg1.main.applied_half_bridge_mac', settings)
+        self.assertNotIn('firewall.hg1_half_bridge', settings)
+
+    def test_passthrough_restores_the_wan_startup_flags(self):
+        self.state['uci'].update({'hg1.main.mode': 'passthrough', 'network.wan.auto': '0',
+                                  'network.wan.disabled': '0', 'network.wan.ipv6': 'auto'})
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state['uci']['network.wan.disabled'], '1')
+        self.state['uci']['hg1.main.mode'] = 'router'
+        result = self.run_policy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings = self.state['uci']
+        self.assertEqual(settings['network.wan.auto'], '0')
+        self.assertEqual(settings['network.wan.disabled'], '0')
+        self.assertEqual(settings['network.wan.ipv6'], 'auto')
+        self.assertNotIn('hg1.passthrough_saved', settings)
+
+    def test_pppoe_wrapper_reuses_the_stock_handler_and_guards_the_managed_wan(self):
+        stock = ROOT / 'package/network/services/ppp/files/ppp.sh'
+        ppp = self.root / 'ppp.sh'
+        ppp.write_text(stock.read_text().replace('[ -x /usr/sbin/pppd ] || exit 0', ':')
+                       .replace('/sbin/modprobe -qa slhc ppp_generic pppox pppoe', ':'))
+        wrapper = self.root / 'pppoe_half.sh'
+        source = (MODE.parent / 'pppoe_half.sh').read_text()
+        source = source.replace('[ -x /usr/sbin/pppd ] || exit 0', ':')
+        source = re.sub(r'^\. (?:/lib/functions.*|\.\./netifd-proto\.sh)$', ':', source, flags=re.M)
+        source = source.replace('/lib/netifd/proto/ppp.sh', str(ppp))
+        source = source.replace('/usr/sbin/hg1-half-bridge', str(self.root/'usr/sbin/hg1-half-bridge'))
+        wrapper.write_text(source)
+        self.state['uci'].update({'hg1.main.mode': 'router', 'network.wan.proto': 'pppoe_half',
+            'network.wan.half_bridge_mac': '02:12:34:56:78:9a',
+            'hg1.main.applied_half_bridge_mac': '02:12:34:56:78:9a',
+            'dhcp.lan.ignore': '1', 'firewall.hg1_half_bridge': 'include'})
+        script = r'''
+init_proto() { :; }
+proto_notify_error() { printf '%s\n' "$2"; }
+proto_block_restart() { printf 'blocked %s\n' "$1"; }
+json_add_string() { case "$1" in ipv6) ip6="$2" ;; pppname) ppp_if="$2" ;; esac; }
+json_get_var() {
+    case "$2" in
+        ipv6) answer=$ip6 ;;
+        pppname) answer=$ppp_if ;;
+        username) answer=fixture ;;
+        password) answer=synthetic ;;
+        *) answer= ;;
+    esac
+    eval "$1=\$answer"
+}
+json_get_vars() { for option in "$@"; do json_get_var "$option" "$option"; done; }
+proto_run_command() { printf '%s\n' "$@"; }
+ip6=auto
+ppp_if=
+. "$1"
+proto_pppoe_half_setup "$2" gpon0.20
+'''
+        env = dict(os.environ, POLICY_FIXTURE=str(self.root), PATH=f"{self.root/'bin'}:{os.environ['PATH']}")
+        def run(section):
+            (self.root/'state.json').write_text(json.dumps(self.state))
+            return subprocess.run(['sh', '-c', script, 'pppoe-wrapper', str(wrapper), section],
+                                  env=env, text=True, capture_output=True, timeout=5)
+        result = run('wan')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = result.stdout.splitlines()
+        self.assertEqual(args[:2], ['wan', '/usr/sbin/pppd'])
+        self.assertEqual(args[args.index('ifname') + 1], 'pppoe-wan')
+        self.assertEqual(args[args.index('user') + 1], 'fixture')
+        self.assertEqual(args[args.index('password') + 1], 'synthetic')
+        self.assertIn('nic-gpon0.20', args)
+        self.assertNotIn('+ipv6', args)
+        self.assertNotIn('AUTOIPV6=1', args)
+        result = run('lan')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.splitlines(), ['INVALID_INTERFACE', 'blocked lan'])
+        self.state['uci']['dhcp.lan.ignore'] = '0'
+        result = run('wan')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.strip(), 'HALF_BRIDGE_POLICY_PENDING')
+
+    def test_existing_half_bridge_migrates_to_the_wan_protocol(self):
+        settings = self.state['uci']
+        settings.update({'hg1.main.mode': 'half_bridge', 'hg1.main.half_bridge_mac': '02:12:34:56:78:9A',
+                         'network.wan.username': 'fixture', 'network.wan.password': 'synthetic',
+                         'network.wan.ipv6': '1', 'network.wan.reqprefix': '56'})
+        state = self.root/'state.json'
+        state.write_text(json.dumps(self.state))
+        migration = (MODE.parent/'11-hg1-pppoe-half').read_text()
+        migration = migration.replace('. /lib/functions.sh', "board_name() { printf 'tenda,hg1\\n'; }")
+        migration = migration.replace('/usr/sbin/hg1-half-bridge', str(self.root/'usr/sbin/hg1-half-bridge'))
+        env = dict(os.environ, POLICY_FIXTURE=str(self.root), PATH=f"{self.root/'bin'}:{os.environ['PATH']}")
+        for _ in range(2):
+            result = subprocess.run(['sh', '-c', migration], env=env, text=True, capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        values = json.loads(state.read_text())['uci']
+        self.assertEqual(values['hg1.main.mode'], 'router')
+        self.assertNotIn('hg1.main.half_bridge_mac', values)
+        self.assertEqual(values['network.wan.proto'], 'pppoe_half')
+        self.assertEqual(values['network.wan.half_bridge_mac'], '02:12:34:56:78:9a')
+        for key in ('username', 'password', 'ipv6', 'reqprefix'):
+            self.assertEqual(values['network.wan.'+key], settings['network.wan.'+key])
+
     def test_invalid_omci_selection_cannot_stop_network(self):
         endpoint=self.endpoint_parameter('11')
         for key,value in [('omci_policy','invalid'),('omci_endpoint','12'),('omci_endpoint','329\n0')]:
@@ -438,7 +567,8 @@ class PolicyTransaction(unittest.TestCase):
 
     def test_router_removes_guard_and_can_enable_software(self):
         self.param.write_text('1\n');(self.root/'guard').write_text('table bridge hg1_guard { old; }\n')
-        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'software'})
+        self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'software',
+                                  'network.hg1_bridge.ports':'eth0 gpon0'})
         r=self.run_policy();self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual(self.param.read_text().strip(),'0')
         self.assertFalse((self.root/'guard').exists())
@@ -554,7 +684,7 @@ class PolicyTransaction(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             for key in configured:
                 self.assertEqual(self.state['uci']['dhcp.lan.' + key], 'disabled')
-        self.state['uci'].update({'hg1.main.ipv6': 'auto', 'dhcp.lan.ignore': '1'})
+        self.state['uci'].update({'network.wan.ipv6': 'auto', 'dhcp.lan.ignore': '1'})
         result = self.run_policy()
         self.assertEqual(result.returncode, 0, result.stderr)
         for key, value in configured.items():

@@ -29,6 +29,7 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
         vm = VM(kernel, rootfs, output/'boot', overlay, http_port=port)
         vm.boot()
         vm.run("for i in $(seq 1 100); do grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof uhttpd >/dev/null && pidof rpcd >/dev/null && break; sleep 1; done; grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && pidof uhttpd >/dev/null && pidof rpcd >/dev/null", timeout=130)
+        vm.run('uci set network.wan.device=gpon0.20; uci commit network')
         vm.run('ubus call hg1 status; cat /proc/meminfo; ps')
         password = 'Hg1-lab-' + uuid.uuid4().hex
         env = dict(os.environ, HG1_LUCI_URL='https://127.0.0.1:'+str(port),
@@ -56,7 +57,7 @@ def test(kernel, output, node, playwright, browser, service_fixture=None):
                      'test "$(uci get hg1.main.omci_policy)" = auto && '
                      'test "$(uci get hg1.main.omci_endpoint)" = 11 && '
                      'test "$(uci get hg1.main.passthrough_endpoint)" = 65535 && '
-                     'test "$(uci get hg1.main.half_bridge_mac)" = 02:12:34:56:78:9a && '
+                     'test "$(uci get network.wan.ipv6)" = 1 && '
                      'test "$(uci get hg1.main.bridge_vlan)" = 400 && '
                      'test "$(uci get hg1_services.voice.vid)" = 40 && '
                      'test "$(uci get hg1_services.voice.route)" = 198.18.41.8/32 && '

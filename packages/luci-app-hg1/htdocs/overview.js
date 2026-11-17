@@ -55,7 +55,7 @@ function node(symbol, title, detail, state) {
     return E('div', { 'class': 'hg1-node' }, [E('span', { 'class': 'hg1-symbol ' + (state || ''), 'aria-hidden': 'true' }, symbol),
         E('strong', {}, title), E('small', {}, detail)]);
 }
-function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-button-neutral', href: L.url('admin', 'gpon', path) }, label); }
+function settingLink(path, label) { return E('a', { 'class': 'cbi-button cbi-button-neutral', href: L.url('admin', ...path.split('/')) }, label); }
 
 function serviceModel(route, active) {
     var locked = !!(route.flags & 8), blocked = !!route.blocked;
@@ -124,14 +124,19 @@ function snapshot(data) {
     var enabled = rules.filter(function(r) { return r.enabled !== '0'; }).length;
     var applied = translation.valid && translation.installed;
     var wanKnown = typeof wan.up === 'boolean';
+    var session = passthrough ? _('The Ethernet router handles the connection.') :
+        ['pppoe', 'pppoe_half'].includes(st.wan?.protocol) ? _('PPPoE') : _('Connection state from the system');
+    if (st.mode === 'half_bridge') {
+        var half = st.half_bridge || {};
+        session = half.state === 'active' && half.address ? _('IPv4 address shared with Ethernet: %s').format(half.address) :
+            half.state === 'error' ? _('IPv4 address sharing failed') : _('Waiting to share an IPv4 address');
+    }
     var cards = E('div', { 'class': 'hg1-cards' }, [
         card(_('GPON registration'), gpon, signal, registered ? 'hg1-good' : h.los === 1 ? 'hg1-warning' : ''),
         card(_('WAN session'), passthrough ? _('Passthrough') : wanKnown ? (wan.up ? _('Connected') : _('Disconnected')) : _('Unavailable'),
-            passthrough ? _('The Ethernet router handles the connection.') : (st.wan || {}).protocol === 'pppoe' ? _('PPPoE · connection state from the system') : _('Connection state from the system'), !passthrough && wan.up ? 'hg1-good' : ''),
+            session, !passthrough && wan.up ? 'hg1-good' : ''),
         card(_('Receive optical power'), o.rx_dbm == null ? _('Unavailable') : Number(o.rx_dbm).toFixed(2) + ' dBm',
-            o.rx_dbm == null ? _('No fresh optical measurement') : _('Cached reading, at most 15 seconds old')),
-        card(_('Configuration storage'), st.persistent ? _('Persistent') : _('Temporary / unavailable'),
-            st.persistent ? _('Writable JFFS2 overlay mounted') : _('Persistent storage is not confirmed'), st.persistent ? 'hg1-good' : 'hg1-warning')
+            o.rx_dbm == null ? _('No fresh optical measurement') : _('Cached reading, at most 15 seconds old'))
     ]);
     var topology = E('div', { 'class': 'hg1-topology', 'aria-label': _('Connection from GPON through this device to Ethernet') }, [
         node('PON', _('GPON network'), registered ? _('Registered · O5') : signal, registered ? 'hg1-good' : ''),
@@ -178,7 +183,9 @@ function snapshot(data) {
     var runtime = st.runtime || {};
     var opticalRestartAvailable = runtime.restart_allowed === 1 ||
         (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
-    return E('div', {}, [cards, E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('Connection')), topology,
+    var storageWarning = st.persistent === false ? E('p', { 'class': 'alert-message warning', role: 'alert' },
+        _('Changes are stored in RAM and will be lost on restart.')) : '';
+    return E('div', {}, [storageWarning, cards, E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('Connection')), topology,
         E('p', { 'class': 'hg1-muted' }, policyText), E('p', { 'class': 'hg1-muted' }, _('GPON registration and a WAN session are separate states. Internet reachability is not tested here.'))]), services, servicePanel(st.services), census,
         st.optical_pending ? E('p', { 'class': 'alert-message warning' },
             opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
@@ -198,7 +205,7 @@ return view.extend({
         return E('div', { 'class': 'hg1-overview' }, [
             E('link', { 'rel': 'stylesheet', 'href': L.resource('view/hg1/overview.css') }),
             E('div', { 'class': 'hg1-title' }, [E('div', {}, [E('h2', {}, _('Connection overview')), E('p', { 'class': 'hg1-muted' }, _('Connection state and VLAN handling at a glance.'))]),
-                E('div', { 'class': 'hg1-links' }, [settingLink('internet', _('Internet connection')), settingLink('optics', _('Identity and optics')), settingLink('vlan', _('Edit VLAN rules'))])]),
+                E('div', { 'class': 'hg1-links' }, [settingLink('network/network', _('Interfaces')), settingLink('gpon/optics', _('Identity and optics')), settingLink('gpon/vlan', _('VLAN forwarding'))])]),
             content, feedback
         ]);
     },

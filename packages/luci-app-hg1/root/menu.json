@@ -39,12 +39,11 @@
     }
   },
   "admin/gpon/internet": {
-    "title": "Internet connection",
-    "order": 30,
     "action": {
-      "type": "view",
-      "path": "hg1/network"
+      "type": "alias",
+      "path": "admin/network/network"
     },
+    "firstchild_ineligible": true,
     "depends": {
       "acl": [
         "luci-app-hg1"
@@ -66,8 +65,8 @@
     }
   },
   "admin/gpon/vlan": {
-    "title": "VLAN translation",
-    "order": 40,
+    "title": "VLAN forwarding",
+    "order": 30,
     "action": {
       "type": "view",
       "path": "hg1/vlan"
@@ -118,7 +117,7 @@
   "admin/network/hg1": {
     "action": {
       "type": "alias",
-      "path": "admin/gpon/internet"
+      "path": "admin/network/network"
     },
     "firstchild_ineligible": true,
     "depends": {

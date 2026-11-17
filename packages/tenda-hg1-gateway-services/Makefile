@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omcproxy
-PKG_RELEASE:=9
+PKG_RELEASE:=10
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=$(PROJECT_GIT)/project/omcproxy.git
 PKG_SOURCE_DATE:=2026-03-07
@@ -19,7 +19,7 @@ define Package/tenda-hg1-gateway-services
   CATEGORY:=Network
   TITLE:=Routed service configuration
   DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-port-policy +ucode +ucode-mod-uci
-  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=12)
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=17)
 endef
 
 define Package/tenda-hg1-iptv
@@ -73,7 +73,8 @@ endef
 define Package/tenda-hg1-iptv/postinst
 #!/bin/sh
 [ -z "$${IPKG_INSTROOT:-}" ] || exit 0
-[ "$$(uci -q get hg1.main.mode)" = router ] || exit 0
+. /lib/functions/hg1-network.sh
+[ "$$(hg1_network_mode)" = router ] || exit 0
 [ "$$(uci -q get hg1_services.iptv.enabled)" = 1 ] || exit 0
 /etc/init.d/hg1-network reload || logger -t hg1-iptv 'Could not apply the saved IPTV profile'
 endef

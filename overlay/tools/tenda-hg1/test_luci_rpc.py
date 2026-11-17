@@ -36,6 +36,7 @@ export function cursor() { let data = json(readfile('uci.json')); return {
 ''')
         self.uci = {'values': {}, 'rules': []}
         self.iptv = self.root / 'omcproxy'
+        (self.root / 'hg1_network.uc').write_text(IPTV.with_name('hg1_network.uc').read_text())
         (self.root / 'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(self.iptv)))
         self.defaults_reader = self.root/'identity-defaults-reader'
         self.defaults_reader.write_text('#!/bin/sh\ncat identity-defaults-output\nexit 0\n')

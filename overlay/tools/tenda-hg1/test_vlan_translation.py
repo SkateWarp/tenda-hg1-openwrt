@@ -34,6 +34,7 @@ class VlanCompiler(unittest.TestCase):
             proxy=p/'omcproxy'
             if iptv_installed:
                 proxy.touch(mode=0o700)
+            (p/'hg1_network.uc').write_text(IPTV.with_name('hg1_network.uc').read_text())
             (p/'hg1_iptv.uc').write_text(IPTV.read_text().replace('/usr/libexec/hg1-omcproxy', str(proxy)))
             return subprocess.run([str(UCODE),'-L',temp+'/*.uc',str(SOURCE),command],text=True,capture_output=True)
     def rule(self, **kw):

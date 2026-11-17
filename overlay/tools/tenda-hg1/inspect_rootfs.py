@@ -441,7 +441,7 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     check('lan_management_default', b'br-lan' in network and b'eth0' in network and
           defaults == policy_src.read_bytes() and b'192.168.1.1' in defaults)
     check('wan_disabled_by_default', b"network.wan.proto='none'" in defaults and
-          b"network.wan.auto='0'" in defaults)
+          b'uci -q delete network.wan.auto' in defaults)
     policy_init = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1-network.init'
     check('optional_optical_policy_loaded_only_with_driver',
           root_read(root, 'etc/init.d/hg1-network') == policy_init.read_bytes() and
@@ -654,7 +654,7 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None, ethernet_base=Fal
           hook_present=True)
     defaults = root_read(root, 'etc/uci-defaults/10-hg1-validation').decode('utf-8')
     check('hg1_isolated_defaults', all(s in defaults for s in (
-          'tenda,hg1', "network.wan.auto='0'", "network.wan6.auto='0'",
+          'tenda,hg1', 'uci -q delete network.wan.auto', "network.wan6.auto='0'",
           'flow_offloading=0', 'flow_offloading_hw=0', 'ttylogin=1')),
           defaults_present=True)
     datapath_files = {
