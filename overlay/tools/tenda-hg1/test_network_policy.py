@@ -4,6 +4,7 @@
 Paths are relocated in the test copy only; no production test backdoor. This
 checks rollback/order and generated UCI policy, not netifd or ASIC behavior.
 """
+import fcntl
 import json
 import os
 import re
@@ -93,7 +94,7 @@ class PolicyTransaction(unittest.TestCase):
             p=self.root/d/command;p.write_text(ADAPTER);p.chmod(0o755)
         self.script=self.root/'policy.sh'
         source=SOURCE.read_text()
-        source=re.sub(r'/sys/module/|/sys/class/net/|/proc/gpon_health|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
+        source=re.sub(r'/sys/module/|/sys/class/net/|/proc/gpon_health|/proc/hg1_optics|/tmp/|/etc/config/|/etc/init.d/|/var/lock|/var/run/',
                       lambda m: str(self.root)+m[0],source)
         # The optical driver rejects identity writes while active, even for
         # an identical value. Keep writable mode so the shell probes sysfs.
@@ -179,6 +180,82 @@ class PolicyTransaction(unittest.TestCase):
         writes = [event for event in self.state['events'] if event.startswith('wan-param:')]
         self.assertEqual(writes, [f'wan-param:80 {parameter}'])
         self.assertEqual(parameter.read_text(), '20\n')
+
+    def test_service_vlan_sync_changes_only_the_live_selection(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        (self.root/'proc/hg1_optics').write_text('{"running":1}')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '0080'})
+        # The local GEM hint does not depend on rendering unrelated rules.
+        self.state['failures'] = ['hg1-vlan:count:1']
+        result = self.run_policy('sync-service-vlan')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(parameter.read_text(), '80\n')
+        self.assertEqual(self.state['events'], ['uci:get hg1.main.mode', 'uci:get gpon.identity.service_vlan',
+                                               f'wan-param:80 {parameter}'])
+        self.assertTrue(self.state['running'])
+        self.assertFalse((self.root/'var/run/hg1-network-status.json').exists())
+
+    def test_service_vlan_sync_equal_values_do_not_probe_a_stopped_or_older_driver(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '0020'})
+        self.state['wan_param_busy'] = True
+        result = self.run_policy('sync-service-vlan')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(event.startswith('wan-param:') for event in self.state['events']))
+
+    def test_service_vlan_sync_preserves_the_value_after_a_refusal(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '80'})
+        runtime = self.root/'proc/hg1_optics'
+        for running in (0, 1):
+            runtime.write_text(json.dumps({'running': running}, separators=(',', ':')))
+            self.state['events'] = []
+            self.state['wan_param_busy'] = running == 1
+            with self.subTest(running=running):
+                result = self.run_policy('sync-service-vlan')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(parameter.read_text(), '20\n')
+                writes = [event for event in self.state['events'] if event.startswith('wan-param:')]
+                self.assertEqual(writes, [f'wan-param:80 {parameter}'] if running else [])
+                self.assertNotIn('network:stop', self.state['events'])
+
+    def test_service_vlan_sync_regular_auto_and_passthrough_resolution(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('80\n')
+        (self.root/'proc/hg1_optics').write_text('{"running":1}')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'network.wan.device': 'gpon0.0020'})
+        self.assertEqual(self.run_policy('sync-service-vlan').returncode, 0)
+        self.assertEqual(parameter.read_text(), '20\n')
+        self.state['uci'].update({'hg1.main.mode': 'passthrough', 'gpon.identity.service_vlan': '80'})
+        self.assertEqual(self.run_policy('sync-service-vlan').returncode, 0)
+        self.assertEqual(parameter.read_text(), '0\n')
+
+    def test_service_vlan_resolution_waits_for_the_network_transaction_lock(self):
+        parameter = self.endpoint_parameter().with_name('onu_wan_vlan')
+        parameter.write_text('20\n')
+        (self.root/'proc/hg1_optics').write_text('{"running":1}')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'gpon.identity.service_vlan': '80'})
+        state = self.root/'state.json'
+        state.write_text(json.dumps(self.state))
+        with (self.root/'var/lock/hg1-network.lock').open('w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            child = subprocess.Popen(['sh', str(self.script), 'sync-service-vlan'], text=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                env=dict(os.environ, PATH=str(self.root/'bin')+':/usr/bin:/bin', POLICY_FIXTURE=str(self.root)))
+            try:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    child.communicate(timeout=0.2)
+                self.assertEqual(json.loads(state.read_text())['events'], [])
+                self.state['uci']['gpon.identity.service_vlan'] = '100'
+                state.write_text(json.dumps(self.state))
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                _, error = child.communicate(timeout=5)
+        self.assertEqual(child.returncode, 0, error)
+        self.assertEqual(parameter.read_text(), '100\n')
 
     def test_late_failure_restores_a_changed_service_vlan(self):
         parameter = self.endpoint_parameter().with_name('onu_wan_vlan')

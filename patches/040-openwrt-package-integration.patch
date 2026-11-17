@@ -501,16 +501,16 @@ index 593eb3a84a4321551803498a7df853ddff381115..0c6f6d058934cc8cae68731775b95635
  
  PKG_LICENSE:=ISC
 diff --git a/package/utils/gpon-provision/Makefile b/package/utils/gpon-provision/Makefile
-index a3a82c3678578f9218d5e61993b24f598e4decb2..71f72d8be5f97e8ad586bcdc5814d1cace75a389 100644
+index a3a82c3678578f9218d5e61993b24f598e4decb2..5b98365839a0802929c44e9d4e761f0aad5b65c6 100644
 --- a/package/utils/gpon-provision/Makefile
 +++ b/package/utils/gpon-provision/Makefile
-@@ -6,17 +6,27 @@ include $(TOPDIR)/rules.mk
+@@ -6,17 +6,29 @@ include $(TOPDIR)/rules.mk
  
  PKG_NAME:=gpon-provision
  PKG_VERSION:=1
 -PKG_RELEASE:=1
 -PKG_LICENSE:=GPL-2.0-or-later
-+PKG_RELEASE:=18
++PKG_RELEASE:=19
 +PKG_LICENSE:=GPL-2.0-only
  PKG_MAINTAINER:=Confiared <brule.herman@confiared.com>
  
@@ -531,11 +531,13 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..71f72d8be5f97e8ad586bcdc5814d1ca
 -  DEPENDS:=+zlib +PACKAGE_ppp:pppoe-discovery +onu-cwmp
 +  DEPENDS:=+gpon-factory-data +PACKAGE_ppp:pppoe-discovery \
 +	+TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:kmod-hg1-gpon \
++	+TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:tenda-hg1-port-policy \
 +	+!TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1:onu-cwmp
++  EXTRA_DEPENDS:=$(if $(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1),tenda-hg1-port-policy (>=16))
  endef
  
  define Package/gpon-provision/description
-@@ -27,6 +37,10 @@ define Package/gpon-provision/description
+@@ -27,6 +39,10 @@ define Package/gpon-provision/description
    flash. The factory partition is only ever read here, never rewritten.
  endef
  
@@ -546,7 +548,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..71f72d8be5f97e8ad586bcdc5814d1ca
  define Build/Prepare
  	mkdir -p $(PKG_BUILD_DIR)
  	$(CP) ./src/* $(PKG_BUILD_DIR)/
-@@ -34,27 +48,51 @@ endef
+@@ -34,27 +50,51 @@ endef
  
  define Build/Compile
  	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
@@ -605,7 +607,7 @@ index a3a82c3678578f9218d5e61993b24f598e4decb2..71f72d8be5f97e8ad586bcdc5814d1ca
  $(eval $(call BuildPackage,gpon-provision))
 +$(eval $(call BuildPackage,gpon-factory-data))
 diff --git a/package/utils/gpon-provision/files/gpon_provision.init b/package/utils/gpon-provision/files/gpon_provision.init
-index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc838f0d0939 100644
+index d30f354e9dc5ba76e18b1d0967567f1f9592e393..dacd0cdd68d5e0198788421bdc8a17d042a2bc88 100644
 --- a/package/utils/gpon-provision/files/gpon_provision.init
 +++ b/package/utils/gpon-provision/files/gpon_provision.init
 @@ -6,6 +6,9 @@
@@ -642,7 +644,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
  
  # logd starts after this START=09 script, so syslog alone loses every boot-time line
  # (G24W 2026-10-12: a failed factory read left no trace). The kernel log keeps them.
-@@ -33,6 +50,396 @@ log() {
+@@ -33,6 +50,417 @@ log() {
  	echo "gpon_provision: $*" >> "$KMSG" 2>/dev/null
  }
  
@@ -700,6 +702,10 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +		return 0
 +	fi
 +	if [ "$1" = wan_vlan ]; then
++		if [ "$(uci -q get hg1.main.mode || true)" = passthrough ]; then
++			printf '0'
++			return 0
++		fi
 +		config_get value identity service_vlan
 +		if [ -n "$value" ]; then printf '%s' "$value"; return 0; fi
 +		value=$(uci -q get network.wan.device 2>/dev/null)
@@ -917,10 +923,13 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +}
 +
 +hg1_config_fingerprint() {
-+	local snapshot hash
++	local snapshot hash exclude='/^gpon\.optical\.recovery=/d'
 +	snapshot=$(uci -q show gpon) || return 1
 +	[ -n "$snapshot" ] || return 1
-+	hash=$(printf '%s\n' "$snapshot" | sed '/^gpon\.optical\.recovery=/d' | sha256sum) || return 1
++	if [ "${1:-}" != legacy ]; then
++		exclude="$exclude; /^gpon\.identity\.service_vlan=/d"
++	fi
++	hash=$(printf '%s\n' "$snapshot" | sed "$exclude" | sha256sum) || return 1
 +	printf '%s\n' "${hash%% *}"
 +}
 +
@@ -928,6 +937,9 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +	local legacy
 +	[ -n "$2" ] || return 1
 +	[ "$1" = "$2" ] && return 0
++	# The previous provisioner included the local service VID in this digest.
++	legacy=$(hg1_config_fingerprint legacy) || return 1
++	[ "$legacy" = "$2" ] && return 0
 +	# A running older provisioner recorded the complete file rather than UCI.
 +	legacy=$(sha256sum /etc/config/gpon) || return 1
 +	[ "${legacy%% *}" = "$2" ]
@@ -944,6 +956,15 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +hg1_recovery_policy() {
 +	hg1_recovery_supported || return 0
 +	hg1_optical_command "$1"
++}
++
++hg1_sync_service_vlan() {
++	if /usr/sbin/hg1-network sync-service-vlan; then
++		rm -f "$HG1_REBOOT"
++	else
++		printf 'service-vlan\n' > "$HG1_REBOOT" || return 1
++		log "HG1 service VLAN update pending" || true
++	fi
 +}
 +
 +recover() {
@@ -967,7 +988,9 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +	hg1_status staged staged true true
 +	hg1_optical_command recover || return 1
 +	grep -q '"running":1' "$HG1_RUNTIME" 2>/dev/null || return 1
-+	rm -f "$HG1_REBOOT"
++	# Older drivers invalidate staged identity if this VID is written while
++	# stopped. Complete recovery before attempting a changed service VLAN.
++	hg1_sync_service_vlan
 +}
 +
 +hg1_start_optics() {
@@ -997,7 +1020,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +		else
 +			hg1_recovery_policy "$policy" || return 1
 +			(umask 077; printf '%s\n' "$hash" > "$HG1_CONFIG_HASH") || return 1
-+			rm -f "$HG1_REBOOT"
++			hg1_sync_service_vlan || return 1
 +		fi
 +		return 0
 +	fi
@@ -1007,8 +1030,8 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
 +		   printf '%s\n' "$runtime" | grep -q '"recovery":{' &&
 +		   printf '%s\n' "$runtime" | grep -q '"allowed":1,'; then
 +			hg1_recovery_policy "$policy" || return 1
-+			rm -f "$HG1_REBOOT"
-+			return 0
++			hg1_sync_service_vlan
++			return $?
 +		fi
 +		hg1_recovery_policy manual || return 1
 +		printf 'optical-restart\n' > "$HG1_REBOOT"
@@ -1039,7 +1062,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
  # Every factory field from ONE rtk_factory read (the fields cost ~0.12 s each when
  # asked one by one): RTK_<verb>, and RTK_HAS_<verb>=1 when the unit has the key,
  # since an empty value is not an absent one (see set_password).
-@@ -370,6 +777,17 @@ set_wifi_cal() {
+@@ -370,6 +798,17 @@ set_wifi_cal() {
  try_identity() {
  	local part source sn p backend
  
@@ -1057,7 +1080,7 @@ index d30f354e9dc5ba76e18b1d0967567f1f9592e393..2272fdbd43627ef93a1b4d0a8bcacc83
  	config_load gpon
  	config_get part storage config_part config
  	rtk_load "$part"
-@@ -449,9 +867,21 @@ start_service() {
+@@ -449,9 +888,21 @@ start_service() {
  	procd_close_instance
  }
  

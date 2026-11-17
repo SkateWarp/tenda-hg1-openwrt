@@ -5,12 +5,50 @@
 set -eu
 fail() { echo "hg1-network: $*" >&2; exit 1; }
 action=${1:-status}
-case "$action" in status|plan|apply|boot) ;; *) fail 'use status, plan, apply or boot';; esac
+case "$action" in
+    status|plan) ;;
+    apply|boot|sync-service-vlan)
+        [ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
+        mkdir -p /var/lock
+        exec 9>/var/lock/hg1-network.lock
+        flock -x 9 || fail 'cannot lock network configuration'
+        ;;
+    *) fail 'use status, plan, apply, boot or sync-service-vlan' ;;
+esac
 mode=$(uci -q get hg1.main.mode) || fail 'missing datapath mode'
+case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
+wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
+wan_service_vlan() {
+    local dev vid
+    [ "$mode" != passthrough ] || { printf '0\n'; return 0; }
+    vid=$(uci -q get gpon.identity.service_vlan || true)
+    if [ -z "$vid" ]; then
+        dev=$(uci -q get network.wan.device || echo gpon0)
+        case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) vid=0 ;; esac
+    fi
+    case "$vid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
+    # The OMCI identity parameter autodetects the integer base.
+    vid=$(printf '%s' "$vid" | sed 's/^0*//')
+    printf '%s\n' "${vid:-0}"
+}
+read_active_wan_service_vlan() {
+    active_vid=
+    # Keep the read in this shell so rollback can check it inside EXIT.
+    IFS= read -r active_vid < "$wan_param" || [ -n "$active_vid" ] || return 1
+    case "$active_vid" in ''|'(null)') active_vid=0 ;; esac
+}
+if [ "$action" = sync-service-vlan ]; then
+    wan_vid=$(wan_service_vlan) || fail 'invalid GPON service VLAN'
+    read_active_wan_service_vlan || fail 'cannot read GPON service VLAN'
+    [ "$active_vid" != "$wan_vid" ] || exit 0
+    grep -q '"running":1' /proc/hg1_optics 2>/dev/null || fail 'optics must be running for a live VID change'
+    printf '%s\n' "$wan_vid" > "$wan_param" || fail 'GPON service VLAN refused by the driver'
+    exit 0
+fi
 accel=$(uci -q get hg1.main.acceleration) || fail 'missing acceleration policy'
 policy=$(uci -q get hg1.main.omci_policy || echo auto)
 endpoint=$(uci -q get hg1.main.omci_endpoint || echo 0)
-case "$mode" in router|half_bridge|passthrough) ;; *) fail 'invalid datapath mode';; esac
 case "$accel" in off|software|hardware) ;; *) fail 'invalid acceleration policy';; esac
 case "$policy" in auto|manual) ;; *) fail 'invalid OMCI packet policy';; esac
 case "$endpoint" in 0|11|329|65535) ;; *) fail 'invalid OMCI endpoint';; esac
@@ -58,26 +96,6 @@ retire_wan_vlan() {
     [ "$parent" = "$child" ] || return 1
     ip -d -o link show dev "$dev" | grep -q 'vlan protocol 802.1Q id ' || return 1
     ip link delete dev "$dev"
-}
-wan_service_vlan() {
-    local dev vid
-    [ "$mode" != passthrough ] || { printf '0\n'; return 0; }
-    vid=$(uci -q get gpon.identity.service_vlan || true)
-    if [ -z "$vid" ]; then
-        dev=$(uci -q get network.wan.device || echo gpon0)
-        case "$dev" in gpon0.*) vid=${dev#gpon0.} ;; *) vid=0 ;; esac
-    fi
-    case "$vid" in ''|*[!0-9]*) return 1 ;; esac
-    [ "${#vid}" -le 4 ] && [ "$vid" -le 4094 ] || return 1
-    # The OMCI identity parameter autodetects the integer base.
-    vid=$(printf '%s' "$vid" | sed 's/^0*//')
-    printf '%s\n' "${vid:-0}"
-}
-read_active_wan_service_vlan() {
-    active_vid=
-    # Keep the read in this shell so rollback can check it inside EXIT.
-    IFS= read -r active_vid < "$wan_param" || [ -n "$active_vid" ] || return 1
-    case "$active_vid" in ''|'(null)') active_vid=0 ;; esac
 }
 dhcp_value() {
     local field="$1" fallback="$2" value
@@ -270,7 +288,6 @@ EOF
     printf '%s\n' 'commit network' 'commit firewall' 'commit dhcp' 'commit hg1'
 }
 if [ "$action" = plan ]; then plan; exit 0; fi
-[ "$(cat /tmp/sysinfo/board_name)" = tenda,hg1 ] || fail 'requires Tenda HG1'
 [ -w "$param" ] || fail 'kernel has no HG1 transparent policy control'
 [ "$want" = 1 ] || [ -w "$endpoint_param" ] || fail 'automatic OMCI policy requires the matching HG1 kernel'
 [ "$endpoint" != 65535 ] || [ -w "$endpoint_param" ] || fail 'combined endpoints require the matching HG1 kernel'
@@ -278,9 +295,6 @@ if [ "$endpoint" = 65535 ] && [ "$want" = 0 ]; then
     grep -qx 'hg1_combined_omci: 1' /proc/gpon_health 2>/dev/null ||
         fail 'combined routed endpoints require the matching HG1 kernel'
 fi
-mkdir -p /var/lock
-exec 9>/var/lock/hg1-network.lock
-flock -n 9 || fail 'another network change is running'
 current=$(cat "$param")
 change=0
 case "$current:$want" in N:0|0:0|Y:1|1:1) ;; *) change=1;; esac
@@ -291,7 +305,6 @@ if ! plan > "$backup/policy"; then rm -rf "$backup"; exit 1; fi
 if ! hg1-vlan render > "$backup/vlan-policy"; then rm -rf "$backup"; fail 'invalid VLAN translation rules'; fi
 hg1-vlan snapshot "$backup/vlan-previous"
 if ! wan_vid=$(wan_service_vlan); then rm -rf "$backup"; fail 'invalid GPON service VLAN'; fi
-wan_param=/sys/module/luna_gpon/parameters/onu_wan_vlan
 old_endpoint=
 if [ -w "$endpoint_param" ]; then old_endpoint=$(cat "$endpoint_param"); fi
 old_vid=

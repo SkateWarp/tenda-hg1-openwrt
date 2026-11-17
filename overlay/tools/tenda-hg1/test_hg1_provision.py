@@ -61,7 +61,12 @@ OMCI_ID_DIR="$1/params"
 GPON_HEALTH="$1/health"
 log() { :; }
 config_load() { :; }
-uci() { [ -f "$HG1_TEST/options/wan_device" ] && cat "$HG1_TEST/options/wan_device" || printf gpon0; }
+uci() {
+    case "$*" in
+    '-q get hg1.main.mode') [ -f "$HG1_TEST/options/mode" ] && cat "$HG1_TEST/options/mode" ;;
+    *) [ -f "$HG1_TEST/options/wan_device" ] && cat "$HG1_TEST/options/wan_device" || printf gpon0 ;;
+    esac
+}
 config_get() {
  local fixture_value
  if [ -f "$HG1_TEST/options/$3" ]; then
@@ -400,6 +405,11 @@ hg1_stage_identity
         self.assertNotEqual(rc, 0)
         self.assertEqual(status['reason'], 'invalid-identity')
         self.assertEqual(values['onu_sn'], 'untouched')
+
+    def test_passthrough_stages_default_gem_selection(self):
+        rc, _, values = self.stage(options={'mode': 'passthrough', 'service_vlan': '100', 'wan_device': 'gpon0.20'})
+        self.assertEqual(rc, 0)
+        self.assertEqual(values['onu_wan_vlan'], '0\n')
 
 
 if __name__ == '__main__':

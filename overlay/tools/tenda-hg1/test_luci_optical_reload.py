@@ -13,11 +13,11 @@ SOURCE = ROOT / 'package/utils/gpon-provision/files/gpon_provision.init'
 
 
 class OpticalReload(unittest.TestCase):
-    def fingerprint(self, text, failed=False):
+    def fingerprint(self, text, failed=False, command='hg1_config_fingerprint'):
         source = SOURCE.read_text()
         first = source.index('hg1_config_fingerprint() {')
-        helper = source[first:source.index('\nhg1_config_matches()', first)]
-        script = 'uci() { [ "$UCI_FAILED" = 0 ] || return 1; printf "%s" "$UCI_TEXT"; };\n' + helper + '\nhg1_config_fingerprint\n'
+        helper = source[first:source.index('\nhg1_recovery_supported()', first)]
+        script = 'uci() { [ "$UCI_FAILED" = 0 ] || return 1; printf "%s" "$UCI_TEXT"; };\n' + helper + '\n' + command + '\n'
         return subprocess.run(['/bin/sh','-c',script], capture_output=True, text=True,
             env=dict(os.environ, UCI_TEXT=text, UCI_FAILED='1' if failed else '0'))
 
@@ -37,15 +37,27 @@ class OpticalReload(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(result.stdout, '')
 
-    def test_fingerprint_excludes_only_the_optical_policy(self):
+    def test_fingerprint_excludes_only_the_live_options(self):
         a = self.fingerprint("gpon.identity.recovery='one'")
         b = self.fingerprint("gpon.identity.recovery='two'")
         self.assertNotEqual(a.stdout, b.stdout)
+        base = "gpon.identity=gpon\ngpon.identity.service_vlan='100'\ngpon.identity.service_vlan_other='a'"
+        self.assertEqual(self.fingerprint(base).stdout, self.fingerprint(base.replace('100', '200')).stdout)
+        self.assertNotEqual(self.fingerprint(base).stdout, self.fingerprint(base.replace("'a'", "'b'")).stdout)
+
+    def test_previous_fingerprint_is_accepted_against_the_same_saved_configuration(self):
+        text = "gpon.identity=gpon\ngpon.identity.service_vlan='100'\ngpon.optical.recovery='automatic'"
+        result = self.fingerprint(text, command='''
+previous=$(hg1_config_fingerprint legacy) || exit 1
+current=$(hg1_config_fingerprint) || exit 1
+[ "$current" != "$previous" ] && hg1_config_matches "$current" "$previous"
+''')
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def run_reload(self, enabled='1', running=1, attempted=1, changed=False,
                    restart_allowed=None, error=0, supported=False, policy='automatic',
                    action='hg1_start_optics', export_rc=0, command_rc=0, fingerprint=None,
-                   allowed=1, inspect_status=False, delivery='attempted'):
+                   allowed=1, inspect_status=False, delivery='attempted', vlan_rc=0, inspect_vlan=False):
         with tempfile.TemporaryDirectory(prefix='hg1-optical-reload-') as temporary:
             root = Path(temporary)
             (root/'params').mkdir()
@@ -62,6 +74,7 @@ class OpticalReload(unittest.TestCase):
             source = SOURCE.read_text().replace('. /lib/functions/gpon-cal.sh', ':').replace('. /lib/functions/onu-identity.sh', ':')
             source = source.replace('. /lib/functions/onu-software-version.sh', ':')
             source = source.replace('/etc/config/gpon', str(root/'gpon'))
+            source = source.replace('/usr/sbin/hg1-network sync-service-vlan', 'sync_service_vlan')
             (root/'init').write_text(source)
             (root/'rtk').write_text('''#!/bin/sh
 [ "$1" = -p ] && [ "$2" = config ] && [ "$3" = hg1_optics_export ] || exit 99
@@ -83,6 +96,14 @@ config_get() {
 log() { :; }
 start() { printf 'retry-service\n' > "$LASER_PARAM_DIR/hg1_optics"; }
 restart() { printf 'unexpected-restart\n' > "$LASER_PARAM_DIR/hg1_optics"; }
+sync_service_vlan() {
+    if grep -q '"running":1' "$HG1_RUNTIME"; then
+        printf 'running\n' > "$HG1_TEST_ROOT/service-vlan"
+    else
+        printf 'stopped\n' > "$HG1_TEST_ROOT/service-vlan"
+    fi
+    return "$HG1_TEST_VLAN_RC"
+}
 hg1_stage_identity() { touch "$HG1_TEST_ROOT/unexpected-stage"; return 1; }
 hg1_config_fingerprint() {
     if [ -n "$HG1_TEST_FINGERPRINT" ]; then printf '%s\n' "$HG1_TEST_FINGERPRINT";
@@ -141,6 +162,7 @@ test_command_delivery() {
                          HG1_TEST_POLICY=policy, HG1_TEST_ACTION=action,
                          HG1_TEST_FINGERPRINT=fingerprint or '',
                          HG1_TEST_DELIVERY=delivery,
+                         HG1_TEST_VLAN_RC=str(vlan_rc),
                          HG1_TEST_EXPORT_RC=str(export_rc), HG1_TEST_COMMAND_RC=str(command_rc)), capture_output=True)
             answer = {'rc': result.returncode, 'command': (root/'params/hg1_optics').read_text(),
                 'pending': (root/'pending').read_text() if (root/'pending').exists() else None,
@@ -149,6 +171,10 @@ test_command_delivery() {
                 answer['saved_hash'] = (root/'hash').read_text().strip()
             if inspect_status:
                 answer['status'] = json.loads((root/'status').read_text()) if (root/'status').exists() else None
+            if inspect_vlan:
+                vlan_event = root/'service-vlan'
+                answer['service_vlan'] = vlan_event.exists()
+                answer['service_vlan_runtime'] = vlan_event.read_text().strip() if vlan_event.exists() else None
             return answer
 
     def test_disabling_a_running_optic_requests_stop(self):
@@ -161,11 +187,28 @@ test_command_delivery() {
         self.assertEqual(self.run_reload(), {'rc': 0, 'command': 'untouched', 'pending': None, 'staged': False, 'exported': False})
 
     def test_changed_identity_marks_a_reboot_without_live_replacement(self):
-        result = self.run_reload(changed=True)
+        result = self.run_reload(changed=True, inspect_vlan=True)
         self.assertEqual(result['rc'], 0)
         self.assertEqual(result['pending'], 'identity-change\n')
         self.assertEqual(result['command'], 'untouched')
         self.assertFalse(result['staged'])
+        self.assertFalse(result['service_vlan'])
+
+    def test_gpon_reload_dispatches_the_saved_vid_without_replaying_optical_startup(self):
+        result = self.run_reload(supported=True, action='reload_service', inspect_vlan=True)
+        self.assertEqual(result['rc'], 0)
+        self.assertTrue(result['service_vlan'])
+        self.assertIsNone(result['pending'])
+        self.assertEqual(result['command'], 'automatic\n')
+        self.assertFalse(result['staged'] or result['exported'])
+
+    def test_gpon_reload_preserves_optics_and_reports_a_refused_vid(self):
+        result = self.run_reload(supported=True, action='reload_service', vlan_rc=1, inspect_vlan=True)
+        self.assertEqual(result['rc'], 0)
+        self.assertTrue(result['service_vlan'])
+        self.assertEqual(result['pending'], 'service-vlan\n')
+        self.assertEqual(result['command'], 'automatic\n')
+        self.assertFalse(result['staged'] or result['exported'])
 
     def test_older_driver_requires_reboot_after_stop(self):
         result = self.run_reload(running=0)
@@ -210,6 +253,15 @@ test_command_delivery() {
         self.assertEqual(result['command'], 'automatic\n')
         self.assertFalse(result['staged'] or result['exported'])
 
+    def test_a_deferred_vid_keeps_automatic_recovery_available(self):
+        result = self.run_reload(supported=True, running=0, restart_allowed=0, error=-5,
+                                 vlan_rc=1, inspect_vlan=True)
+        self.assertEqual(result['rc'], 0)
+        self.assertEqual(result['pending'], 'service-vlan\n')
+        self.assertEqual(result['command'], 'automatic\n')
+        self.assertEqual(result['service_vlan_runtime'], 'stopped')
+        self.assertFalse(result['staged'] or result['exported'])
+
     def test_unrecoverable_fault_keeps_the_reboot_action_visible(self):
         result = self.run_reload(supported=True, running=0, restart_allowed=0, error=-5, allowed=0)
         self.assertEqual(result['pending'], 'optical-restart\n')
@@ -231,6 +283,18 @@ test_command_delivery() {
             self.assertNotEqual(result['rc'], 0)
             self.assertEqual(result['command'], 'untouched')
             self.assertFalse(result['exported'] or result['staged'])
+
+    def test_recovery_reconciles_the_vid_only_after_returning_to_running(self):
+        for vlan_rc, pending in ((0, None), (1, 'service-vlan\n')):
+            with self.subTest(vlan_rc=vlan_rc):
+                result = self.run_reload(supported=True, running=0, action='recover',
+                                         vlan_rc=vlan_rc, inspect_vlan=True)
+                self.assertEqual(result['rc'], 0)
+                self.assertEqual(result['command'], 'recover\n')
+                self.assertEqual(result['service_vlan_runtime'], 'running')
+                self.assertEqual(result['pending'], pending)
+                self.assertTrue(result['exported'])
+                self.assertFalse(result['staged'])
 
     def test_recovery_failure_is_not_reported_as_success(self):
         for overrides in ({'export_rc':1}, {'command_rc':1}):

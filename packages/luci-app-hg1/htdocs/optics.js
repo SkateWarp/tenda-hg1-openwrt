@@ -44,12 +44,15 @@ function statusNode(st) {
     }
     var opticalRestartAvailable = runtime.restart_allowed === 1 ||
         (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
+    var serviceVlanPending = st.optical_pending_reason === 'service-vlan';
+    var pending = serviceVlanPending ? _('The saved service VLAN is pending.') :
+        opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
+        _('Saved optical changes require a reboot.');
     return E('div', {}, [st.optical_pending ? E('p', { 'class': 'alert-message warning' },
-            opticalRestartAvailable ? _('Saved optical changes apply when the optical service starts again.') :
-            _('Saved optical changes require a reboot.')) : '',
+            pending) : '',
         E('table', { 'class': 'table' }, rows.map(function(r) { return E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, r[0]), E('td', { 'class': 'td' }, r[1])]); })),
         recovery.state ? E('p', {}, E('button', { 'class': 'cbi-button cbi-button-action',
-            'disabled': (opticalActionPending || recovery.allowed !== 1 || st.optical_pending) ? true : null,
+            'disabled': (opticalActionPending || recovery.allowed !== 1 || (st.optical_pending && !serviceVlanPending)) ? true : null,
             'click': function(ev) {
                 var button = ev.currentTarget;
                 opticalActionPending = true;
@@ -147,7 +150,7 @@ return view.extend({
         o.description = _('ME 257 (ONU2-G), instance 0, attribute 2 (OMCC version). Automatic follows the selected OLT compatibility profile.');
         o = s.option(form.Value, 'service_vlan', _('GPON service VLAN (OMCI)'));
         o.datatype = 'range(0,4094)'; o.placeholder = _('Automatic from WAN device');
-        o.description = _('Local service selection from provisioned VLAN rules (MEs 84/171); this field does not directly edit those MEs. When VLAN translation changes the provider-facing outer VLAN, set that outer VLAN here. This is independent of the local WAN VLAN. Empty follows the WAN device; 0 means untagged.');
+        o.description = _('Local service selection from provisioned VLAN rules (MEs 84 and 171). Enter the provider-facing outer VLAN when using VLAN translation. Leave the field empty to follow the WAN device, or enter 0 for default GEM selection. With a compatible driver, Save & Apply updates the selection while optics are running.');
         var status = E('div', {}, statusNode(data[1]));
         poll.add(function() { return callStatus().then(function(st) { status.replaceChildren(statusNode(st)); }); }, 10);
         return m.render().then(function(node) { return E('div', {}, [status, node]); });

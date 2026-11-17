@@ -68,6 +68,7 @@ function status() {
         optical[names[i]] = valid ? value / scale[i] : null;
     }
     let iptv = iptv_configuration(c);
+    let optical_pending = textfile('/tmp/hg1-optics-reboot-required', 64);
     return {
         board: trim(textfile('/tmp/sysinfo/board_name', 128) || 'unknown'),
         persistent: match(textfile('/proc/mounts', 32768) || '', /\S+ \/overlay jffs2 rw[, ]/) != null,
@@ -83,7 +84,8 @@ function status() {
         optical: optical,
         runtime: runtime,
         calibration: jsonfile('/var/run/hg1-optics-status.json', 2048),
-        optical_pending: textfile('/tmp/hg1-optics-reboot-required', 64) != null
+        optical_pending: optical_pending != null,
+        optical_pending_reason: trim(optical_pending || '') == 'service-vlan' ? 'service-vlan' : null
     };
 }
 

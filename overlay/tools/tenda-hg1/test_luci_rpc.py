@@ -90,6 +90,18 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertFalse(status['persistent'])
         self.assertTrue(all(value is None for value in status['optical'].values()))
 
+    def test_status_distinguishes_pending_service_vlan(self):
+        pending = self.root / 'tmp/hg1-optics-reboot-required'
+        self.assertFalse(self.call('status')['optical_pending'])
+        pending.write_text('service-vlan\n')
+        status = self.call('status')
+        self.assertTrue(status['optical_pending'])
+        self.assertEqual(status['optical_pending_reason'], 'service-vlan')
+        pending.write_text('identity\n')
+        status = self.call('status')
+        self.assertTrue(status['optical_pending'])
+        self.assertIsNone(status['optical_pending_reason'])
+
     def test_iptv_status_reflects_installation_and_saved_conflict(self):
         self.uci['values'].update({'hg1.main.mode': 'router', 'hg1.main.bridge_vlan': ['70']})
         self.uci['sections'] = {'hg1_services.iptv': {'enabled': '1', 'membership_vid': '60', 'data_vid': '70'}}
