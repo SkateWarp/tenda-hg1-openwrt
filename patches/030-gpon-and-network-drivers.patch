@@ -3304,7 +3304,7 @@ index 12e5cff4c4a2f794dfa77a090872c02dd5847687..da0730085e0bac7ad0763c172d86ad82
  			return -EOPNOTSUPP;
  		if (!e->provisioned || !gpon_edge_same_iface(&edge, &e->edge)) {
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
-index b0e62d02bac67f68200d4c2e5bf8802785be8612..fa45d0af486f4c6d00d123b591d05398178d4acf 100644
+index b0e62d02bac67f68200d4c2e5bf8802785be8612..28ae4e20f047cd5819b97c8e87a23b684716f9ad 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
 @@ -6,15 +6,22 @@
@@ -4756,7 +4756,7 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..fa45d0af486f4c6d00d123b591d05398
 + * publish subscriber identity or alter the optical recovery configuration. */
 +static int hg1_wan_vlan_set(const char *val)
 +{
-+	const struct omci_identity *current;
++	const struct omci_identity *previous;
 +	struct omci_identity next;
 +	unsigned long flags;
 +	bool changed;
@@ -4775,8 +4775,8 @@ index b0e62d02bac67f68200d4c2e5bf8802785be8612..fa45d0af486f4c6d00d123b591d05398
 +	}
 +	spin_lock_bh(&luna_fsm_lock);
 +	spin_lock_irqsave(&luna_omci_lock, flags);
-+	current = luna_omci.onu ? &luna_omci.onu->id : &luna_omci_id;
-+	changed = memcmp(current->wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
++	previous = luna_omci.onu ? &luna_omci.onu->id : &luna_omci_id;
++	changed = memcmp(previous->wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
 +	spin_unlock_irqrestore(&luna_omci_lock, flags);
 +	if (changed && luna_omci.onu && READ_ONCE(luna_activation_ready)) {
 +		ret = luna_data_offload_block();
