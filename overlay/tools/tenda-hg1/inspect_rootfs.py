@@ -468,6 +468,7 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
                 'tenda-hg1-sip-proxy')
     optional_installed = [name for name in optional if 'lib/apk/packages/' + name + '.list' in files]
     check('optional_software_absent', not optional_installed, installed=optional_installed)
+    check('sip_proxy_decompressor_present', 'usr/bin/unxz' in files)
     iptv_policy = ROOT / 'package/utils/tenda-hg1-port-policy/files/hg1_iptv.uc'
     check('iptv_policy_available_without_runtime',
           root_read(root, 'usr/share/ucode/hg1_iptv.uc') == iptv_policy.read_bytes() and

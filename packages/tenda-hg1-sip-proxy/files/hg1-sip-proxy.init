@@ -15,7 +15,7 @@ prepare_binary() {
         return 0
     fi
     temporary=$(mktemp "$run/siproxd.XXXXXX") || return 1
-    if ! busybox unxz -c "$archive" > "$temporary" ||
+    if ! unxz -c "$archive" > "$temporary" ||
        ! chmod 755 "$temporary" || ! mv "$temporary" "$run/siproxd"; then
         rm -f "$temporary"
         return 1
@@ -41,12 +41,15 @@ start_service() {
         rm -f "$temporary"
         return 1
     fi
-    prepare_binary || return 1
+    prepare_binary || {
+        logger -t hg1-sip-proxy 'Could not prepare the SIP proxy executable'
+        return 1
+    }
 
     procd_open_instance
     procd_set_param command "$run/siproxd" -c "$run/siproxd.conf"
     procd_set_param user nobody
-    procd_set_param file "$run/siproxd.conf" "$archive"
+    procd_set_param file "$run/siproxd.conf" "$run/siproxd"
     procd_set_param netdev "$inbound" "$outbound"
     procd_set_param stderr 1
     procd_set_param respawn
