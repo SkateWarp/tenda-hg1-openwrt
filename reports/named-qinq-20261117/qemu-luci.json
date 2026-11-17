@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3700348,
+    "sha256": "dfc76f5598a3ad9d0c7e1caa8735c0db0f46ce57553d400f2568377e163f3e47"
+  },
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "vm_ram_mib": 32,
+  "upgraded_apks": {
+    "luci-app-hg1-34.apk": {
+      "bytes": 25196,
+      "sha256": "61639f23e33476dc7f4f440ee670800ab8e14b6d6075956d1e048e4912facfc2"
+    },
+    "tenda-hg1-port-policy-18.apk": {
+      "bytes": 19295,
+      "sha256": "e6af798e67054ca2b6fa607791f6c3e10da7c4545b83b0570694ab98d6f169a0"
+    },
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r11.apk": {
+      "bytes": 4851,
+      "sha256": "f87cf89bb899cfb303fedefb7647d440134e59005775c546bfb21e284e1d7f49"
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r11.apk": {
+      "bytes": 18632,
+      "sha256": "1fcd9cc4d2f45b29ff416a93071b66f7704c06a6fcb6e53048db0ed63c6136eb"
+    },
+    "gpon-provision-1-r20.apk": {
+      "bytes": 26657,
+      "sha256": "3701fe0fb4bbc69c007b7ddfd604981161202ee87a33c03584dcb34b15c2d64a"
+    }
+  },
+  "prior_saved_service_settings_retained_on_upgrade": true,
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      "Anonymous clients cannot call VLAN ownership RPC",
+      "Session-staged named QinQ resolves the outer VLAN and permits a distinct local service",
+      "VLAN forwarding shows the conflict on the outer VID",
+      "The direct list refuses the outer VID",
+      "The direct list accepts an independent outer VID equal to the inner VID",
+      "Voice can terminate single-tag traffic alongside a nested WAN on the same outer 802.1Q VID",
+      "IPTV cannot take the parent of a nested 802.1Q WAN",
+      "Voice VLAN rejects the current named single-tag Internet VLAN",
+      "Voice VLAN accepts an independent VLAN",
+      "IGMP membership VLAN rejects the current named single-tag Internet VLAN",
+      "IGMP membership VLAN accepts an independent VLAN",
+      "Multicast data VLAN rejects the current named single-tag Internet VLAN",
+      "Multicast data VLAN accepts an independent VLAN",
+      "The VLAN RPC sends only the network topology and omits session-staged PPP credentials",
+      "Browser completes without exceptions"
+    ],
+    "exceptions": []
+  },
+  "committed_network_forwarding_service_files_unmodified": true
+}

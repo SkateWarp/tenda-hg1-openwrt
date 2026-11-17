@@ -1,0 +1,152 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701312,
+    "sha256": "4bb59186dd4a37168d12509ed0b212c130693d1a8e3706986e90ee56cd4f8395"
+  },
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1024 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "vm_ram_mib": 32,
+  "hardware_tested": false,
+  "full_hg1_firmware_boot_verified": false,
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Named customer WAN reserves outer VID 400 before network startup",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through the target WAN",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IPv4 packet crosses the routed WAN",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the WAN address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "named-qinq-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "named-qinq-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Overlapping outer VID is refused before a network or tc plan is emitted",
+      "passed": true
+    },
+    {
+      "name": "The established QinQ PPPoE session still forwards NAT after the rejected change",
+      "passed": true
+    },
+    {
+      "name": "named-qinq-after-refusal-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "named-qinq-after-refusal-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Provider capture contains QinQ PADI",
+      "passed": true,
+      "frames": 1
+    },
+    {
+      "name": "Provider capture contains QinQ PADS",
+      "passed": true,
+      "frames": 1
+    },
+    {
+      "name": "Provider capture contains QinQ upstream IPv4",
+      "passed": true,
+      "frames": 171
+    },
+    {
+      "name": "Provider capture contains QinQ downstream IPv4",
+      "passed": true,
+      "frames": 170
+    }
+  ],
+  "provider_capture": {
+    "sha256": "b2e7a2e0f81ae81cdc6a80b55abaa39b29a37bd3140cd0ff2cf8f96adb6b558a",
+    "outer_tpid": "0x88a8",
+    "outer_vid": 400,
+    "inner_tpid": "0x8100",
+    "inner_vid": 20,
+    "pppoe_session_ids": [
+      1
+    ],
+    "packet_counts": {
+      "PADI": 1,
+      "PADO": 1,
+      "PADR": 1,
+      "PADS": 1,
+      "ipv4_upstream": 171,
+      "ipv4_downstream": 170
+    }
+  },
+  "predecessor": {
+    "rootfs": {
+      "bytes": 3700348,
+      "sha256": "dfc76f5598a3ad9d0c7e1caa8735c0db0f46ce57553d400f2568377e163f3e47"
+    },
+    "incorrect_rules": [
+      "filter add dev gpon0 ingress chain 4093 pref 102 protocol 802.1Q flower skip_hw vlan_id 400 action mirred egress redirect dev eth0",
+      "filter add dev gpon0 ingress chain 4093 pref 103 protocol 802.1ad flower skip_hw vlan_id 400 action mirred egress redirect dev eth0",
+      "filter add dev eth0 ingress chain 4093 pref 102 protocol 802.1Q flower skip_hw vlan_id 400 action mirred egress redirect dev gpon0",
+      "filter add dev eth0 ingress chain 4093 pref 103 protocol 802.1ad flower skip_hw vlan_id 400 action mirred egress redirect dev gpon0"
+    ]
+  }
+}

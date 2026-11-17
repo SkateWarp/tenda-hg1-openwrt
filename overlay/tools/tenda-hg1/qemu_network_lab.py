@@ -42,7 +42,7 @@ def wait_for(predicate, seconds=15):
 
 
 def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_services=False,
-        gateway_dhcp=False, pppoe_ipv6=False, ipoe_ipv6=False, rootfs_source=None):
+        gateway_dhcp=False, pppoe_ipv6=False, ipoe_ipv6=False, named_qinq=False, rootfs_source=None):
     if (os.geteuid() != 0 or os.getpid() != 1 or
             os.readlink('/proc/self/ns/net') == parent_net or
             os.readlink('/proc/self/ns/mnt') == parent_mnt):
@@ -106,7 +106,13 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             ns(ac, 'ip', '-6', 'addr', 'add', ipv6_peer + '/128', 'dev', 'lo')
             ns(client, 'sysctl', '-qw', 'net.ipv6.conf.client0.accept_ra=2',
                'net.ipv6.conf.client0.autoconf=1')
-        ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
+        carrier = 'ac0'
+        if named_qinq:
+            carrier = 'provider400'
+            ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', carrier, 'type', 'vlan',
+               'protocol', '802.1ad', 'id', '400')
+            ns(ac, 'ip', 'link', 'set', carrier, 'up')
+        ns(ac, 'ip', 'link', 'add', 'link', carrier, 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
         ns(ac, 'ip', 'link', 'set', 'ac0.20', 'up')
         options = output/'ac-options'
 
@@ -144,10 +150,15 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             ac_server = server('198.51.100.42')
             # An access concentrator failure and a missing provider tag can
             # both look like a PPPoE discovery timeout inside the guest.
-            spawn(nsargs(ac, 'tcpdump', '-U', '-n', '-i', 'ac0', '-s', '192',
-                         '-w', str(output/'pppoe-discovery.pcap'),
-                         'ether proto 0x8863 or (vlan and ether proto 0x8863)'),
-                  'pppoe-discovery')
+            if named_qinq:
+                capture = spawn(['tcpdump', '-U', '-n', '-i', 'tap-wan', '-s', '128', '-w',
+                                str(output/'qinq-provider.pcap')], 'qinq-provider')
+                wait_for(lambda: 'listening on' in (output/'qinq-provider.log').read_text())
+            else:
+                spawn(nsargs(ac, 'tcpdump', '-U', '-n', '-i', 'ac0', '-s', '192',
+                             '-w', str(output/'pppoe-discovery.pcap'),
+                             'ether proto 0x8863 or (vlan and ether proto 0x8863)'),
+                      'pppoe-discovery')
         network = []
         for index, label in enumerate(('lan', 'wan')):
             network += ['-netdev', 'tap,id='+label+',ifname=tap-'+label+',script=no,downscript=no',
@@ -188,7 +199,10 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             ):
                 label = phase+'-'+direction
                 packet_file = output/(label+'-packets.json')
-                packet_file.write_text(json.dumps(bridge_suite(direction, translated=translated, enabled=enabled)))
+                cases = bridge_suite(direction, translated=translated, enabled=enabled,
+                                     bridge_vid=401 if named_qinq else 400,
+                                     blocked_qinq=(400, 20) if named_qinq else None)
+                packet_file.write_text(json.dumps(cases))
                 result = output/(label+'.json')
                 rx = spawn(nsargs(dest, sys.executable, packet_program, 'rx', dstdev,
                                   str(packet_file), str(result)), label+'-rx')
@@ -206,6 +220,14 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
                   'set hg1.main.mode=router', 'set hg1.main.acceleration=off',
                   'set hg1.main.ipv6=' + ('auto' if ipv6 else '0'),
                   'set dhcp.lan.start=100', 'set dhcp.lan.limit=1']
+        if named_qinq:
+            config += ['set network.wan.device=customer',
+                       'set network.customer=device', 'set network.customer.type=8021q',
+                       'set network.customer.name=customer', 'set network.customer.ifname=operator',
+                       'set network.customer.vid=20',
+                       'set network.operator=device', 'set network.operator.type=8021ad',
+                       'set network.operator.name=operator', 'set network.operator.ifname=gpon0',
+                       'set network.operator.vid=400', 'add_list hg1.main.bridge_vlan=401']
         if ipoe_ipv6:
             config += ['set network.wan.proto=dhcp', 'add_list hg1.main.bridge_vlan=400']
         else:
@@ -214,11 +236,21 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
                        'set network.wan.keepalive=3,2', 'set network.wan.holdoff=1']
         config += ['commit network', 'commit hg1', 'commit dhcp']
         vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in config)+' | uci batch')
+        def reject_outer_bridge():
+            vm.run("set -e; uci add_list hg1.main.bridge_vlan=400; "
+                   "if hg1-vlan render >/tmp/bad-batch 2>/tmp/why; then "
+                   "grep 'vlan_id 400 action mirred' /tmp/bad-batch; exit 1; fi; "
+                   "test ! -s /tmp/bad-batch; grep -Fq 'VLAN 400 is already assigned to wan' /tmp/why; "
+                   "if hg1-network plan >/tmp/bad-plan 2>/tmp/why; then exit 1; fi; "
+                   "test ! -s /tmp/bad-plan; uci revert hg1")
+        if named_qinq:
+            reject_outer_bridge()
+            check('Named customer WAN reserves outer VID 400 before network startup', True)
         if ipv6:
             # Malta skips the board-gated 10-hg1-validation defaults. Match
             # the HG1 LAN prefix policy without changing the guest board name.
             vm.run('uci -q delete network.lan.ip6class; uci commit network')
-        if ipoe_ipv6:
+        if ipoe_ipv6 or named_qinq:
             apply_router_policy()
             vm.run('/etc/init.d/dnsmasq restart')
         else:
@@ -359,6 +391,40 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
 """
         check('TCP transfers 128 KiB each way through target NAT', ns(client, sys.executable, '-c', tcp_probe).strip() == '198.51.100.42 131072')
         tcp.wait(timeout=5)
+        if named_qinq:
+            vm.run('set -e; test "$(/usr/libexec/hg1-wan-device.uc vid)" = 400; '
+                   "ip -d link show operator | grep -q 'vlan protocol 802.1ad id 400'; "
+                   "ip -d link show customer | grep -q 'vlan protocol 802.1Q id 20'; "
+                   "cp /proc/net/pppoe /tmp/ppp-session; grep -q customer /tmp/ppp-session; "
+                   "cp /sys/class/net/pppoe-wan/ifindex /tmp/ppp-ifindex; "
+                   "hg1-vlan snapshot /tmp/running-batch")
+            bridge_packets('named-qinq')
+            reject_outer_bridge()
+            vm.run("set -e; "
+                   "hg1-vlan snapshot /tmp/verified-batch; cmp /tmp/running-batch /tmp/verified-batch; "
+                   "cmp /proc/net/pppoe /tmp/ppp-session; "
+                   "cmp /sys/class/net/pppoe-wan/ifindex /tmp/ppp-ifindex")
+            check('Overlapping outer VID is refused before a network or tc plan is emitted', True)
+            check('The established QinQ PPPoE session still forwards NAT after the rejected change',
+                  ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.42:hg1')
+            bridge_packets('named-qinq-after-refusal')
+            capture.send_signal(signal.SIGINT)
+            capture.wait(timeout=6)
+            # Inspect absolute Ethernet offsets in the original interface capture.
+            # This checks both the TPIDs and the VID fields from the actual frames.
+            tagged = ('ether[12:2] = 0x88a8 and (ether[14:2] & 4095) = 400 and '
+                      'ether[16:2] = 0x8100 and (ether[18:2] & 4095) = 20')
+            def wire_packets(extra):
+                return run('tcpdump', '-nn', '-e', '-r', str(output/'qinq-provider.pcap'),
+                           tagged + ' and ' + extra).splitlines()
+            for label, expr in [('PADI', 'ether[20:2] = 0x8863 and ether[23] = 0x09'),
+                                ('PADS', 'ether[20:2] = 0x8863 and ether[23] = 0x65'),
+                                ('upstream IPv4', 'ether[20:2] = 0x8864 and ether[28:2] = 0x0021 and ether src 52:54:00:12:34:02'),
+                                ('downstream IPv4', 'ether[20:2] = 0x8864 and ether[28:2] = 0x0021 and ether dst 52:54:00:12:34:02')]:
+                count = len(wire_packets(expr))
+                check('Provider capture contains QinQ ' + label, count > 0, frames=count)
+            report['status'] = 'PASS'
+            return
         if ipv6:
             udp6_probe = udp_probe.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
             udp6_server = udp_server.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
@@ -890,6 +956,7 @@ def main():
     parser.add_argument('--isolated', nargs=2)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--half-bridge', action='store_true')
+    mode.add_argument('--named-qinq', action='store_true', help='Test a named stacked PPPoE WAN with direct VLAN bridging')
     mode.add_argument('--gateway-services', action='store_true')
     mode.add_argument('--gateway-dhcp', action='store_true')
     mode.add_argument('--pppoe-ipv6', action='store_true', help='Test dual-stack PPPoE with DHCPv6 PD and SLAAC')
@@ -905,6 +972,7 @@ def main():
                              '--kernel', str(args.kernel.resolve()), '--output', str(args.output.resolve()),
                              '--isolated', os.readlink('/proc/self/ns/net'), os.readlink('/proc/self/ns/mnt')] +
                              (['--half-bridge'] if args.half_bridge else []) +
+                             (['--named-qinq'] if args.named_qinq else []) +
                              (['--gateway-services'] if args.gateway_services else []) +
                              (['--gateway-dhcp'] if args.gateway_dhcp else []) +
                              (['--pppoe-ipv6'] if args.pppoe_ipv6 else []) +
@@ -912,7 +980,7 @@ def main():
                              (['--rootfs', str(args.rootfs.resolve())] if args.rootfs else []))
     lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge,
         gateway_services=args.gateway_services, gateway_dhcp=args.gateway_dhcp,
-        pppoe_ipv6=args.pppoe_ipv6, ipoe_ipv6=args.ipoe_ipv6,
+        pppoe_ipv6=args.pppoe_ipv6, ipoe_ipv6=args.ipoe_ipv6, named_qinq=args.named_qinq,
         rootfs_source=args.rootfs.resolve() if args.rootfs else None)
 
 

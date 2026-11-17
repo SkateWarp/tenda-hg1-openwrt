@@ -93,7 +93,7 @@ def stack_suite(direction):
                       for tags in (source, target)])
     return rules, pairs
 
-def bridge_suite(direction, *, translated=False, enabled=True):
+def bridge_suite(direction, *, translated=False, enabled=True, bridge_vid=400, blocked_qinq=None):
     pairs = []
 
     def add(tags, expected):
@@ -106,14 +106,17 @@ def bridge_suite(direction, *, translated=False, enabled=True):
 
         pairs.append([ethernet(tags), ethernet(expected) if expected is not None and enabled else None])
 
-    for vid in (20, 40, 60, 70, 401):
+    if blocked_qinq:
+        outer, inner = blocked_qinq
+        add([(0x88a8, outer), (0x8100, inner)], None)
+    for vid in (20, 40, 60, 70, 401 if bridge_vid == 400 else 400):
         add([(0x8100, vid)], None)
     add([], None)
     for bits in range(16):
-        ingress = 801 if translated and direction == 'downstream' else 400
-        egress = 801 if translated and direction == 'upstream' else 400
+        ingress = 801 if translated and direction == 'downstream' else bridge_vid
+        egress = 801 if translated and direction == 'upstream' else bridge_vid
         add([(0x8100, bits << 12 | ingress)], [(0x8100, bits << 12 | egress)])
-        qinq = [(0x88a8, bits << 12 | 400), (0x8100, (15 - bits) << 12 | 17)]
+        qinq = [(0x88a8, bits << 12 | bridge_vid), (0x8100, (15 - bits) << 12 | 17)]
         add(qinq, qinq)
     return pairs
 

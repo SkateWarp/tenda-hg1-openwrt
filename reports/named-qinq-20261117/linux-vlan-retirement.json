@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "base_kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cases": [
+    "Existing sibling prevented all deletion",
+    "A different live inner VID prevented all deletion",
+    "After matching both tags, the configured pair was retired and the veth root survived"
+  ],
+  "kinds": [
+    "veth",
+    "802.1ad",
+    "802.1Q"
+  ],
+  "production": "Actual policy retire_wan_vlan function and WAN reader, relocated only the helper path"
+}

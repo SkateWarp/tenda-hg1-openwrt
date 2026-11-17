@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "compiled_source": "84b1297c65742fb9e3d2cea91bd63a6ecd876b3e",
+  "installed_rom_source": "35e39191160522e9ef4d3d09742cbf282d17a202",
+  "layout": "hg1-stock-single-v3",
+  "snapshot": "r0-17e9e83",
+  "linux": "6.18.63",
+  "signed_source_verified": true,
+  "build_checks": {
+    "bank_structure_and_fit": true,
+    "board_and_effective_kernel_config": true,
+    "compiled_staging_matches_sources": true,
+    "make_completed_successfully": true,
+    "rootfs_contents_and_expected_httpd": true,
+    "sources_unchanged_during_build": true,
+    "upgrade_package_and_installation_instructions": true
+  },
+  "artifacts": {
+    "dtb": {
+      "bytes": 4165,
+      "sha256": "cabd5e94cdea302b2a9d582a60708143a91822f337ec13a12f3446ee1b0ef03e"
+    },
+    "kernel": {
+      "bytes": 1346773,
+      "sha256": "69b1a4d70e047a65ec4fca2e10328143f2d3cfdd8ab10141904ef21db1c945f8"
+    },
+    "rootfs": {
+      "bytes": 3701312,
+      "sha256": "4bb59186dd4a37168d12509ed0b212c130693d1a8e3706986e90ee56cd4f8395"
+    },
+    "sysupgrade": {
+      "bytes": 5058815,
+      "sha256": "d708349b63289b69b3278413fb5994864e6021e68b1f0f9db82be563080a65da"
+    }
+  },
+  "package_count": 126,
+  "upgraded_packages": {
+    "tenda-hg1-port-policy": "18",
+    "gpon-provision": "1-r20",
+    "luci-app-hg1": "34",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r11",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r11"
+  },
+  "host_tests": {
+    "vlan": 16,
+    "gateway": 12,
+    "rpc": 24,
+    "policy": 50,
+    "provision": 38
+  },
+  "qemu_traffic_checks": 19,
+  "signed_upgrade_browser_checks": 15,
+  "external_review": {
+    "model": "opencode-go/glm-5.3",
+    "effort": "max",
+    "finish_reasons": [
+      "stop"
+    ],
+    "output_token_max": 131072
+  },
+  "hardware_qinq_traffic_tested": false,
+  "cold_power_on_tested": false,
+  "live_olt_tested": false,
+  "hardware_forwarding_qualified": false
+}
