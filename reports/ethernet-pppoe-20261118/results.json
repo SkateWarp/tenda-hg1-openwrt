@@ -1,0 +1,646 @@
+{
+  "date": "2026-11-18",
+  "firmware": {
+    "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+    "candidate_source": "3d50139aa98d19809bf91f72783613c738433f82",
+    "linux": "6.18.63",
+    "diagnostic_image_sha256": "644704cc5434001d675e454a5804d7f6ed5eaeccacee86abc1d07e4cee073b3c"
+  },
+  "ethernet": {
+    "lan_vlan": 3901,
+    "wan_vlan": 3902,
+    "physical_switch_port": 1,
+    "pppoe_session": 1,
+    "ppp_mtu": 1492,
+    "lan_client": "192.0.2.2",
+    "nat_address": "198.51.100.2",
+    "access_concentrator": "198.51.100.1",
+    "tcp_server": "203.0.113.7:29100"
+  },
+  "measurements": [
+    {
+      "test": "cpu-up-32000",
+      "mode": "CPU before",
+      "source_port": 42000,
+      "direction": "up",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "53d52404a301367d232e35da723fff6fb3fa4882e62534f79b3cac6acdc69c75",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-down-32000",
+      "mode": "CPU before",
+      "source_port": 42001,
+      "direction": "down",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "b2748992112d12de9fe327963859dcbc2673881c6d6715e33078d49b15f509be",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-up-70000",
+      "mode": "CPU before",
+      "source_port": 42002,
+      "direction": "up",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "b4bc92bc8b9f083387626f8c3cafc8dd8e977bc5426c4f576baa0a0922f4661b",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-down-70000",
+      "mode": "CPU before",
+      "source_port": 42003,
+      "direction": "down",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "28d5dc42ba953dafe791587567dbc70cd441916f96299d64a5fabf75ad6b07eb",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-up-1000000",
+      "mode": "CPU before",
+      "source_port": 42004,
+      "direction": "up",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "268bf23a20825fd172429f7415e83d4ae000c1b5bcf8048966d87e73f664e977",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 1000000,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-down-1000000",
+      "mode": "CPU before",
+      "source_port": 42005,
+      "direction": "down",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "7f2cb318799ddd0702f2c74db7d8f2ba5081ea226000c998b1db15ef20e43373",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 1000000,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "asic-up-32000",
+      "mode": "ASIC",
+      "source_port": 42008,
+      "direction": "up",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "327312a9f151f25b942ff1e76eac3d5efba059b4f55cb1203c73519cd5d9c7a6",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63
+        ]
+      },
+      "asic": {
+        "outbound_index": 3324,
+        "inbound_index": 376,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          1
+        ]
+      }
+    },
+    {
+      "test": "asic-down-32000",
+      "mode": "ASIC",
+      "source_port": 42009,
+      "direction": "down",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "d968b47cf2e6083bd9b161af37fec47de3238160b1fd4ed92fe2b0bf2b6ef677",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63
+        ],
+        "3902": [
+          64
+        ]
+      },
+      "asic": {
+        "outbound_index": 3200,
+        "inbound_index": 380,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "test": "asic-up-70000",
+      "mode": "ASIC",
+      "source_port": 42010,
+      "direction": "up",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "83182632094254f300bba018cda7ee7800ab29d00b69258358defa098cb73c58",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63
+        ]
+      },
+      "asic": {
+        "outbound_index": 3204,
+        "inbound_index": 368,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          1
+        ]
+      }
+    },
+    {
+      "test": "asic-down-70000",
+      "mode": "ASIC",
+      "source_port": 42011,
+      "direction": "down",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "e3413f48770c56e641ca042349a4892fe2ac314b4225b5a2ef6a1173ad96dfc8",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63
+        ],
+        "3902": [
+          64
+        ]
+      },
+      "asic": {
+        "outbound_index": 3208,
+        "inbound_index": 372,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "test": "asic-up-1000000",
+      "mode": "ASIC",
+      "source_port": 42012,
+      "direction": "up",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "f47c7eddfcf9144aa0f755b3b7f5cb0516f588a3ce8b1cbf843673342bed85e9",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 1000000,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63
+        ]
+      },
+      "asic": {
+        "outbound_index": 3212,
+        "inbound_index": 392,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "test": "asic-down-1000000",
+      "mode": "ASIC",
+      "source_port": 42013,
+      "direction": "down",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "426aaa4b0110933007652b76ef667ab53c10e4dd5b4c69fe3ca46e4920f3f811",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 1000000,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63
+        ],
+        "3902": [
+          64
+        ]
+      },
+      "asic": {
+        "outbound_index": 3216,
+        "inbound_index": 396,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-up-32000",
+      "mode": "CPU after",
+      "source_port": 42020,
+      "direction": "up",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "1d46950fe7dd160cfb40f11c1049f03e4c21c8bbf1552dfdc1a047d0ce251d38",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-down-32000",
+      "mode": "CPU after",
+      "source_port": 42021,
+      "direction": "down",
+      "requested_bytes": 32000,
+      "received_bytes": 32000,
+      "sha256": "030fce45429fb1960163f17284d4b21dceacc40317c87bb16ca979e4fdfe977f",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 32000,
+        "3902": 32000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-up-70000",
+      "mode": "CPU after",
+      "source_port": 42022,
+      "direction": "up",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "654f8b81a4ccab18a049a5e11edebf34be04c0e4629d65c7f0a32af43b748773",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-down-70000",
+      "mode": "CPU after",
+      "source_port": 42023,
+      "direction": "down",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "0d1e01e158a04e075587430c29dd42da3c4b1af829952d1689239aabb79e9a02",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-up-1000000",
+      "mode": "CPU after",
+      "source_port": 42024,
+      "direction": "up",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "ad1d8f4667c081bec4878d76385fae5216ce907372d2e93f0295e2aa750252d8",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 1000000,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63,
+          64
+        ]
+      }
+    },
+    {
+      "test": "cpu-return-down-1000000",
+      "mode": "CPU after",
+      "source_port": 42025,
+      "direction": "down",
+      "requested_bytes": 1000000,
+      "received_bytes": 1000000,
+      "sha256": "f737ed7a36a6b157b7c781cbdbfc22e80fd092181b91eee07caed9c954dcb7e1",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 997920,
+        "3902": 1000000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63,
+          64
+        ],
+        "3902": [
+          64
+        ]
+      }
+    },
+    {
+      "test": "gate-hardware-up",
+      "mode": "ASIC independent start",
+      "source_port": 42016,
+      "direction": "up",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "a7955e5d9777fb5f850d65847a6def2e8a0e1ef6abd0d9c5cec2ea5d0e453076",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          64
+        ],
+        "3902": [
+          63
+        ]
+      },
+      "asic": {
+        "outbound_index": 3228,
+        "inbound_index": 408,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          5,
+          1
+        ]
+      }
+    },
+    {
+      "test": "gate-hardware-down",
+      "mode": "ASIC independent start",
+      "source_port": 42017,
+      "direction": "down",
+      "requested_bytes": 70000,
+      "received_bytes": 70000,
+      "sha256": "3f30d1336217ca7da333e7571d2485afc7481adae970947e02820c6d63faa08b",
+      "physical_capture_payload_bytes_by_vid": {
+        "3901": 70000,
+        "3902": 70000
+      },
+      "peer_captures_ipv4_data_ttl_by_vid": {
+        "3901": [
+          63
+        ],
+        "3902": [
+          64
+        ]
+      },
+      "asic": {
+        "outbound_index": 3232,
+        "inbound_index": 412,
+        "activity_samples_before": 0,
+        "activity_samples_after": 1,
+        "cpu_forward_drops_up_down": [
+          6,
+          0
+        ]
+      }
+    }
+  ],
+  "negative_controls": [
+    {
+      "test": "cpu-drop-control",
+      "engine_enabled": false,
+      "hardware_entry_present": false,
+      "source_port": 42006,
+      "direction": "up",
+      "requested_bytes": 32000,
+      "received_bytes": 0,
+      "cpu_forward_drops_up_down": [
+        13,
+        0
+      ]
+    },
+    {
+      "test": "gate-no-entry-up",
+      "engine_enabled": true,
+      "hardware_entry_present": false,
+      "source_port": 42014,
+      "direction": "up",
+      "requested_bytes": 70000,
+      "received_bytes": 0,
+      "cpu_forward_drops_up_down": [
+        14,
+        4
+      ]
+    },
+    {
+      "test": "gate-no-entry-down",
+      "engine_enabled": true,
+      "hardware_entry_present": false,
+      "source_port": 42015,
+      "direction": "down",
+      "requested_bytes": 70000,
+      "received_bytes": 0,
+      "cpu_forward_drops_up_down": [
+        6,
+        11
+      ]
+    }
+  ],
+  "nor": {
+    "bytes": 8388608,
+    "parts": [
+      {
+        "name": "boot",
+        "bytes": 262144,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "env",
+        "bytes": 8192,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "env2",
+        "bytes": 8192,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "config",
+        "bytes": 204800,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "k0",
+        "bytes": 2138112,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "r0",
+        "bytes": 4063232,
+        "sha256_unchanged": true,
+        "read_only": true
+      },
+      {
+        "name": "rootfs_data",
+        "bytes": 1703936,
+        "sha256_unchanged": true,
+        "read_only": true
+      }
+    ]
+  },
+  "capture": {
+    "physical_frames_per_tag": {
+      "3901": 7690,
+      "3902": 7658
+    },
+    "pcap_sha256": {
+      "lan-peer.pcap": "ff5b2436e6ad149f5089bb59b877b532845570748030bbf585dd6288f8938d11",
+      "wan-peer.pcap": "f4d9e88b23f964b44fb28fca85f438050c64d3d462a0c46521ce39ebfc93d94f",
+      "pc-capture.pcap": "f296fac1dc109d4ac806ada6d3bc719270ba9e343f1c9bbcb94acff0179207d5",
+      "pc-injected.pcap": "6c6423139bfccbd28d71104fdfbdc91b478bbca439254f3fa458975690052511"
+    },
+    "kernel_capture_drops": {
+      "lan": 0,
+      "wan": 0
+    }
+  },
+  "final_board_state": {
+    "boot_source": "RAM",
+    "lookup_enabled": false,
+    "ipv4_forwarding": false,
+    "pppoe_connected": false,
+    "tagged_test_devices_present": false,
+    "optical_driver_loaded": false
+  }
+}

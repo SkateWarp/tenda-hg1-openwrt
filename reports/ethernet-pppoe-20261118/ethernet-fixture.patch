@@ -1,0 +1,221 @@
+--- a/drivers/net/ethernet/realtek/rtl9602c_eth.c
++++ b/drivers/net/ethernet/realtek/rtl9602c_eth.c
+@@ -1001,6 +1001,32 @@
+ #if IS_MODULE(CONFIG_LUNA_GPON)
+ 	ep->pon_vlan_filter_ok = pon_vid != 0;
+ #endif
++
++	if (of_property_read_bool(of_root, "openwrt,isolated-ethernet-test")) {
++		/* RAM bench. Tagged frames stay on the copper and CPU ports. Keep
++		 * the untagged management session available on the native VLAN. */
++		u32 ports = BIT(0) | BIT(1) | BIT(ep->swm->cpu_port);
++		int n;
++		rc = rtl9602c_vlan_write(ep, SW_DEFAULT_VID, ports, 3, 7);
++		if (rc)
++			return rc;
++		for (n = 3901; n <= 3902; n++) {
++			rc = rtl9602c_vlan_write(ep, n, ports, 0, 7);
++			if (rc)
++				return rc;
++		}
++		/* VLAN table determines the tag at copper egress. A routed frame
++		 * is allowed to leave on its physical source port. */
++		for (n = 0; n < 2; n++) {
++			rc = hg1_sw_update(ep, SW_VLAN_EGRESS_TAG + 4*n, 3, 0);
++			if (rc)
++				return rc;
++		}
++		rc = hg1_sw_update(ep, 0x1c088, 3, 3);
++		if (rc)
++			return rc;
++		pr_info("hg1-ethlab: VLAN 3901/3902 restricted to copper and CPU\n");
++	}
+ 	rtl9602c_pon_notify(luna_gpon_vlan_filter_ok, pon_vid != 0);
+ 	return 0;
+ }
+--- a/drivers/net/ethernet/realtek/rtl9602c_l34.c
++++ b/drivers/net/ethernet/realtek/rtl9602c_l34.c
+@@ -115,7 +115,8 @@
+ 	v &= ~(0x3u << L34_SWTCR0_NATMODE_SH);
+ 	v |=  (0x3u << L34_SWTCR0_NATMODE_SH);		/* L3 + L4 NAT enable */
+ 	v &= ~(0x3u << L34_SWTCR0_LIMDBC_SH);
+-	v |=  (0x2u << L34_SWTCR0_LIMDBC_SH);		/* what stock also holds */
++	if (!of_property_read_bool(of_root, "openwrt,isolated-ethernet-test"))
++		v |= (0x2u << L34_SWTCR0_LIMDBC_SH);		/* what stock also holds */
+ 	/* ★★★ THE FLOW-ROUTE PATH IS NOT OURS, AND WE WERE LEAVING IT ON.
+ 	 * This is a read-modify-write, so every bit we do not name keeps whatever
+ 	 * the reset/bootloader left -- and V4FLRT_EN/V6FLRT_EN arrive SET. Stock
+@@ -1054,6 +1055,8 @@
+ 
+ /* /proc/flowdump: read the outbound NAPT hit bitmap; write ...
+  * dev/MEASURED-rtl9602c_l34.c.md sec 8. */
++#include "ethernet_lab.inc"
++
+ static ssize_t l34_proc_write(struct file *fp, const char __user *ub,
+ 			      size_t n, loff_t *off)
+ {
+@@ -1068,7 +1071,9 @@
+ 		return -EFAULT;
+ 	buf[n] = '\0';
+ 
+-	if (buf[0] == 'w') {
++	if (buf[0] == 'z') {
++		ret = lab_flow_command(l, buf);
++	} else if (buf[0] == 'w') {
+ 		unsigned int port, vlan;
+ 		u32 wip, gip;
+ 
+@@ -1382,6 +1387,7 @@
+ 	 * first read however many bits the bitmap held.  MEASURED: a read with
+ 	 * nothing installed printed `hits=0` and then dumped 1278 set bits. */
+ 	l34_hit_sweep(l);
++	lab_flow_show(sf, l);
+ 	seq_printf(sf, "provisioned %u\n", l->provisioned ? 1 : 0);
+ 	seq_printf(sf, "engine_enabled %u\n", !!(l34_rd(l, L34_GLB_CFG) & BIT(0)));
+ 	seq_printf(sf, "gpon_inhibited %u\n", READ_ONCE(l->inhibited) ? 1 : 0);
+--- /dev/null
++++ b/drivers/net/ethernet/realtek/ethernet_lab.inc
+@@ -0,0 +1,143 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Private RAM diagnostic. Two VLANs on copper, optical driver absent. */
++#if IS_ENABLED(CONFIG_MTD_LUNA_NOR_WRITE)
++#error The Ethernet test must use the read-only NOR kernel
++#endif
++#include <linux/of.h>
++
++#define LAB_LAN_VID 3901
++#define LAB_WAN_VID 3902
++#define LAB_PORT_BASE 42000
++#define LAB_FLOW_COUNT 32
++
++static const u8 lab_lan_mac[6] = {0x02, 0x48, 0x47, 1, 0, 1};
++static const u8 lab_client_mac[6] = {0x02, 0x48, 0x47, 1, 0, 2};
++static const u8 lab_wan_mac[6] = {0x02, 0x48, 0x47, 2, 0, 2};
++static const u8 lab_ac_mac[6] = {0x02, 0x48, 0x47, 2, 0, 1};
++static struct l34_flow lab_flows[LAB_FLOW_COUNT];
++static struct l34_flow lab_client_neigh;
++static u32 lab_activity[LAB_FLOW_COUNT];
++static int lab_port = -1;
++static DEFINE_MUTEX(lab_command_lock);
++
++static int lab_lookup_copper(struct rtl9602c_l34 *l, const u8 *mac)
++{
++	u32 w[L34_WORDS_L2UC] = {};
++	int idx;
++
++	l34_mac48_set(w, L2UC_MAC_LSP, mac);
++	idx = l2uc_access(l, 0, w, true, false);
++	if (idx < 0 || !l2uc_matches(w, mac))
++		return -ENOENT;
++	return l34_field_get(w, L2UC_SPA_LSP, L2UC_SPA_W);
++}
++
++static int lab_provision(struct rtl9602c_l34 *l, unsigned int sid)
++{
++	int ac, client, ret;
++
++	if (!sid || sid > 65535 || l->provisioned || lab_port >= 0)
++		return -EINVAL;
++	ac = lab_lookup_copper(l, lab_ac_mac);
++	client = lab_lookup_copper(l, lab_client_mac);
++	pr_info("hg1-ethlab: learned access-concentrator port %d, client port %d\n", ac, client);
++	if (ac < 0 || ac > 1 || ac != client)
++		return -ENOLINK;
++	rtl9602c_l34_allow(l);
++	ret = rtl9602c_l34_wan_setup(l, L34_NETIF_WAN, 0xc6336402, lab_wan_mac,
++				      0xc6336401, lab_ac_mac, ac, LAB_WAN_VID, sid, 1492);
++	if (ret)
++		goto stop;
++	ret = rtl9602c_l34_lan_setup(l, L34_NETIF_LAN, 0xc0000201, lab_lan_mac,
++				     0xc0000200, 24, LAB_LAN_VID);
++	if (ret)
++		goto stop;
++	l->edge.wan_ip = 0xc6336402;
++	l->edge.gw_ip = 0xc6336401;
++	l->edge.lan_net = 0xc0000200;
++	l->edge.lan_prefix = 24;
++	l->edge.wan_vlan = LAB_WAN_VID;
++	l->edge.lan_vlan = LAB_LAN_VID;
++	l->edge.wan_pppoe_sid = sid;
++	ether_addr_copy(l->edge.gw_mac, lab_ac_mac);
++	ether_addr_copy(l->edge.lan_mac, lab_lan_mac);
++	l->provisioned = true;
++	ret = l34_neigh_add(l, &lab_client_neigh, 0xc0000202, lab_client_mac, NULL);
++	if (ret)
++		goto stop;
++	lab_port = ac;
++	pr_info("hg1-ethlab: copper port %d sid %u prepared\n", ac, sid);
++	return 0;
++stop:
++	rtl9602c_l34_inhibit(l);
++	pr_err("hg1-ethlab: provisioning error %d\n", ret);
++	return ret;
++}
++
++static int lab_flow_command(struct rtl9602c_l34 *l, const char *buf)
++{
++	unsigned int arg;
++	struct l34_flow *f;
++	bool active = false;
++	int ret = -EINVAL, i;
++
++	if (!of_property_read_bool(of_root, "openwrt,isolated-ethernet-test"))
++		return -EOPNOTSUPP;
++	mutex_lock(&lab_command_lock);
++	if (sscanf(buf, "z setup %u", &arg) == 1) {
++		ret = lab_provision(l, arg);
++	} else if (sysfs_streq(buf, "z stop")) {
++		ret = rtl9602c_l34_inhibit(l);
++		for (i = 0; !ret && i < LAB_FLOW_COUNT; i++) {
++			f = &lab_flows[i];
++			if (f->out_owned || f->in_owned)
++				ret = rtl9602c_l34_flow_del(l, f);
++		}
++		if (!ret && lab_client_neigh.neigh_owned)
++			ret = l34_neigh_del(l, &lab_client_neigh);
++		/* Master lookup is off. No following phase reuses interface rows. */
++	} else if (lab_port >= 0 && sscanf(buf, "z add %u", &arg) == 1 &&
++		   arg >= LAB_PORT_BASE && arg < LAB_PORT_BASE + LAB_FLOW_COUNT) {
++		f = &lab_flows[arg - LAB_PORT_BASE];
++		if (f->out_owned || f->in_owned) {
++			ret = -EBUSY;
++			goto done;
++		}
++		*f = (struct l34_flow){ .l4proto = IPPROTO_TCP, .orig_sip = 0xc0000202,
++			.orig_dip = 0xcb007107, .orig_sport = arg, .orig_dport = 29100,
++			.nat_sip = 0xc6336402, .nat_sport = arg, .egress_netif = L34_NETIF_WAN,
++			.nexthop = L34_NETIF_WAN };
++		ret = rtl9602c_l34_flow_add(l, f);
++		if (!ret) {
++			l->recent_idx[l->recent_n++ % L34_RECENT] = f->hw_index;
++			ret = rtl9602c_l34_flow_hit(l, f->hw_index, &active);
++			lab_activity[arg - LAB_PORT_BASE] = 0;
++		}
++	} else if (sscanf(buf, "z sample %u", &arg) == 1 &&
++		   arg >= LAB_PORT_BASE && arg < LAB_PORT_BASE + LAB_FLOW_COUNT) {
++		f = &lab_flows[arg - LAB_PORT_BASE];
++		if (f->installed) {
++			ret = rtl9602c_l34_flow_hit(l, f->hw_index, &active);
++			if (!ret && active)
++				lab_activity[arg - LAB_PORT_BASE]++;
++		}
++	}
++done:
++	mutex_unlock(&lab_command_lock);
++	return ret;
++}
++
++static void lab_flow_show(struct seq_file *sf, struct rtl9602c_l34 *l)
++{
++	int i;
++	if (!of_property_read_bool(of_root, "openwrt,isolated-ethernet-test"))
++		return;
++	seq_printf(sf, "ethlab copper %d session %u lookup %u\n",
++		   lab_port, l->edge.wan_pppoe_sid, l34_rd(l, L34_GLB_CFG) & 1);
++	for (i = 0; i < LAB_FLOW_COUNT; i++) {
++		struct l34_flow *f = &lab_flows[i];
++		if (f->installed)
++			seq_printf(sf, "ethlab tcp %u out %u in %u active_samples %u\n",
++				f->orig_sport, f->hw_index, f->naptr_index, lab_activity[i]);
++	}
++}
