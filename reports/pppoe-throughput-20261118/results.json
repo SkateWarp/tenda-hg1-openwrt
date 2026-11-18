@@ -1,0 +1,1649 @@
+{
+  "date": "2026-11-18",
+  "linux": "6.18.63",
+  "diagnostic_sha256": "644704cc5434001d675e454a5804d7f6ed5eaeccacee86abc1d07e4cee073b3c",
+  "base_revision": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "iperf_version": "3.22",
+  "link_mbps": 1000,
+  "link_duplex": "full",
+  "mtu": 1492,
+  "lan_vlan": 3901,
+  "pppoe_vlan": 3902,
+  "tcp_server": "203.0.113.7:29100",
+  "translated_source": "198.51.100.2",
+  "physical_fibre": false,
+  "tcp": {
+    "cpu": {
+      "up": {
+        "median_mbps": 135.844,
+        "minimum_mbps": 133.68,
+        "maximum_mbps": 135.898,
+        "median_router_cpu_busy_pct": 100.0,
+        "runs": [
+          {
+            "test": "cpu-up-1",
+            "mode": "cpu",
+            "direction": "up",
+            "port": 42000,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42000",
+            "receiver_bytes": 250871808,
+            "receiver_seconds": 15.013283,
+            "interval_seconds": 16.01326691545546,
+            "interval_average_mbps": 125.332,
+            "receiver_mbps": 133.68,
+            "end_receiver_mbps": 133.68,
+            "sender_retransmits": 21,
+            "router_cpu_busy_pct": 98.44,
+            "receiver_1s_mbps": [
+              68.15,
+              128.88,
+              134.22,
+              136.31,
+              138.41,
+              137.36,
+              137.36,
+              133.17,
+              132.12,
+              136.31,
+              138.41,
+              108.0,
+              139.46,
+              136.32,
+              132.12,
+              171.32
+            ],
+            "cpu_rule_packet_counts": [
+              65211,
+              81340
+            ]
+          },
+          {
+            "test": "cpu-up-2",
+            "mode": "cpu",
+            "direction": "up",
+            "port": 42002,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42002",
+            "receiver_bytes": 255066112,
+            "receiver_seconds": 15.015135,
+            "interval_seconds": 16.01513294223696,
+            "interval_average_mbps": 127.413,
+            "receiver_mbps": 135.898,
+            "end_receiver_mbps": 135.898,
+            "sender_retransmits": 15,
+            "router_cpu_busy_pct": 100.0,
+            "receiver_1s_mbps": [
+              68.12,
+              129.04,
+              133.11,
+              137.36,
+              135.27,
+              139.46,
+              134.22,
+              140.58,
+              137.3,
+              137.43,
+              137.3,
+              136.32,
+              138.41,
+              135.27,
+              131.07,
+              148.78
+            ],
+            "cpu_rule_packet_counts": [
+              66495,
+              82858
+            ]
+          },
+          {
+            "test": "cpu-up-3",
+            "mode": "cpu",
+            "direction": "up",
+            "port": 42004,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42004",
+            "receiver_bytes": 254935040,
+            "receiver_seconds": 15.013369,
+            "interval_seconds": 15.013388783670962,
+            "interval_average_mbps": 135.844,
+            "receiver_mbps": 135.844,
+            "end_receiver_mbps": 135.844,
+            "sender_retransmits": 15,
+            "router_cpu_busy_pct": 100.0,
+            "receiver_1s_mbps": [
+              137.22,
+              126.88,
+              136.32,
+              133.17,
+              138.41,
+              133.17,
+              136.31,
+              135.27,
+              137.36,
+              139.46,
+              138.41,
+              136.31,
+              136.32,
+              140.51,
+              133.17,
+              84.93
+            ],
+            "cpu_rule_packet_counts": [
+              65959,
+              84072
+            ]
+          }
+        ]
+      },
+      "down": {
+        "median_mbps": 152.183,
+        "minimum_mbps": 95.7,
+        "maximum_mbps": 153.651,
+        "median_router_cpu_busy_pct": 100.0,
+        "runs": [
+          {
+            "test": "cpu-down-1",
+            "mode": "cpu",
+            "direction": "down",
+            "port": 42001,
+            "receiver_socket": "0          1545120           203.0.113.7:29100           198.51.100.2:42001",
+            "receiver_bytes": 179437568,
+            "receiver_seconds": 14.999997,
+            "interval_seconds": 15.999637067317963,
+            "interval_average_mbps": 89.721,
+            "receiver_mbps": 95.7,
+            "end_receiver_mbps": 95.7,
+            "sender_retransmits": 26,
+            "router_cpu_busy_pct": 55.88,
+            "receiver_1s_mbps": [
+              77.04,
+              149.94,
+              156.24,
+              154.14,
+              148.9,
+              156.24,
+              156.24,
+              157.29,
+              3.15,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              48.23,
+              151.15
+            ],
+            "cpu_rule_packet_counts": [
+              61911,
+              43252
+            ]
+          },
+          {
+            "test": "cpu-down-2",
+            "mode": "cpu",
+            "direction": "down",
+            "port": 42003,
+            "receiver_socket": "0          1205024           203.0.113.7:29100           198.51.100.2:42003",
+            "receiver_bytes": 285343744,
+            "receiver_seconds": 14.999992,
+            "interval_seconds": 15.000002920627594,
+            "interval_average_mbps": 152.183,
+            "receiver_mbps": 152.183,
+            "end_receiver_mbps": 152.183,
+            "sender_retransmits": 7,
+            "router_cpu_busy_pct": 100.0,
+            "receiver_1s_mbps": [
+              150.84,
+              146.8,
+              148.9,
+              149.95,
+              156.24,
+              155.19,
+              156.24,
+              147.85,
+              154.14,
+              156.24,
+              155.19,
+              155.19,
+              151.0,
+              150.99,
+              148.0
+            ],
+            "cpu_rule_packet_counts": [
+              88987,
+              63128
+            ]
+          },
+          {
+            "test": "cpu-down-3",
+            "mode": "cpu",
+            "direction": "down",
+            "port": 42005,
+            "receiver_socket": "0           856800           203.0.113.7:29100           198.51.100.2:42005",
+            "receiver_bytes": 288096256,
+            "receiver_seconds": 15.000007,
+            "interval_seconds": 16.000001907348633,
+            "interval_average_mbps": 144.048,
+            "receiver_mbps": 153.651,
+            "end_receiver_mbps": 153.651,
+            "sender_retransmits": 8,
+            "router_cpu_busy_pct": 100.0,
+            "receiver_1s_mbps": [
+              75.46,
+              148.9,
+              154.13,
+              156.25,
+              152.04,
+              153.09,
+              156.24,
+              157.28,
+              151.08,
+              149.87,
+              158.33,
+              155.19,
+              156.24,
+              155.19,
+              150.1
+            ],
+            "cpu_rule_packet_counts": [
+              88556,
+              62819
+            ]
+          }
+        ]
+      }
+    },
+    "asic": {
+      "up": {
+        "median_mbps": 387.671,
+        "minimum_mbps": 382.356,
+        "maximum_mbps": 388.773,
+        "median_router_cpu_busy_pct": 0.31,
+        "runs": [
+          {
+            "test": "asic-up-1",
+            "mode": "asic",
+            "direction": "up",
+            "port": 42008,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42008",
+            "receiver_bytes": 717881344,
+            "receiver_seconds": 15.020152,
+            "interval_seconds": 15.02095888927579,
+            "interval_average_mbps": 382.336,
+            "receiver_mbps": 382.356,
+            "end_receiver_mbps": 382.356,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.79,
+            "receiver_1s_mbps": [
+              383.38,
+              394.27,
+              409.99,
+              381.68,
+              395.32,
+              379.56,
+              374.36,
+              389.02,
+              389.02,
+              378.53,
+              376.44,
+              376.44,
+              369.09,
+              362.81,
+              368.05,
+              736.73
+            ],
+            "cpu_rule_packet_counts": [
+              2,
+              115
+            ],
+            "asic": {
+              "out": 3324,
+              "in": 376,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          },
+          {
+            "test": "asic-up-2",
+            "mode": "asic",
+            "direction": "up",
+            "port": 42010,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42010",
+            "receiver_bytes": 728236032,
+            "receiver_seconds": 15.027915,
+            "interval_seconds": 16.027916073799133,
+            "interval_average_mbps": 363.484,
+            "receiver_mbps": 387.671,
+            "end_receiver_mbps": 387.671,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.24,
+            "receiver_1s_mbps": [
+              204.89,
+              398.46,
+              396.36,
+              412.09,
+              416.29,
+              387.97,
+              397.41,
+              385.87,
+              382.73,
+              378.54,
+              370.15,
+              363.85,
+              371.2,
+              365.95,
+              372.25,
+              624.2
+            ],
+            "cpu_rule_packet_counts": [
+              1,
+              0
+            ],
+            "asic": {
+              "out": 3204,
+              "in": 368,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          },
+          {
+            "test": "asic-up-3",
+            "mode": "asic",
+            "direction": "up",
+            "port": 42012,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42012",
+            "receiver_bytes": 729939968,
+            "receiver_seconds": 15.020376,
+            "interval_seconds": 16.02036806754768,
+            "interval_average_mbps": 364.506,
+            "receiver_mbps": 388.773,
+            "end_receiver_mbps": 388.773,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.31,
+            "receiver_1s_mbps": [
+              195.46,
+              421.53,
+              402.65,
+              384.83,
+              394.26,
+              392.17,
+              392.16,
+              390.07,
+              403.71,
+              394.27,
+              381.68,
+              365.95,
+              375.39,
+              374.34,
+              357.56,
+              922.8
+            ],
+            "cpu_rule_packet_counts": [
+              1,
+              0
+            ],
+            "asic": {
+              "out": 3212,
+              "in": 392,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          }
+        ]
+      },
+      "down": {
+        "median_mbps": 426.141,
+        "minimum_mbps": 423.765,
+        "maximum_mbps": 427.889,
+        "median_router_cpu_busy_pct": 0.24,
+        "runs": [
+          {
+            "test": "asic-down-1",
+            "mode": "asic",
+            "direction": "down",
+            "port": 42009,
+            "receiver_socket": "0          1308960           203.0.113.7:29100           198.51.100.2:42009",
+            "receiver_bytes": 799014912,
+            "receiver_seconds": 15.000013,
+            "interval_seconds": 15.9999920129776,
+            "interval_average_mbps": 399.442,
+            "receiver_mbps": 426.141,
+            "end_receiver_mbps": 426.141,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.16,
+            "receiver_1s_mbps": [
+              214.32,
+              427.97,
+              433.06,
+              425.58,
+              438.3,
+              428.86,
+              437.26,
+              422.58,
+              427.82,
+              408.94,
+              420.48,
+              412.09,
+              427.82,
+              437.26,
+              414.61
+            ],
+            "cpu_rule_packet_counts": [
+              1,
+              0
+            ],
+            "asic": {
+              "out": 3200,
+              "in": 380,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          },
+          {
+            "test": "asic-down-2",
+            "mode": "asic",
+            "direction": "down",
+            "port": 42011,
+            "receiver_socket": "0          1137600           203.0.113.7:29100           198.51.100.2:42011",
+            "receiver_bytes": 802291712,
+            "receiver_seconds": 14.999996,
+            "interval_seconds": 16.000013053417206,
+            "interval_average_mbps": 401.08,
+            "receiver_mbps": 427.889,
+            "end_receiver_mbps": 427.889,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.31,
+            "receiver_1s_mbps": [
+              224.28,
+              436.2,
+              458.23,
+              462.42,
+              440.4,
+              413.14,
+              423.62,
+              430.96,
+              419.43,
+              416.29,
+              419.43,
+              414.11,
+              416.36,
+              416.29,
+              402.03
+            ],
+            "cpu_rule_packet_counts": [
+              2,
+              0
+            ],
+            "asic": {
+              "out": 3208,
+              "in": 372,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          },
+          {
+            "test": "asic-down-3",
+            "mode": "asic",
+            "direction": "down",
+            "port": 42013,
+            "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42013",
+            "receiver_bytes": 794558464,
+            "receiver_seconds": 14.999999,
+            "interval_seconds": 15.000010907649994,
+            "interval_average_mbps": 423.554,
+            "receiver_mbps": 423.765,
+            "end_receiver_mbps": 423.765,
+            "sender_retransmits": 0,
+            "router_cpu_busy_pct": 0.24,
+            "receiver_1s_mbps": [
+              445.18,
+              425.72,
+              430.97,
+              429.91,
+              430.96,
+              434.11,
+              436.21,
+              427.82,
+              407.9,
+              427.81,
+              419.44,
+              408.94,
+              400.56,
+              415.24,
+              412.51
+            ],
+            "cpu_rule_packet_counts": [
+              278,
+              0
+            ],
+            "asic": {
+              "out": 3216,
+              "in": 396,
+              "activity_window_before": 1,
+              "activity_window_after": 2
+            }
+          }
+        ]
+      }
+    }
+  },
+  "four_tcp_streams": {
+    "up": {
+      "direction": "up",
+      "streams": 4,
+      "receiver_mbps": 386.69,
+      "receiver_bytes": 729284608,
+      "receiver_seconds": 15.087739,
+      "retransmits": 195,
+      "router_cpu_busy_pct": 0.16,
+      "hardware_entries": {
+        "42020": [
+          3244,
+          424,
+          1,
+          2
+        ],
+        "42021": [
+          3248,
+          428,
+          1,
+          2
+        ],
+        "42022": [
+          3252,
+          416,
+          1,
+          2
+        ],
+        "42023": [
+          3256,
+          420,
+          1,
+          2
+        ]
+      }
+    },
+    "down": {
+      "direction": "down",
+      "streams": 4,
+      "receiver_mbps": 434.117,
+      "receiver_bytes": 813957120,
+      "receiver_seconds": 14.999761,
+      "retransmits": 0,
+      "router_cpu_busy_pct": 0.24,
+      "hardware_entries": {
+        "42024": [
+          3260,
+          440,
+          1,
+          2
+        ],
+        "42025": [
+          3392,
+          444,
+          1,
+          2
+        ],
+        "42026": [
+          3396,
+          432,
+          1,
+          2
+        ],
+        "42027": [
+          3400,
+          436,
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "pc_veth_reference": {
+    "up": {
+      "runs_mbps": [
+        5677.048,
+        5661.009
+      ],
+      "mtu": 1492,
+      "duration_s": 8,
+      "includes_windows_npcap": false
+    },
+    "down": {
+      "runs_mbps": [
+        5680.527,
+        5653.913
+      ],
+      "mtu": 1492,
+      "duration_s": 8,
+      "includes_windows_npcap": false
+    }
+  },
+  "native_one_sender": {
+    "up": [
+      {
+        "direction": "up",
+        "target_mbps": 100,
+        "sent": 25826,
+        "received_unique": 25826,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 102,
+        "payload_size": 1452,
+        "elapsed_s": 3.000352,
+        "offered_mbps": 99.987,
+        "received_mbps": 99.987,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          1,
+          2
+        ],
+        "router_cpu_busy_pct": 1.08,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "up",
+        "target_mbps": 500,
+        "sent": 129132,
+        "received_unique": 129132,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 506,
+        "payload_size": 1452,
+        "elapsed_s": 3.00043,
+        "offered_mbps": 499.927,
+        "received_mbps": 499.927,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          2,
+          3
+        ],
+        "router_cpu_busy_pct": 0.81,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "up",
+        "target_mbps": 800,
+        "sent": 206611,
+        "received_unique": 206611,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 809,
+        "payload_size": 1452,
+        "elapsed_s": 4.254399,
+        "offered_mbps": 564.12,
+        "received_mbps": 564.12,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          3,
+          4
+        ],
+        "router_cpu_busy_pct": 0.8,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "up",
+        "target_mbps": 900,
+        "sent": 232438,
+        "received_unique": 232438,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 909,
+        "payload_size": 1452,
+        "elapsed_s": 4.785896,
+        "offered_mbps": 564.166,
+        "received_mbps": 564.158,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          4,
+          5
+        ],
+        "router_cpu_busy_pct": 0.54,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "up",
+        "target_mbps": 930,
+        "sent": 240185,
+        "received_unique": 240185,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 940,
+        "payload_size": 1452,
+        "elapsed_s": 4.93805,
+        "offered_mbps": 564.998,
+        "received_mbps": 564.998,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          5,
+          6
+        ],
+        "router_cpu_busy_pct": 0.71,
+        "lookup_enabled": true
+      }
+    ],
+    "down": [
+      {
+        "direction": "down",
+        "target_mbps": 100,
+        "sent": 25826,
+        "received_unique": 25826,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 102,
+        "payload_size": 1452,
+        "elapsed_s": 3.00033,
+        "offered_mbps": 99.987,
+        "received_mbps": 99.987,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          1,
+          2
+        ],
+        "router_cpu_busy_pct": 1.08,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "down",
+        "target_mbps": 500,
+        "sent": 129132,
+        "received_unique": 129132,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 506,
+        "payload_size": 1452,
+        "elapsed_s": 3.000437,
+        "offered_mbps": 499.926,
+        "received_mbps": 499.926,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          2,
+          3
+        ],
+        "router_cpu_busy_pct": 0.8,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "down",
+        "target_mbps": 800,
+        "sent": 206611,
+        "received_unique": 206611,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 809,
+        "payload_size": 1452,
+        "elapsed_s": 4.235425,
+        "offered_mbps": 566.672,
+        "received_mbps": 566.648,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          3,
+          4
+        ],
+        "router_cpu_busy_pct": 0.8,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "down",
+        "target_mbps": 900,
+        "sent": 232438,
+        "received_unique": 232438,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 909,
+        "payload_size": 1452,
+        "elapsed_s": 4.767059,
+        "offered_mbps": 566.411,
+        "received_mbps": 566.387,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          4,
+          5
+        ],
+        "router_cpu_busy_pct": 0.55,
+        "lookup_enabled": true
+      },
+      {
+        "direction": "down",
+        "target_mbps": 930,
+        "sent": 240185,
+        "received_unique": 240185,
+        "duplicates": 0,
+        "invalid": 0,
+        "checked_tcp_checksums": 940,
+        "payload_size": 1452,
+        "elapsed_s": 4.922711,
+        "offered_mbps": 566.759,
+        "received_mbps": 566.759,
+        "capture_drops": 0,
+        "reader_ok": true,
+        "outbound_activity_samples": [
+          5,
+          6
+        ],
+        "router_cpu_busy_pct": 0.71,
+        "lookup_enabled": true
+      }
+    ]
+  },
+  "generator_calibration": [
+    {
+      "kind": "unused",
+      "direction": "up",
+      "lanes": 1,
+      "batch": 128,
+      "target_mbps": 930,
+      "sent": 240185,
+      "received_unique": 0,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 0,
+      "offered_mbps": 753.969,
+      "received_mbps": 0.0,
+      "send_seconds": 3.7004046,
+      "measurement_seconds": 3.7004046,
+      "start_spread_ms": 0.0
+    },
+    {
+      "kind": "unused",
+      "direction": "up",
+      "lanes": 2,
+      "batch": 128,
+      "target_mbps": 930,
+      "sent": 240184,
+      "received_unique": 0,
+      "capture_drops_by_handle": [
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 0,
+      "offered_mbps": 830.728,
+      "received_mbps": 0.0,
+      "send_seconds": 3.358471,
+      "measurement_seconds": 3.358471,
+      "start_spread_ms": 0.9152
+    },
+    {
+      "kind": "unused",
+      "direction": "up",
+      "lanes": 4,
+      "batch": 128,
+      "target_mbps": 928,
+      "sent": 239668,
+      "received_unique": 0,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 0,
+      "offered_mbps": 849.431,
+      "received_mbps": 0.0,
+      "send_seconds": 3.2774672,
+      "measurement_seconds": 3.2774672,
+      "start_spread_ms": 0.3564
+    }
+  ],
+  "native_parallel": [
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 1,
+      "batch": 256,
+      "target_mbps": 930,
+      "sent": 240185,
+      "received_unique": 240185,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 940,
+      "offered_mbps": 754.062,
+      "received_mbps": 754.062,
+      "send_seconds": 3.6999457,
+      "measurement_seconds": 3.6999457,
+      "start_spread_ms": 0.0,
+      "router_cpu_busy_pct": 0.31,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 1,
+          "samples_after": 2
+        }
+      },
+      "trial": "paced-test-down-1x930-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 1,
+      "batch": 512,
+      "target_mbps": 930,
+      "sent": 240185,
+      "received_unique": 240185,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 940,
+      "offered_mbps": 754.133,
+      "received_mbps": 754.133,
+      "send_seconds": 3.6995985,
+      "measurement_seconds": 3.6995985,
+      "start_spread_ms": 0.0,
+      "router_cpu_busy_pct": 0.31,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 6,
+          "samples_after": 7
+        }
+      },
+      "trial": "paced-test-down-1x930-b512-3"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 2,
+      "batch": 256,
+      "target_mbps": 900,
+      "sent": 232438,
+      "received_unique": 232438,
+      "capture_drops_by_handle": [
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 910,
+      "offered_mbps": 776.523,
+      "received_mbps": 776.489,
+      "send_seconds": 3.4770379,
+      "measurement_seconds": 3.4771907,
+      "start_spread_ms": 0.0812,
+      "router_cpu_busy_pct": 0.63,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42017": {
+          "out": 3232,
+          "in": 412,
+          "samples_before": 0,
+          "samples_after": 1
+        }
+      },
+      "trial": "paced-test-down-2x450-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 2,
+      "batch": 512,
+      "target_mbps": 930,
+      "sent": 240184,
+      "received_unique": 240184,
+      "capture_drops_by_handle": [
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 942,
+      "offered_mbps": 776.259,
+      "received_mbps": 776.25,
+      "send_seconds": 3.5941324,
+      "measurement_seconds": 3.5941752,
+      "start_spread_ms": 0.1459,
+      "router_cpu_busy_pct": 0.46,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 7,
+          "samples_after": 8
+        },
+        "42017": {
+          "out": 3232,
+          "in": 412,
+          "samples_before": 4,
+          "samples_after": 5
+        }
+      },
+      "trial": "paced-test-down-2x465-b512-3"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 4,
+      "batch": 256,
+      "target_mbps": 800,
+      "sent": 206608,
+      "received_unique": 206608,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 812,
+      "offered_mbps": 781.291,
+      "received_mbps": 781.284,
+      "send_seconds": 3.0717838,
+      "measurement_seconds": 3.071814,
+      "start_spread_ms": 0.2529,
+      "router_cpu_busy_pct": 0.67,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 3,
+          "samples_after": 4
+        },
+        "42017": {
+          "out": 3232,
+          "in": 412,
+          "samples_before": 1,
+          "samples_after": 2
+        },
+        "42015": {
+          "out": 3224,
+          "in": 388,
+          "samples_before": 0,
+          "samples_after": 1
+        },
+        "42013": {
+          "out": 3216,
+          "in": 396,
+          "samples_before": 0,
+          "samples_after": 1
+        }
+      },
+      "trial": "paced-test-down-4x200-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 4,
+      "batch": 512,
+      "target_mbps": 928,
+      "sent": 239668,
+      "received_unique": 239668,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 944,
+      "offered_mbps": 778.78,
+      "received_mbps": 778.734,
+      "send_seconds": 3.5748006,
+      "measurement_seconds": 3.5750109,
+      "start_spread_ms": 0.5899,
+      "router_cpu_busy_pct": 0.47,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 4,
+          "samples_after": 5
+        },
+        "42017": {
+          "out": 3232,
+          "in": 412,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42015": {
+          "out": 3224,
+          "in": 388,
+          "samples_before": 1,
+          "samples_after": 2
+        },
+        "42013": {
+          "out": 3216,
+          "in": 396,
+          "samples_before": 1,
+          "samples_after": 2
+        }
+      },
+      "trial": "paced-test-down-4x232-b512-1"
+    },
+    {
+      "kind": "test",
+      "direction": "down",
+      "lanes": 4,
+      "batch": 512,
+      "target_mbps": 928,
+      "sent": 239668,
+      "received_unique": 239668,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 944,
+      "offered_mbps": 778.895,
+      "received_mbps": 778.891,
+      "send_seconds": 3.5742731,
+      "measurement_seconds": 3.5742912,
+      "start_spread_ms": 0.8964,
+      "router_cpu_busy_pct": 0.47,
+      "hardware_rows": {
+        "42019": {
+          "out": 3240,
+          "in": 404,
+          "samples_before": 5,
+          "samples_after": 6
+        },
+        "42017": {
+          "out": 3232,
+          "in": 412,
+          "samples_before": 3,
+          "samples_after": 4
+        },
+        "42015": {
+          "out": 3224,
+          "in": 388,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42013": {
+          "out": 3216,
+          "in": 396,
+          "samples_before": 2,
+          "samples_after": 3
+        }
+      },
+      "trial": "paced-test-down-4x232-b512-2"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 1,
+      "batch": 128,
+      "target_mbps": 100,
+      "sent": 25826,
+      "received_unique": 25826,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 102,
+      "offered_mbps": 100.313,
+      "received_mbps": 100.313,
+      "send_seconds": 2.9905993,
+      "measurement_seconds": 2.9905993,
+      "start_spread_ms": 0.0,
+      "router_cpu_busy_pct": 0.51,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 7,
+          "samples_after": 8
+        }
+      },
+      "trial": "paced-test-up-1x100-b128-91"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 1,
+      "batch": 256,
+      "target_mbps": 930,
+      "sent": 240185,
+      "received_unique": 240185,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 940,
+      "offered_mbps": 742.787,
+      "received_mbps": 742.721,
+      "send_seconds": 3.7561115,
+      "measurement_seconds": 3.7564439,
+      "start_spread_ms": 0.0,
+      "router_cpu_busy_pct": 0.6,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 1,
+          "samples_after": 2
+        }
+      },
+      "trial": "paced-test-up-1x930-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 1,
+      "batch": 512,
+      "target_mbps": 930,
+      "sent": 240185,
+      "received_unique": 240185,
+      "capture_drops_by_handle": [
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 940,
+      "offered_mbps": 749.88,
+      "received_mbps": 749.871,
+      "send_seconds": 3.7205817,
+      "measurement_seconds": 3.7206248,
+      "start_spread_ms": 0.0,
+      "router_cpu_busy_pct": 0.3,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 8,
+          "samples_after": 9
+        }
+      },
+      "trial": "paced-test-up-1x930-b512-3"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 2,
+      "batch": 256,
+      "target_mbps": 900,
+      "sent": 232438,
+      "received_unique": 232438,
+      "capture_drops_by_handle": [
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 910,
+      "offered_mbps": 778.86,
+      "received_mbps": 778.86,
+      "send_seconds": 3.4666036,
+      "measurement_seconds": 3.4666036,
+      "start_spread_ms": 0.5244,
+      "router_cpu_busy_pct": 0.47,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42016": {
+          "out": 3228,
+          "in": 408,
+          "samples_before": 0,
+          "samples_after": 1
+        }
+      },
+      "trial": "paced-test-up-2x450-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 2,
+      "batch": 512,
+      "target_mbps": 930,
+      "sent": 240184,
+      "received_unique": 240184,
+      "capture_drops_by_handle": [
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 942,
+      "offered_mbps": 781.982,
+      "received_mbps": 781.935,
+      "send_seconds": 3.5678269,
+      "measurement_seconds": 3.568042,
+      "start_spread_ms": 0.2641,
+      "router_cpu_busy_pct": 0.47,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 9,
+          "samples_after": 10
+        },
+        "42016": {
+          "out": 3228,
+          "in": 408,
+          "samples_before": 4,
+          "samples_after": 5
+        }
+      },
+      "trial": "paced-test-up-2x465-b512-3"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 4,
+      "batch": 256,
+      "target_mbps": 800,
+      "sent": 206608,
+      "received_unique": 206608,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 812,
+      "offered_mbps": 788.858,
+      "received_mbps": 788.812,
+      "send_seconds": 3.0423183,
+      "measurement_seconds": 3.042498,
+      "start_spread_ms": 0.7765,
+      "router_cpu_busy_pct": 0.51,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 3,
+          "samples_after": 4
+        },
+        "42016": {
+          "out": 3228,
+          "in": 408,
+          "samples_before": 1,
+          "samples_after": 2
+        },
+        "42014": {
+          "out": 3220,
+          "in": 384,
+          "samples_before": 0,
+          "samples_after": 1
+        },
+        "42012": {
+          "out": 3212,
+          "in": 392,
+          "samples_before": 0,
+          "samples_after": 1
+        }
+      },
+      "trial": "paced-test-up-4x200-b256-1"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 4,
+      "batch": 512,
+      "target_mbps": 928,
+      "sent": 239668,
+      "received_unique": 239668,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 944,
+      "offered_mbps": 784.093,
+      "received_mbps": 784.093,
+      "send_seconds": 3.5505793,
+      "measurement_seconds": 3.5505793,
+      "start_spread_ms": 0.835,
+      "router_cpu_busy_pct": 0.62,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 4,
+          "samples_after": 5
+        },
+        "42016": {
+          "out": 3228,
+          "in": 408,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42014": {
+          "out": 3220,
+          "in": 384,
+          "samples_before": 1,
+          "samples_after": 2
+        },
+        "42012": {
+          "out": 3212,
+          "in": 392,
+          "samples_before": 1,
+          "samples_after": 2
+        }
+      },
+      "trial": "paced-test-up-4x232-b512-1"
+    },
+    {
+      "kind": "test",
+      "direction": "up",
+      "lanes": 4,
+      "batch": 512,
+      "target_mbps": 928,
+      "sent": 239668,
+      "received_unique": 239668,
+      "capture_drops_by_handle": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "invalid": 0,
+      "duplicates": 0,
+      "sampled_tcp_checksums": 944,
+      "offered_mbps": 783.595,
+      "received_mbps": 783.595,
+      "send_seconds": 3.5528369,
+      "measurement_seconds": 3.5528369,
+      "start_spread_ms": 1.042,
+      "router_cpu_busy_pct": 0.62,
+      "hardware_rows": {
+        "42018": {
+          "out": 3236,
+          "in": 400,
+          "samples_before": 5,
+          "samples_after": 6
+        },
+        "42016": {
+          "out": 3228,
+          "in": 408,
+          "samples_before": 3,
+          "samples_after": 4
+        },
+        "42014": {
+          "out": 3220,
+          "in": 384,
+          "samples_before": 2,
+          "samples_after": 3
+        },
+        "42012": {
+          "out": 3212,
+          "in": 392,
+          "samples_before": 2,
+          "samples_after": 3
+        }
+      },
+      "trial": "paced-test-up-4x232-b512-2"
+    }
+  ],
+  "disabled_controls": {
+    "first_up": {
+      "direction": "up",
+      "target_mbps": 50,
+      "sent": 12913,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_tcp_checksums": 0,
+      "payload_size": 1452,
+      "elapsed_s": 2.996633,
+      "offered_mbps": 50.055,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "router_cpu_busy_pct": 19.68,
+      "lookup_enabled": false
+    },
+    "final_up": {
+      "direction": "up",
+      "target_mbps": 50,
+      "sent": 12913,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_tcp_checksums": 0,
+      "payload_size": 1452,
+      "elapsed_s": 2.996729,
+      "offered_mbps": 50.054,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "router_cpu_busy_pct": 19.62,
+      "lookup_enabled": false
+    },
+    "first_down": {
+      "direction": "down",
+      "target_mbps": 50,
+      "sent": 12913,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_tcp_checksums": 0,
+      "payload_size": 1452,
+      "elapsed_s": 2.996631,
+      "offered_mbps": 50.055,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "router_cpu_busy_pct": 82.53,
+      "lookup_enabled": false
+    },
+    "final_down": {
+      "direction": "down",
+      "target_mbps": 50,
+      "sent": 12913,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_tcp_checksums": 0,
+      "payload_size": 1452,
+      "elapsed_s": 2.996731,
+      "offered_mbps": 50.054,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "router_cpu_busy_pct": 82.31,
+      "lookup_enabled": false
+    }
+  },
+  "nor": {
+    "total_bytes": 8388608,
+    "partitions_checked": 7,
+    "read_only": true,
+    "unchanged_across_three_ram_boots": true
+  },
+  "interface_capture_failure": "The Windows capture relay first stopped in an exploratory calibration. On a later, interrupted CPU upload Npcap recorded ERROR_DEVICE_REMOVED. The completed slow CPU download is included in the three formal runs.",
+  "host_turnaround_reference": "A Windows-to-WSL turnaround test stalled before completing. The veth control bypasses Npcap and the physical wire. The complete relay ceiling was not measured.",
+  "supplementary_tcp_warmup": {
+    "test": "asic-up-9",
+    "mode": "asic",
+    "direction": "up",
+    "port": 42030,
+    "receiver_socket": "0           0                203.0.113.7:29100           198.51.100.2:42030",
+    "receiver_bytes": 361234432,
+    "receiver_seconds": 7.010563,
+    "interval_seconds": 7.010582074522972,
+    "interval_average_mbps": 412.216,
+    "receiver_mbps": 412.217,
+    "end_receiver_mbps": 412.217,
+    "sender_retransmits": 0,
+    "router_cpu_busy_pct": 0.65,
+    "receiver_1s_mbps": [
+      424.22,
+      428.88,
+      418.38,
+      400.56,
+      399.51,
+      405.8,
+      407.89,
+      439.89
+    ],
+    "cpu_rule_packet_counts": [
+      0,
+      539
+    ],
+    "asic": {
+      "out": 3412,
+      "in": 448,
+      "activity_window_before": 1,
+      "activity_window_after": 2
+    }
+  },
+  "capture_filter_control": {
+    "intermediate_boot": "A capture using a port-specific filter returned zero matched frames.",
+    "final_boot_narrow": "Narrow filter returned no qualified result",
+    "final_boot_mac_only": 25826
+  },
+  "best_lossless_frame_runs": {
+    "up": {
+      "trial": "paced-test-up-4x200-b256-1",
+      "received_mbps": 788.812,
+      "offered_mbps": 788.858,
+      "sent": 206608,
+      "received_unique": 206608,
+      "measurement_seconds": 3.042498,
+      "lanes": 4,
+      "batch": 256,
+      "target_mbps": 800
+    },
+    "down": {
+      "trial": "paced-test-down-4x200-b256-1",
+      "received_mbps": 781.284,
+      "offered_mbps": 781.291,
+      "sent": 206608,
+      "received_unique": 206608,
+      "measurement_seconds": 3.071814,
+      "lanes": 4,
+      "batch": 256,
+      "target_mbps": 800
+    }
+  }
+}
