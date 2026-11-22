@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.; the guest substitutes only the board name, optical sysfs parameters and Ethernet devices. Package scripts, netifd, firewall4, tc and the proxy are real.",
+  "checks": [
+    "The guest received each signed APK with its expected digest",
+    "The Ethernet base has no IPTV package or multicast proxy",
+    "The signed packages install with the IPTV profile disabled",
+    "The selected VLANs activate the signed IPTV proxy",
+    "Both drop guards and the multicast redirect are installed before reapply",
+    "Concurrent service start and reload retain all three actions and both multicast interfaces",
+    "An unowned drop rule is refused and retains its action index",
+    "The proxy stays withdrawn when the data VLAN has a conflicting filter",
+    "Service shutdown preserves the foreign filter",
+    "The saved service starts once the conflicting rule is removed",
+    "Removing IPTV retires its interfaces, firewall policy, proxy and filters",
+    "The former IPTV VLANs can be reassigned to direct bridging",
+    "Reinstall preserves an existing bridge and the inactive saved IPTV profile",
+    "Freeing the VLANs lets the saved IPTV profile run again",
+    "Factory reset keeps the two APK versions and restores the packaged settings"
+  ],
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 4853,
+      "sha256": "04358f23127409bb66e9c0bde7689ff6df26bbf66eb081624fefc61ac86d9575"
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 20851,
+      "sha256": "ac2dd327cf09fd1cfc1383ebc1f38addabdcb81f16dd4b66341b8540df2b1bb0"
+    }
+  }
+}

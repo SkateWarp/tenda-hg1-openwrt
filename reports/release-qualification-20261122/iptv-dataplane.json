@@ -1,0 +1,130 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1024 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 4853,
+      "sha256": "04358f23127409bb66e9c0bde7689ff6df26bbf66eb081624fefc61ac86d9575"
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 20851,
+      "sha256": "ac2dd327cf09fd1cfc1383ebc1f38addabdcb81f16dd4b66341b8540df2b1bb0"
+    }
+  },
+  "link_model": "two isolated virtio-net links, shared Linux multicast and tc paths",
+  "membership_vid": 60,
+  "data_vid": 70,
+  "group": "239.76.54.31",
+  "source": "198.18.60.10",
+  "traffic": {
+    "upstream_membership_observed": true,
+    "igmp_reports": [
+      {
+        "vid": 60,
+        "source": "198.18.60.2",
+        "version": "IGMPv2"
+      }
+    ],
+    "igmp_reports_on_membership_vlan": 2,
+    "igmp_reports_on_data_vlan": 0,
+    "multicast_sent": 24,
+    "multicast_received": 24,
+    "multicast_distinct": 24,
+    "udp_payload_bytes_sent": 3672,
+    "udp_payload_bytes_received": 3672,
+    "sent_payload_sha256": "c9e55d1b614859502157e04468eab12e070aba018859666aa4377d57dea22a93",
+    "received_payload_sha256": "c9e55d1b614859502157e04468eab12e070aba018859666aa4377d57dea22a93",
+    "unicast_sent": 24,
+    "unicast_received": 0,
+    "unrelated_or_corrupt": 0,
+    "bad_source_destination_or_interface": 0,
+    "data_vlan_unicast_drop_delta": 24
+  },
+  "independent_prior_boot": {
+    "traffic": {
+      "igmp_reports": [
+        {
+          "vid": 60,
+          "source": "198.18.60.2",
+          "version": "IGMPv2"
+        }
+      ],
+      "multicast_sent": 24,
+      "multicast_received": 24,
+      "multicast_distinct": 24,
+      "sent_payload_sha256": "560a6d0505f9c8652001619581a8930ecab48dbaf989418aa2e2d51c179d7eb5",
+      "received_payload_sha256": "560a6d0505f9c8652001619581a8930ecab48dbaf989418aa2e2d51c179d7eb5",
+      "unicast_sent": 24,
+      "unicast_received": 0,
+      "unrelated_or_corrupt": 0,
+      "bad_source_destination_or_interface": 0,
+      "data_vlan_unicast_drop_delta": 24
+    },
+    "tap_capture": {
+      "provider_membership_reports": [
+        [
+          60,
+          "198.18.60.2",
+          "IGMPv2"
+        ]
+      ],
+      "lan_membership_reports": [
+        [
+          0,
+          "192.168.1.4",
+          "IGMPv3"
+        ]
+      ],
+      "provider_multicast": {
+        "count": 24,
+        "tags": [
+          70
+        ],
+        "ttls": [
+          8
+        ]
+      },
+      "lan_multicast": {
+        "count": 24,
+        "tags": [
+          null
+        ],
+        "ttls": [
+          7
+        ]
+      },
+      "provider_unicast": {
+        "count": 24,
+        "tags": [
+          70
+        ],
+        "ttls": [
+          8
+        ]
+      },
+      "lan_unicast": {
+        "count": 0,
+        "tags": [],
+        "ttls": []
+      },
+      "matched_payload_bytes": 3672,
+      "paired_payload_sha256": "560a6d0505f9c8652001619581a8930ecab48dbaf989418aa2e2d51c179d7eb5"
+    }
+  }
+}

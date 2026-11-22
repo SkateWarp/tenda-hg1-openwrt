@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "1602d7e17d4e847859ea2aba94daff1e111419909233a3638c632c5724b4d304"
+  },
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "checks": [
+    "The retained guest has both r11 APKs and an enabled VLAN 60/70 IPTV profile",
+    "The r11 multicast proxy, both VIFs and redirect are active before upgrade",
+    "Both upgrade APKs pass target signature verification and SHA-256",
+    "Both APKs upgrade in place to r12, retaining the original profile bytes",
+    "The real upgrade hooks return the multicast proxy, VIFs and redirect to service",
+    "Concurrent start and reload retain all three marked actions, profile and HTTPS service"
+  ],
+  "apks": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 4853,
+      "sha256": "04358f23127409bb66e9c0bde7689ff6df26bbf66eb081624fefc61ac86d9575"
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 20851,
+      "sha256": "ac2dd327cf09fd1cfc1383ebc1f38addabdcb81f16dd4b66341b8540df2b1bb0"
+    }
+  },
+  "profile_sha256_before": "dab656ef1e9494de0b3ecc0d6b9ce4a9fde93595831ca18ee8cab9145aed335b",
+  "profile_sha256_after": "dab656ef1e9494de0b3ecc0d6b9ce4a9fde93595831ca18ee8cab9145aed335b",
+  "profile_sha256_reapplied": "dab656ef1e9494de0b3ecc0d6b9ce4a9fde93595831ca18ee8cab9145aed335b"
+}
