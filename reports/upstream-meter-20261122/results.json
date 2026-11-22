@@ -1,0 +1,59 @@
+{
+  "outcome": "PASS",
+  "base_commit": "59bfcab6b33932dec62b600714f8b807c2b7a43c",
+  "baseline_package": "6.18.63-r5",
+  "corrected_source_package": "6.18.63-r6",
+  "architectures": [
+    "ASan/UBSan x86-64",
+    "qemu-mips -cpu 4Kc, big-endian MIPS32"
+  ],
+  "positive_per_architecture": {
+    "register_and_protocol_assertions": 8444,
+    "checked_omci_request_reply_exchanges": 60,
+    "cases": [
+      "Ethernet PPTP / primary data queue 32",
+      "Ethernet PPTP / auxiliary queue 63",
+      "VEIP / primary data queue 32",
+      "VEIP / auxiliary queue 63"
+    ]
+  },
+  "negative_control": {
+    "source": "The previous r5 driver and the new fixture",
+    "architectures": [
+      "x86-64",
+      "big-endian MIPS32"
+    ],
+    "failed_assertion": "meter.failed == failed",
+    "first_injected_fault": "The write changing CIR was omitted while PIR was written. The old adapter returned success and the upstream failure count stayed at zero."
+  },
+  "local_pir_transition": {
+    "olt_bytes_per_second": 200000,
+    "olt_raw": 199,
+    "local_zero_override_raw": 262143,
+    "revert_raw": 199,
+    "later_olt_bytes_per_second": 201001,
+    "later_revert_raw": 201
+  },
+  "failure_cases": [
+    "Dropped CIR",
+    "Dropped PIR",
+    "Dropped CIR and dropped compensating PIR write",
+    "Successful next poll after each failure",
+    "Primary shares the OMCC queue",
+    "Auxiliary service has receive-only ownership"
+  ],
+  "other_passing_fixtures": {
+    "service_pool_cases": 2320,
+    "encryption_assertions": 517587,
+    "encryption_scenarios": 5562,
+    "protocol_graph_assertions": 60606,
+    "protocol_graph_exchanges": 5448
+  },
+  "source_sha256": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "b5e595426f35ce0424c886b5b401f87d36050c506d162a311ee53699515e6da3",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_meter.inc": "f2afd1ed29a8174aa2da3bebbfcb0a2bdf61254b764d558d39cd26645e7b6431",
+    "tools/tenda-hg1/omci_meter_test.c": "e2e1357ba17105a800e543789a0d0c8276f4723d7b8eeba11baf661204e1d33c",
+    "tools/tenda-hg1/test_omci_services.py": "443994612ab4b38198c4db7d69eecd98285d1c61fc5a5ff9441bb304d98900b8"
+  },
+  "scope": "Physical queue register access, OLT DBA grants, optical throughput and other SoCs were not exercised."
+}

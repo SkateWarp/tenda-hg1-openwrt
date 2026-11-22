@@ -27,6 +27,9 @@ class OmciServiceTests(unittest.TestCase):
     def test_legacy_vlan_protocol_and_packet_policy(self):
         self.run_service('omci_legacy_test.c')
 
+    def test_upstream_meter_application(self):
+        self.run_service('omci_meter_test.c')
+
     def test_huawei_managed_entities(self):
         self.run_service('omci_huawei_test.c')
 
@@ -98,6 +101,18 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                        str(CURRENT_GPON / 'gpon_omci_packet.c'),
                        str(CURRENT_GPON / 'gpon_omci_policy.c'),
                        str(CURRENT_GPON / 'gpon_omci_runtime.c')]
+            if filename == 'omci_meter_test.c':
+                eth = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'
+                driver = (eth / 'luna_gpon.c').read_text()
+                start = driver.index('#define LUNA_QID_RATE_MAX')
+                end = driver.index('u8 luna_gpon_svc_flow(', start)
+                qid = driver.index('static u8 luna_svc_qid(unsigned int i)\n{')
+                regs = (eth / 'luna_gpon_regs.h').read_text().splitlines()
+                registers = ['PI_PON_QID_CIR_RATE', 'PI_PON_QID_PIR_RATE', 'PI_QID_RATE_STRIDE']
+                geometry = [next(line for line in regs if line.split()[:2] == ['#define', reg])
+                            for reg in registers]
+                (tmp / 'meter_driver.inc').write_text('\n'.join(geometry) + '\n' +
+                    driver[qid:driver.index('\n}', qid) + 2] + '\n' + driver[start:end])
             if filename == 'omci_uni_qos_test.c':
                 (tmp / 'linux/timekeeping.h').write_text('#pragma once\n')
                 eth = ROOT / 'target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek'

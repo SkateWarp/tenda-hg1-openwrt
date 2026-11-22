@@ -39,7 +39,7 @@
       "bytes": 4571,
       "mode": 420,
       "path": "package/kernel/linux/modules/hg1-network.mk",
-      "sha256": "fd7353412cd9b9faf606d6f437e7bb6a4ffdce08f4d02d5424c6f83355b5d74d",
+      "sha256": "9072b283144b54dec51d59ecd173d0a170eac943c19789120fb12f05fe11dd1f",
       "source": "overlay/package/kernel/linux/modules/hg1-network.mk"
     },
     {
@@ -1457,11 +1457,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 464869,
+      "bytes": 465047,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "347c5d677fb9470310b92c94c154d920d77e922030165fafca29ad477e247e7c"
+      "sha256": "b5e595426f35ce0424c886b5b401f87d36050c506d162a311ee53699515e6da3"
     },
     {
       "bytes": 188,
@@ -1483,6 +1483,13 @@
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_huawei.inc",
       "sha256": "9d73e88c083e26cb037f8dcee23e32d65aae6b184b9124c3d36269ccf6dda51c",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_huawei.inc"
+    },
+    {
+      "bytes": 1164,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_meter.inc",
+      "sha256": "f2afd1ed29a8174aa2da3bebbfcb0a2bdf61254b764d558d39cd26645e7b6431",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_meter.inc"
     },
     {
       "bytes": 249,
@@ -1842,10 +1849,10 @@
       "source": "overlay/tools/tenda-hg1/OFFLOAD-RETIREMENT.md"
     },
     {
-      "bytes": 4754,
+      "bytes": 5223,
       "mode": 420,
       "path": "tools/tenda-hg1/OMCI-MIB.md",
-      "sha256": "8662daaeec600a612ed08fd3d31c4cadee1e4341321eae09459e4d4eb50dbaa0",
+      "sha256": "c4bbe8e8afd4ccf4efe19ff98369fcc2c7ffd3c733cd709aca7470aafea9ddab",
       "source": "overlay/tools/tenda-hg1/OMCI-MIB.md"
     },
     {
@@ -2267,6 +2274,13 @@
       "path": "tools/tenda-hg1/omci_legacy_test.c",
       "sha256": "2aa79662a38d920a83aa25ebe8250b69b1532e312cdedde718897fd92c2060c0",
       "source": "overlay/tools/tenda-hg1/omci_legacy_test.c"
+    },
+    {
+      "bytes": 6939,
+      "mode": 420,
+      "path": "tools/tenda-hg1/omci_meter_test.c",
+      "sha256": "e2e1357ba17105a800e543789a0d0c8276f4723d7b8eeba11baf661204e1d33c",
+      "source": "overlay/tools/tenda-hg1/omci_meter_test.c"
     },
     {
       "bytes": 10355,
@@ -2843,10 +2857,10 @@
       "source": "overlay/tools/tenda-hg1/test_omci_queue.py"
     },
     {
-      "bytes": 8812,
+      "bytes": 9814,
       "mode": 420,
       "path": "tools/tenda-hg1/test_omci_services.py",
-      "sha256": "b99dfe8b7fea5ee64d50f700229ee861d3e78ad7950319d4a28a75f6a7225783",
+      "sha256": "443994612ab4b38198c4db7d69eecd98285d1c61fc5a5ff9441bb304d98900b8",
       "source": "overlay/tools/tenda-hg1/test_omci_services.py"
     },
     {
@@ -3057,9 +3071,9 @@
       ]
     },
     {
-      "bytes": 374386,
+      "bytes": 375423,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "ea362fe7daeb03e555c426d36cf57031c203b3f55ce09b798d287c5738a1ba10",
+      "sha256": "c267073fb2c06f19f83168fe5d68f4956a01333778c19718b8865babbab6eedd",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile",

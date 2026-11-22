@@ -40,7 +40,7 @@ $(eval $(call KernelPackage,hg1-network))
 define KernelPackage/hg1-gpon
   SUBMENU:=Network Support
   TITLE:=GPON MAC, optical control and OMCI
-  VERSION:=$(subst -rc,_rc,$(LINUX_VERSION))-r5
+  VERSION:=$(subst -rc,_rc,$(LINUX_VERSION))-r6
   DEPENDS:=@TARGET_realtek_luna_taroko @TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1
   KCONFIG:=CONFIG_LUNA_GPON=m CONFIG_LUNA_HG1_OPTICS=y
   FILES:=$(LINUX_DIR)/drivers/net/ethernet/realtek/luna_gpon.ko
