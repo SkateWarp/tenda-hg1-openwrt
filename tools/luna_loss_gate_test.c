@@ -70,6 +70,18 @@ static u8 queue_prefix[3];
 static u64 luna_ds_rx_ns, luna_ds_carry_ns, luna_ds_arrival_ns;
 static unsigned luna_gpon_irq = 9;
 
+#ifdef HAS_RESET_GATE
+#define GPON_US_CFG_BEN_POLAR BIT(3)
+#define GPON_GTC_US_PLOAM_IND 0x50c0
+#define __init
+#define pr_err(...) do { } while (0)
+static u32 pi_rd(u32 reg)
+{
+	assert(reg == PI_PONIP_CTL_US);
+	return pi;
+}
+#endif
+
 static u32 gpon_rd(u32 reg)
 {
 	switch (reg) {
@@ -95,6 +107,12 @@ static void gpon_wr(u32 reg, u32 value)
 		unlocked = value != 0;
 		return;
 	}
+#ifdef HAS_RESET_GATE
+	if (reg == GPON_GTC_US_PLOAM_CFG || reg == GPON_GTC_US_PLOAM_IND) {
+		assert(!value);
+		return;
+	}
+#endif
 	assert(unlocked);
 	if (reg == GPON_GTC_US_PROC_MODE) { mode = value; return; }
 	assert(reg == GPON_GTC_US_CFG);
@@ -644,8 +662,42 @@ static void early_constructor_faults(void)
 #endif
 }
 
+#ifdef HAS_RESET_GATE
+static void after_mac_reset(void)
+{
+	reset_regs();
+	luna_driver_ready = luna_activation_ready = false;
+	luna_dis_inhibit = luna_dis_pin_pending = true;
+	tx_pin_state = 1;
+	cfg = BIT(14) | GPON_US_CFG_BEN_POLAR;
+	assert(hg1_close_upstream_for_reset("before", false) == 0);
+	assert(luna_loss_held && !luna_loss_owned && !pin_reads);
+
+	cfg = mode = pi = 0; /* The reset drops the inherited hardware hold. */
+	assert(hg1_close_upstream_for_reset("after", true) == 0);
+	assert(cfg == (BIT(14) | GPON_US_CFG_BEN_POLAR));
+	assert(luna_loss_held && !luna_loss_owned && !luna_loss_fault);
+	assert(pin_reads == 1 && tx_pin_state && !writes_low);
+
+	reset_regs();
+	luna_driver_ready = luna_activation_ready = false;
+	luna_dis_inhibit = luna_dis_pin_pending = true;
+	cfg = mode = pi = 0;
+	tx_pin_state = 1;
+	assert(hg1_close_upstream_for_reset("after", false) == 0);
+	assert(cfg == GPON_US_CFG_BEN_POLAR && !pin_reads && !writes_high);
+	drop_inhibit = true;
+	assert(hg1_close_upstream_for_reset("after", true) == -EIO);
+	assert(luna_loss_fault && tx_pin_state && !writes_low && !mode && !pi);
+	assert(strcmp(luna_gate_first.reason, "inhibit-readback") == 0);
+}
+#endif
+
 int main(void)
 {
+#ifdef HAS_RESET_GATE
+	after_mac_reset();
+#endif
 	early_constructor_faults();
 #ifdef RESET_ONLY
 	periodic_tx_reset();

@@ -11,6 +11,29 @@ static bool luna_loss_held, luna_loss_owned, luna_loss_fault;
 static u32 luna_loss_pending, luna_loss_at;
 static bool luna_ds_discard;
 
+/* The first failing observation stays available until driver removal. All
+ * fault writes and snapshots share luna_us_lock. No diagnostic reads hardware. */
+struct luna_gate_failure {
+	const char *reason, *phase;
+	int before, expected, observed;
+};
+
+static const char *luna_gate_phase = "constructor";
+static struct luna_gate_failure luna_gate_first;
+
+static void luna_gate_fault_locked(const char *reason, int before,
+				   int expected, int observed)
+{
+	if (!luna_loss_fault) {
+		luna_gate_first.reason = reason;
+		luna_gate_first.phase = READ_ONCE(luna_gate_phase);
+		luna_gate_first.before = before;
+		luna_gate_first.expected = expected;
+		luna_gate_first.observed = observed;
+	}
+	WRITE_ONCE(luna_loss_fault, true);
+}
+
 static void gpon_wr_us_unlocked(u32 off, u32 value)
 {
 	gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
@@ -82,25 +105,29 @@ static void luna_loss_inhibit_locked(void)
 {
 	u32 cfg = gpon_rd(GPON_GTC_US_CFG);
 	u32 dark = (cfg | LUNA_FS_LOFF) & ~LUNA_FS_LON;
+	u32 bits = LUNA_FS_LOFF | LUNA_FS_LON;
+	u32 observed;
 
 	WRITE_ONCE(luna_loss_held, true);
 	if (!(cfg & LUNA_FS_LOFF))
 		WRITE_ONCE(luna_loss_owned, true);
 	if (cfg != dark)
 		gpon_wr_us_unlocked(GPON_GTC_US_CFG, dark);
-	if ((gpon_rd(GPON_GTC_US_CFG) & (LUNA_FS_LOFF | LUNA_FS_LON)) != LUNA_FS_LOFF) {
+	observed = gpon_rd(GPON_GTC_US_CFG) & bits;
+	if (observed != LUNA_FS_LOFF) {
 		/* Close independent upstream processing as well. A failed optical
 		 * inhibit readback requires inspection before traffic can resume. */
 		gpon_wr_us_unlocked(GPON_GTC_US_PROC_MODE,
 				gpon_rd(GPON_GTC_US_PROC_MODE) & ~BIT(0));
 		pi_field(PI_PONIP_CTL_US, 0, 0, 0);
-		WRITE_ONCE(luna_loss_fault, true);
+		luna_gate_fault_locked("inhibit-readback", cfg & bits, LUNA_FS_LOFF, observed);
 	}
 }
 
 static void luna_loss_release_locked(void)
 {
-	u32 cfg;
+	u32 bits = LUNA_FS_LOFF | LUNA_FS_LON;
+	u32 cfg, observed;
 
 	if (!luna_loss_held || luna_loss_fault || luna_loss_pending ||
 			luna_dis_inhibit || luna_dis_pin_pending ||
@@ -110,14 +137,15 @@ static void luna_loss_release_locked(void)
 		return;
 	cfg = gpon_rd(GPON_GTC_US_CFG);
 	if (cfg & LUNA_FS_LON) {
-		WRITE_ONCE(luna_loss_fault, true);
+		luna_gate_fault_locked("release-force-on", -1, 0, cfg & LUNA_FS_LON);
 		luna_loss_inhibit_locked();
 		return;
 	}
 	if (luna_loss_owned && (cfg & LUNA_FS_LOFF)) {
 		gpon_wr_us_unlocked(GPON_GTC_US_CFG, cfg & ~LUNA_FS_LOFF);
-		if (gpon_rd(GPON_GTC_US_CFG) & (LUNA_FS_LOFF | LUNA_FS_LON)) {
-			WRITE_ONCE(luna_loss_fault, true);
+		observed = gpon_rd(GPON_GTC_US_CFG) & bits;
+		if (observed) {
+			luna_gate_fault_locked("release-readback", cfg & bits, 0, observed);
 			luna_loss_inhibit_locked();
 			return;
 		}
@@ -235,6 +263,7 @@ static void luna_loss_state_before(u8 state)
 static void luna_loss_state_after(u8 state)
 {
 	unsigned long flags;
+	u32 observed;
 
 	if (!luna_hg1 || !READ_ONCE(luna_loss_held) ||
 			(state != GPON_O3_SERIAL && state != GPON_O4_RANGING &&
@@ -242,10 +271,11 @@ static void luna_loss_state_after(u8 state)
 		return;
 	spin_lock_irqsave(&luna_us_lock, flags);
 	/* Confirm silicon reached the requested state before removing the gate. */
-	if ((gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & 0xf) == state)
+	observed = gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & 0xf;
+	if (observed == state)
 		luna_loss_release_locked();
 	else
-		WRITE_ONCE(luna_loss_fault, true);
+		luna_gate_fault_locked("onu-state-readback", -1, state, observed);
 	spin_unlock_irqrestore(&luna_us_lock, flags);
 }
 

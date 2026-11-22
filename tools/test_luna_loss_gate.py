@@ -23,6 +23,8 @@ def main():
     ap.add_argument("--mips-cc", type=Path, help="Compile for QEMU MIPS32 4Kc instead of the host")
     ap.add_argument("--reset-only", action="store_true", help="Exercise the periodic SerDes reset independently")
     ap.add_argument("--require-first-cause", action="store_true")
+    ap.add_argument("--require-reset-gate", action="store_true",
+                    help="Require confirmation of the emergency gate after MAC reset")
     args = ap.parse_args()
     rtl = args.tree.resolve() / RTL
     source = (rtl / "luna_gpon.c").read_text()
@@ -45,6 +47,24 @@ def main():
                              "luna_dis_applied"]
         else:
             before = definition(source, "gpon_wr_us_protected")
+        reset_gate = 'hg1_close_upstream_for_reset("after", !ret)' in source
+        if reset_gate:
+            constructor = definition(source, "rtl9602c_gpon_construct")
+            stages = (
+                'luna_gpio_drive(laser_tx_dis, true, "TX_DISABLE inhibit")',
+                'luna_pbuf_field(0, 0);',
+                'hg1_close_upstream_for_reset("before", false)',
+                'gpon_wait_rst_done()',
+                'hg1_close_upstream_for_reset("after", !ret)',
+                'luna_driver_ready = true;',
+            )
+            positions = [constructor.index(stage) for stage in stages]
+            assert positions == sorted(positions)
+            assert "luna_dis_applied(true)" not in constructor
+            parts.extend(("luna_upstream_closed", "luna_close_upstream",
+                          "hg1_close_upstream_for_reset"))
+        elif args.require_reset_gate:
+            raise SystemExit("Confirmation of force-off must follow MAC reset completion")
         # r6 keeps this same tick operation inline. Lift its complete conditional
         # so the historical negative runs the original decision and counter.
         if "static void luna_unranged_reseat_poll(void)" in source:
@@ -62,6 +82,8 @@ def main():
                    "-I", tmp, "-I", str(rtl), str(HERE / "luna_loss_gate_test.c")]
         if args.require_first_cause:
             options.insert(0, "-DREQUIRE_GATE_DIAGNOSTICS")
+        if reset_gate:
+            options.insert(0, "-DHAS_RESET_GATE")
         if args.reset_only:
             options.insert(0, "-DRESET_ONLY")
         if args.mips_cc:
