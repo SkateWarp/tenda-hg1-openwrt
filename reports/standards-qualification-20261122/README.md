@@ -6,6 +6,10 @@ The HG1 port uses ITU-T G.984.3 (2014) with its March 2020 and November 2025 ame
 
 The r5 software and the state written to the RTL9602C require qualification for declared loss of signal or frame in O5. Table 10-1 and clause 10.2 define the O6 transition, the loss timer and valid recovery messages. The disconnected O1 measurements leave optical silence during a loss event unmeasured. [Clause and implementation review](activation.md)
 
+## OMCI message format
+
+With the automatic version setting, the generic and Huawei profiles report `0x80` in ONU2-G class 257 attribute 2. The ZTE profile reports `0xA2`. Clause 9.1.2 lists the versions and their message formats. The tested parser implements the 48-byte baseline message with device identifier `0x0A`. The LuCI OMCC version selector changes the value the OLT reads from the MIB. The parser discards extended messages with identifier `0x0B`. The reported test results cover baseline transactions. [G.988 Amendment 2, printed pages 63–64](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
+
 ## Upstream traffic descriptors
 
 G.988 clause 9.2.3 defines the reference from a GEM port network CTP (class 268) to an upstream traffic descriptor (class 280). Interpretation also depends on the ONU-G traffic management option. Option 1 uses the peak rate and burst size for upstream shaping. Option 2 uses committed and peak rate and burst parameters for policing. A readback from two queue-rate registers can establish the local rate settings. Demonstrating burst conformance or packet policing requires a separate traffic test. [G.988, 2022 edition](https://www.itu.int/epublications/ar/publication/itu-t-g-988-2022-11-onu-management-and-control-interface-omci-specification/en) · [Amendment 1](https://www.itu.int/rec/T-REC-G.988-202403-I!Amd1/en) · [Amendment 2, printed page 108](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
