@@ -42,6 +42,45 @@ console.log(JSON.stringify(model(JSON.parse(process.argv[2]))));'''
         self.assertEqual(push['output'], [{'vid':'20','protocol':'802.1Q'}])
         self.assertEqual(pop['output'], [])
 
+    def test_acceleration_policy_explains_applied_settings_and_older_receipts(self):
+        script = '''const fs = require('fs');
+String.prototype.format = function(value) { return this.replace('%s', value); };
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const build = new Function('rpc', '_', source.slice(0, source.lastIndexOf('return view.extend(')) + 'return accelerationText;');
+const render = build({declare: () => () => {}}, value => value);
+const rows = JSON.parse(process.argv[2]).map(([policy, saved]) => render(policy, saved));
+console.log(JSON.stringify(rows));'''
+        hw = dict(acceleration_requested='hardware', software_offload=1, hardware_offload=0)
+        reasons = {
+            'mode': 'router mode', 'translation': 'CPU forwarding', 'bridge': 'bridge directly',
+            'endpoint': 'Both OMCI interfaces', 'omci': 'Automatic OMCI', 'wan': 'WAN protocol',
+            'gem': 'incoming GPON service', 'driver': 'Ethernet driver',
+        }
+        cases = [(dict(hw, hardware_fallback=key), 'hardware') for key in reasons]
+        cases.extend([
+            (dict(hw, hardware_offload=1), 'hardware'),
+            ({'software_offload': 1, 'hardware_offload': 0}, 'hardware'),
+            ({'software_offload': 0, 'hardware_offload': 0, 'translation_rules': 1}, 'off'),
+            ({}, 'hardware'),
+            (dict(hw, hardware_fallback='omci'), 'off'),
+        ])
+        run = subprocess.run([NODE, '-e', script, str(SOURCE), json.dumps(cases)],
+                             capture_output=True, text=True, check=True)
+        rendered = json.loads(run.stdout)
+        for i, detail in enumerate(reasons.values()):
+            self.assertIn('The applied policy requested hardware flow offload', rendered[i])
+            self.assertIn(detail, rendered[i])
+        hardware, legacy, translated, pending, changed = rendered[len(reasons):]
+        self.assertIn('firewall allows hardware flow offload', hardware)
+        self.assertIn('ASIC traffic has not been verified', hardware)
+        self.assertIn('The saved configuration requests hardware flow offload', legacy)
+        self.assertIn('enables software flow offload', legacy)
+        self.assertNotIn('The applied policy requested', legacy)
+        self.assertIn('CPU forwarding', translated)
+        self.assertEqual(pending, 'The saved configuration requests hardware flow offload.')
+        self.assertIn('The applied policy requested hardware flow offload', changed)
+        self.assertIn('The saved configuration requests no flow offload', changed)
+
     def test_service_graph_never_treats_provisioning_as_installed_traffic(self):
         script = '''const fs = require('fs');
 String.prototype.format = function(...args) { let i=0;return this.replace(/%s/g,()=>String(args[i++])); };

@@ -427,6 +427,7 @@ static struct omci_service_policy policy, policy_before;
 struct seq_file { char data[65536]; unsigned count; };
 static struct { struct omci_onu *onu; } luna_omci;
 static unsigned int snapshot_locks;
+static u8 diagnostic_live_mask;
 #define GFP_KERNEL 0
 #define spin_lock_irqsave(lock, flags) do { (void)(lock); (flags)=0; CHECK(!snapshot_locks++); } while (0)
 #define spin_unlock_irqrestore(lock, flags) do { (void)(lock); (void)(flags); CHECK(snapshot_locks--==1); } while (0)
@@ -435,20 +436,29 @@ static void *kzalloc(size_t size,int flags) { (void)flags;CHECK(size<=16384);ret
 #define kfree free
 static void seq_printf(struct seq_file *s,const char *format,...)
 {
+    /* A withdrawal races the first output operation after sampling. */
+    diagnostic_live_mask = 0;
     va_list ap;CHECK(!snapshot_locks);va_start(ap,format);
     int n=vsnprintf(s->data+s->count,sizeof(s->data)-s->count,format,ap);va_end(ap);
     CHECK(n>=0 && (unsigned)n<sizeof(s->data)-s->count);s->count+=n;
 }
 static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
 static void seq_putc(struct seq_file *s,int ch) {seq_printf(s,"%c",ch);}
-static u8 luna_packet_route_state(const struct omci_service_policy *p, unsigned i) { return 0; }
+static void luna_packet_route_snapshot(const struct omci_service_policy *p, u8 installed[OMCI_POLICY_ROUTES])
+{
+    memset(installed, diagnostic_live_mask, OMCI_POLICY_ROUTES);
+}
 #include "luna_service_policy.inc"
-static void diagnostic(void)
+static const char *render_diagnostic(void)
 {
     static struct seq_file output;
     memset(&output,0,sizeof(output));
     CHECK(!luna_service_policy_show(&output,NULL));CHECK(!snapshot_locks);
-    fputs(output.data,stdout);
+    return output.data;
+}
+static void diagnostic(void)
+{
+    fputs(render_diagnostic(),stdout);
 }
 #endif
 static unsigned route_count, route_limit;
@@ -641,6 +651,10 @@ static void policy_packets(void)
     CHECK(!policy.route[0].blocked);
 #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
     luna_omci.onu=&onu;diagnostic();
+    diagnostic_live_mask = 3;
+    const char *snapshot = render_diagnostic();
+    CHECK(strstr(snapshot, "\"packet_engine_active\":true"));
+    CHECK(strstr(snapshot, "\"installed\":3"));
 #endif
     struct gpon_vlan_packet p=ethernet(3u<<13|100),input=p;
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);

@@ -91,11 +91,11 @@ function forwardingOptions(map, status, ownership) {
         o = s.option(form.ListValue, 'acceleration', _('Forwarding acceleration'));
         o.value('off', _('Disabled'));
         o.value('software', _('Software flow offload'));
-        o.value('hardware', _('Hardware L34 offload (experimental)'));
+        o.value('hardware', _('Hardware flow offload (experimental)'));
         o.depends('mode', 'router');
         o.retain = true;
         o.rmempty = false;
-        o.description = _('Direct bridge VLANs and automatic OMCI rules restrict hardware offload. Enabled translation rules disable both forms of offload.');
+        o.description = _('This setting applies to the firewall as a whole. VLAN translation requires CPU forwarding. The GPON overview shows which acceleration policy was applied.');
     }
 }
 

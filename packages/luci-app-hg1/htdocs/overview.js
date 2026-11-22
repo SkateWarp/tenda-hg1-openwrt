@@ -113,6 +113,39 @@ function servicePanel(info) {
     return E('section', { 'class': 'hg1-panel' }, children);
 }
 
+function accelerationText(policy, saved) {
+    var names = { off: _('no flow offload'), software: _('software flow offload'), hardware: _('hardware flow offload') };
+    var requested = policy.acceleration_requested;
+    var details = [];
+    if (Object.prototype.hasOwnProperty.call(names, requested))
+        details.push(_('The applied policy requested %s.').format(names[requested]));
+    if (Object.prototype.hasOwnProperty.call(names, saved) && saved !== requested)
+        details.push(_('The saved configuration requests %s.').format(names[saved]));
+
+    if (policy.hardware_offload === 1)
+        details.push(_('The firewall allows hardware flow offload. ASIC traffic has not been verified.'));
+    else if (policy.software_offload === 1)
+        details.push(_('The firewall enables software flow offload.'));
+    else if (policy.software_offload === 0 && policy.hardware_offload === 0)
+        details.push(_('Flow offload is disabled in the firewall.'));
+
+    var reasons = {
+        mode: _('Flow offload applies in router mode.'),
+        translation: _('VLAN translation requires CPU forwarding.'),
+        bridge: _('One or more service VLANs bridge directly to Ethernet.'),
+        endpoint: _('Both OMCI interfaces are selected for routed services.'),
+        omci: _('Automatic OMCI rules keep routed traffic in software.'),
+        wan: _('This WAN protocol or VLAN stack requires software forwarding.'),
+        gem: _('The driver cannot verify the incoming GPON service before hardware routing.'),
+        driver: _('The installed Ethernet driver does not expose hardware routing controls.')
+    };
+    if (Object.prototype.hasOwnProperty.call(reasons, policy.hardware_fallback))
+        details.push(reasons[policy.hardware_fallback]);
+    else if (policy.translation_rules > 0 && policy.software_offload === 0)
+        details.push(reasons.translation);
+    return details.join(' ');
+}
+
 function snapshot(data) {
     var st = data[0] || {}, wan = data[1] || {}, h = st.health || {}, eth = st.ethernet || {}, o = st.optical || {};
     var translation = st.translation || {}, rules = translation.rules || [], vlans = st.vlans || {}, policy = st.policy || {};
@@ -121,7 +154,6 @@ function snapshot(data) {
         st.mode === 'router' ? _('Router') : _('Unknown');
     var gpon = h.onu_state == null ? _('Unavailable') : 'O' + h.onu_state;
     var signal = h.los == null || h.los < 0 ? _('Signal state unknown') : h.los ? _('Loss of optical signal') : _('Optical signal detected');
-    var enabled = rules.filter(function(r) { return r.enabled !== '0'; }).length;
     var applied = translation.valid && translation.installed;
     var wanKnown = typeof wan.up === 'boolean';
     var session = passthrough ? _('The Ethernet router handles the connection.') :
@@ -146,12 +178,8 @@ function snapshot(data) {
         node('LAN', _('Ethernet'), eth.carrier === true ? (eth.speed ? eth.speed + ' Mbit/s' : _('Link detected')) : eth.carrier === false ? _('No link') : _('Link state unknown'), eth.carrier === true ? 'hg1-good' : '')
     ]);
     var policyText = policy.mode === st.mode ? _('Last applied mode: %s.').format(mode) : _('The selected mode has not been confirmed as applied.');
-    if (enabled) policyText += ' ' + _('Translation uses the CPU; flow offload is disabled when these rules are applied.');
-    else if (policy.hardware_offload === 1) policyText += ' ' + _('Hardware flow offload was requested; physical acceleration is not yet qualified.');
-    else if (policy.hardware_fallback === 'wan') policyText += ' ' + _('Software handles this WAN protocol or VLAN stack.');
-    else if (policy.hardware_fallback === 'gem') policyText += ' ' + _('Software handles routing because the Ethernet driver cannot verify which GPON service delivered the return traffic.');
-    else if (policy.hardware_fallback === 'driver') policyText += ' ' + _('Software handles routing with the installed Ethernet driver.');
-    else if (policy.software_offload === 1) policyText += ' ' + _('Software flow offload was requested.');
+    var acceleration = accelerationText(policy, st.acceleration_requested);
+    if (acceleration) policyText += ' ' + acceleration;
     var rows = rules.map(function(rule, i) {
         var model = ruleModel(rule), upstream = rule.direction === 'upstream', disabled = rule.enabled === '0';
         var state = disabled ? _('Disabled') : !translation.valid ? _('Configuration needs correction') : applied ? _('Last applied') : _('Pending application');

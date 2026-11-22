@@ -117,7 +117,7 @@ static u32 alloc_cam[32], gem_cam[128];
 static u32 queued_pages[128], inflight_pages[128], drains[128];
 static uint64_t page_queries;
 static unsigned steps, fail_at, fail_mode, cases, fences, writes;
-static unsigned main_alloc_writes;
+static unsigned main_alloc_writes, last_port_cam_step, cam_reads;
 static int pending_flow;
 static uint64_t queried_flows;
 /* Mode 1: refuse before effect; 2: uncertain completion after effect;
@@ -186,6 +186,7 @@ static int luna_alloc_cam_write(u8 t, u16 alloc)
 static int luna_port_cam_write(u8 flow, u16 gem)
 {
     bool hit = fail();
+    last_port_cam_step = steps;
     assert(flow < 128);
     if (flow >= 4 && flow < 64) assert(luna_svc_owned[flow - 4] && luna_svc_gem[flow - 4] == gem);
     if (!hit || fail_mode == 2) gem_cam[flow] = BIT(16) | gem;
@@ -193,7 +194,7 @@ static int luna_port_cam_write(u8 flow, u16 gem)
     return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
 }
 static int gpon_alloc_cam_read(u8 t) { return fail() ? -EIO : (int)alloc_cam[t]; }
-static int gpon_ds_cam_read(u8 f) { return fail() ? -EIO : (int)gem_cam[f]; }
+static int gpon_ds_cam_read(u8 f) { cam_reads++; return fail() ? -EIO : (int)gem_cam[f]; }
 static int luna_cam_xact(unsigned which, unsigned op, u8 i, void *value, void *valid)
 {
     bool hit = fail();
@@ -396,8 +397,12 @@ static void gem_install_faults(unsigned family)
         assert(luna_svc_owned[0]); assert_service(1,3001);
         assert(luna_data.armed.installed && luna_data_qid==main_queue);
         assert(luna_svc_queue[1]==sibling_queue && main_alloc_writes==alloc_writes);
-        invariants(); luna_services_sync(svc,2); assert_service(0,0); assert_service(1,3001);
-        assert(luna_svc_vid_flow[0]==(500u<<8|4));
+        /* A submitted but unconfirmed CAM write makes its SID a fallback
+         * until virgin rows run out. Earlier faults leave it untried, and
+         * later faults retain its confirmed GEM identity. */
+        unsigned expected = luna_ds_crypto.state[4] == LUNA_DS_INSTALLING ? 2 : 0;
+        invariants(); luna_services_sync(svc,2); assert_service(expected,0); assert_service(1,3001);
+        assert(luna_svc_vid_flow[0] == (500u << 8 | luna_svc_flow(expected)));
         invariants(); all_clear(); cases++;
     }
 }
@@ -940,7 +945,7 @@ static void packet_policy_resources(unsigned family)
     assert_empty(0); all_clear(); cases++;
 }
 
-static void assert_downstream(unsigned i, u16 gem, u8 attributes)
+static void assert_downstream_slot(unsigned i, u16 gem, u8 attributes)
 {
     unsigned flow=luna_svc_flow(i);
     assert(luna_svc_owned[i] && luna_svc_downstream[i] && luna_svc_ready[i]);
@@ -949,7 +954,13 @@ static void assert_downstream(unsigned i, u16 gem, u8 attributes)
     assert((gtc_regs[(GPON_GTC_DS_TRAFFIC_CFG+4*flow)/4]&0x1f)==
            (attributes|(luna_ds_encrypted(gem)?16:0)));
     assert(!packed[PI_PON_SIDVALID][flow] && !packed[PI_PON_SID_Q_MAP_DS][flow]);
-    assert(!gtc_regs[(0x200+flow*4)/4] && !main_alloc_writes && !fences);
+    assert(!gtc_regs[(0x200+flow*4)/4]);
+}
+
+static void assert_downstream(unsigned i, u16 gem, u8 attributes)
+{
+    assert_downstream_slot(i, gem, attributes);
+    assert(!main_alloc_writes && !fences);
 }
 
 static void downstream_resources(unsigned family)
@@ -1141,9 +1152,132 @@ static void receive_only_admission(unsigned family)
     all_clear();cases++;
 }
 
+/* Exercise both production allocation paths against the same CAM. A GEM
+ * changing its Alloc-ID or direction can return to its former receive SID. */
+static void auxiliary_sid_history(unsigned family)
+{
+    struct omci_vlan_service svc = service(0, 0, 100);
+    reset(family);
+    assigned(0);
+    assert(!luna_idle_install(0, 0));
+    luna_services_sync(&svc, 1);
+    assert_service(0, 0);
+    struct luna_rx_binding original, after;
+    luna_receive_admitted = true;
+    assert(rx_snapshot_now(4, &original));
+    assert(luna_svc_vid_flow[0] == (100u << 8 | 4));
+    unsigned reads = cam_reads;
+    assert(luna_svc_pick_bidirectional(555) == 1 && cam_reads == reads + 1);
+    svc.gem_port = 555;
+    luna_services_sync(&svc, 1);
+    assert(!luna_svc_owned[0]);
+    assert_service(1, 555);
+    luna_services_sync(NULL, 0);
+    luna_ds_crypto_reset();
+    assert(!luna_svc_downstream_assign(0, 2));
+    assert_downstream_slot(0, 0, 2);
+    assert(!luna_svc_downstream_assign(555, 2));
+    assert_downstream_slot(1, 555, 2);
+    luna_services_sync(&svc, 1);
+    assert_service(1, 555);
+    assert_downstream_slot(0, 0, 2);
+
+    /* Reuse by the same GEM preserves the SID. It cannot convey which
+     * VLAN policy applied to a descriptor completed after the change. */
+    svc = service(0, 0, 200);
+    luna_services_sync(&svc, 1);
+    assert_service(0, 0);
+    assert(luna_svc_vid_flow[0] == (200u << 8 | 4));
+    assert(!luna_gpon_rx_validate(&original));
+    assert(rx_snapshot_now(4, &after) && luna_gpon_rx_validate(&after));
+    cases++;
+
+    reset(family);
+    for (unsigned i = 0; i < LUNA_SVC_N; i++) {
+        assert(!luna_svc_downstream_assign(1000 + i, 2));
+        assert_downstream_slot(i, 1000 + i, 2);
+        assert(!luna_svc_teardown(i));
+    }
+    for (unsigned i = 0; i < LUNA_SVC_N; i++) {
+        assert(!luna_svc_downstream_assign(2000 + i, 2));
+        assert_downstream_slot(i, 2000 + i, 2);
+    }
+    assert(luna_svc_downstream_assign(3000, 2) == -EBUSY);
+    assert(!luna_svc_teardown(19));
+    assert(!luna_svc_downstream_assign(3000, 2));
+    assert_downstream_slot(19, 3000, 2);
+    cases++;
+}
+
+static void uncertain_cam_history(unsigned family)
+{
+    unsigned attempted_step;
+    reset(family);
+    assert(!luna_svc_downstream_install(0, 401, 2));
+    attempted_step = last_port_cam_step;
+    for (unsigned mode = 1; mode <= 3; mode++) {
+        reset(family);
+        offload_status = -EAGAIN;
+        assert(luna_svc_downstream_install(0, 401, 2) == -EAGAIN);
+        assert(luna_svc_slot_preference(0, 401) == LUNA_SVC_UNTRIED);
+        offload_status = 0;
+        steps = 0;
+        fail_mode = mode;
+        fail_at = attempted_step;
+        assert(luna_svc_downstream_install(0, 401, 2) < 0);
+        assert(luna_svc_owned[0] && !luna_svc_ready[0]);
+        assert(luna_svc_slot_preference(0, 401) == LUNA_SVC_RECYCLED);
+        fail_at = 0;
+        assert(!luna_svc_teardown(0));
+        assert(!luna_svc_downstream_assign(401, 2));
+        assert_downstream_slot(1, 401, 2);
+        cases++;
+    }
+
+    reset(family);
+    assert(!luna_svc_downstream_assign(500, 2));
+    assert(!luna_svc_teardown(0));
+    gem_cam[4] = BIT(16) | 777;      /* An independently occupied former slot. */
+    packed[PI_PON_SIDVALID][5] = 1;  /* Untracked upstream classifier owner. */
+    assert(!luna_svc_downstream_assign(500, 2));
+    assert_downstream_slot(2, 500, 2);
+    assert(gem_cam[4] == (BIT(16) | 777) && packed[PI_PON_SIDVALID][5]);
+    cases++;
+
+    reset(family);
+    assigned(0);
+    assert(!luna_idle_install(0, 0));
+    struct omci_vlan_service svc = service(0, 500, 100);
+    luna_services_sync(&svc, 1);
+    assert_service(0, 500);
+    luna_services_sync(NULL, 0);
+    gem_cam[4] = BIT(16) | 777;
+    packed[PI_PON_SIDVALID][5] = 1;
+    unsigned before = writes;
+    fail_at = steps + 1;
+    luna_services_sync(&svc, 1);
+    assert(writes == before && !luna_svc_owned[0] && !luna_svc_owned[2]);
+    fail_at = 0;
+    gem_cam[4] = BIT(16) | 500;
+    luna_services_sync(&svc, 1);
+    assert(writes == before && !luna_svc_owned[2]); /* Foreign copy of the requested GEM. */
+    gem_cam[4] = BIT(16) | 777;
+    unsigned reads = cam_reads;
+    assert(luna_svc_pick_bidirectional(500) == 2 && cam_reads == reads + 3);
+    luna_services_sync(&svc, 1);
+    assert_service(2, 500);
+    reads = cam_reads;
+    luna_services_sync(&svc, 1);
+    assert(cam_reads == reads);
+    assert(gem_cam[4] == (BIT(16) | 777) && packed[PI_PON_SIDVALID][5]);
+    cases++;
+}
+
 int main(void)
 {
     for(unsigned family=0;family<3;family++) {
+        auxiliary_sid_history(family);
+        uncertain_cam_history(family);
         receive_only_admission(family);
         downstream_handoff_capacity(family);
         downstream_resources(family); allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);

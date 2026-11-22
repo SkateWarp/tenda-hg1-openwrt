@@ -5,6 +5,7 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 {
 	struct omci_service_policy *p;
 	unsigned long flags;
+	u8 installed[OMCI_POLICY_ROUTES];
 	unsigned int i, j, k;
 	int rc;
 	bool available, active = false;
@@ -17,8 +18,13 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 	available = luna_omci.onu != NULL;
 	rc = available ? omci_service_policy_build(luna_omci.onu, p) : -ENODEV;
 	spin_unlock_irqrestore(&luna_omci_lock, flags);
-	for (i = 0; p->ready && i < p->routes; i++)
-		active |= luna_packet_route_state(p, i) != 0;
+	if (p->routes > OMCI_POLICY_ROUTES) {
+		kfree(p);
+		return -EOVERFLOW;
+	}
+	luna_packet_route_snapshot(p, installed);
+	for (i = 0; i < p->routes; i++)
+		active |= installed[i] != 0;
 	seq_printf(s, "{\"schema\":1,\"available\":%s,\"compiled\":%s,\"error\":%d,"
 		   "\"packet_engine_active\":%s,\"graph\":{\"interworking_points\":%u,"
 		   "\"routes\":%u,\"unresolved\":%u,\"unsupported\":%u,\"conflicts\":%u,\"locked\":%u},\"routes\":[",
@@ -34,7 +40,7 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"alloc\":",
 			   i ? "," : "", path->uni_class, path->uni_inst, path->gem_port, path->ctp_inst,
 			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked,
-			   luna_packet_route_state(p, i));
+			   installed[i]);
 		if (path->flags & OMCI_SERVICE_ALLOC_KNOWN)
 			seq_printf(s, "%u", path->alloc_id);
 		else

@@ -1,0 +1,76 @@
+{
+  "outcome": "PASS",
+  "tested_sources": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc": "6110c70fcdba5fb62e7e697be425540840d3e9a476d46098b318ff2e2ea7006b",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "500c9d876d677250cf2a75205d9aeb1119927bf775a535915385617f096732d0",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_downstream_pool.inc": "bef857c3d922a61c6bd9153f99a148468bcfcfd5b6f713483679f2bdf86cfdca",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc": "75c0ae630d494d96e40888910a02e1e6cf8176e25ff488bd1fb3d2bdbef264f9",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc": "4d575bbede29a1a0d74200a1fc9d5556051ccb5638635cbd50e8a5f4411827b9",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_rx_binding.inc": "2f1fa100d553fcbb987d89b4695267c46f9486a9f84ac5c408acfffffc45e586",
+    "tools/tenda-hg1/test_service_pool.py": "5ad835e1e5f64d5585ea3596c150d2c3918a998a1a1a01fea8dd3f9414c9decd",
+    "tools/tenda-hg1/service_pool_test.c": "eb7c26d3d18bc2b399d145346f5b94098e98429d7e2c43831a9cc17ca61d8aff",
+    "tools/tenda-hg1/test_gem_encryption.py": "b5855808bda208864bcc928b7ba82193c1a3d6c84559b2a7cd103a278cfdf698",
+    "tools/tenda-hg1/test_omci_services.py": "b99dfe8b7fea5ee64d50f700229ee861d3e78ad7950319d4a28a75f6a7225783",
+    "tools/tenda-hg1/packet_adapter_test.c": "cae0cd0cbcc3578c435d8accedef6b6b217d0fe10831aab732784e96f5a8ffa2",
+    "tools/tenda-hg1/omci_service_test.c": "82ade932fb24ba822ac9c3299e4a4606e19963b27bec3e3fa32a9088d7c984e9",
+    "tools/tenda-hg1/omci_queue_reprovision_test.c": "c45dd39a69d30e0150d5f040fc4144f830b9ca27d9624dcfdd3ac3d9c4259b01"
+  },
+  "test_command_from_prepared_openwrt_tools_tenda_hg1": "python3 -m unittest -v test_service_pool test_gem_encryption test_omci_services.OmciServiceTests.test_packet_adapter_publication_and_owned_resources test_omci_services.OmciServiceTests.test_queued_evto_reprovision",
+  "execution": {
+    "architectures": [
+      "Native x86-64 with AddressSanitizer and UndefinedBehaviorSanitizer",
+      "Big-endian MIPS32 under qemu-mips -cpu 4Kc"
+    ],
+    "resource_ownership": {
+      "native_cases": 2320,
+      "mips": "The same C assertions and scenarios completed successfully. The freestanding binary prints only its pass indicator."
+    },
+    "encryption": {
+      "assertions_per_architecture": 517587,
+      "scenarios_per_architecture": 5562
+    },
+    "packet_adapter": {
+      "assertions_per_architecture": 6269,
+      "scenarios_per_architecture": 35
+    },
+    "queued_omci_reprovision": {
+      "exchanges_per_architecture": 862,
+      "mutations_per_architecture": 28,
+      "resets_per_architecture": 2
+    },
+    "hardware_boundary": "The production auxiliary allocator, CAM installation, retirement and binding publication run against register and queue models. QEMU executes the same target CPU instructions. Neither run exercises the physical optical line or the RTL9602C ingress pipeline."
+  },
+  "allocation": {
+    "available_auxiliary_sids": [
+      4,
+      63
+    ],
+    "concurrent_receive_services": 60,
+    "history_bytes": 32,
+    "confirmed_gem_zero_sid": 4,
+    "different_gem_555_sid": 5,
+    "returning_gem_zero_sid": 4,
+    "fault_modes": [
+      "Refusal before effect",
+      "Error after the write took effect",
+      "Acknowledged write omitted from the CAM"
+    ],
+    "preserved_foreign_bindings": [
+      "A valid downstream CAM row",
+      "An upstream SIDVALID owner"
+    ],
+    "failure_reconciliation": "A gate refusal before submitting the GEM write leaves the row untried. Each modeled CAM-write failure prevents same-GEM preference; successful retirement precedes the next choice. A foreign matching GEM at the bidirectional candidate and an uncertain CAM read both leave ownership unchanged.",
+    "allocation_reads": {
+      "clean_bidirectional_candidate": 1,
+      "two_foreign_candidates_before_free_bidirectional_slot": 3,
+      "repeat_reconciliation_of_an_existing_bidirectional_owner": 0,
+      "metric": "Target CAM reads in the bidirectional slot selector, or in repeated reconciliation as indicated. Receive-only installation retains its existing CAM duplicate check. The tests measure operations rather than wall-clock latency."
+    },
+    "mutation_control": "Forcing the ranker to give every slot equal priority restores the first-free order. The native test then fails at the first 0-to-555 replacement because SID 4 was immediately reused."
+  },
+  "limits": {
+    "same_gem_policy_change": "GEM zero returns to SID 4 after its VLAN changes from 100 to 200. The old software binding fails validation. A new software observation of SID 4 sees the current binding. The descriptor carries no separate policy generation.",
+    "history_lifetime": "Module initialization starts empty. CAM retirement and the driver ONU-ID loss reset preserve history within that lifetime. Module unloading is disabled in the candidate kernel configuration.",
+    "hardware_nat": "The optical hardware NAT gate remains closed. This experiment establishes allocation behavior and capacity. It does not establish physical retirement of old receive traffic or prove pre-NAT GEM classification."
+  }
+}

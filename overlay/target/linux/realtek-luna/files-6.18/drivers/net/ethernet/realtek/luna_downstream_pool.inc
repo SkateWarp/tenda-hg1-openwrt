@@ -53,3 +53,17 @@ static int luna_svc_downstream_install(unsigned int i, u16 gem, u8 attributes)
 	luna_svc_ready[i] = true;
 	return 0;
 }
+
+static int luna_svc_downstream_assign(u16 gem, u8 attributes)
+{
+	struct luna_svc_slot_search search = { };
+	unsigned int i;
+	int rc;
+
+	while ((i = luna_svc_next_free(&search, gem)) < LUNA_SVC_N) {
+		rc = luna_svc_downstream_install(i, gem, attributes);
+		if (rc != -EBUSY)
+			return rc;
+	}
+	return -EBUSY;
+}

@@ -19,8 +19,8 @@
 #define module_param_cb(name,ops,arg,mode)
 #define READ_ONCE(x) (x)
 #define WRITE_ONCE(x,v) ((x)=(v))
-static unsigned lock_depth;
-#define spin_lock_irqsave(lock,flags) do {(void)(lock);(flags)=0;CHECK(!lock_depth++);} while(0)
+static unsigned lock_depth, lock_acquisitions;
+#define spin_lock_irqsave(lock,flags) do {(void)(lock);(flags)=0;lock_acquisitions++;CHECK(!lock_depth++);} while(0)
 #define spin_unlock_irqrestore(lock,flags) do {(void)(lock);(void)(flags);CHECK(lock_depth--==1);} while(0)
 struct kernel_param {void *arg;};
 struct kernel_param_ops {int (*set)(const char *,const struct kernel_param *);int (*get)(char *,const struct kernel_param *);};
@@ -65,6 +65,17 @@ static int luna_svc_downstream_install(unsigned i,u16 gem,u8 attributes)
     luna_ds_crypto.attributes[4+i]=attributes;
     luna_rx_valid[4+i]=true;luna_rx_gem[4+i]=gem;return 0;
 }
+/* Slot ordering and register failure paths are covered in service_pool_test. */
+static int luna_svc_downstream_assign(u16 gem, u8 attributes)
+{
+    for (unsigned i = 0; i < LUNA_SVC_N; i++)
+        if (!luna_svc_owned[i]) {
+            int rc = luna_svc_downstream_install(i, gem, attributes);
+            if (rc != -EBUSY)
+                return rc;
+        }
+    return -EBUSY;
+}
 static int luna_svc_teardown(unsigned i)
 {
     CHECK(!lock_depth && luna_svc_downstream[i]);ds_retires++;
@@ -106,6 +117,49 @@ static void frame(u8 bytes[64],u16 vid)
     memset(bytes,0xa7,64);bytes[12]=0x81;bytes[13]=0;bytes[14]=vid>>8;bytes[15]=vid;
     bytes[16]=0x88;bytes[17]=0x8e;
 }
+static u8 first_route_state(const struct omci_service_policy *p)
+{
+    u8 installed[OMCI_POLICY_ROUTES];
+    luna_packet_route_snapshot(p, installed);
+    return installed[0];
+}
+
+static void direction_snapshot(void)
+{
+    u8 installed[OMCI_POLICY_ROUTES], expected[OMCI_POLICY_ROUTES];
+    unsigned i, before;
+
+    fresh(true);
+    luna_packet_candidate.routes = OMCI_POLICY_ROUTES;
+    luna_packet_runtime.policy = luna_packet_candidate;
+    for (i = 0; i < OMCI_POLICY_ROUTES; i++) {
+        expected[i] = i % 4;
+        luna_packet_runtime.installed[i] = expected[i];
+    }
+    before = lock_acquisitions;
+    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    CHECK(lock_acquisitions == before + 1 && !lock_depth);
+    memset(luna_packet_runtime.installed, 0, sizeof(installed));
+    CHECK(!memcmp(expected, installed, sizeof(installed)));
+
+    memset(expected, 0, sizeof(expected));
+    memset(luna_packet_runtime.installed, 3, sizeof(installed));
+    luna_packet_candidate.route[0].path.gem_port++;
+    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    CHECK(!memcmp(expected, installed, sizeof(installed)));
+    luna_packet_candidate = luna_packet_runtime.policy;
+    data_ready = false;
+    memset(installed, 3, sizeof(installed));
+    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    CHECK(!memcmp(expected, installed, sizeof(installed)));
+    data_ready = true;
+    luna_packet_candidate.ready = false;
+    before = lock_acquisitions;
+    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    CHECK(lock_acquisitions == before && !memcmp(expected, installed, sizeof(installed)));
+    cases++;
+}
+
 static void owner_cases(void)
 {
     for(unsigned veip=0;veip<2;veip++) {
@@ -115,13 +169,13 @@ static void owner_cases(void)
         CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d) && !memcmp(&d,&before,sizeof(d)));
         luna_data.armed.gem=500;luna_data.armed.alloc=1000;luna_data.armed.installed=true;
         CHECK(luna_packet_publish());
-        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==1);
+        CHECK(first_route_state(&luna_packet_candidate)==1);
         CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&d) && d.flow==1 && d.packet.tag[0].tci==500);
         CHECK(luna_gpon_packet_validate(&d));u64 generation=d.generation;
         CHECK(luna_packet_publish() && luna_packet_runtime.generation==generation);
         frame(bytes,500);CHECK(!luna_gpon_packet_prepare(bytes,64,true,500,&d));
         luna_rx_valid[1]=true;luna_rx_gem[1]=500;CHECK(luna_packet_publish());
-        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==3);
+        CHECK(first_route_state(&luna_packet_candidate)==3);
         CHECK(luna_gpon_packet_prepare(bytes,64,true,500,&d) && d.packet.tag[0].tci==100);
         before=d;CHECK(!luna_gpon_packet_prepare(bytes,64,true,501,&d) && !memcmp(&d,&before,sizeof(d)));
         luna_packet_withdraw_flow(1);CHECK(!luna_gpon_packet_validate(&d));
@@ -144,7 +198,7 @@ static void owner_cases(void)
         luna_idle_ready[0]=true;CHECK(luna_packet_publish());
         /* Rebuilding a different diagnostic cannot inherit installed flags. */
         policy=luna_packet_candidate;policy.route[0].path.gem_port=2;
-        CHECK(!luna_packet_route_state(&policy,0));
+        CHECK(!first_route_state(&policy));
         luna_packet_runtime.generation=~(u64)0;
         luna_packet_withdraw();CHECK(!luna_packet_publish() && luna_packet_error==-EOVERFLOW);
         cases++;
@@ -204,7 +258,7 @@ static void reserved_gems(void)
         luna_data.armed.installed=true;luna_data.armed.gem=4095;luna_data.armed.alloc=1000;
         CHECK(!luna_packet_publish());
         luna_rx_valid[2]=true;luna_rx_gem[2]=4095;CHECK(luna_packet_publish());
-        CHECK(luna_packet_route_state(&luna_packet_candidate,0)==2);
+        CHECK(first_route_state(&luna_packet_candidate)==2);
         frame(bytes,100);CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d));
         frame(bytes,500);CHECK(luna_gpon_packet_prepare(bytes,64,true,4095,&d) && d.flow==2);
         cases++;
@@ -238,7 +292,7 @@ static void downstream_policy(void)
         CHECK(!luna_packet_requests_alloc(1000));
         ds_error=-EAGAIN;luna_packet_downstream_sync();CHECK(!luna_packet_publish());
         ds_error=0;luna_packet_downstream_sync();CHECK(luna_svc_downstream[0]);
-        CHECK(luna_packet_publish() && luna_packet_route_state(&luna_packet_candidate,0)==2);
+        CHECK(luna_packet_publish() && first_route_state(&luna_packet_candidate)==2);
         unsigned before=ds_installs;luna_packet_downstream_sync();CHECK(ds_installs==before);
         frame(bytes,500);CHECK(luna_gpon_packet_prepare(bytes,64,true,id,&d) && d.flow==4);
         frame(bytes,100);CHECK(!luna_gpon_packet_prepare(bytes,64,false,0,&d));
@@ -252,7 +306,7 @@ static void downstream_policy(void)
     }
     fresh(true);luna_packet_downstream_sync();CHECK(luna_svc_owned[0]);
     /* This bidirectional service receives before its allocation is granted. */
-    CHECK(luna_packet_publish() && luna_packet_route_state(&luna_packet_candidate,0)==2);
+    CHECK(luna_packet_publish() && first_route_state(&luna_packet_candidate)==2);
     luna_gpon_packet_enable(false);luna_packet_downstream_sync();CHECK(!luna_svc_owned[0]);cases++;
     fresh(true);
     luna_ds_crypto.state[1]=LUNA_DS_APPLIED;luna_ds_crypto.port[1]=500;
@@ -745,6 +799,7 @@ int main(void)
 {
     manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();mixed_endpoint_routed();
     filter_profile_lifetime();
+    direction_snapshot();
     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;

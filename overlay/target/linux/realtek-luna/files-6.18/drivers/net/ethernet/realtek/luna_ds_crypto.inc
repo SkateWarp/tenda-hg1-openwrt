@@ -17,6 +17,10 @@ enum luna_ds_state {
 
 static struct {
 	u32 encrypted[LUNA_DS_PORTS / 32];
+	/* A cleared CAM may still have packets in flight. Keep its last
+	 * attempted identity in port[] even after retirement, and distinguish
+	 * confirmed installations from uncertain writes and never-used rows. */
+	u32 cam_attempted[LUNA_DS_FLOWS / 32], cam_confirmed[LUNA_DS_FLOWS / 32];
 	u16 port[LUNA_DS_FLOWS];
 	u8 state[LUNA_DS_FLOWS], attributes[LUNA_DS_FLOWS];
 } luna_ds_crypto;
@@ -93,6 +97,7 @@ static int luna_ds_crypto_reconcile(void)
 		if (gpon_rd(reg) != expected)
 			return -EIO;
 		luna_ds_crypto.state[i] = LUNA_DS_APPLIED;
+		luna_ds_crypto.cam_confirmed[i / 32] |= BIT(i % 32);
 		luna_rx_binding_set(i, luna_ds_crypto.port[i],
 			(expected & (DS_TRAFFIC_IS_OMCI | BIT(1))) == BIT(1));
 	}
@@ -162,6 +167,8 @@ static int luna_ds_port_install(unsigned int flow, u16 port, u32 attributes)
 	luna_ds_crypto.attributes[flow] = attributes;
 	luna_ds_crypto.state[flow] = LUNA_DS_INSTALLING;
 	WRITE_ONCE(luna_ds_crypto_ready, false);
+	luna_ds_crypto.cam_attempted[flow / 32] |= BIT(flow % 32);
+	luna_ds_crypto.cam_confirmed[flow / 32] &= ~BIT(flow % 32);
 	rc = luna_port_cam_write(flow, port);
 	if (rc)
 		return rc;
@@ -175,6 +182,7 @@ static int luna_ds_port_install(unsigned int flow, u16 port, u32 attributes)
 	if (gpon_rd(reg) != expected)
 		return -EIO;
 	luna_ds_crypto.state[flow] = LUNA_DS_APPLIED;
+	luna_ds_crypto.cam_confirmed[flow / 32] |= BIT(flow % 32);
 	luna_rx_binding_set(flow, port,
 		(expected & (DS_TRAFFIC_IS_OMCI | BIT(1))) == BIT(1));
 	luna_ds_crypto_admission();

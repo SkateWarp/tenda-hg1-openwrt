@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_files_reconstructed": 429,
+  "verified_patch_groups": 4,
+  "sources_used_in_package_and_component_builds": {
+    "overlay/package/kernel/linux/modules/hg1-network.mk": "fd7353412cd9b9faf606d6f437e7bb6a4ffdce08f4d02d5424c6f83355b5d74d",
+    "packages/luci-app-hg1/Makefile": "f8e18b7baa5604d7ad675950346e0976e744a89d5f84f77ea09b667751dbdc8c",
+    "packages/luci-app-hg1/htdocs/overview.js": "31c511da9d0ac5c8649380e9425f97966acaaa5565e587dbaffe6ea38b6d5639",
+    "packages/luci-app-hg1/htdocs/vlan.js": "9befb559edf71c25642d837625f9d6480a64095ed11be19e02c5fe2c4b198372",
+    "packages/tenda-hg1-port-policy/Makefile": "527009a67c1042477702c4a41b8e257a8d2b053f8e5b89df55817d3520991a22",
+    "packages/tenda-hg1-port-policy/files/hg1-network": "13c97cd2036f00c7334f1582463e3c460ea022c3be793d35bece2f03f9952213",
+    "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_downstream_pool.inc": "bef857c3d922a61c6bd9153f99a148468bcfcfd5b6f713483679f2bdf86cfdca",
+    "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc": "6110c70fcdba5fb62e7e697be425540840d3e9a476d46098b318ff2e2ea7006b",
+    "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc": "75c0ae630d494d96e40888910a02e1e6cf8176e25ff488bd1fb3d2bdbef264f9",
+    "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc": "4d575bbede29a1a0d74200a1fc9d5556051ccb5638635cbd50e8a5f4411827b9",
+    "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc": "500c9d876d677250cf2a75205d9aeb1119927bf775a535915385617f096732d0",
+    "overlay/tools/tenda-hg1/omci_service_test.c": "82ade932fb24ba822ac9c3299e4a4606e19963b27bec3e3fa32a9088d7c984e9",
+    "overlay/tools/tenda-hg1/packet_adapter_test.c": "cae0cd0cbcc3578c435d8accedef6b6b217d0fe10831aab732784e96f5a8ffa2",
+    "overlay/tools/tenda-hg1/service_pool_test.c": "eb7c26d3d18bc2b399d145346f5b94098e98429d7e2c43831a9cc17ca61d8aff",
+    "overlay/tools/tenda-hg1/test_luci_diagram.py": "7f4bee8d70ac849723ec89ff24bc03ae5a1bb9c7fb08f123d039ab0ca97e3246",
+    "overlay/tools/tenda-hg1/test_network_policy.py": "fbba7b29486f4e728bf423a24c185a68444419be18fe5253ad10b2ec97c67973"
+  },
+  "kernel_inputs_compared_with_full_kbuild_tree": [
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_downstream_pool.inc",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_ds_crypto.inc",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
+  ],
+  "signed_package_abi_verified_separately": true,
+  "regression_evidence": {
+    "old_renderer": "Withdrawing the route during one JSON read produced packet_engine_active=true and installed=0. The assertion for the original bidirectional mask failed.",
+    "new_renderer": "The same read retained installed=3 and the following read saw the withdrawal. Maximum route count, zero routes, unready state and a changed published policy were also tested.",
+    "regression_runs": [
+      "Native ASan/UBSan and MIPS emulation",
+      "Production OMCI service suite (six cases)",
+      "Production auxiliary resource ownership",
+      "Completed receive descriptors through policy changes and SID reuse"
+    ]
+  }
+}

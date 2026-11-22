@@ -295,6 +295,67 @@ class PolicyTransaction(unittest.TestCase):
                 self.assertEqual(applied['software_offload'],1)
                 self.assertIn('set firewall.@defaults[0].flow_offloading_hw='+str(hardware),self.state['policy'])
 
+    def test_hardware_fallback_matrix_and_global_firewall_defaults(self):
+        uci = self.state['uci']
+        uci.update({'hg1.main.mode': 'router', 'hg1.main.acceleration': 'hardware',
+                    'network.wan.device': 'gpon0.20', 'firewall.voice': 'zone',
+                    'firewall.voice.input': 'REJECT', 'firewall.iptv': 'zone',
+                    'firewall.iptv.forward': 'REJECT'})
+        capability = self.param.with_name('hg1_l34_ingress_isolated')
+        capability.write_text('N\n')
+        self.param.with_name('hg1_datapath_mode').write_text('managed\n')
+        cases = [
+            ('router', 'auto', '329', 0, 0, 'omci', 1),
+            ('router', 'manual', '65535', 0, 0, 'endpoint', 1),
+            ('router', 'auto', '329', 1, 0, 'bridge', 1),
+            ('router', 'manual', '329', 0, 1, 'translation', 0),
+            ('router', 'manual', '329', 0, 0, 'gem', 1),
+            ('passthrough', 'manual', '329', 0, 0, 'mode', 0),
+        ]
+        for mode, policy, endpoint, bridges, rules, reason, sw in cases:
+            with self.subTest(mode=mode, reason=reason):
+                uci = self.state['uci']
+                uci.update({'hg1.main.mode': mode, 'hg1.main.omci_policy': policy,
+                            'hg1.main.omci_endpoint': endpoint})
+                self.state.update(bridge_count=bridges, vlan_count=rules)
+                apply = self.run_policy()
+                self.assertEqual(apply.returncode, 0, apply.stderr)
+                result = self.run_policy('status')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                fields = dict(line.split('=', 1) for line in result.stdout.splitlines())
+                receipt = json.loads(fields['last_applied_policy'])
+                self.assertEqual((fields['policy_source'], fields['acceleration_requested'],
+                                  fields['hardware_fallback'], fields['asic_traffic']),
+                                 ('configured', 'hardware', reason, 'unverified'))
+                self.assertEqual((receipt['acceleration_requested'], receipt['hardware_fallback'],
+                                  receipt['software_offload'], receipt['hardware_offload']),
+                                 ('hardware', reason, sw, 0))
+                self.assertEqual(self.state['uci']['firewall.@defaults[0].flow_offloading'], str(sw))
+                self.assertEqual(self.state['uci']['firewall.@defaults[0].flow_offloading_hw'], '0')
+                self.assertEqual(self.state['uci']['firewall.voice.input'], 'REJECT')
+                self.assertEqual(self.state['uci']['firewall.iptv.forward'], 'REJECT')
+                self.assertNotIn('set firewall.voice.', self.state['policy'])
+                self.assertNotIn('set firewall.iptv.', self.state['policy'])
+
+    def test_status_distinguishes_saved_choice_from_older_applied_receipt(self):
+        self.state['uci'].update({'hg1.main.mode': 'router', 'hg1.main.acceleration': 'hardware'})
+        path = self.root/'var/run/hg1-network-status.json'
+        old = {'schema': 1, 'mode': 'router', 'software_offload': 0, 'hardware_offload': 0}
+        for previous in (None, old):
+            with self.subTest(previous=previous):
+                if previous is not None:
+                    path.write_text(json.dumps(previous) + '\n')
+                result = self.run_policy('status')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                fields = dict(line.split('=', 1) for line in result.stdout.splitlines())
+                self.assertEqual(fields['acceleration_requested'], 'hardware')
+                self.assertEqual(fields['flow_offloading'], '1')
+                self.assertEqual(fields['hardware_fallback'], 'omci')
+                if previous is None:
+                    self.assertEqual(fields['last_applied_policy'], 'unavailable')
+                else:
+                    self.assertEqual(json.loads(fields['last_applied_policy']), previous)
+
     def test_legacy_driver_keeps_hardware_request_on_software(self):
         self.state['uci'].update({'hg1.main.mode':'router', 'hg1.main.omci_policy':'manual',
                                   'network.wan.device':'gpon0.20'})

@@ -279,6 +279,80 @@ static bool luna_svc_request(const struct omci_vlan_service *svc, unsigned int n
 	return found;
 }
 
+enum luna_svc_slot_preference {
+	LUNA_SVC_SAME_GEM,
+	LUNA_SVC_UNTRIED,
+	LUNA_SVC_RECYCLED,
+};
+
+struct luna_svc_slot_search {
+	enum luna_svc_slot_preference preference;
+	unsigned int next;
+};
+
+static enum luna_svc_slot_preference luna_svc_slot_preference(unsigned int slot, u16 gem)
+{
+	unsigned int flow = luna_svc_flow(slot);
+	u32 bit = BIT(flow % 32);
+
+	if (!(luna_ds_crypto.cam_attempted[flow / 32] & bit))
+		return LUNA_SVC_UNTRIED;
+	if ((luna_ds_crypto.cam_confirmed[flow / 32] & bit) &&
+	    luna_ds_crypto.port[flow] == gem)
+		return LUNA_SVC_SAME_GEM;
+	return LUNA_SVC_RECYCLED;
+}
+
+/* Preference only. The chosen installer must still acquire and verify
+ * the hardware resources. Exhausting the unused slots keeps existing
+ * capacity and permits normal reuse after retirement. */
+static unsigned int luna_svc_next_free(struct luna_svc_slot_search *search, u16 gem)
+{
+	for (; search->preference <= LUNA_SVC_RECYCLED; search->preference++) {
+		while (search->next < LUNA_SVC_N) {
+			unsigned int i = search->next++;
+
+			if (!luna_svc_owned[i] &&
+			    luna_svc_slot_preference(i, gem) == search->preference)
+				return i;
+		}
+		search->next = 0;
+	}
+	return LUNA_SVC_N;
+}
+
+/* A remembered binding ranks candidates; only the present hardware state
+ * can establish that a different owner has left the chosen row free. */
+static int luna_svc_pick_bidirectional(u16 gem)
+{
+	struct luna_svc_slot_search search = { };
+	unsigned int i;
+
+	while ((i = luna_svc_next_free(&search, gem)) < LUNA_SVC_N) {
+		unsigned int flow = luna_svc_flow(i);
+		int cam;
+
+		if (flow >= swc->classify_sid_num)
+			continue;
+		if (luna_ds_crypto.state[flow] != LUNA_DS_UNUSED) {
+			if (luna_ds_crypto.port[flow] == gem)
+				return -EADDRINUSE;
+			continue;
+		}
+		cam = gpon_ds_cam_read(flow);
+		if (cam < 0)
+			return cam;
+		if (cam & BIT(16)) {
+			if ((cam & 0xfff) == gem)
+				return -EADDRINUSE;
+			continue;
+		}
+		if (!pi_packed_get(PI_PON_SIDVALID, flow, 1))
+			return i;
+	}
+	return -ENOSPC;
+}
+
 static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int n)
 {
 	unsigned int i, k;
@@ -318,11 +392,11 @@ static void luna_services_sync(const struct omci_vlan_service *svc, unsigned int
 			if (luna_svc_teardown(i))
 				continue;
 		} else {
-			for (i = 0; i < LUNA_SVC_N && luna_svc_owned[i]; i++)
-				;
 			/* A later request may upgrade an existing receive-only slot. */
-			if (i == LUNA_SVC_N)
+			rc = luna_svc_pick_bidirectional(gem);
+			if (rc < 0)
 				continue;
+			i = rc;
 		}
 		rc = luna_svc_install(i, LUNA_IDLE_TCONT_FIRST + a, gem);
 		if (rc && rc != -EAGAIN)

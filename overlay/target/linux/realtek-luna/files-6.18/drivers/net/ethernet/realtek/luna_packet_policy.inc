@@ -279,16 +279,12 @@ static void luna_packet_downstream_sync(void)
 				break;
 		if (i != LUNA_DS_FLOWS)
 			continue;
-		for (i = 0; i < LUNA_SVC_N; i++) {
-			if (luna_svc_owned[i])
-				continue;
-			rc = luna_svc_downstream_install(i, gem, attributes);
-			if (rc == -EBUSY)
-				continue;
-			if (rc && rc != -EAGAIN)
-				pr_warn_ratelimited("luna-gpon: downstream GEM %u install failed (%d)\n", gem, rc);
-			return;
-		}
+		rc = luna_svc_downstream_assign(gem, attributes);
+		if (rc == -EBUSY)
+			continue;
+		if (rc && rc != -EAGAIN)
+			pr_warn_ratelimited("luna-gpon: downstream GEM %u install failed (%d)\n", gem, rc);
+		return;
 	}
 }
 
@@ -397,17 +393,20 @@ bool luna_gpon_packet_validate(const struct omci_packet_decision *decision)
 }
 EXPORT_SYMBOL(luna_gpon_packet_validate);
 
-/* Diagnostic source equality is checked under the same exclusion. Never label
- * a freshly compiled, different MIB as installed using an older owner map. */
-static u8 luna_packet_route_state(const struct omci_service_policy *p, unsigned int route)
+/* Snapshot direction masks together while the compiled and published policy
+ * still agree. A later withdrawal must not alter half of a rendered report. */
+static void luna_packet_route_snapshot(const struct omci_service_policy *p,
+				       u8 installed[OMCI_POLICY_ROUTES])
 {
 	unsigned long flags;
-	u8 installed = 0;
+
+	memset(installed, 0, OMCI_POLICY_ROUTES);
+	if (!p->ready || !p->routes || p->routes > OMCI_POLICY_ROUTES)
+		return;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
-	if (luna_packet_managed() && luna_gpon_data_ready() && route < p->routes &&
-	    route < OMCI_POLICY_ROUTES && !memcmp(p, &luna_packet_runtime.policy, sizeof(*p)))
-		installed = luna_packet_runtime.installed[route];
+	if (luna_packet_managed() && luna_gpon_data_ready() &&
+	    !memcmp(p, &luna_packet_runtime.policy, sizeof(*p)))
+		memcpy(installed, luna_packet_runtime.installed, p->routes);
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
-	return installed;
 }
