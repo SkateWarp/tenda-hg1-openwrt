@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "environment": "Linux host with sanitizers and big-endian MIPS32 4Kc under QEMU",
+  "rebuilt_from": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_manifest_sha256": "fd2d653313e58d0a37cce017808d9adc019df23c743cb44cfcfdcb8156f82bda",
+  "prepared_files": 432,
+  "patch_groups": 4,
+  "verified_removed_paths": 12,
+  "checked_component_suites": {
+    "aes_key_lifecycle": 1,
+    "gem_encryption": 1,
+    "omci_queue": 1,
+    "nic_recovery": 1,
+    "omci_services": 7,
+    "omci_mib_cli": 5,
+    "service_pool": 1,
+    "optics_runtime": 1,
+    "tx_lifetime": 2,
+    "offload_retire": 5
+  },
+  "compiled_driver_inputs": {
+    "package/kernel/linux/modules/hg1-network.mk": "9072b283144b54dec51d59ecd173d0a170eac943c19789120fb12f05fe11dd1f",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c": "ca3d0eb378e03d91e11caad93c9f9eb924149418df9f6d855ca07c95a3b04bc5",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c": "f700d420b9337669361aed32be37b13d6c114cfa0e32cfee64b5c2ca616614f1",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h": "6820815e0a65cd2106a24da395caf0392e497670cebbcaa811a31cc3ba4f7d9e",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc": "9e6811e20436d32066a97f04cbd45b0bf58f4c3b072b6a00d63e46d15c31b74f",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "2717bf0a331eb5d45bdf45f5026176836822c7eba089322fa07a1892c8291501",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_meter.inc": "f2afd1ed29a8174aa2da3bebbfcb0a2bdf61254b764d558d39cd26645e7b6431",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h": "d2c038fbf9c2cbff89b189d3437ee63ca5597257fb1b3898f5cfb8d2d621a1c0"
+  },
+  "activation_core": {
+    "host": "PASS",
+    "mips": "PASS"
+  },
+  "rtl_alarm_and_burst_gate": {
+    "host": "PASS",
+    "mips": "PASS"
+  },
+  "completed_rx_policy": "PASS",
+  "hardware_tested": false,
+  "limits": "The tests simulate received PLOAM, hardware registers and traffic policy. They do not measure a physical transmitter, validate OLT behavior or preserve an O7 disable across loss of power.",
+  "power_cycle_disable_control": {
+    "host": "O7, then O1 at reconstruction, then O3 after overhead without enable",
+    "qemu_mips32_4kc": "same result",
+    "g9843_11_1_2_persistent_disable": "FAIL",
+    "physical_power_cycle": false
+  }
+}

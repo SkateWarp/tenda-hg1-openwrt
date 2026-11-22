@@ -35,6 +35,7 @@ class OmciQueueTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='hg1-omci-queue-') as name:
             tmp = Path(name)
             before = queue_includes(source, tmp)
+            (tmp / 'queue_fsm.inc').write_text(function(source, 'static void gpon_fsm_set_state(u8 st)'))
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-unused-variable',
                      '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',

@@ -461,6 +461,20 @@ static void gpon_us_feed_rearm(void) { assert(false); }
 static void hg1_huawei_nic_reset_begin(void) {}
 static void hg1_huawei_nic_reset_end(void) {}
 static int hg1_huawei_quiesce(void) { return 0; }
+static inline void gpon_set_us_start(bool enable)
+{
+    gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
+    gpon_field(GPON_GTC_US_PROC_MODE, 0, 0, enable);
+    gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_LOCK);
+}
+
+#define LUNA_FS_LOFF BIT(14)
+static inline void luna_pbuf_field(unsigned bit, unsigned value)
+{
+    pi_field(PI_PONIP_CTL_US, bit, bit, value);
+}
+static inline void luna_loss_forget_pending(void) {}
+
 #include "offload_reset.inc"
 #include "wan_vid_param.inc"
 

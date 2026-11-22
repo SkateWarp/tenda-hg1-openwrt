@@ -215,6 +215,7 @@ static void seq_printf(struct seq_file *s,const char *format,...)
 }
 static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
 #endif
+bool luna_loss_held;
 #include "key_driver.inc"
 
 static void state(void *s, enum gpon_ostate st) { }

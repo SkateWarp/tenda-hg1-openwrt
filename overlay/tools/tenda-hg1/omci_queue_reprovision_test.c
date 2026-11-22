@@ -25,6 +25,9 @@ static int queued_input(struct omci_onu *, const u8 *, unsigned int, u8 *,
 #include "queue_state.inc"
 
 static bool luna_activation_ready = true, luna_hg1 = true, luna_mcast_ds_control;
+static bool luna_loss_held;
+enum { GPON_O5_OPERATION = 5 };
+static u8 gpon_fsm_state = GPON_O5_OPERATION;
 static unsigned gpon_avc_sent, gpon_omcc_gem_port = 0x123, kicks, withdrawals;
 static unsigned tx_replies, scheduled, turns, holds;
 static struct { unsigned avc_sent; } luna_ploam;
@@ -248,6 +251,11 @@ int main(void)
     luna_omci.onu = &onu;
     luna_omci.cookie = &onu;
     luna_omci.tx = capture_tx;
+    /* A completed reply presented after the IRQ inhibit cannot reach OMCC. */
+    luna_loss_held = true;
+    CHECK(luna_omci_send(response, OMCI_LEN) == -ESHUTDOWN);
+    CHECK(!luna_omci.tx_sent && !tx_replies);
+    luna_loss_held = false;
     reprovision(true);
     reprovision(false);
     CHECK(luna_omci.resets == 2 && !luna_omci.tx_errors && !luna_omci.overflow);

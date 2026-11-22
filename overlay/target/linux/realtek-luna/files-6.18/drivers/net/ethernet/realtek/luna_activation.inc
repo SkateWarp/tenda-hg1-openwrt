@@ -70,9 +70,7 @@ static int luna_activate_locked(bool identity_changed)
 		GPON_US_CFG_VAL | (force_laser ? BIT(15) : 0));
 	gpon_wr(GPON_GTC_US_PLOAM_CFG,
 		GPON_US_PLM_CRC_GEN_EN | GPON_US_PLM_ONUID_OVRD);
-	gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
-	gpon_field(GPON_GTC_US_PROC_MODE, 0, 0, 1);
-	gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_LOCK);
+	gpon_set_us_start(true);
 	memset(nomsg, 0xaa, sizeof(nomsg));
 	nomsg[0] = 0xff;
 	nomsg[1] = 0x04;

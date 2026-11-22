@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "environment": [
+    "native ASan and UBSan",
+    "QEMU user-mode MIPS32 big-endian, 4Kc"
+  ],
+  "hardware_tested": false,
+  "fixture_sha256": {
+    "luna_loss_gate_test.c": "af6a928b6d5ad7e2be38d94fcbe56238b58afda4208a2ace0a73c0b71d479a2e",
+    "test_luna_loss_gate.py": "0d6077fe14c5c631dec31889e084de6ab404a3e01d0fde0a43ef381ec80a405d"
+  },
+  "boundary": "Production C callbacks and helper bodies, instrumented MMIO and FIFO, simulated clock, and observable handoff to PLOAM. Physical signalling, timing, and kernel interrupt concurrency were not measured.",
+  "fifo": {
+    "queued_before_loss": 17,
+    "delivered_from_old_batch": 0,
+    "drain_budget": 16,
+    "delivered_after_empty": 1
+  },
+  "cases": {
+    "signed_r5": {
+      "sources_sha256": {
+        "luna_gpon.c": "347c5d677fb9470310b92c94c154d920d77e922030165fafca29ad477e247e7c"
+      },
+      "outcomes": {
+        "native": "EXPECTED_FAILURE",
+        "mips": "EXPECTED_FAILURE"
+      },
+      "observed": "at_work & BIT(14)"
+    },
+    "first_candidate": {
+      "sources_sha256": {
+        "luna_gpon.c": "a7ea22c4bbe6a396945531d9ac10f334a47e9d0ace966e0a20d5e08247a51209",
+        "luna_loss_gate.h": "45128589edb7248958b5e667106b803a426e1f385b70b7667d04c7b2dea984b5"
+      },
+      "outcomes": {
+        "native": "EXPECTED_FAILURE",
+        "mips": "EXPECTED_FAILURE"
+      },
+      "observed": "!(mode & 1) && !pi_reopens && !(pi & 1)"
+    },
+    "corrected_candidate": {
+      "sources_sha256": {
+        "luna_loss_gate.h": "d2c038fbf9c2cbff89b189d3437ee63ca5597257fb1b3898f5cfb8d2d621a1c0",
+        "luna_gpon.c": "93f0b872bc0e43f5d472fc6040d8173fb9e5bd6a8ff542824ea8568f915873d4"
+      },
+      "outcomes": {
+        "native": "PASS",
+        "mips": "PASS"
+      },
+      "observed": "PASS RTL9602C IRQ"
+    }
+  },
+  "foreign_inhibit": {
+    "owner_clears_in_o5": "resumes without writing the hardware bit",
+    "owner_clears_in_o6": "gate reasserted until a subsequently authorized state",
+    "constructor_mac_reset": "foreign ownership retained"
+  },
+  "ambiguous_fifo": {
+    "broadcast_disable_sn_deny_dispatched": true,
+    "directed_or_enable_dispatched": false,
+    "serial_matching_scope": "separate PLOAM state-machine test"
+  }
+}

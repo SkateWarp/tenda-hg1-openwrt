@@ -34,7 +34,7 @@ struct gpon_lat { u64 value; };
 #include "queue_state.inc"
 static struct omci_onu onu;
 static bool luna_activation_ready, luna_mcast_ds_control;
-static struct { u32 omci_ms; } luna_marks;
+static struct { u32 omci_ms, o5_ms; } luna_marks;
 static struct { unsigned state, avc_sent; } luna_ploam;
 static unsigned gpon_avc_sent, gpon_omcc_gem_port;
 static int luna_omci_work, system_bh_highpri_wq, luna_olt_cap;
@@ -101,9 +101,26 @@ static int gpon_omci_diag_line(const u8 *p, unsigned n, const u8 *r, int rn,
                               char *line, unsigned cap)
 { consume(p,n); return 0; }
 static void luna_uni_apply_kick(void) { CHECK(!locks); kicks++; }
-static bool luna_hg1;
+enum { GPON_O5_OPERATION = 5, GPON_O6_POPUP = 6, GPON_O7_EMERGENCY = 7 };
+static bool luna_hg1, luna_loss_held, gpon_hold;
+static u8 gpon_fsm_state;
+static unsigned gpon_los_run, gpon_fsm_ticks, gpon_o5_entry_tick;
+static unsigned long jiffies, gpon_rerange_start_j, gpon_rerange_last_log_j;
+static unsigned gpon_rerange_cnt, gpon_last_outage_ms;
+#define jiffies_to_msecs(n) (n)
+#define msecs_to_jiffies(n) (n)
+#define time_after(a,b) ((long)((b)-(a)) < 0)
+#define GPON_GTC_DS_ONU_ID_STATUS 0
+static void luna_loss_state_before(u8 st) { if (st != GPON_O5_OPERATION) luna_loss_held=true; }
+static void luna_loss_state_after(u8 st) { if (st == GPON_O5_OPERATION) luna_loss_held=false; }
+static void gpon_field(unsigned reg, unsigned hi, unsigned lo, u8 v) {}
+static void luna_op_us_ploam_flush(void *ctx) { CHECK(luna_loss_held); }
+static void o5loss_note(void) {}
+static void o5loss_arm(void) {}
+static void gpon_led_pon_set(u8 st) {}
 static void hg1_huawei_cancel_clock_locked(void) { CHECK(locks==1); }
 #include "queue_functions.inc"
+#include "queue_fsm.inc"
 
 static void reset(void)
 {
@@ -112,6 +129,7 @@ static void reset(void)
     luna_omci.onu=&onu; luna_omci.cookie=&onu; luna_activation_ready=true;
     work_calls=read_calls=monitors=0; pending_kind=kicks=snapshots=sends=turnarounds=0;
     withdrawals=0;
+    luna_hg1=true; luna_loss_held=false; gpon_fsm_state=GPON_O5_OPERATION;
     luna_marks.omci_ms=0;
     for (unsigned i=0;i<OMCI_LEN;i++) input[i]=(u8)(i^0xa5);
 }
@@ -171,6 +189,35 @@ static void queue_cases(void)
     CHECK(!luna_omci.count && luna_omci.resets==1 && luna_omci.accepted==2);
     CHECK(monitors==2 && kicks==2 && snapshots==2 && sends==2); scenarios++;
 }
+static void loss_with_pending_requests(void)
+{
+    reset();
+    expect(OMCI_LEN);
+    pending_kind=OMCI_ACCEPT_MUTATION;
+    CHECK(!luna_omci_enqueue(&onu,input,OMCI_LEN));
+    CHECK(!luna_omci_enqueue(&onu,input,OMCI_LEN));
+
+    /* The IRQ has inhibited TX while the FSM still reports O5. */
+    luna_loss_held=true;
+    CHECK(luna_omci_enqueue(&onu,input,OMCI_LEN)==-ESHUTDOWN);
+    luna_omci_poll();
+    CHECK(luna_omci.count==2 && !luna_omci.accepted);
+    CHECK(!sends && !withdrawals && !snapshots && !read_calls && !turnarounds);
+
+    /* The real O5 exit discards both old requests before a directed POPUP
+     * can restart service. Only the new request may mutate the MIB or reply. */
+    gpon_fsm_set_state(GPON_O6_POPUP);
+    CHECK(!luna_omci.count && !luna_omci.head && luna_omci.closed==3);
+    CHECK(luna_omci_enqueue(&onu,input,OMCI_LEN)==-ESHUTDOWN);
+    gpon_fsm_set_state(GPON_O5_OPERATION);
+    luna_omci_poll();
+    CHECK(!luna_omci.accepted && !sends && !withdrawals && !read_calls);
+    CHECK(!luna_omci_enqueue(&onu,input,OMCI_LEN));
+    luna_omci_poll();
+    CHECK(luna_omci.accepted==1 && sends==1 && turnarounds==1);
+    CHECK(snapshots==1 && withdrawals==1 && !luna_omci.count);
+    scenarios++;
+}
 static void rejection_cases(void)
 {
     reset(); CHECK(luna_omci_enqueue(&onu,NULL,48)==-EINVAL);
@@ -197,7 +244,7 @@ static void result(unsigned n, const char *label)
 }
 int main(void)
 {
-    length_cases(); queue_cases(); rejection_cases();
+    length_cases(); queue_cases(); rejection_cases(); loss_with_pending_requests();
     result(assertions,"OMCI queue assertions: ");
     result(scenarios,"OMCI queue scenarios: "); return 0;
 }

@@ -23,6 +23,7 @@
 static u32 cam[128], regs[1536];
 static u32 luna_aes_faults;
 static bool luna_aes_recovery_hold;
+static bool luna_loss_held;
 static bool luna_aes_arm_valid, luna_aes_parked;
 static unsigned steps, fault_at, fault_mode, writes, checks, cases, tx_count;
 static unsigned gate_calls;
@@ -117,6 +118,8 @@ static u32 attr(unsigned flow) { return regs[attr_reg(flow) / 4]; }
 static void reset(void)
 {
     rx_binding_reset();
+    luna_loss_held = false;
+    luna_receive_admitted = false;
     memset(cam, 0, sizeof(cam)); memset(regs, 0, sizeof(regs));
     memset(&luna_ds_crypto, 0, sizeof(luna_ds_crypto));
     luna_ds_crypto_ready = luna_data_admitted = luna_activation_ready = true;
@@ -213,7 +216,7 @@ static void shared_and_reset(void)
     u8 deactivate[13] = {7, PLM_DS_DEACTIVATE_ONU};
     CHECK(!gpon_ploam_ds(&onu, deactivate, sizeof(deactivate), 200));
     CHECK(!luna_ds_encrypted(123) && !luna_ds_crypto_ready && !luna_gpon_data_ready());
-    CHECK(onu.onu_id == 255 && onu.state == GPON_O1_INITIAL);
+    CHECK(onu.onu_id == 255 && onu.state == GPON_O2_STANDBY);
     CHECK(!luna_ds_crypto_reconcile() && luna_ds_crypto_ready);
     for (unsigned i = 0; i < 128; i++) CHECK(!(attr(i) & 16));
     CHECK(!luna_gpon_data_ready()); /* crypto success does not activate ONU */
@@ -372,6 +375,30 @@ static void number(unsigned n)
     do { out[--i] = '0' + n % 10; n /= 10; } while (n);
     puts(out + i);
 }
+/* Keep the underlying admission unchanged across a temporary optical hold. */
+static void loss_hold(void)
+{
+    reset();
+    CHECK(!luna_ds_port_install(85, 321, 2));
+    notify(321, 3, 7);
+    CHECK(attr(85) & LUNA_DS_AES);
+    CHECK(luna_gpon_data_ready() && luna_gpon_receive_ready());
+    luna_loss_held = true;
+    CHECK(!luna_gpon_data_ready() && !luna_gpon_receive_ready());
+    luna_loss_held = false;
+    CHECK(luna_gpon_data_ready() && luna_gpon_receive_ready());
+
+    /* The receive-only admission follows a separate branch in the driver. */
+    luna_data_admitted = false;
+    luna_receive_admitted = true;
+    CHECK(!luna_gpon_data_ready() && luna_gpon_receive_ready());
+    luna_loss_held = true;
+    CHECK(!luna_gpon_data_ready() && !luna_gpon_receive_ready());
+    luna_loss_held = false;
+    CHECK(!luna_gpon_data_ready() && luna_gpon_receive_ready());
+    CHECK(luna_ds_crypto_ready && (attr(85) & LUNA_DS_AES));
+}
+
 static void independent_gate(void)
 {
     const int errors[]={-EIO,-EAGAIN,-ENODEV};
@@ -420,6 +447,7 @@ static void independent_gate(void)
 
 int main(void)
 {
+    loss_hold();
     independent_gate();
     wire_and_lifetime(); shared_and_reset(); failure_recovery(); receive_bindings();
     identity_encoding();

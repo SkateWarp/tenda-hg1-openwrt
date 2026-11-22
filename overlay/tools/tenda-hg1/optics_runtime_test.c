@@ -359,6 +359,13 @@ static void seq_printf(struct seq_file *s,const char *fmt,...) {
 static void seq_putc(struct seq_file *s,char c) { seq_printf(s,"%c",c); }
 static void seq_puts(struct seq_file *s,const char *str) { seq_printf(s,"%s",str); }
 #include "luna_hg1_optics.h"
+static inline void gpon_set_us_start(bool enable)
+{
+    gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
+    gpon_field(GPON_GTC_US_PROC_MODE, 0, 0, enable);
+    gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_LOCK);
+}
+
 #include "luna_activation.inc"
 #include "luna_hg1_optics.inc"
 static u64 optical_deadline_us(void) { return hg1_opt.deadline/1000; }
