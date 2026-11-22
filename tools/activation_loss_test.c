@@ -227,10 +227,156 @@ static void emergency(bool enable_all)
 	require_state(GPON_O2_STANDBY);
 	CHECK(tx == previous_tx);
 }
+#ifdef TEST_DIS_STORE
+/* The storage mock returns distinct transaction numbers across fresh core
+ * instances. A successful completion is delivered explicitly by the test. */
+static u32 epoch;
+static unsigned int writes;
+static bool expect_disable, storage_offline;
+static u32 store_dis(void *sh, bool disabled, const u8 blocked[8])
+{
+	CHECK(hw_state == GPON_O7_EMERGENCY && disabled == expect_disable);
+	CHECK(!memcmp(blocked, serial, sizeof(serial)));
+	writes++;
+	return storage_offline ? 0 : ++epoch;
+}
+static struct gpon_ploam_cfg durable_cfg;
+static struct gpon_ploam_ops durable_ops;
+static void cold_start(const u8 advertised[8])
+{
+	durable_cfg.persist_dis = true;
+	durable_ops = ops;
+	durable_ops.dis_changed = store_dis;
+	hw_state = GPON_O1_INITIAL;
+	tx = offered = 0;
+	CHECK(!gpon_ploam_init(&onu, &durable_ops, &durable_cfg, NULL, advertised));
+	require_state(GPON_O7_EMERGENCY);
+	CHECK(!tx && !offered);
+}
+static void persistent_emergency(void)
+{
+	u8 empty[8] = {0};
+	u32 first, superseded, last;
+	unsigned int before;
+
+	durable_cfg.persist_dis = true;
+	CHECK(!strcmp(gpon_ploam_init(&onu, &ops, &durable_cfg, NULL, serial), "dis_changed"));
+	cold_start(serial);
+	receive(0xff, PLM_DS_UPSTREAM_OVERHEAD, 0, NULL, 1);
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 2);
+	CHECK(!gpon_ploam_dis_restore(&onu, empty, 3));
+	CHECK(!writes && !tx && !onu.dis_restored);
+	require_state(GPON_O7_EMERGENCY);
+	CHECK(gpon_ploam_dis_restore(&onu, NULL, 4));
+	require_state(GPON_O1_INITIAL);
+	receive(0xff, PLM_DS_UPSTREAM_OVERHEAD, 0, NULL, 5);
+	require_state(GPON_O3_SERIAL);
+	expect_disable = true;
+	receive(0xff, PLM_DS_DISABLE_SN, 0xff, serial, 6);
+	first = epoch;
+	CHECK(first && writes == 1);
+	/* An enable racing the first DIS write cannot replace the transaction.
+	 * A repeated deny received before its ACK cancels this deferred enable. */
+	receive(0xff, PLM_DS_DISABLE_SN, 0, serial, 6);
+	CHECK(writes == 1 && onu.dis_enable_deferred);
+	receive(0xff, PLM_DS_DISABLE_SN, 0xff, serial, 7);
+	CHECK(writes == 1 && gpon_ploam_dis_committed(&onu, first, 8));
+	CHECK(!gpon_ploam_dis_restore(&onu, NULL, 9));
+	require_state(GPON_O7_EMERGENCY);
+
+	/* Simulate a power cut: neither the core nor the advertised SN survives
+	 * as runtime state. Supply only the record read by the simulated shell. */
+	cold_start(replacement);
+	CHECK(gpon_ploam_dis_restore(&onu, serial, 11));
+	CHECK(!gpon_ploam_dis_restore(&onu, NULL, 12));
+	CHECK(!gpon_ploam_dis_committed(&onu, first, 13));
+	receive(0xff, PLM_DS_UPSTREAM_OVERHEAD, 0, NULL, 14);
+	receive(0xff, PLM_DS_SWIFT_POPUP, 0, NULL, 15);
+	receive(0xfe, PLM_DS_DISABLE_SN, 0, serial, 16);
+	receive(0xff, PLM_DS_DISABLE_SN, 0, replacement, 17);
+	gpon_ploam_poll_los(&onu, true, false, 18);
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 19);
+	gpon_ploam_poll_los(&onu, false, false, 20);
+	gpon_ploam_set_sn(&onu, empty);
+	gpon_ploam_sn_changed(&onu, 21);
+	CHECK(!tx && !offered && writes == 1);
+	require_state(GPON_O7_EMERGENCY);
+
+	expect_disable = false;
+	receive(0xff, PLM_DS_DISABLE_SN, 0, serial, 22);
+	superseded = epoch;
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 23);
+	CHECK(superseded != first && writes == 2 && !tx);
+	require_state(GPON_O7_EMERGENCY);
+	expect_disable = true;
+	receive(0xff, PLM_DS_DISABLE_SN, 0xff, serial, 24);
+	last = epoch;
+	CHECK(last != superseded && !gpon_ploam_dis_committed(&onu, superseded, 25));
+	CHECK(gpon_ploam_dis_committed(&onu, last, 26));
+	require_state(GPON_O7_EMERGENCY);
+	expect_disable = false;
+	storage_offline = true;
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 27);
+	CHECK(!gpon_ploam_dis_committed(&onu, 0, 28));
+	before = writes;
+	storage_offline = false;
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 29);
+	CHECK(writes == before + 1);
+	CHECK(gpon_ploam_dis_committed(&onu, epoch, 30));
+	require_state(GPON_O2_STANDBY);
+	CHECK(!tx && !gpon_ploam_dis_committed(&onu, epoch, 31));
+
+	cold_start(replacement);
+	CHECK(gpon_ploam_dis_restore(&onu, serial, 32));
+	receive(0xff, PLM_DS_DISABLE_SN, 0, serial, 33);
+	gpon_ploam_poll_los(&onu, false, true, 34);
+	CHECK(gpon_ploam_dis_committed(&onu, epoch, 35));
+	require_state(GPON_O1_INITIAL);
+	CHECK(!tx);
+
+	/* A valid enable received during a fresh DIS is published exactly once
+	 * when that disable becomes durable. The later clear needs its own ACK. */
+	cold_start(serial);
+	CHECK(gpon_ploam_dis_restore(&onu, NULL, 36));
+	receive(0xff, PLM_DS_UPSTREAM_OVERHEAD, 0, NULL, 37);
+	expect_disable = true;
+	storage_offline = true;
+	receive(0xff, PLM_DS_DISABLE_SN, 0xff, serial, 38);
+	CHECK(onu.dis_request == GPON_DIS_STORE && !onu.dis_cookie);
+	storage_offline = false;
+	receive(0xff, PLM_DS_DISABLE_SN, 0x0f, NULL, 39);
+	first = epoch;
+	before = writes;
+	receive(0xff, PLM_DS_DISABLE_SN, 0, serial, 40);
+	CHECK(writes == before && onu.dis_cookie == first);
+	expect_disable = false;
+	CHECK(gpon_ploam_dis_committed(&onu, first, 41));
+	CHECK(writes == before + 1 && onu.dis_cookie == epoch && epoch != first);
+	require_state(GPON_O7_EMERGENCY);
+	CHECK(!gpon_ploam_dis_committed(&onu, first, 42));
+	CHECK(gpon_ploam_dis_committed(&onu, epoch, 43));
+	require_state(GPON_O2_STANDBY);
+}
+#elif defined(TEST_VOLATILE_DIS)
+static void persistent_emergency(void)
+{
+	register_onu();
+	receive(0xff, PLM_DS_DISABLE_SN, 0xff, serial, 301);
+	require_state(GPON_O7_EMERGENCY);
+	hw_state = GPON_O1_INITIAL;
+	CHECK(!gpon_ploam_init(&onu, &ops, &cfg, NULL, serial));
+	require_state(GPON_O7_EMERGENCY);
+}
+#endif
+
 int main(void)
 {
 	directed(); broadcast(); expiry(false); expiry(true); timer_without_messages();
 	teardown(); disable_during_loss(); emergency(false); emergency(true);
+#if defined(TEST_DIS_STORE) || defined(TEST_VOLATILE_DIS)
+	persistent_emergency();
+	puts("Persistent emergency stop, cold reconstruction and durable release passed.");
+#endif
 	puts("GPON activation loss, POPUP addressing, TO2 expiry and emergency stop passed.");
 	return 0;
 }

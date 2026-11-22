@@ -224,7 +224,14 @@ static int gpiod_set_raw_value(int pin,int level) {
 }
 static u64 optical_deadline_us(void);
 static unsigned recovery_fault_after_final;
+static bool luna_dis_inhibit, luna_dis_pin_pending, clear_during_rx, deny_on_release;
 static int luna_gpio_drive(int pin,bool level,const char *what) {
+ if (clear_during_rx && !strcmp(what,"TX_DISABLE receive-only"))
+  luna_dis_inhibit=false;
+ if (deny_on_release && !strcmp(what,"TX_DISABLE release")) {
+  luna_dis_inhibit=luna_dis_pin_pending=true;disable_level=1;
+  return -EPERM;
+ }
  if(gpio_error) return -EIO;
  if(pin==laser_tx_pwr) {
   if(!level && power_level && disable_level) return -EIO;
@@ -366,6 +373,21 @@ static inline void gpon_set_us_start(bool enable)
     gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_LOCK);
 }
 
+static bool luna_loss_fault;
+static unsigned dis_rx_starts;
+static void luna_dis_rx_begin(void) { dis_rx_starts++; }
+static int luna_dis_release_pin(void)
+{
+ if (luna_dis_inhibit) return -EPERM;
+ if (gpon_hold) return gpiod_set_raw_value(laser_tx_dis,false);
+ return luna_gpio_drive(laser_tx_dis,false,"TX_DISABLE release");
+}
+static bool luna_dis_tx_verified(void)
+{
+ if (luna_dis_inhibit || disable_level) return false;
+ luna_dis_pin_pending=false;
+ return true;
+}
 #include "luna_activation.inc"
 #include "luna_hg1_optics.inc"
 static u64 optical_deadline_us(void) { return hg1_opt.deadline/1000; }
@@ -396,6 +418,8 @@ static int anig_rx_level,anig_tx_level;
 #include "optical_worker.inc"
 #endif
 static void reset(unsigned fail) {
+ luna_loss_fault=luna_dis_inhibit=luna_dis_pin_pending=false;
+ clear_during_rx=deny_on_release=false;dis_rx_starts=0;
 #ifdef HG1_OPTICAL_RECOVERY
  memset(&hg1_recovery,0,sizeof(hg1_recovery));
 #endif
@@ -813,11 +837,53 @@ static void test_gate_cause_metadata(void)
  }
 }
 
+static void dis_cold_recovery(void)
+{
+ reset(0);
+ luna_dis_inhibit=luna_dis_pin_pending=true;
+ assert(!hg1_optics_start_locked() && hg1_opt.running);
+ assert(hg1_opt.sequence.cold_configured && hg1_opt.sequence.post_cold_configured);
+ assert(!power_level && disable_level && !disable_edges && !final_power_requests);
+ assert(luna_activation_ready && !gpon_hold && !tx_process && !tx_gate);
+ assert(dis_rx_starts==1 && !activation_calls && !offload_error);
+ assert(hg1_optics_service_locked() && !disable_edges && !final_power_requests);
+ assert(!hg1_optics_start_locked() && dis_rx_starts==1);
+ luna_dis_inhibit=false;
+ luna_nic_reset_pending=true;
+ assert(hg1_optics_service_locked() && hg1_opt.running);
+ assert(!disable_edges && !final_power_requests && disable_level && !power_level);
+ assert(!tx_gate && !tx_process && luna_dis_pin_pending);
+ luna_nic_reset_pending=false;
+ assert(hg1_optics_service_locked() && hg1_opt.running);
+ assert(!luna_dis_pin_pending && !power_level && !disable_level && activation_calls==1);
+ assert(event_reads==1 && event_disable_level==0 && final_power_requests==1 && tx_process);
+
+ reset(0);
+ clear_during_rx=luna_dis_inhibit=luna_dis_pin_pending=true;
+ assert(!hg1_optics_start_locked() && !luna_dis_inhibit && luna_dis_pin_pending);
+ assert(!final_power_requests && !disable_edges && !tx_process && disable_level && !power_level);
+ clear_during_rx=false;
+ assert(hg1_optics_service_locked() && final_power_requests==1 && tx_process);
+
+ reset(0);
+ luna_nic_reset_pending=true;
+ assert(hg1_optics_start_locked()==-EBUSY);
+ assert(!firmware_requests && !initial_power_requests && !disable_edges && !tx_process);
+ luna_nic_reset_pending=false;
+ assert(!hg1_optics_start_locked() && activation_calls==1 && !disable_level);
+
+ reset(0);
+ deny_on_release=true;
+ assert(!hg1_optics_start_locked() && hg1_opt.running && luna_activation_ready);
+ assert(luna_dis_inhibit && luna_dis_pin_pending && disable_level && !power_level);
+ assert(!activation_calls && !tx_process && !tx_gate);
+}
 int main(void) {
 #ifdef HG1_OPTICS_TRACE_ONLY
  reset(0);assert(!hg1_optics_start_locked());return 0;
 #else
  unsigned cold_calls,service_calls,faults=0;
+ dis_cold_recovery();
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;
  assert(hg1_opt.running && hg1_opt.sequence.cold_configured && hg1_opt.sequence.post_cold_configured);
  assert(!power_level && !disable_level && activation_calls==1);

@@ -3,6 +3,7 @@
  * writes. The register device below models writes, read-clear deltas and injected
  * readback faults. Checks at dispatch observe what the top half actually did. */
 #include <assert.h>
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -55,7 +56,11 @@ static unsigned luna_ds_last_delta, luna_omci_lock;
 static struct { unsigned closed, head, count; } luna_omci;
 static unsigned long gpon_rerange_start_j, gpon_rerange_last_log_j, gpon_rerange_cnt;
 static unsigned long jiffies, gpon_last_outage_ms, gpon_fsm_ticks, gpon_o5_entry_tick;
-static unsigned gpon_avc_sent, gpon_los_run, luna_ds_irqs, luna_ploam;
+static unsigned gpon_avc_sent, gpon_los_run, luna_ds_irqs;
+static struct { u8 onu_id; } luna_ploam;
+static bool unranged_reseat;
+static unsigned gpon_sds_synced, cdr_pulses;
+static void gpon_cdr_reseat(void) { ++cdr_pulses; }
 static struct { bool los, lof; u32 at; } samples[32];
 static unsigned nsamples, gpon_us_feed_rearm_cnt, pi_reopens;
 static unsigned fifo_count, forwarded, gpon_ds_rx, luna_rx_burst_idx, luna_ds_unsignalled;
@@ -138,14 +143,40 @@ static void atomic64_cmpxchg(u64 *p, u64 old, u64 v) { if (*p == old) *p = v; }
 static bool read_popup(u8 *m)
 {
 	assert(fifo_count);
+	memset(m, 0, 13);
 	memcpy(m, queue_prefix, 3);
 	return true;
 }
 #define gpon_gtc_ds_ploam_read(io, reg, msg) read_popup(msg)
-static void gpon_fsm_handle(u8 *msg) { assert(!memcmp(queue_prefix, msg, 3)); ++forwarded; }
+#define GPON_OLT_DS 1
+#define GPON_PLOAM_DS_LEN 13
+static bool trace;
+static unsigned gpon_last_ds_type;
+static bool luna_dis_inhibit, luna_dis_pin_pending;
+static unsigned dis_queued, tx_pin_state, writes_high, writes_low;
+static int fake_pin;
+static int *laser_tx_dis = &fake_pin;
+static bool pin_may_sleep, lose_pin_write, fail_pin_read;
+static bool gpiod_cansleep(int *p) { assert(p); return pin_may_sleep; }
+static int gpiod_set_raw_value(int *p, bool high)
+{
+	assert(p && !pin_may_sleep);
+	if (high) ++writes_high; else ++writes_low;
+	if (!lose_pin_write) tx_pin_state = high;
+	return 0;
+}
+static int gpiod_get_raw_value(int *p) { assert(p); return fail_pin_read ? -EIO : (int)tx_pin_state; }
+#define mod_delayed_work(w,q,d) (++dis_queued)
+static bool gpon_ploam_ds_repetitive(u8 kind) { return false; }
+static void luna_ploam_capture(unsigned direction, const u8 *m, unsigned length) {}
+static void gpon_ploam_ds(void *p, const u8 *msg, unsigned size, u32 ms)
+{
+	assert(p == &luna_ploam && size == 13);
+	assert(!memcmp(queue_prefix, msg, 3)); ++forwarded;
+}
 #define disable_irq_nosync(...) ((void)0)
 #define queue_work(...) schedule_work()
-#define luna_log(...) ((void)0)
+static void luna_log(const char *fmt, ...) {}
 #define o5loss_note() ((void)0)
 #define o5loss_arm() ((void)0)
 #define jiffies_to_msecs(x) (x)
@@ -163,11 +194,16 @@ static void reset_regs(void)
 	cfg = BIT(3) | BIT(9); mode = 5; pi = 1;
 	hw_state = gpon_fsm_state = GPON_O5_OPERATION;
 	luna_driver_ready = luna_activation_ready = luna_hg1 = true;
+	luna_dis_inhibit = luna_dis_pin_pending = false;
+	pin_may_sleep = lose_pin_write = fail_pin_read = false;
+	laser_tx_dis = &fake_pin; dis_queued = tx_pin_state = writes_high = writes_low = 0;
 	queue_prefix[0] = 0x42; queue_prefix[1] = 0x0c; queue_prefix[2] = 0;
 	unlocked = drop_inhibit = drop_release = drop_state = false;
 	gpon_hold = luna_stopping = luna_nic_reset_pending = false;
 	scheduled = cfg_writes = clock_count = nsamples = pi_reopens = 0;
 	gpon_us_feed_rearm_cnt = flush_edges = 0;
+	unranged_reseat = true; gpon_sds_synced = cdr_pulses = 0;
+	gpon_fsm_ticks = 200; luna_ploam.onu_id = 0xff;
 	fifo_count = forwarded = gpon_ds_rx = 0;
 	luna_ds_rx_ns = luna_ds_carry_ns = luna_ds_arrival_ns = 0;
 	luna_ds_waited = luna_gpon_irq_parked = false;
@@ -243,6 +279,12 @@ static void states_and_override(void)
 		assert((cfg & (BIT(14) | BIT(15))) == BIT(14));
 		assert(before_state & BIT(14));
 		gpon_fsm_set_state(GPON_O3_SERIAL);
+#ifdef HAS_DIS_GATE
+		if (hold[i] == GPON_O7_EMERGENCY) {
+			assert(luna_dis_inhibit && (cfg & BIT(14)) && tx_pin_state);
+			continue;
+		}
+#endif
 		assert(cfg == (BIT(3) | BIT(9)));
 	}
 }
@@ -373,8 +415,130 @@ static void stale_popup(void)
 	assert(forwarded == 1 && !fifo_count && gpon_ds_rx == 18);
 }
 #endif
+static void periodic_tx_reset(void)
+{
+	for (unsigned i=0; i<10; ++i) {
+		reset_regs(); gpon_fsm_state = GPON_O3_SERIAL;
+		switch (i) {
+		case 0: break; /* Ordinary O3 acquisition. */
+		case 1: gpon_fsm_state=GPON_O7_EMERGENCY; break;
+		case 2: luna_dis_inhibit=true; break;
+		case 3: luna_dis_pin_pending=true; break;
+		case 4: luna_nic_reset_pending=true; break;
+		case 5: luna_stopping=true; break;
+		case 6: gpon_fsm_state=GPON_O6_POPUP; break;
+		case 7: gpon_fsm_ticks=199; break;
+		case 8: luna_ploam.onu_id=0x42; break;
+		case 9: luna_hg1=false; gpon_fsm_state=GPON_O7_EMERGENCY; break;
+		}
+		luna_unranged_reseat_poll();
+		unsigned int allowed = i==0 || i==9;
+		assert(cdr_pulses==allowed && gpon_sds_synced==allowed);
+	}
+}
+static void restore_o7_from_quiet(void)
+{
+	reset_regs(); luna_activation_ready = false; gpon_hold = true;
+	gpon_fsm_set_state(GPON_O7_EMERGENCY);
+	assert(hw_state == GPON_O7_EMERGENCY);
+#ifdef HAS_DIS_GATE
+	assert((before_state & BIT(14)) && luna_dis_inhibit && luna_dis_pin_pending && tx_pin_state);
+	assert(writes_high == 1 && !writes_low && dis_queued == 1);
+	assert(!(mode & 1) && !(pi & 1));
+#endif
+}
+
+#ifdef HAS_DIS_GATE
+static void downstream(u8 kind)
+{
+	u8 message[13] = {0xff, kind, 0};
+	memcpy(queue_prefix, message, 3);
+	gpon_fsm_handle(message);
+}
+static void receive_then_authorized_clear(void)
+{
+	restore_o7_from_quiet();
+	downstream(PLM_DS_DISABLE_SN);
+	assert(!forwarded); /* RX has not been started. */
+	luna_activation_ready = true;
+	downstream(0x04); downstream(0x0c); /* Ranging-time and POPUP. */
+	assert(!forwarded);
+	downstream(PLM_DS_DISABLE_SN); assert(forwarded == 1);
+	assert(luna_dis_release_pin() == -EPERM && !writes_low);
+	assert(!luna_dis_tx_verified());
+	gpon_set_us_start(true); luna_pbuf_field(0,1);
+	assert(!(mode & 1) && !(pi & 1));
+	luna_dis_applied(false); /* Called after a matching OLT enable has been committed. */
+	assert(!luna_dis_inhibit && luna_dis_pin_pending && tx_pin_state && (cfg & BIT(14)));
+	downstream(0x0c); assert(forwarded == 1);
+	gpon_hold = false; gpon_fsm_set_state(GPON_O2_STANDBY);
+	assert(hw_state == GPON_O2_STANDBY);
+	gpon_set_us_start(true); luna_pbuf_field(0,1);
+	assert(!(mode & 1) && !(pi & 1));
+	luna_nic_reset_pending=true;
+	assert(luna_dis_release_pin() == -EPERM && !writes_low);
+	luna_nic_reset_pending=false; luna_stopping=true;
+	assert(luna_dis_release_pin() == -EPERM && !writes_low);
+	luna_stopping=false;
+	lose_pin_write = true;
+	assert(luna_dis_release_pin() == -EIO && !luna_dis_tx_verified() && luna_dis_pin_pending);
+	lose_pin_write = false;
+	assert(!luna_dis_release_pin() && !tx_pin_state);
+	fail_pin_read = true; assert(!luna_dis_tx_verified() && luna_dis_pin_pending);
+	fail_pin_read = false; assert(luna_dis_tx_verified() && !luna_dis_pin_pending);
+	downstream(0x04); assert(forwarded == 2);
+	gpon_fsm_set_state(GPON_O4_RANGING);
+	assert(!(cfg & BIT(14)) && !tx_pin_state);
+	gpon_set_us_start(true); luna_pbuf_field(0,1);
+	assert((mode & 1) && (pi & 1));
+}
+static void stale_enable_after_rx_restart(void)
+{
+	restore_o7_from_quiet();
+	luna_activation_ready = true;
+	queue_prefix[0] = 0xff; queue_prefix[1] = PLM_DS_DISABLE_SN; queue_prefix[2] = 0;
+	fifo_count = 2;
+	luna_dis_rx_begin(); interrupt(BIT(10));
+	assert(luna_ds_discard);
+	luna_ds_ploam_drain(true);
+	assert(!forwarded && !fifo_count && !luna_ds_discard && tx_pin_state);
+	fifo_count = 1; interrupt(BIT(10)); luna_ds_ploam_drain(true);
+	assert(forwarded == 1 && !fifo_count);
+}
+static void emergency_pin_faults(void)
+{
+	for (unsigned i=0; i<4; ++i) {
+		reset_regs();
+		if (i==0) laser_tx_dis = NULL;
+		if (i==1) pin_may_sleep = true;
+		if (i==2) lose_pin_write = true;
+		if (i==3) fail_pin_read = true;
+		luna_dis_applied(true);
+		assert(luna_dis_inhibit && luna_dis_pin_pending && luna_loss_fault && (cfg & BIT(14)));
+		luna_dis_applied(false);
+		assert(luna_dis_release_pin() < 0 && !writes_low);
+		gpon_set_us_start(true); luna_pbuf_field(0,1);
+		assert(!(mode & 1) && !(pi & 1));
+	}
+	reset_regs(); luna_hg1 = false;
+	luna_dis_applied(true);
+	assert(!writes_high && !writes_low && !cfg_writes && !dis_queued);
+}
+#endif
 int main(void)
 {
+#ifdef RESET_ONLY
+	periodic_tx_reset();
+	puts("PASS guarded periodic SerDes reset");
+	return 0;
+#endif
+	restore_o7_from_quiet();
+	periodic_tx_reset();
+#ifdef HAS_DIS_GATE
+	receive_then_authorized_clear();
+	emergency_pin_faults();
+	stale_enable_after_rx_restart();
+#endif
 	irq_before_work(); /* Signed r5 fails here. No candidate helper is linked in that run. */
 #ifdef HAS_LOSS_GATE
 	healthy_rearm();

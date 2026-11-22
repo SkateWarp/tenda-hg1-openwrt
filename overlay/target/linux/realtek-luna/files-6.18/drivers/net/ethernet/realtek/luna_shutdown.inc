@@ -153,6 +153,8 @@ static void luna_release_locked(void)
 	proc_remove(hg1_optics_proc);
 	hg1_optics_proc = NULL;
 #endif
+	if (luna_hg1)
+		luna_dis_unregister();
 	proc_remove(luna_health_proc);
 	luna_health_proc = NULL;
 	luna_status_remove();

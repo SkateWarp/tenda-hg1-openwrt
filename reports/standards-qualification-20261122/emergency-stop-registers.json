@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "source_sha256": {
+    "luna_loss_gate_test.c": "6b1bcf46541aa55a73f222af2d5f184e4025726b51a9c2bbc7a035c7dea745c9",
+    "test_luna_loss_gate.py": "c04c36c512e834ea273227a0a40cc44569585419c3830829fb06507889f7381d",
+    "dis_journal_test.c": "81d82cec879026357769304c3b0cc8a42aa23dfb8fff0e817c49cc47c2fd7f1c",
+    "gpon_dis_sync.c": "a18bd5aecdf7b6c42a30e384d78add9a01499e185ccea6e75ee801fa22707959",
+    "luna_gpon.c": "296a63f34bbc625e7f78e25a1de2b393b6383d146dffcc9ae26cad34948eb5d3",
+    "luna_loss_gate.h": "738c41bd419e950d7d75011c160a49b6199058de1bdb2e2d1b385a078365d4b9",
+    "test_dis_power_cut.py": "840aca49371875e950261383f729fc7df77ac2a1f527f0dc4c8ecfa040bcb08e",
+    "dis_power_test.c": "e38f67f1204fd83707588ccb8bdd9dc40fbde804bbe51451614e08758b1fe0f7"
+  },
+  "positive": [
+    "host ASan/UBSan",
+    "user-mode big-endian MIPS32 4Kc"
+  ],
+  "negative_control": {
+    "source_sha256": "2717bf0a331eb5d45bdf45f5026176836822c7eba089322fa07a1892c8291501",
+    "trigger": "O7 restore while activation is held",
+    "native_and_mips32_expected_failure": true,
+    "second_trigger": "The signed r6 tick requested a serialiser reseat in O7 with the unassigned ONU ID."
+  },
+  "registers": {
+    "O7_restored_under_hold": true,
+    "rx_only_control_dispatch": true,
+    "ranging_and_popup_withheld": true,
+    "GPIO_fault_modes": 4,
+    "checked_release_after_clear": true,
+    "queued_enable_discarded_on_receive_restart": true,
+    "immediate_upstream_start_and_pbuf_close": true,
+    "serdes_blocked_in_dis_o6_o7_pending_reset_and_stop": true,
+    "serdes_o3_healthy_and_other_family_untouched": true
+  },
+  "journal": {
+    "host_sanitizers": "PASS",
+    "target_userspace_malta_jffs2": "PASS",
+    "jffs2_mount_guard": true,
+    "target_test_sha256": "34db24ef0ad7994852192a34b22c02f8e1bc55f6684f0f3589dd706f6de84388",
+    "overlay_bytes": 1703936,
+    "two_process_lock": true,
+    "failed_media_barrier_suppressed_confirmation": true
+  }
+}

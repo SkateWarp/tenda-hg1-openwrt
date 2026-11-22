@@ -29,17 +29,17 @@
       "sha256": "0a303bef548559407973cdea4001a852b766bffd666dcdbd0e81fd3969eb974a"
     },
     {
-      "bytes": 145,
+      "bytes": 223,
       "mode": 420,
       "path": "package/kernel/linux/files/hg1-gpon.init",
-      "sha256": "d19889e0a46a855e377555e94713e1a00020dfe2928e2ef7b38a44075b6dbbb9",
+      "sha256": "f9987728f05763bc7a7b545b00dfa1e7715145c056f874ba8c47578d12e47dc7",
       "source": "overlay/package/kernel/linux/files/hg1-gpon.init"
     },
     {
-      "bytes": 4571,
+      "bytes": 4593,
       "mode": 420,
       "path": "package/kernel/linux/modules/hg1-network.mk",
-      "sha256": "9072b283144b54dec51d59ecd173d0a170eac943c19789120fb12f05fe11dd1f",
+      "sha256": "294f108ae7cf36430a7549de51f0c0d00969f297169e241657a519beb719c925",
       "source": "overlay/package/kernel/linux/modules/hg1-network.mk"
     },
     {
@@ -391,6 +391,20 @@
       "patch": "patches/040-openwrt-package-integration.patch",
       "path": "package/system/rpcd/Makefile",
       "sha256": "990d3a55b49eb5f6aa7483b256a4a7b955dd47f288122bea5f61b0ffaab6ae50"
+    },
+    {
+      "bytes": 983,
+      "mode": 420,
+      "path": "package/utils/gpon-emergency-state/Makefile",
+      "sha256": "19f24e46da65c7adbf7076b7d4fa39b75aac677d13cd9164c914085d4653156c",
+      "source": "packages/gpon-emergency-state/Makefile"
+    },
+    {
+      "bytes": 12009,
+      "mode": 420,
+      "path": "package/utils/gpon-emergency-state/src/gpon_dis_sync.c",
+      "sha256": "a18bd5aecdf7b6c42a30e384d78add9a01499e185ccea6e75ee801fa22707959",
+      "source": "packages/gpon-emergency-state/src/gpon_dis_sync.c"
     },
     {
       "bytes": 4084,
@@ -1212,18 +1226,18 @@
       "sha256": "82e1db3975f29ef7ad25aefd610f1470a0fb22f7605fff7e698c4c7c0789e615"
     },
     {
-      "bytes": 41842,
+      "bytes": 44197,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
-      "sha256": "f700d420b9337669361aed32be37b13d6c114cfa0e32cfee64b5c2ca616614f1"
+      "sha256": "8e7083ad4a7a8a5caf4d0ae5652370dc4ef150511a3c694a54e8d13683234d7e"
     },
     {
-      "bytes": 24793,
+      "bytes": 25901,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
-      "sha256": "6820815e0a65cd2106a24da395caf0392e497670cebbcaa811a31cc3ba4f7d9e"
+      "sha256": "b6f83e7cab35f64ed63c9aff575f2eb26012cee9a8d9166510e966df4d8fb55a"
     },
     {
       "bytes": 727,
@@ -1394,10 +1408,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_packet_skb.h"
     },
     {
-      "bytes": 2710,
+      "bytes": 3622,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc",
-      "sha256": "9e6811e20436d32066a97f04cbd45b0bf58f4c3b072b6a00d63e46d15c31b74f",
+      "sha256": "129c6a7c6c06ef9a398b008dbed0712b5470d72bd50b1969c2547efc4ba9c386",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc"
     },
     {
@@ -1413,6 +1427,13 @@
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_aes_observe.inc",
       "sha256": "54568b9325231743ce6ee01cc4bda12dfad02e265a64b8480cbb3e8dc677d726",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_aes_observe.inc"
+    },
+    {
+      "bytes": 5536,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_dis_store.inc",
+      "sha256": "f1e264555a7bd24bc0e6642d647a787d5d4661a02bc8c6383fab8af7cde713c1",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_dis_store.inc"
     },
     {
       "bytes": 2273,
@@ -1457,11 +1478,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 465804,
+      "bytes": 469852,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "2717bf0a331eb5d45bdf45f5026176836822c7eba089322fa07a1892c8291501"
+      "sha256": "296a63f34bbc625e7f78e25a1de2b393b6383d146dffcc9ae26cad34948eb5d3"
     },
     {
       "bytes": 188,
@@ -1499,10 +1520,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.h"
     },
     {
-      "bytes": 22758,
+      "bytes": 24118,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc",
-      "sha256": "ae4e0134f345202250f525506a59f259ff8d2a051a8f0f3e1e9ffaf3c5e4199a",
+      "sha256": "723b3939202bc4f0521d35a9abf7c0ac1ea3b80e23d79df9c8df9fa1e24657a4",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc"
     },
     {
@@ -1541,10 +1562,10 @@
       "sha256": "8a7bfd723c7ea2090a54f48cdabf5923797831392b007cd3711164e82167a76c"
     },
     {
-      "bytes": 8187,
+      "bytes": 8706,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h",
-      "sha256": "d2c038fbf9c2cbff89b189d3437ee63ca5597257fb1b3898f5cfb8d2d621a1c0",
+      "sha256": "738c41bd419e950d7d75011c160a49b6199058de1bdb2e2d1b385a078365d4b9",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h"
     },
     {
@@ -1604,10 +1625,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
-      "bytes": 5167,
+      "bytes": 5207,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc",
-      "sha256": "4146667fcbc3e894d80035b9d65886da0c68bb6c8e73ef91585243a2bde52024",
+      "sha256": "0d553d1101cd40d08ccad6c23d0f5849d0af7fce13a2a5c5309c3480aeccd6ae",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc"
     },
     {
@@ -2262,10 +2283,10 @@
       "source": "overlay/tools/tenda-hg1/nor_test.c"
     },
     {
-      "bytes": 44085,
+      "bytes": 44332,
       "mode": 420,
       "path": "tools/tenda-hg1/offload_retire_test.c",
-      "sha256": "5d7b443670b0c3a155db267d42d4006c46af621187327b676807a37d709154a2",
+      "sha256": "c55318eaf706fb95c568ba43a1b3c6a3be7d3cb7f022ed7cbb04a6e32d0389fb",
       "source": "overlay/tools/tenda-hg1/offload_retire_test.c"
     },
     {
@@ -2311,10 +2332,10 @@
       "source": "overlay/tools/tenda-hg1/omci_queue_reprovision_test.c"
     },
     {
-      "bytes": 10983,
+      "bytes": 11138,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_queue_test.c",
-      "sha256": "36bbbc25e987b71aebd931f5fc447392f26a12b96d78deba15c8a6e4533cefca",
+      "sha256": "53ab54bb89f7dbcc48224836dc4fd9dc62da284dc47f04e07ea4f7003838537a",
       "source": "overlay/tools/tenda-hg1/omci_queue_test.c"
     },
     {
@@ -2339,10 +2360,10 @@
       "source": "overlay/tools/tenda-hg1/omci_vlan_test.c"
     },
     {
-      "bytes": 50752,
+      "bytes": 53693,
       "mode": 420,
       "path": "tools/tenda-hg1/optics_runtime_test.c",
-      "sha256": "69ad2c3a9848a37caee61c6f508aefd513b883094dba5517e2b40dfb6d015554",
+      "sha256": "39bbbc4899850b87dbd161aca1ecf7c6546254898a79afb82b63f0a1e3374875",
       "source": "overlay/tools/tenda-hg1/optics_runtime_test.c"
     },
     {
@@ -3027,6 +3048,7 @@
   ],
   "package_paths": {
     "package/network/services/ont-mongoose": "ont-mongoose",
+    "package/utils/gpon-emergency-state": "gpon-emergency-state",
     "package/utils/luci-app-hg1": "luci-app-hg1",
     "package/utils/omci-mib": "omci-mib",
     "package/utils/tenda-hg1-factory-reset": "tenda-hg1-factory-reset",
@@ -3078,9 +3100,9 @@
       ]
     },
     {
-      "bytes": 404265,
+      "bytes": 418406,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "b4a8b52193fc1f99791efd71b626e5ff3f5c77bcddb5cffe833339b71eb61676",
+      "sha256": "f3607ba3e1301c9a399dd2cdbf6613712a17f397057e45830e3ce5c94c40fd62",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile",

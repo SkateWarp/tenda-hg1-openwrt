@@ -1,0 +1,38 @@
+{
+  "scope": "Three independent trials on JFFS2 and block2mtd in a 32 MiB MIPS32 Malta guest. The host remained powered. Only the emulated machine was cut immediately after confirmation.",
+  "driver_sha256": "00003dda0a405f00b23747a56535a10eb1d5f2ec0f39f54174f842599bbcc4f1",
+  "helper_source_sha256": "a18bd5aecdf7b6c42a30e384d78add9a01499e185ccea6e75ee801fa22707959",
+  "controls": {
+    "file_and_directory_fsync": "After DIS acknowledgement, restoration did not yield DIS.",
+    "additional_filesystem_sync": "After DIS acknowledgement, the guest restored clear."
+  },
+  "targeted_device_flush": {
+    "barrier": "production",
+    "status": "PASS",
+    "scope": "MIPS Malta, block2mtd-backed JFFS2, synthetic kernel requests and no optical hardware. The host terminates QEMU immediately after each tested commit. The host OS and host-backed disk remain powered.",
+    "boots": [
+      {
+        "operations": [
+          "init",
+          "disable"
+        ],
+        "exit": "SIGKILL to emulator"
+      },
+      {
+        "operations": [
+          "restored-disabled",
+          "enable"
+        ],
+        "exit": "SIGKILL to emulator"
+      },
+      {
+        "operations": [
+          "restored-clear"
+        ],
+        "exit": "guest reboot"
+      }
+    ]
+  },
+  "physical_nor_tested": false,
+  "interval_before_first_durable_write": "unmeasured"
+}

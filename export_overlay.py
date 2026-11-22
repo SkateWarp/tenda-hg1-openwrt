@@ -9,6 +9,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 PACKAGES = {
+    'package/utils/gpon-emergency-state': 'gpon-emergency-state',
     'package/utils/luci-app-hg1': 'luci-app-hg1',
     'package/utils/omci-mib': 'omci-mib',
     'package/utils/tenda-hg1-port-policy': 'tenda-hg1-port-policy',

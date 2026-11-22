@@ -1,0 +1,69 @@
+{
+  "status": "PASS",
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_manifest_sha256": "ea90cd422dab9f29ebb1c7a75cf4be7ab01435906b21aac2b8b049e0ba61f49b",
+  "prepared_files": 435,
+  "verified_patch_groups": 4,
+  "removed_paths_verified": 12,
+  "production_sources": {
+    "package/kernel/linux/files/hg1-gpon.init": "f9987728f05763bc7a7b545b00dfa1e7715145c056f874ba8c47578d12e47dc7",
+    "package/kernel/linux/modules/hg1-network.mk": "294f108ae7cf36430a7549de51f0c0d00969f297169e241657a519beb719c925",
+    "package/utils/gpon-emergency-state/Makefile": "19f24e46da65c7adbf7076b7d4fa39b75aac677d13cd9164c914085d4653156c",
+    "package/utils/gpon-emergency-state/src/gpon_dis_sync.c": "a18bd5aecdf7b6c42a30e384d78add9a01499e185ccea6e75ee801fa22707959",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c": "8e7083ad4a7a8a5caf4d0ae5652370dc4ef150511a3c694a54e8d13683234d7e",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h": "b6f83e7cab35f64ed63c9aff575f2eb26012cee9a8d9166510e966df4d8fb55a",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_activation.inc": "129c6a7c6c06ef9a398b008dbed0712b5470d72bd50b1969c2547efc4ba9c386",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_dis_store.inc": "f1e264555a7bd24bc0e6642d647a787d5d4661a02bc8c6383fab8af7cde713c1",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c": "296a63f34bbc625e7f78e25a1de2b393b6383d146dffcc9ae26cad34948eb5d3",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_hg1_optics.inc": "723b3939202bc4f0521d35a9abf7c0ac1ea3b80e23d79df9c8df9fa1e24657a4",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h": "738c41bd419e950d7d75011c160a49b6199058de1bdb2e2d1b385a078365d4b9",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc": "0d553d1101cd40d08ccad6c23d0f5849d0af7fce13a2a5c5309c3480aeccd6ae"
+  },
+  "suites": {
+    "tx_lifetime": 2,
+    "optics_runtime": 1,
+    "aes_key_lifecycle": 1,
+    "offload_retire": 5,
+    "service_pool": 1,
+    "omci_services": 7,
+    "omci_mib_cli": 5,
+    "omci_queue": 1,
+    "nic_recovery": 1,
+    "gem_encryption": 1
+  },
+  "core_and_rtl_fixtures": [
+    "native ASan and UBSan",
+    "big-endian MIPS32 4Kc"
+  ],
+  "durable_storage_guest": {
+    "status": "PASS",
+    "kernel": {
+      "bytes": 7572448,
+      "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+    },
+    "rootfs": {
+      "bytes": 3701836,
+      "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+    },
+    "vm_ram_mib": 32,
+    "kernel_ram_mib": 28,
+    "initial_overlay": {
+      "bytes": 1703936,
+      "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+    },
+    "full_hg1_firmware_boot_verified": false,
+    "hardware_tested": false,
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+    "binaries": {
+      "dis_store_test": {
+        "bytes": 284792,
+        "sha256": "67c771950659bf60b93545bd2278dc6801a677e98d2ec192f119b0c62067cff8"
+      },
+      "dis_journal_test": {
+        "bytes": 572928,
+        "sha256": "96d8e23c8109a979776f84b3606458d06bf286c3da5d3f25e88bc633b4e56f3d"
+      }
+    }
+  },
+  "scope": "Production PLOAM and RTL code with simulated hardware. The storage tests use a JFFS2 block2mtd guest. The physical device and provider were outside these tests."
+}

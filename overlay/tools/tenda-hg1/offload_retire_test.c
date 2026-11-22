@@ -475,6 +475,12 @@ static inline void luna_pbuf_field(unsigned bit, unsigned value)
 }
 static inline void luna_loss_forget_pending(void) {}
 
+static bool luna_dis_inhibit, luna_loss_fault;
+static inline int luna_dis_rx_only_locked(void) { assert(false); return -EIO; }
+static inline int luna_dis_release_pin(void)
+{
+    return luna_gpio_drive(laser_tx_dis, false, "TX_DISABLE release");
+}
 #include "offload_reset.inc"
 #include "wan_vid_param.inc"
 

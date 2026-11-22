@@ -4,7 +4,7 @@ The HG1 port uses ITU-T G.984.3 (2014) with its March 2020 and November 2025 ame
 
 ## Optical activation
 
-The r5 software remained in O5 after the test declared a loss of frame. The r6 protocol and register tests exercise entry to O6, upstream inhibition, the 100 ms loss timer, addressed and broadcast recovery messages, and an emergency stop. The r6 emergency stop lasts for the running protocol instance. Clause 11.1.2 also requires the disable to survive loss of power, which needs persistent storage before r6 can be considered for field use. The O1 observation on the disconnected HG1 gives a physical baseline. Measuring the last burst after loss and the optical power during inhibition requires an instrumented setup. [Clause and implementation review](activation.md)
+The r5 software remained in O5 after the test declared a loss of frame. The r6 protocol and register tests exercise entry to O6, upstream inhibition, the 100 ms loss timer, addressed and broadcast recovery messages, and an emergency stop. The r6 emergency stop lasts for the running protocol instance. The r7 driver and its storage package restore a confirmed disable after an abrupt stop of a MIPS guest. The same guest preserves a confirmed enable after a second abrupt stop. [Persistent DIS qualification](emergency-stop.md) The O1 observation on the disconnected HG1 gives a physical baseline. Measuring the last burst after loss and the optical power during inhibition requires an instrumented setup. [Clause and implementation review](activation.md)
 
 ## OMCI message format
 

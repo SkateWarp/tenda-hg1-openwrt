@@ -14,6 +14,9 @@ def main():
     parser.add_argument("tree", type=Path, help="Prepared OpenWrt tree containing the GPON driver")
     parser.add_argument("--mips-cc", type=Path, help="Also run a static big-endian MIPS32 build in QEMU")
     parser.add_argument("--qemu", default="qemu-mips", help="MIPS user-mode emulator")
+    parser.add_argument("--require-persistent-dis", action="store_true",
+                        help="Require a cold restart to preserve an accepted serial disable")
+
     args = parser.parse_args()
     gpon = args.tree.resolve() / "target/linux/gpon-common/files-6.18/drivers/net/gpon"
     source = Path(__file__).with_name("activation_loss_test.c")
@@ -28,6 +31,10 @@ def main():
         executable = work / "loss"
         flags = ["-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                  "-Wno-unused-parameter", "-I", str(work), "-I", str(gpon)]
+        if 'gpon_ploam_dis_restore(' in (gpon / "gpon_ploam.h").read_text():
+            flags.append("-DTEST_DIS_STORE")
+        elif args.require_persistent_dis:
+            flags.append("-DTEST_VOLATILE_DIS")
         sources = [str(source), str(gpon / "gpon_ploam.c"), str(gpon / "gpon_sn.c"),
                    str(gpon / "gpon_gem_us.c")]
         subprocess.run([os.environ.get("CC", "cc"), "-fsanitize=address,undefined", "-no-pie",

@@ -45,7 +45,7 @@ static void gpon_set_us_start(bool enable)
 	u32 val;
 
 	spin_lock_irqsave(&luna_us_lock, flags);
-	if (luna_loss_fault)
+	if (luna_loss_fault || luna_dis_inhibit || luna_dis_pin_pending)
 		enable = false;
 	val = gpon_rd(GPON_GTC_US_PROC_MODE);
 	gpon_wr_us_unlocked(GPON_GTC_US_PROC_MODE, enable ? val | BIT(0) : val & ~BIT(0));
@@ -58,7 +58,7 @@ static void luna_pbuf_field(unsigned int bit, u32 value)
 	unsigned long flags;
 
 	spin_lock_irqsave(&luna_us_lock, flags);
-	if (!bit && luna_loss_fault)
+	if (!bit && (luna_loss_fault || luna_dis_inhibit || luna_dis_pin_pending))
 		value = 0;
 	pi_field(PI_PONIP_CTL_US, bit, bit, value);
 	spin_unlock_irqrestore(&luna_us_lock, flags);
@@ -103,6 +103,7 @@ static void luna_loss_release_locked(void)
 	u32 cfg;
 
 	if (!luna_loss_held || luna_loss_fault || luna_loss_pending ||
+			luna_dis_inhibit || luna_dis_pin_pending ||
 			!READ_ONCE(luna_activation_ready) || READ_ONCE(gpon_hold) ||
 			READ_ONCE(luna_stopping) || READ_ONCE(luna_nic_reset_pending) ||
 			luna_loss_levels())
@@ -135,6 +136,18 @@ static void luna_loss_mark_fifo_locked(void)
 	if (READ_ONCE(gpon_fsm_state) == GPON_O5_OPERATION &&
 	    !(gpon_rd(GPON_GTC_DS_PLOAM_IND) & GPON_DS_PLM_BUF_EMPTY))
 		luna_ds_discard = true;
+}
+
+/* A receiver coming back from an administrative stop must first discard
+ * any unread enables which predate this restored DIS session. */
+static void luna_dis_rx_begin(void)
+{
+	unsigned long flags;
+
+	spin_lock_irqsave(&luna_us_lock, flags);
+	if (!(gpon_rd(GPON_GTC_DS_PLOAM_IND) & GPON_DS_PLM_BUF_EMPTY))
+		luna_ds_discard = true;
+	spin_unlock_irqrestore(&luna_us_lock, flags);
 }
 
 static u32 luna_loss_now_ms(void)

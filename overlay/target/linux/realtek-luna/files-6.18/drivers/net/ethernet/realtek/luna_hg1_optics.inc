@@ -301,7 +301,7 @@ static int hg1_optics_prepare_tx_locked(bool *power_stayed_high)
 
 	/* Bound the interval from the first GPIO13 write to its restoration. */
 	hg1_opt.tx_prepare_deadline = ktime_get_ns() + 500000000ULL;
-	first = gpiod_set_raw_value(laser_tx_dis, false);
+	first = luna_dis_release_pin();
 	if (!first)
 		first = hg1_optics_delay(NULL, 10000, 10200);
 	if (!first)
@@ -368,6 +368,32 @@ static bool hg1_optics_restart_allowed(void)
 	       !luna_stopping && hg1_optics_inhibited();
 }
 
+/* The optical receiver remains powered in DIS. Keep the normal cold/post-cold
+ * calibration, but postpone the stage that physically opens TX_DISABLE. */
+static int hg1_optics_arm_service_locked(bool *power_stayed_high)
+{
+	bool tx_prepared = false;
+	int ret;
+
+	if (!READ_ONCE(luna_dis_inhibit)) {
+		ret = hg1_optics_prepare_tx_locked(power_stayed_high);
+		if (ret && !READ_ONCE(luna_dis_inhibit))
+			return ret;
+		tx_prepared = !ret;
+	}
+	luna_hg1_optics_ready = true;
+	gpon_hold = laser_off = skip_bosa = false;
+	luna_ploam_cfg_live.hold = false;
+	/* A concurrent durable clear cannot substitute for the skipped
+	 * preparation. The worker owns the next attempt under bosa_lock. */
+	if (!tx_prepared || READ_ONCE(luna_dis_inhibit)) {
+		bosa_laser_up = 0;
+		return luna_dis_rx_only_locked();
+	}
+	bosa_laser_up = 1;
+	return luna_activate_locked(false);
+}
+
 static int hg1_optics_start_attempt_locked(const struct firmware *fw, u64 deadline,
 					   bool *can_retry)
 {
@@ -405,19 +431,10 @@ static int hg1_optics_start_attempt_locked(const struct firmware *fw, u64 deadli
 				    sizeof(hg1_opt.parameters));
 	if (ret)
 		goto fail;
-	stage = "transmit preparation";
-	ret = hg1_optics_prepare_tx_locked(&power_stayed_high);
+	stage = "GPON optical admission";
+	ret = hg1_optics_arm_service_locked(&power_stayed_high);
 	if (ret)
 		goto fail;
-	/* FSU can require GPON bursts. Cold/post-cold precede controlled ranging;
-	 * FSU is then checked at the file's cadence and bounded during O5. */
-	luna_hg1_optics_ready = true;
-	bosa_laser_up = 1;
-	gpon_hold = laser_off = skip_bosa = false;
-	luna_ploam_cfg_live.hold = false;
-	stage = "GPON activation";
-	ret = luna_activate_locked(false);
-	if (ret) goto fail;
 	hg1_opt.running = true;
 	hg1_opt.next_fsu = hg1_opt.next_ddm = hg1_opt.next_event = jiffies;
 	hg1_opt.next_bandwidth = jiffies + msecs_to_jiffies(5000);
@@ -442,6 +459,7 @@ static int hg1_optics_start_locked(void)
 	lockdep_assert_held(&bosa_lock);
 	if (!luna_hg1 || !luna_driver_ready || luna_stopping) return -ENODEV;
 	if (hg1_opt.running) return 0; /* Idempotent service reload. */
+	if (READ_ONCE(luna_nic_reset_pending)) return -EBUSY;
 	if (hg1_opt.error) return hg1_opt.error;
 	if (!luna_hg1_rx_staged || !luna_hg1_identity_staged) return -EAGAIN;
 	if (hg1_opt.attempted) {
@@ -538,6 +556,32 @@ static bool hg1_optics_service_locked(void)
 	hg1_optics_worker_runs++;
 	if (!hg1_opt.running)
 		return hg1_optics_recovery_service_locked();
+	/* A failed NIC reset releases bosa_lock but retains ownership of its
+	 * hardware. Leave a durable clear pending until reset_end resumes it. */
+	if (READ_ONCE(luna_nic_reset_pending))
+		return true;
+	if (READ_ONCE(luna_dis_inhibit))
+		return true;
+	if (READ_ONCE(luna_dis_pin_pending)) {
+		bool power_stayed_high = false;
+
+		/* Reopen only after durable operator clearance. Keep the same RX
+		 * power rail and optical calibration through the transition. */
+		hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
+		ret = luna_quiesce_locked();
+		if (ret)
+			goto fail;
+		luna_hg1_optics_ready = false;
+		bosa_laser_up = 0;
+		gpon_hold = laser_off = skip_bosa = true;
+		luna_ploam_cfg_live.hold = true;
+		ret = hg1_optics_arm_service_locked(&power_stayed_high);
+		luna_resume_poll();
+		if (ret)
+			goto fail;
+		return true;
+	}
+
 	hg1_opt.deadline = ktime_get_ns() + 8000000000ULL;
 	if (capture.ploam_state != 5) hg1_opt.o5_since = 0;
 	else if (!hg1_opt.o5_since) hg1_opt.o5_since = jiffies ?: 1;

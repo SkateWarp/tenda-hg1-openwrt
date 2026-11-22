@@ -21,6 +21,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("tree", type=Path, help="Prepared tree with luna_gpon.c and its driver headers")
     ap.add_argument("--mips-cc", type=Path, help="Compile for QEMU MIPS32 4Kc instead of the host")
+    ap.add_argument("--reset-only", action="store_true", help="Exercise the periodic SerDes reset independently")
     args = ap.parse_args()
     rtl = args.tree.resolve() / RTL
     source = (rtl / "luna_gpon.c").read_text()
@@ -34,15 +35,30 @@ def main():
             before = '#define HAS_LOSS_GATE 1\n' + include
             if "luna_loss_drop_queued()" in source:
                 before = "#define HAS_FIFO_GATE 1\n" + before
-                parts.append("luna_ds_ploam_drain")
+                parts.extend(["gpon_fsm_handle", "luna_ds_ploam_drain"])
+            if "luna_dis_applied(true)" in source:
+                before = "#define HAS_DIS_GATE 1\n" + before
+                parts[:0] = ["luna_dis_pin_locked", "luna_dis_release_pin", "luna_dis_tx_verified",
+                             "luna_dis_applied"]
         else:
             before = definition(source, "gpon_wr_us_protected")
+        # r6 keeps this same tick operation inline. Lift its complete conditional
+        # so the historical negative runs the original decision and counter.
+        if "static void luna_unranged_reseat_poll(void)" in source:
+            parts[:0] = ["luna_tx_reset_allowed", "luna_unranged_reseat_poll"]
+        else:
+            previous = re.search(r"^\tif \(unranged_reseat &&.*?\n\t\}", source, re.M | re.S)
+            if not previous or "gpon_sds_synced++" not in previous.group():
+                raise ValueError("The prepared tree has no known periodic reset hook")
+            before += "\nstatic void luna_unranged_reseat_poll(void)\n{\n" + previous.group() + "\n}"
         (work / "driver-under-test.inc").write_text(
             before + "\n" + "\n".join(definition(source, name) for name in parts) + "\n")
         binary = str(work / "gate")
         options = ["-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                    "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-parameter",
                    "-I", tmp, "-I", str(rtl), str(HERE / "luna_loss_gate_test.c")]
+        if args.reset_only:
+            options.insert(0, "-DRESET_ONLY")
         if args.mips_cc:
             rt = HERE.parent / "overlay/tools/tenda-hg1/mips_test_runtime.c"
             subprocess.run([str(args.mips_cc.resolve()), "-static", "-nostdlib", "-ffreestanding",

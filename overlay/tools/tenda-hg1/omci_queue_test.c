@@ -101,8 +101,11 @@ static int gpon_omci_diag_line(const u8 *p, unsigned n, const u8 *r, int rn,
                               char *line, unsigned cap)
 { consume(p,n); return 0; }
 static void luna_uni_apply_kick(void) { CHECK(!locks); kicks++; }
-enum { GPON_O5_OPERATION = 5, GPON_O6_POPUP = 6, GPON_O7_EMERGENCY = 7 };
+enum { GPON_O3_SERIAL = 3, GPON_O5_OPERATION = 5, GPON_O6_POPUP = 6, GPON_O7_EMERGENCY = 7 };
 static bool luna_hg1, luna_loss_held, gpon_hold;
+static bool luna_dis_inhibit, luna_dis_pin_pending;
+static inline void luna_dis_applied(bool blocked) { luna_dis_inhibit = blocked; }
+
 static u8 gpon_fsm_state;
 static unsigned gpon_los_run, gpon_fsm_ticks, gpon_o5_entry_tick;
 static unsigned long jiffies, gpon_rerange_start_j, gpon_rerange_last_log_j;

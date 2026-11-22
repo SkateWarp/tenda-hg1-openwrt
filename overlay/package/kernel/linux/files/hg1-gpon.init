@@ -3,5 +3,6 @@
 START=06
 
 start() {
-	[ -d /sys/module/luna_gpon ] || /sbin/modprobe luna_gpon
+	[ -d /sys/module/luna_gpon ] || /sbin/modprobe luna_gpon || return 1
+	[ ! -e /proc/gpon_dis_state ] || /usr/libexec/gpon-dis-sync sync
 }
