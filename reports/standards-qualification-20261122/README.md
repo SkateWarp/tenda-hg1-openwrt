@@ -1,0 +1,21 @@
+# GPON standards and field qualification
+
+The HG1 port uses ITU-T G.984.3 (2014) with its March 2020 and November 2025 amendments for GPON transmission convergence, PLOAM and ONU activation. The optical reference is G.984.2 (2019). The OMCI baseline requested for this port is G.988 (2022) through Amendment 1 (March 2024) and Amendment 2 (May 2025). The ITU catalog also lists an August 2026 amendment as in force and prepublished. The findings below identify the editions actually checked. [G.984.3 publications](https://www.itu.int/rec/T-REC-G.984.3/en) · [G.984.2 PMD specification](https://www.itu.int/rec/T-REC-G.984.2-201908-P/en) · [G.988 publications](https://www.itu.int/rec/T-REC-G.988/en)
+
+## Optical activation
+
+The r5 software and the state written to the RTL9602C require qualification for declared loss of signal or frame in O5. Table 10-1 and clause 10.2 define the O6 transition, the loss timer and valid recovery messages. The disconnected O1 measurements leave optical silence during a loss event unmeasured. [Clause and implementation review](activation.md)
+
+## Upstream traffic descriptors
+
+G.988 clause 9.2.3 defines the reference from a GEM port network CTP (class 268) to an upstream traffic descriptor (class 280). Interpretation also depends on the ONU-G traffic management option. Option 1 uses the peak rate and burst size for upstream shaping. Option 2 uses committed and peak rate and burst parameters for policing. A readback from two queue-rate registers can establish the local rate settings. Demonstrating burst conformance or packet policing requires a separate traffic test. [G.988, 2022 edition](https://www.itu.int/epublications/ar/publication/itu-t-g-988-2022-11-onu-management-and-control-interface-omci-specification/en) · [Amendment 1](https://www.itu.int/rec/T-REC-G.988-202403-I!Amd1/en) · [Amendment 2, printed page 108](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
+
+Clause 9.2.12 defines CIR and PIR in bytes per second. A PIR of zero delegates the choice to the ONU’s factory policy. The HG1 port selects the maximum local PIR code in that case. A reversible local override allows a technician to select this policy for one descriptor. The OLT still controls transmission grants. Amendment 2 also specifies an optional information rate scale factor with a default of one. The rate readback qualification covers the unscaled path. [Amendment 2, printed pages 123–124](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en) · [HG1 rate and recovery tests](../upstream-meter-20261122/README.md)
+
+On the present HG1 profile, ONU-G class 256 instance 0 returns traffic management option 2. The class 268 upstream descriptor reference is attribute 5. The effective class 280 record stores burst and colour fields as well as the two rates. Reading those attributes via Get or MIB upload establishes the contents of the record. The HG1 adapter currently programs only the two upstream queue-rate fields. Full four-parameter policing, burst enforcement, colour marking and downstream metering remain open for this profile. The optional scale factor, attribute 9, is outside the implementation's advertised mask.
+
+Clause 9.2.12 permits the OLT to specify meter type (attribute 8) when creating the descriptor and to read it afterwards. The r5 descriptor incorrectly grants write access after creation. Enabling the optional local Fake OK setting can also change an error result sent back to the OLT. A strict-protocol test must record that setting and the substituted-reply count independently of a successful packet exchange. Compatibility overrides and vendor-specific MEs are described as such in test results.
+
+## Interoperability evidence
+
+The workstation observer measures the reported activation state, OMCI response activity, local class inventory, installed directions and Ethernet traffic seen by the optical interface. The physical no-fibre trial covers startup in O1 with loss of signal. An ISP trial can supply evidence about one OLT and one service profile. Tests that require controlled loss, a particular OLT message, optical power measurements or independent traffic capture retain those prerequisites. [Observer on the physical HG1](../release-qualification-20261122/first-fibre-observer-r5.json) · [IEEE, ITU-T and Broadband Forum test scope](interoperability.md)
