@@ -1,0 +1,237 @@
+{
+  "status": "PASS",
+  "build": {
+    "status": "PASS",
+    "port_commit": "9b0036a6c0aa1262ffaa3323be33898c35a87c5b",
+    "source_manifest_sha256": "5f4148697210385492ecd4232392042d55e1a628007a887d90165afb8e11444c",
+    "kernel_abi": "6.18.63~4867ece53b734eaaf61585b9cb47f3f4-r1",
+    "rootfs": {
+      "bytes": 3702028,
+      "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f"
+    },
+    "kernel": {
+      "bytes": 1348286,
+      "sha256": "3f986b7a237036d3bdf7c06002b7e52a378cd890419f2887172683e94d2b9c2b"
+    },
+    "same_kernel_as_r8_test_baseline": false,
+    "module": {
+      "bytes": 387188,
+      "sha256": "1bd59c4de5f61da0b5190fab5ae1c41d5c059dd625d39cfa8935cae34a029a85"
+    },
+    "module_matches_r8_physical": true,
+    "helper": {
+      "bytes": 12309,
+      "sha256": "ef0b754fcaef1ba9dfa8ba972efa9394517ccbfcf36d142659132840d4e10f94"
+    },
+    "helper_matches_r8_physical": true,
+    "verified_source_files": 435,
+    "packages": 127,
+    "build_checks": {
+      "bank_structure_and_fit": true,
+      "board_and_effective_kernel_config": true,
+      "compiled_staging_matches_sources": true,
+      "make_completed_successfully": true,
+      "rootfs_contents_and_expected_httpd": true,
+      "sources_unchanged_during_build": true,
+      "upgrade_package_and_installation_instructions": true
+    },
+    "feed_index": {
+      "bytes": 23510,
+      "sha256": "1bf3cf034cdb4d0a906eb1ef2ca195b21e2acba6e6fd49114fed18ba4c2bab21"
+    }
+  },
+  "kernel_delta": {
+    "decompressed_bytes": 4524901,
+    "differing_bytes": 20,
+    "gnu_build_id_descriptor_offset": 4203144,
+    "all_other_decompressed_bytes_match": true,
+    "both_kernel_configs_match": true,
+    "board_dtb_matches": true
+  },
+  "rootfs_delta": {
+    "removed": [],
+    "added": [],
+    "changed": [
+      "lib/apk/db/installed",
+      "lib/apk/db/scripts.tar.gz",
+      "lib/upgrade/hg1-config.sh",
+      "lib/upgrade/hg1.sh",
+      "usr/bin/apk",
+      "usr/lib/libnftables.so.1.1.0",
+      "usr/sbin/hg1-network"
+    ]
+  },
+  "package_rebuild": {
+    "rebuild_deltas": {
+      "usr/bin/apk": {
+        "format": "ELF",
+        "lengths": [
+          242976,
+          242976
+        ],
+        "same_outside_build_id": false,
+        "differing_bytes_in_shared_extent": 4
+      },
+      "usr/lib/libnftables.so.1.1.0": {
+        "format": "ELF",
+        "lengths": [
+          891692,
+          891692
+        ],
+        "same_outside_build_id": false,
+        "differing_bytes_in_shared_extent": 8
+      },
+      "usr/sbin/hg1-network": {
+        "format": "script",
+        "lengths": [
+          21522,
+          22110
+        ],
+        "same_outside_build_id": null,
+        "differing_bytes_in_shared_extent": 16589
+      }
+    },
+    "installed_version_differences": [
+      "tenda-hg1-port-policy"
+    ],
+    "installed_script_member_delta_count": 16
+  },
+  "native_upgrade_tests_passed": 33,
+  "native_policy_switch_vlan_tests_passed": 74,
+  "clean_upgrade_in_malta": {
+    "status": "PASS",
+    "checks": [
+      "Compiled candidate serves LuCI on Ethernet with GPON software absent",
+      "Actual packaged writer rejects a corrupt image before any staged write",
+      "Valid clean update writes root and kernel to the model and stages the empty handoff on JFFS2",
+      "Fresh JFFS2 mount leaves the journal and old settings intact on a mismatched kernel",
+      "Matching kernel and root consume the journal and retain the original DIS",
+      "Target boots its restored overlay with defaults, saved DIS and working LuCI",
+      "Signed optical modules and helper install as dependencies with optical startup off"
+    ],
+    "staged_overlay": {
+      "bytes": 1703936,
+      "sha256": "2bf9b13ea0db1e59a359de9e3cc505d61d850278b1f84ca91bed98d0dfa1e912"
+    },
+    "restored_overlay": {
+      "bytes": 1703936,
+      "sha256": "ebec7b22330d0beb647721205b321d290cc3d5d6af62d78019fa0ee347d6b48c"
+    },
+    "luci": {
+      "stage": {
+        "http_status": 403,
+        "first_page_seconds": 2.06
+      },
+      "target": {
+        "http_status": 403,
+        "first_page_seconds": 9.8
+      }
+    },
+    "target_replayed_from_verified_preboot_snapshot": true,
+    "mips_qemu": {
+      "status": "RUNNING",
+      "kernel": {
+        "bytes": 7572448,
+        "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+      },
+      "rootfs": {
+        "bytes": 3702028,
+        "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f"
+      },
+      "vm_ram_mib": 32,
+      "kernel_ram_mib": 28,
+      "initial_overlay": {
+        "bytes": 1703936,
+        "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+      },
+      "full_hg1_firmware_boot_verified": false,
+      "hardware_tested": false,
+      "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation."
+    },
+    "rootfs": {
+      "bytes": 3702028,
+      "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f"
+    },
+    "firmware_kernel": {
+      "bytes": 1348286,
+      "sha256": "3f986b7a237036d3bdf7c06002b7e52a378cd890419f2887172683e94d2b9c2b"
+    },
+    "upgrade_image": {
+      "bytes": 5058815,
+      "sha256": "8999bd2c6921683bb38e24b7d54b970aff2a5a260cdb4e4d5ccfa593e9685bd6"
+    },
+    "signed_feed": {
+      "bytes": 23510,
+      "sha256": "1bf3cf034cdb4d0a906eb1ef2ca195b21e2acba6e6fd49114fed18ba4c2bab21"
+    },
+    "boot_count": 3,
+    "scope": "Compiled HG1 SquashFS on the MIPS Malta kernel. The updater used verified layout fixtures and simulated raw kernel/root writes. Its stage and boot handoff used real file-backed JFFS2. GPON package scripts were suppressed in the last guest."
+  },
+  "ethernet_and_LuCI_in_malta": {
+    "status": "PASS",
+    "kernel": {
+      "bytes": 7572448,
+      "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+    },
+    "rootfs": {
+      "bytes": 3702028,
+      "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f"
+    },
+    "vm_ram_mib": 32,
+    "kernel_ram_mib": 28,
+    "initial_overlay": {
+      "bytes": 1048576,
+      "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+    },
+    "full_hg1_firmware_boot_verified": false,
+    "hardware_tested": false,
+    "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1024 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+    "optional_package": {
+      "name": "omci-mib",
+      "version": "1-r3",
+      "bytes": 8553,
+      "sha256": "4cff06f5d0b5b12d8e486cf2feb4da9ad5b947dd834703c70796dd2d1eeafb62"
+    },
+    "checks": [
+      "Ethernet management boots with a persistent JFFS2 overlay",
+      "The optical APK, initialization service and running optical driver are absent",
+      "The LuCI login page responds over Ethernet",
+      "The standard Software view and SSH are installed",
+      "LuCI Software refreshes a signed LAN index and installs IPTV with its gateway dependency",
+      "The target APK manager installs the real signed OMCI tool independently",
+      "The Ethernet settings and optional APK survive a regular reboot",
+      "The factory reset is scheduled from the normal entry point",
+      "Factory reset restores configured defaults and keeps the optional APK version",
+      "Ethernet LuCI responds after factory reset"
+    ]
+  },
+  "go_review": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T18:25:35.165Z"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T18:25:35.483Z"
+    }
+  ],
+  "controls": {
+    "previous_build_rootfs_rejected_by_source_comparison": true,
+    "previous_writer_attempted_non_firmware_mtd_operation_after_check": true
+  },
+  "retries": {
+    "host_build": "Clean environment removed a shell variable interpreted by Automake in libtool.",
+    "target_LuCI": "First probe did not receive LuCI in the original short window. The full validation was repeated with service readiness and a bounded longer HTTPS read.",
+    "optical_defaults": "The test first required an explicit UCI value. It was replayed from the verified preboot JFFS2 snapshot and checked the service default through config_get."
+  },
+  "emulator_stage_ram_mib": 64,
+  "emulator_restore_and_target_ram_mib": 32,
+  "actual_new_firmware_booted_on_hg1": false,
+  "actual_flash_written": false
+}
