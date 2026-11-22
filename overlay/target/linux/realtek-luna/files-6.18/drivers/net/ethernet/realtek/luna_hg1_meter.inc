@@ -29,3 +29,43 @@ static int luna_hg1_meter_rates(u8 qid, u32 cir, u32 pir)
 		pi_field(pir_reg, 17, 0, old_pir);
 	return -EIO;
 }
+
+/* Manual mode can bind the primary data GEM without a legacy VLAN filter.
+ * Copy its descriptor under the OMCI lock into the caller's spare meter
+ * slot. The resource lookup also handles local descriptor overrides. */
+static bool luna_hg1_append_primary_meter(struct omci_onu *onu,
+					 const struct omci_data_binding *binding,
+					 struct omci_vlan_service *services,
+					 unsigned int count)
+{
+	struct omci_service_route route = {
+		.ctp_inst = binding->gem_inst,
+		.gem_port = binding->gem_port,
+		.alloc_id = binding->alloc_id,
+		.flags = OMCI_SERVICE_ALLOC_KNOWN,
+	};
+	unsigned int i;
+
+	if (!binding->gem_present || !binding->alloc_known)
+		return false;
+	for (i = 0; i < count; i++)
+		if (services[i].gem_port == route.gem_port)
+			return false;
+	omci_service_resource(onu, &route, &services[count]);
+	return true;
+}
+
+/* Reconciliation can retire or replace the primary after the MIB snapshot.
+ * Never let this entry fall through to an auxiliary owner of the same GEM. */
+static unsigned int luna_hg1_meter_count(const struct omci_vlan_service *services,
+					 unsigned int count, bool primary,
+					 bool alloc_known)
+{
+	if (!primary || !alloc_known || !luna_data.armed.installed)
+		return count;
+	if (luna_data.armed.gem == services[count].gem_port &&
+	    gpon_data_gem_port == services[count].gem_port &&
+	    luna_data.armed.alloc == services[count].alloc_id)
+		return count + 1;
+	return count;
+}

@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "condition": "The installed primary data GEM has no legacy ME 84 row.",
+  "reproduced_behavior": "The old meter dispatcher had zero rows and did not program CIR or PIR.",
+  "scope": "Production baseline OMCI responder, driver meter selection and modeled queue registers.",
+  "targets": {
+    "x86_64_asan_ubsan": {
+      "assertions": 9331,
+      "validated_omci_replies": 98
+    },
+    "qemu_mips32_big_endian_4kc": {
+      "assertions": 9331,
+      "validated_omci_replies": 98
+    }
+  },
+  "additional_omci_service_suite_tests_passed_including_meter_test": 7,
+  "r8_control_rebuilt_byte_for_byte": "1bd59c4de5f61da0b5190fab5ae1c41d5c059dd625d39cfa8935cae34a029a85",
+  "r9_module_sha256": "8875b30b0037c1cde866dcab2fb44400eb61e2a89d42c2f6e771793e22ed1360",
+  "r9_driver_sources": {
+    "luna_gpon.c": "b56dde3d962b2782a63e7f28416cdef0dfca900af3a4d233d6486c45b667d175",
+    "luna_hg1_meter.inc": "8b0a8a2259e4d272d57b57164520359122e90aa316bc04e1d6125c6b6d71baeb"
+  },
+  "kernel_abi": "6.18.63~4867ece53b734eaaf61585b9cb47f3f4-r1",
+  "kernel_imports_unchanged": true,
+  "package": "kmod-hg1-gpon-6.18.63-r9.apk",
+  "package_bytes": 177204,
+  "package_sha256": "caffe312f2e30be63b3e94ba73276df94c1a092c2641da97365237d443b85c9c",
+  "package_signature_verified": true,
+  "existing_install_scripts_and_dependencies_unchanged": true,
+  "unchanged_package_payload_files": 4,
+  "feed_signed_packages_verified": 127,
+  "feed_index": {
+    "bytes": 23506,
+    "sha256": "efef1d6a960bc7422712c2f7c1ae43417ab658cf2bca635f6bb6ab15a10b8dbf"
+  },
+  "feed_archive": {
+    "bytes": 5491997,
+    "sha256": "7dc997569090d8d40e6d593150a90d945aca5a2fe6745af2d048a5e300360dda"
+  },
+  "package_resolution_from_released_base": {
+    "gpon-emergency-state": "1-r1",
+    "kmod-hg1-gpon": "6.18.63-r9",
+    "pppoe-discovery": "2.5.2-r3",
+    "gpon-provision": "1-r20",
+    "luci-app-hg1": "37"
+  },
+  "review": {
+    "provider": "opencode-go",
+    "model": "glm-5.3",
+    "reasoningEffort": "max",
+    "maxOutputTokens": 131072
+  },
+  "physical_installation": false,
+  "live_olt_test": false
+}

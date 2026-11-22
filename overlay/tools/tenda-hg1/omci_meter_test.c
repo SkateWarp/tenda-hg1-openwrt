@@ -7,7 +7,9 @@
 #undef main
 
 #define LUNA_SVC_N 60
-static struct { struct { bool installed, rides_omcc; } armed; } luna_data;
+static struct {
+    struct { bool installed, rides_omcc; u16 gem, alloc; } armed;
+} luna_data;
 static bool luna_hg1 = true;
 static u16 gpon_data_gem_port, luna_svc_gem[LUNA_SVC_N];
 static u8 luna_data_qid, luna_svc_queue[LUNA_SVC_N];
@@ -79,6 +81,16 @@ static void encode_rate(u8 *out, u32 bytes_per_second)
     out[3] = bytes_per_second;
 }
 
+static void reset_meter(void)
+{
+    for (unsigned int i = 0; i < 2 * QUEUES; i++)
+        regs[i] = 0xa5800000u | i;
+    memcpy(previous, regs, sizeof(regs));
+    dropped_reg = skipped = write_count = 0;
+    restore_reg = restore_dropped = 0;
+    CHECK(!omci_meter_init(&meter, &luna_meter_ops, NULL));
+}
+
 static void chain(bool auxiliary, bool veip)
 {
     const u8 reference[2] = {0, 5};
@@ -89,11 +101,7 @@ static void chain(bool auxiliary, bool veip)
         u8 storage[sizeof(struct gpon_mib_profile) + 4];
     } zero;
 
-    for (unsigned int i = 0; i < 2 * QUEUES; i++)
-        regs[i] = 0xa5800000u | i;
-    memcpy(previous, regs, sizeof(regs));
-    dropped_reg = skipped = write_count = 0;
-    restore_reg = restore_dropped = 0;
+    reset_meter();
     memset(luna_svc_ready, 0, sizeof(luna_svc_ready));
     memset(luna_svc_downstream, 0, sizeof(luna_svc_downstream));
     luna_svc_gem[12] = 500;
@@ -103,8 +111,6 @@ static void chain(bool auxiliary, bool veip)
     luna_data.armed.rides_omcc = false;
     gpon_data_gem_port = 500;
     luna_data_qid = queue;
-    CHECK(!omci_meter_init(&meter, &luna_meter_ops, NULL));
-
     simple(veip);
     encode_rate(body, 100000);
     encode_rate(body + 4, 200000);
@@ -189,6 +195,82 @@ static void chain(bool auxiliary, bool veip)
     apply_meter(1, 1);
     CHECK(write_count == before);
     rates(queue, 0, 201);
+}
+
+/* A primary GEM selected directly from class 268 needs its meter even
+ * when the legacy ME 84 service walk has no rows. */
+static void primary_without_filter(bool veip)
+{
+    const unsigned int qid = 32;
+    const u8 alloc[2] = {0, 42}, reference[2] = {0, 5}, clear[2] = {0, 0};
+    struct omci_data_binding binding;
+    struct omci_vlan_service svc[2] = {};
+    u8 body[20] = {};
+    unsigned int count, before;
+    bool primary;
+
+    reset_meter();
+    simple(veip);
+    set(262, 0x8001, OMCI_ATTR_BIT(1), alloc, sizeof(alloc), OMCI_RC_OK);
+    encode_rate(body, 100000);
+    encode_rate(body + 4, 200000);
+    create(280, 5, body, sizeof(body));
+    set(268, 1, OMCI_ATTR_BIT(5), reference, sizeof(reference), OMCI_RC_OK);
+    omci_data_binding_snapshot(&onu, 0, 0x0fff, &binding);
+    CHECK(binding.gem_present && binding.alloc_known && binding.gem_port == 500);
+    CHECK(binding.gem_inst == 1 && binding.alloc_id == 42);
+    count = omci_vlan_services(&onu, 0, 0x0fff, svc, 1);
+    CHECK(!count);
+
+    /* With the original legacy-filter dispatch no register is touched. */
+    omci_meters_apply(&meter, svc, count);
+    CHECK(!write_count && !meter.applied);
+
+    luna_data.armed.installed = true;
+    luna_data.armed.rides_omcc = false;
+    luna_data.armed.gem = 500;
+    luna_data.armed.alloc = 42;
+    gpon_data_gem_port = 500;
+    luna_data_qid = qid;
+    primary = luna_hg1_append_primary_meter(&onu, &binding, svc, count);
+    CHECK(primary && svc[0].td_us_set && svc[0].td_us.pir == 200000);
+    CHECK(luna_hg1_meter_count(svc, count, primary, false) == 0);
+    luna_data.armed.installed = false;
+    CHECK(luna_hg1_meter_count(svc, count, primary, true) == 0);
+    luna_data.armed.installed = true;
+    luna_data.armed.alloc = 43;
+    CHECK(luna_hg1_meter_count(svc, count, primary, true) == 0);
+    luna_data.armed.alloc = 42;
+    luna_data.armed.gem = 501;
+    CHECK(luna_hg1_meter_count(svc, count, primary, true) == 0);
+    luna_data.armed.gem = 500;
+    gpon_data_gem_port = 499;
+    CHECK(luna_hg1_meter_count(svc, count, primary, true) == 0);
+    gpon_data_gem_port = 500;
+    CHECK(luna_hg1_meter_count(svc, count, primary, true) == 1);
+    CHECK(!luna_hg1_append_primary_meter(&onu, &binding, svc, 1));
+
+    luna_data.armed.rides_omcc = true;
+    omci_meters_apply(&meter, svc, 1);
+    CHECK(meter.failed == 1 && !write_count);
+    luna_data.armed.rides_omcc = false;
+    omci_meters_apply(&meter, svc, luna_hg1_meter_count(svc, count, primary, true));
+    CHECK(!meter.failed);
+    rates(qid, 99, 199);
+
+    /* A descriptor withdrawal on an owner that stays live lifts its caps. */
+    set(268, 1, OMCI_ATTR_BIT(5), clear, sizeof(clear), OMCI_RC_OK);
+    primary = luna_hg1_append_primary_meter(&onu, &binding, svc, count);
+    CHECK(primary && !svc[0].td_us_set);
+    omci_meters_apply(&meter, svc, luna_hg1_meter_count(svc, count, primary, true));
+    CHECK(!meter.failed);
+    rates(qid, 0, RATE_MASK);
+
+    before = write_count;
+    binding.gem_present = false;
+    CHECK(!luna_hg1_append_primary_meter(&onu, &binding, svc, count));
+    CHECK(luna_hg1_meter_count(svc, count, false, true) == 0);
+    CHECK(write_count == before);
 }
 
 static unsigned int upload_count(void)
@@ -296,6 +378,8 @@ static void meter_attribute_access(void)
 int main(void)
 {
     meter_attribute_access();
+    primary_without_filter(false);
+    primary_without_filter(true);
     for (unsigned int aux = 0; aux < 2; aux++)
         for (unsigned int veip = 0; veip < 2; veip++)
             chain(aux, veip);
