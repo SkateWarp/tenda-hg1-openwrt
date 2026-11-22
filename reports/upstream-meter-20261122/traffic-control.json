@@ -1,0 +1,80 @@
+{
+  "oracle": "Independent deterministic local arithmetic using integer credits and rational departure times. No traffic from the HG1 or an OLT.",
+  "oracle_input": {
+    "bytes_per_unit": 1500,
+    "cir_bytes_per_second": 125000,
+    "pir_bytes_per_second": 375000,
+    "cbs_bytes": 3000,
+    "pbs_bytes": 9000,
+    "rate_scale_factor": 1,
+    "input_ms": "ten at 0 followed by ninety at 6,12,...,540; arrival precedes service at equal times",
+    "bucket_initial_state": "full",
+    "wire_serialization_time_ms": 0
+  },
+  "oracle_results": {
+    "rfc2698_colour_blind_initial_ten": {
+      "green": 2,
+      "yellow": 4,
+      "red": 4
+    },
+    "rfc2698_colour_blind_all": {
+      "green": 47,
+      "yellow": 49,
+      "red": 4
+    },
+    "fifo_peak_shaper": {
+      "first_ten_departure_ms": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        8,
+        12,
+        16
+      ],
+      "departed_through_540_ms": 100,
+      "remainder_at_540_ms": 0,
+      "last_departure_ms": 540,
+      "max_queue_delay_ms": 16
+    },
+    "fifo_committed_rate_control_comparator": {
+      "first_ten_departure_ms": [
+        0,
+        0,
+        12,
+        24,
+        36,
+        48,
+        60,
+        72,
+        84,
+        96
+      ],
+      "departed_through_540_ms": 47,
+      "remainder_at_540_ms": 53,
+      "last_departure_ms": 1176,
+      "max_queue_delay_ms": 636
+    },
+    "synthetic_slots_1500_bytes_per_10_ms": {
+      "first_ten_departure_ms": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90
+      ],
+      "departed_through_540_ms": 55,
+      "remainder_at_540_ms": 45,
+      "last_departure_ms": 990,
+      "max_queue_delay_ms": 450
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# Distinguishing an upstream traffic descriptor from a grant limit
+
+ONU-G advertises the ONU's overall upstream traffic management capabilities. The GEM port network CTP specifies what its upstream traffic descriptor pointer means for an individual connection. Option 1 uses PIR and PBS for shaping. Option 2 uses CIR, CBS, PIR and PBS for policing. An ME 280 read establishes the reported configuration. Connecting it to a service also requires the ONU-G option, an upstream GEM CTP pointer to that instance and the mapping between the service and the GEM port. Even with those three, the actual queue admission, drops and allocation of bandwidth remain unmeasured. [ITU-T G.988 (2022), Amendment 2, §§9.1.1, 9.2.3 and 9.2.12](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
+
+CIR and PIR use bytes per second, subject to the optional rate scale factor. CBS and PBS use bytes. Zero PIR or PBS selects the ONU's factory policy. The ME specifies immediate red discard and yellow drop eligibility. Seeing yellow on the wire depends on the egress colour marking configuration, and yellow can still be forwarded. Meter type 0 leaves the algorithm unspecified, type 1 selects RFC 4115, and type 2 selects RFC 2698. ONU-G option 2 alone does not select any one of these. A green packet under colour-blind RFC 2698 consumes tokens from both committed and peak buckets, yellow from peak alone, and red from neither. RFC 2698 counts IP packet octets. An Ethernet experiment must document the octets each component counts. [ITU-T G.988, §9.2.12](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en) · [RFC 2698, §§2–3](https://www.rfc-editor.org/rfc/rfc2698.html)
+
+## A reproducible burst
+
+The model offers ten numbered units simultaneously at 0 ms, followed by one every 6 ms from 6 through 540 ms, for a total of 100. Each contains 1,500 metered bytes. CIR is 125,000 B/s, PIR is 375,000 B/s, CBS is 3,000 B, PBS is 9,000 B and the scale factor is one. The meter is colour-blind, the buckets start full, each FIFO can hold all arrivals and no other traffic enters. An arrival precedes service at the same instant. Serialization takes zero time. Each row is an independent run.
+
+| Model | First ten units | At 540 ms, inclusive | Last departure |
+| --- | --- | --- | --- |
+| RFC 2698 with immediate red discard, no congestion | 2 green, 4 yellow and 4 red. Six leave immediately. | 47 green and 49 yellow forwarded, 4 red discarded, zero queued | 540 ms |
+| FIFO shaper at PIR with PBS | Six depart at 0 ms, then one at 4, 8, 12 and 16 ms | 100 forwarded, zero queued | 540 ms |
+| FIFO with a separate cap at CIR with CBS | Two depart at 0 ms, then one every 12 ms through 96 ms | 47 forwarded, 53 queued | 1,176 ms |
+| Synthetic grant of one unit per 10 ms, first at 0 | One departs per slot from 0 through 90 ms | 55 forwarded, 45 queued | 990 ms |
+
+The stream after the initial burst offers 250,000 B/s. The synthetic grants can serve 150,000 B/s. Under these grants the queue grows by 45 units before it drains. The separate committed-rate cap delays the last unit until 1,176 ms. With the peak-only shaper, the greatest delay is 16 ms. An empty simulated grant emits no packet. Seeing unused opportunities requires a grant trace.
+
+## Measuring the cause
+
+A Linux namespace test can place a numbered generator, instrumented forwarding stage and sink on one monotonic clock. Capture timestamps and counted lengths at entry and departure. Record the meter's colour and discard counters, the shaper's backlog and drops, and a separate log of offered and consumed grants. Disable packet coalescing and segmentation for packet counts, record capture losses, refill buckets before each run, and let the queue drain before the final count. Reconcile arrivals with departures, drops and units still held at each time boundary. Physical NIC captures also require accounting for wire serialization, headers and timestamp precision.
+
+Exercise each stage alone before connecting them in series. Sweep the input burst across CBS and PBS. Shift grant phase at fixed traffic descriptor, then change PBS while replaying identical grants. A queue cap and grant starvation can produce the same throughput, delays and eventual loss. Per-stage counters and the known local grant trace can discriminate them in this experiment. Endpoint timing and loss alone cannot locate an unknown scheduler or attribute the bottleneck to DBA. Actual GPON allocations can vary. Testing the physical hypothesis requires synchronized service traffic and observations of upstream allocations for the relevant T-CONT/Alloc-ID, or a test OLT that controls and exposes those grants. The physical HG1 and its provider have yet to be tested for this behaviour. The reference trace can be replayed with Python. [Simulation](../../tools/simulate_me280_traffic.py) · [Expected results](traffic-control.json)
