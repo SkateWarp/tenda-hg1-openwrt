@@ -1,0 +1,68 @@
+{
+  "status": "PASS",
+  "base_firmware": "3d50139",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "overlay_kib": 1664,
+  "guest_installed": {
+    "kmod-hg1-gpon": "6.18.63-r5",
+    "gpon-provision": "1-r20",
+    "luci-app-hg1": "37",
+    "pppoe-discovery": "2.5.2-r3"
+  },
+  "guest_verified_signed_apks": {
+    "kmod-hg1-gpon-6.18.63-r5.apk": {
+      "bytes": 168504,
+      "sha256": "8dc78adb219d61ea315bb356864cfe2461e1a6800b528cf3e993779f68598cfa"
+    },
+    "pppoe-discovery-2.5.2-r3.apk": {
+      "bytes": 9008,
+      "sha256": "91c81c53fbb199a8bb3644f24a00bde36f477f25dc4f320e81b7cebad44c19a1"
+    },
+    "gpon-provision-1-r20.apk": {
+      "bytes": 26657,
+      "sha256": "3701fe0fb4bbc69c007b7ddfd604981161202ee87a33c03584dcb34b15c2d64a"
+    },
+    "luci-app-hg1-37.apk": {
+      "bytes": 26145,
+      "sha256": "31e601baadd62d7a3bc531659f6ece5de39fd7ab33cedec387d3484169af9bc7"
+    }
+  },
+  "optical_module_after_reboot": {
+    "bytes": 366396,
+    "sha256": "96631c3b75279ac6605f2d09e734d6e43025c3d2c57ddefc18b87fa54527dedc"
+  },
+  "r4_control": "PASS",
+  "initial_install_checks": [
+    "The Ethernet base has LuCI and leaves GPON and its RPC object uninstalled",
+    "APK installs the signed provisioning and LuCI packages through their normal scripts",
+    "The LuCI package registers the GPON RPC interface in the same boot",
+    "The new installation records optical startup as disabled",
+    "LuCI still responds after package installation"
+  ],
+  "persisted_overlay_checks": [
+    "APK lists the four expected package versions after restarting the same JFFS2.",
+    "The installed optical module is byte-identical to the verified build.",
+    "The module autoload entry and init service are installed.",
+    "A fresh installation preserves disabled optical startup across reboot.",
+    "The board optical module is absent from the running Malta kernel.",
+    "The optical RPC and LuCI view remain available.",
+    "The LuCI login responds over the emulated Ethernet link."
+  ],
+  "network_readiness": "After the first restart, the pre-LAN 40-second HTTPS check expired for both r4 and r5. Both passed when the same persisted overlay was restarted and uhttpd and the LAN IPv4 address were ready before probing HTTPS. No guest networking settings changed.",
+  "optical_service": "The package supplies a module autoload entry and a service that requests modprobe on supported hardware. A clean install leaves gpon.optical.enabled at 0 after install and reboot.",
+  "scope": "The HG1 SquashFS runs with a substitute Malta kernel. The board kmod was installed with APK scripts suppressed on the first boot. The second boot runs normal OpenWrt startup on the same JFFS2. Neither boot exercises the physical optical driver.",
+  "evidence_sha256": {
+    "package-proof.json": "9d3c311de29d6130b60068a043007918811be6e8376d2461653a723fdcd90606",
+    "qemu-optical/optical-package-install.json": "c7a0c059899f970228060743d2268ebd08e1ac13d47c655d01525b46dc1c9606",
+    "qemu-optical/optical-persistence.json": "d4489b692a81eb6e74ebbb30df013084c9d440fe3ab8b51499a3356a747ca499",
+    "previous-optical-control/optical-persistence.json": "fe62d5d597351d5b3a57e03fb2d3ebe9e26cae50fcaeabef756ea6960c6eea6b",
+    "qualify-optical.py": "9261d66eba38ec2daee9181b14b747d3cf19ed804b53f77479ea97d831d943ab"
+  }
+}

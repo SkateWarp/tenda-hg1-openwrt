@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    "The base contains policy 19 and the signed previous feed installs LuCI 36.",
+    "LuCI 37 displays the saved selection and the actual firewall policy from a policy 19 receipt.",
+    "CLI, ubus, firewall defaults and authenticated LuCI agree on the requested hardware and applied software policy.",
+    "The upgraded APKs and saved settings survived a JFFS2 reboot."
+  ],
+  "packages": {
+    "luci-app-hg1-37.apk": {
+      "bytes": 26145,
+      "sha256": "31e601baadd62d7a3bc531659f6ece5de39fd7ab33cedec387d3484169af9bc7"
+    },
+    "tenda-hg1-port-policy-20.apk": {
+      "bytes": 19798,
+      "sha256": "ae31d3b9f3df984d2de85b69f2ffe0603b4e4baf900781730f687f8efa401660"
+    }
+  },
+  "browser": {
+    "legacy-policy": {
+      "phase": "legacy-policy",
+      "text": "Last applied mode: Router. The saved configuration requests hardware flow offload. The firewall enables software flow offload."
+    },
+    "current-policy": {
+      "phase": "current-policy",
+      "text": "Last applied mode: Router. The applied policy requested hardware flow offload. The firewall enables software flow offload. Automatic OMCI rules keep routed traffic in software."
+    }
+  },
+  "release_proof_sha256": "9d3c311de29d6130b60068a043007918811be6e8376d2461653a723fdcd90606"
+}

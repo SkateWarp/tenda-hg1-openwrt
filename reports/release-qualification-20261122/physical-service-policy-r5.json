@@ -1,0 +1,95 @@
+{
+  "outcome": "PASS",
+  "firmware": "3d50139",
+  "versions": {
+    "kmod-hg1-gpon": "6.18.63-r5",
+    "tenda-hg1-port-policy": "20",
+    "luci-app-hg1": "37"
+  },
+  "previous_versions": {
+    "kmod-hg1-gpon": "6.18.63-r4",
+    "tenda-hg1-port-policy": "19",
+    "luci-app-hg1": "36"
+  },
+  "signatures_verified_on_board": 6,
+  "before": {
+    "overlay_free_kib": 672,
+    "tmpfs_free_kib": 12880,
+    "optics": {
+      "ready": true,
+      "onu_state": "O1",
+      "los": true,
+      "identity_staged": true,
+      "etimedout": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "checked_payload_files": 4,
+    "live_configuration_files": 16,
+    "saved_configuration_files": 18,
+    "packages": 123,
+    "factory_reset_reserve_bytes": 32768,
+    "protected_regions": 4,
+    "firmware_extents": 2,
+    "authenticated_luci": true
+  },
+  "optical_state_after_restart": {
+    "ready": true,
+    "onu_state": "O1",
+    "los": true,
+    "identity_staged": true,
+    "etimedout": 0,
+    "startup_retries": 0,
+    "recovery_retries": 0,
+    "critical_kernel_messages": 0
+  },
+  "optical_state_followup": {
+    "ready": true,
+    "onu_state": "O1",
+    "los": true,
+    "identity_staged": true,
+    "etimedout": 0,
+    "startup_retries": 0,
+    "recovery_retries": 0,
+    "critical_kernel_messages": 0
+  },
+  "luci_authenticated_after_reboot": true,
+  "saved_configuration_unchanged": true,
+  "all_other_packages_unchanged": true,
+  "installed_packages": 123,
+  "single_verified_autoload_path": "/lib/modules/6.18.63/luna_gpon.ko",
+  "loaded_module": "live on a new boot. The sole autoload path matched the package payload. The module has no GNU build ID.",
+  "module_sha256": "96631c3b75279ac6605f2d09e734d6e43025c3d2c57ddefc18b87fa54527dedc",
+  "payloads_after_reboot": {
+    "/lib/modules/6.18.63/luna_gpon.ko": "96631c3b75279ac6605f2d09e734d6e43025c3d2c57ddefc18b87fa54527dedc",
+    "/usr/sbin/hg1-network": "13c97cd2036f00c7334f1582463e3c460ea022c3be793d35bece2f03f9952213",
+    "/www/luci-static/resources/view/hg1/overview.js": "31c511da9d0ac5c8649380e9425f97966acaaa5565e587dbaffe6ea38b6d5639",
+    "/www/luci-static/resources/view/hg1/vlan.js": "9befb559edf71c25642d837625f9d6480a64095ed11be19e02c5fe2c4b198372"
+  },
+  "protected_regions_verified": 4,
+  "base_image_extents_verified": 2,
+  "normal_reboots": 1,
+  "ssh_and_overlay_after_seconds": 101.5,
+  "final_overlay_free_kib": 632,
+  "passive_serial": {
+    "counts": {
+      "normal_restart": 1,
+      "stock_uboot": 1,
+      "kernel_size": 1,
+      "kernel_started": 1,
+      "jffs2": 1,
+      "kernel_panic": 0,
+      "oops": 0,
+      "optical_timeout": 0,
+      "optical_retry": 0
+    },
+    "order": [
+      "normal_restart",
+      "stock_uboot",
+      "kernel_size",
+      "kernel_started",
+      "jffs2"
+    ]
+  }
+}

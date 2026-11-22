@@ -14,6 +14,8 @@ The full optional package set was installed in a separate Malta run on a 1,664 K
 
 COM8 captured the original U-Boot loading Linux after cold power-on. The installed firmware mounted the physical JFFS2 overlay, reported Ethernet forwarding at about 60 seconds of kernel uptime, and accepted authenticated SSH by the sample at 68.19 seconds. The boot ID changed. The driver reported O1 with expected LOS, no initialization error and no pending NIC reset. The optical startup logs showed the SerDes and PON block becoming ready, with no optical timeout. This physical cold boot exercised the previous release, `35e3919`. [Cold boot measurements](physical-cold-boot.json)
 
+The optional r5 optical module changes downstream slot selection and keeps each read of the OMCI service table consistent during reprovisioning. Network policy 20 and LuCI 37 show the saved acceleration preference together with the firewall decision. [Service changes during OMCI provisioning](service-policy-r5.md)
+
 ## Installation on the physical HG1
 
 Before the upgrade, all seven partitions were copied from the device and checked against the live NOR. The standard OpenWrt updater installed the signed image on the existing single-slot layout. The serial console recorded the original U-Boot loading the candidate kernel and Linux mounting the JFFS2 overlay. A separate read of the kernel and SquashFS from NOR matched both signed payloads. The bootloader, both environment copies and the factory partition matched their pre-upgrade copies byte for byte.

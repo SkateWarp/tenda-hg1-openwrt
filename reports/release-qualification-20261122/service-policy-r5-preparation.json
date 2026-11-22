@@ -1,0 +1,38 @@
+{
+  "scope": "Authenticated read-only survey of the physical HG1. Both transactions used an offline copy of its APK database, with scripts disabled on the host copy.",
+  "firmware": "3d50139",
+  "installed_packages": 123,
+  "installed_versions": {
+    "kmod-hg1-gpon": "6.18.63-r4",
+    "tenda-hg1-port-policy": "19",
+    "luci-app-hg1": "36"
+  },
+  "proposed_versions": {
+    "kmod-hg1-gpon": "6.18.63-r5",
+    "tenda-hg1-port-policy": "20",
+    "luci-app-hg1": "37"
+  },
+  "overlay_free_kib": 672,
+  "onu_state": "O1",
+  "loss_of_signal": true,
+  "driver_ready": true,
+  "active_service_graph": false,
+  "verified_protected_regions": 4,
+  "verified_image_extents": 2,
+  "saved_configuration_matches_previous_backup": true,
+  "signatures_verified_with_device_keys": 6,
+  "forward_and_reverse_solver_actions": {
+    "upgrade": [
+      "Upgrading kmod-hg1-gpon (6.18.63-r4 -> 6.18.63-r5)",
+      "Upgrading luci-app-hg1 (36 -> 37)",
+      "Upgrading tenda-hg1-port-policy (19 -> 20)"
+    ],
+    "rollback": [
+      "Downgrading kmod-hg1-gpon (6.18.63-r5 -> 6.18.63-r4)",
+      "Downgrading luci-app-hg1 (37 -> 36)",
+      "Downgrading tenda-hg1-port-policy (20 -> 19)"
+    ]
+  },
+  "physical_write_or_reboot_requested": false,
+  "status": "PASS"
+}
