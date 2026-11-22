@@ -26,18 +26,80 @@ class FibreTest(unittest.TestCase):
             (root/'gpon_health').write_text('subscriber: PRIVATE\n'+'\n'.join(
                 '%s: %s'%(k,v) for k,v in metrics().items()))
             (root/'gpon_timing').write_text('omci_turnaround_us n=2 max=3 sum=6\ndata_ms 10\nPRIVATE 12\n')
+            (root/'gpon_dis_state').write_text('347078431 2 disable 0123abcdef987654\n')
+            (root/'onu_fake_ok').write_text('Y\n')
             (root/'gpon_log').write_text('[    3.012345] luna-gpon: ONU state O2 -> O3\n'
                                          '[    3.012345] luna-gpon: ONU state O2 -> O4 PRIVATE\n')
             for key in obs.NET_KEYS:
                 (root/key).write_text('3\n')
-            cmd=obs.SAMPLE.replace('/proc/',folder+'/').replace('/sys/class/net/gpon0/statistics/',folder+'/')
+            cmd = (obs.SAMPLE.replace('/proc/', folder+'/')
+                   .replace('/sys/class/net/gpon0/statistics/', folder+'/')
+                   .replace('/sys/module/luna_gpon/parameters/onu_fake_ok', str(root/'onu_fake_ok')))
             out=subprocess.run(['/bin/sh','-c',cmd],text=True,capture_output=True,check=True).stdout
-            self.assertNotIn('PRIVATE',out)
+            for private in ('PRIVATE', '347078431', '0123abcdef987654'):
+                self.assertNotIn(private, out)
             values,events=obs.sample(out)
+            self.assertEqual(values['omci_fake_ok_enabled'], 1)
+            self.assertEqual(values['dis_journal_idle'], 0)
             self.assertEqual(values['reply_attempts'],2)
             self.assertEqual(values['data_ms'],10)
             self.assertEqual(values['rx_packets'],3)
             self.assertEqual(events,[(3012345,2,3)])
+
+    def test_journal_filter_requires_a_recognized_transaction(self):
+        for line, expected in [
+            ('24 idle', 'dis_journal_idle 1'),
+            ('24 restore', 'dis_journal_idle 0'),
+            ('24 8 enable 0123abcdef987654', 'dis_journal_idle 0'),
+            ('24 idle extra', ''),
+            ('0 idle', ''),
+            ('24 8 disable abc', ''),
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(reduced(obs.DIS_AWK, line+'\n').strip(), expected)
+
+    def test_signed_optical_errno_and_boolean_flags(self):
+        base = ''.join(f'{key} {value}\n' for key, value in metrics().items())
+        parsed, _ = obs.sample(base+'optical_init_errno -5\nloss_gate_fault 1\n')
+        self.assertEqual(parsed['optical_init_errno'], -5)
+        for bad in ('loss_gate_fault 2', 'omci_fake_ok_enabled -1', 'dis_journal_idle 2'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                obs.sample(base+bad+'\n')
+
+    def test_sustained_o5_requires_clear_reported_optical_gates(self):
+        healthy = dict(metrics(5, 0), loss_tx_inhibit=0,
+                       optical_init_errno=0, loss_gate_fault=0)
+        for key, new in [('loss_gate_fault', 1), ('optical_init_errno', -5),
+                         ('loss_tx_inhibit', 1), ('loss_gate_fault', None)]:
+            with self.subTest(key=key, new=new):
+                session = obs.Observation(4, 3, require_gate_health=True)
+                for now in (0, 2, 4):
+                    session.add(now, healthy, [])
+                self.assertTrue(session.report()['final_o5_sustained'])
+                bad = dict(healthy)
+                if new is None:
+                    del bad[key]
+                else:
+                    bad[key] = new
+                session.add(6, bad, [])
+                self.assertFalse(session.report()['final_o5_sustained'])
+                self.assertEqual(session.report()['final_observed_o5_s'], 0)
+
+    def test_fake_ok_mode_and_substituted_replies_are_independent(self):
+        session = obs.Observation(4, 3)
+        session.add(0, metrics(), [])
+        self.assertIsNone(session.report()['omci_fake_ok_disabled_at_all_samples'])
+        session = obs.Observation(4, 3)
+        for now in (0, 2):
+            session.add(now, dict(metrics(), omci_fake_ok_enabled=0), [])
+        got = session.report()
+        self.assertTrue(got['omci_fake_ok_disabled_at_all_samples'])
+        self.assertFalse(got['omci_fake_ok_replies_observed'])
+        session.add(4, dict(metrics(), omci_fake_ok_enabled=1), [])
+        self.assertFalse(session.report()['omci_fake_ok_disabled_at_all_samples'])
+        self.assertFalse(session.report()['omci_fake_ok_replies_observed'])
+        session.add(6, dict(metrics(), omci_fake_ok_enabled=0, omci_fake_ok_replies=1), [])
+        self.assertTrue(session.report()['omci_fake_ok_replies_observed'])
 
     def test_class_filter_excludes_instances_attributes_and_incomplete_totals(self):
         data=('ME 256 instance 17 (0x0011) source=native\n  attribute 1 value=PRIVATE\n'

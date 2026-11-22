@@ -29,9 +29,12 @@ def health(state=5, data=0, replies=0):
 
 
 class ObservationWindowTests(unittest.TestCase):
-    def run_window(self, samples, *, before=0, after=0, hold=4, duration=10, interval=2):
+    def run_window(self, samples, *, before=0, after=0, hold=4, duration=10, interval=2,
+                   first_fibre=False):
         clock = Clock()
-        args = SimpleNamespace(hold=hold, duration=duration, interval=interval)
+        args = SimpleNamespace(hold=hold, duration=duration, interval=interval,
+                               first_fibre=first_fibre)
+        self.messages = StringIO()
         inventories = iter([before, after])
         frames = iter(samples)
         self.result = {}
@@ -56,9 +59,45 @@ class ObservationWindowTests(unittest.TestCase):
 
         with patch.object(obs, 'time', clock), patch.object(obs, 'run', side_effect=remote), \
              patch.object(obs, 'pinned_connection', return_value=contextlib.nullcontext(None)), \
-             contextlib.redirect_stdout(StringIO()):
+             contextlib.redirect_stdout(self.messages):
             obs.observe(args, self.result)
         return self.result
+
+    def test_first_fibre_arms_at_disconnected_o1_with_confirmed_gates(self):
+        baseline = dict(health(1), loss_tx_inhibit=1, loss_gate_fault=0, optical_init_errno=0,
+                        hg1_identity_staged=1, dis_journal_idle=1, omci_fake_ok_enabled=0)
+        o5 = dict(baseline, onu_state=5, los=0, loss_tx_inhibit=0)
+        result = self.run_window([(0, baseline)]+[(0, o5)]*4, first_fibre=True)
+        self.assertIn('Observer armed', self.messages.getvalue())
+        self.assertTrue(result['first_fibre_readiness']['ready'])
+        self.assertTrue(result['final_o5_sustained'])
+        self.assertTrue(result['omci_fake_ok_disabled_at_all_samples'])
+
+    def test_first_fibre_refuses_to_arm_on_missing_or_unexpected_state(self):
+        baseline = dict(health(1), loss_tx_inhibit=1, loss_gate_fault=0, optical_init_errno=0,
+                        hg1_identity_staged=1, dis_journal_idle=1, omci_fake_ok_enabled=0)
+        cases = [('loss_gate_fault', 1), ('dis_journal_idle', 0), ('omci_fake_ok_enabled', 1),
+                 ('loss_tx_inhibit', 0), ('hg1_identity_staged', 0), ('dis_journal_idle', None),
+                 ('onu_state', 7), ('los', 0), ('activation_ready', 0)]
+        for key, bad in cases:
+            with self.subTest(key=key, bad=bad), self.assertRaises(RuntimeError):
+                sample = dict(baseline)
+                if bad is None:
+                    del sample[key]
+                else:
+                    sample[key] = bad
+                try:
+                    self.run_window([(0, sample)], first_fibre=True)
+                finally:
+                    self.assertNotIn('Observer armed', self.messages.getvalue())
+                    self.assertFalse(self.result['window_completed'])
+                    self.assertEqual(self.result['interruption_phase'], 'first_fibre_baseline')
+                    info = self.result['first_fibre_readiness']
+                    self.assertFalse(info['ready'])
+                    if bad is None:
+                        self.assertIn(key, info['missing'])
+                    else:
+                        self.assertEqual(info['unexpected'][key]['observed'], bad)
 
     def test_inventory_and_baseline_do_not_spend_the_armed_window(self):
         result = self.run_window([(3, health())] + [(0, health())] * 4, before=25, after=9, hold=8)

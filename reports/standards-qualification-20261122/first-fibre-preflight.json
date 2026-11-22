@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "scope": "Offline first-fibre controls and read-only pinned SSH on the disconnected r5 unit",
+  "observer_sha256": "08a3b4a8374bfedeff750930c7746d376efaf51060690d1d26c2bb608dfa298c",
+  "tests_passed": 29,
+  "positive_guard_and_gate_regressions": "offline fixtures",
+  "physical_driver": "r5",
+  "first_fibre_prompt_withheld": true,
+  "r5_first_fibre_readiness": {
+    "ready": false,
+    "missing": [
+      "dis_journal_idle",
+      "loss_gate_fault",
+      "loss_tx_inhibit",
+      "optical_init_errno"
+    ],
+    "unexpected": {
+      "omci_fake_ok_enabled": {
+        "expected": 0,
+        "observed": 1
+      }
+    }
+  },
+  "passive_capture_completed": true,
+  "passive_all_samples_disconnected_o1": true,
+  "fibre_connected": false,
+  "optical_transmit_power_measured": false,
+  "glm_go_parameters": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:30:16.179Z"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:30:16.508Z"
+    }
+  ]
+}

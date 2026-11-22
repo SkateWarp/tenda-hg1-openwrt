@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Observe GPON activation over SSH. Connect the fibre after the observer is armed.
+"""Observe GPON activation over SSH. Use --first-fibre before moving a live link.
 
 Run from a workstation with Paramiko installed and a previously verified host
 key in known_hosts. The JSON records counters, sampled ONU states, driver state
@@ -22,8 +22,18 @@ import time
 # Reduce at source. No register dumps, payloads, ME attributes, subscriber or
 # service identifiers cross SSH. These are the formats in the candidate driver.
 HEALTH_AWK = """
-$1 ~ /^(onu_state|los|o5_lost|driver_ready|activation_ready|init_error|nic_reset_pending|omci_fake_ok_replies):$/ && NF == 2 && $2 ~ /^-?[0-9]+$/ {
+$1 ~ /^(onu_state|los|o5_lost|driver_ready|activation_ready|init_error|nic_reset_pending|omci_fake_ok_replies|optical_init_errno|loss_gate_fault|loss_tx_inhibit|hg1_identity_staged):$/ && NF == 2 && $2 ~ /^-?[0-9]+$/ {
     sub(/:$/, "", $1); print $1, $2
+}"""
+# The pending enable/disable record also contains the subscriber serial.
+# Emit only the transaction state when the proc format is recognized.
+DIS_AWK = """
+$1 ~ /^[1-9][0-9]*$/ && length($1) <= 10 {
+    if (NF == 2 && ($2 == "idle" || $2 == "restore"))
+        print "dis_journal_idle", ($2 == "idle" ? 1 : 0);
+    else if (NF == 4 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 &&
+             ($3 == "enable" || $3 == "disable") && $4 ~ /^[0-9a-fA-F]+$/ && length($4) == 16)
+        print "dis_journal_idle", 0;
 }"""
 TIMING_AWK = """
 $1 ~ /^(o5_ms|omci_first_ms|data_ms)$/ && NF == 2 && $2 ~ /^[0-9]+$/ {print $1,$2}
@@ -105,9 +115,38 @@ NET_KEYS = ('rx_packets', 'tx_packets', 'rx_bytes', 'tx_bytes')
 HEALTH = {'onu_state', 'los', 'o5_lost', 'driver_ready', 'activation_ready', 'init_error',
           'nic_reset_pending', 'omci_fake_ok_replies'}
 TIMING = {'reply_attempts', 'o5_ms', 'omci_first_ms', 'data_ms'}
-METRICS = HEALTH | TIMING | set(NET_KEYS) | POLICY_METRICS | {'event_ring'}
+OPTICAL_GATES = ('optical_init_errno', 'loss_gate_fault', 'loss_tx_inhibit')
+EXTRA_HEALTH = {*OPTICAL_GATES, 'hg1_identity_staged', 'omci_fake_ok_enabled', 'dis_journal_idle'}
+BOOLEAN_HEALTH = EXTRA_HEALTH - {'optical_init_errno'}
+SIGNED_METRICS = {'los', 'init_error', 'optical_init_errno', 'policy_error'}
+METRICS = HEALTH | EXTRA_HEALTH | TIMING | set(NET_KEYS) | POLICY_METRICS | {'event_ring'}
+
+FIRST_FIBRE_BASELINE = {
+    'onu_state': 1,
+    'los': 1,
+    'driver_ready': 1,
+    'activation_ready': 1,
+    'hg1_identity_staged': 1,
+    'init_error': 0,
+    'optical_init_errno': 0,
+    'nic_reset_pending': 0,
+    'loss_gate_fault': 0,
+    'loss_tx_inhibit': 1,
+    'omci_fake_ok_enabled': 0,
+    'dis_journal_idle': 1,
+}
+
 SAMPLE = '\n'.join([
     awk(HEALTH_AWK, '/proc/gpon_health') + ' || exit 1',
+    """fake_ok=/sys/module/luna_gpon/parameters/onu_fake_ok
+    if test -r "$fake_ok" && read -r mode < "$fake_ok"; then
+        case "$mode" in
+            0|N) echo 'omci_fake_ok_enabled 0' ;;
+            1|Y) echo 'omci_fake_ok_enabled 1' ;;
+        esac
+    fi""",
+    'if test -r /proc/gpon_dis_state; then ' +
+    awk(DIS_AWK, '/proc/gpon_dis_state') + '; fi',
     'if test -r /proc/gpon_timing; then ' + awk(TIMING_AWK, '/proc/gpon_timing') + '; fi',
     'if test -r /proc/gpon_log; then ' + awk(EVENT_AWK, '/proc/gpon_log') +
     ' && echo event_ring 1; fi',
@@ -128,7 +167,8 @@ def sample(text):
         parts = line.split()
         if len(parts) == 2 and parts[0] in METRICS and re.fullmatch(r'-?[0-9]{1,20}', parts[1]):
             key, value = parts[0], int(parts[1])
-            if key in values or (key not in ('los', 'init_error', 'policy_error') and value < 0):
+            if (key in values or (key not in SIGNED_METRICS and value < 0)
+                    or (key in BOOLEAN_HEALTH and value not in (0, 1))):
                 raise ValueError('malformed metric')
             values[key] = value
         else:
@@ -190,9 +230,21 @@ def class_counts(status, text):
     }
 
 
+def first_fibre_readiness(metrics):
+    missing = sorted(FIRST_FIBRE_BASELINE.keys() - metrics.keys())
+    unexpected = {
+        name: {'expected': expected, 'observed': metrics[name]}
+        for name, expected in FIRST_FIBRE_BASELINE.items()
+        if name in metrics and metrics[name] != expected
+    }
+    return {'ready': not missing and not unexpected,
+            'missing': missing, 'unexpected': unexpected}
+
+
 class Observation:
-    def __init__(self, hold, max_gap):
+    def __init__(self, hold, max_gap, *, require_gate_health=False):
         self.hold, self.max_gap = hold, max_gap
+        self.require_gate_health = require_gate_health
         self.history, self.states, self.transitions = [], [], []
         self.seen = set()
         self.has_ring_baseline = False
@@ -219,9 +271,11 @@ class Observation:
             self.has_ring_baseline = True
         for stamp, before, after in new_events:
             self.transitions.append({'seen_s': now, 'driver_us': stamp, 'from': before, 'to': after})
+        unreported_gate = None if self.require_gate_health else 0
         valid_o5 = (state == 5 and values['los'] == 0 and values['driver_ready'] == 1
                     and values['activation_ready'] == 1 and values['init_error'] == 0
-                    and values['nic_reset_pending'] == 0)
+                    and values['nic_reset_pending'] == 0
+                    and all(values.get(key, unreported_gate) == 0 for key in OPTICAL_GATES))
         # The driver records each of these once per initialization. A changed
         # nonzero mark proves a new lifetime even when both loss counts are zero.
         marks = {key: values[key] for key in ('o5_ms', 'omci_first_ms', 'data_ms')
@@ -278,6 +332,13 @@ class Observation:
         else:
             new_install = None
         last_sustained = self.current >= self.hold if self.history else None
+        fake_ok_modes = {row['metrics'].get('omci_fake_ok_enabled') for row in self.history}
+        if 1 in fake_ok_modes:
+            fake_ok_disabled = False
+        elif fake_ok_modes == {0}:
+            fake_ok_disabled = True
+        else:
+            fake_ok_disabled = None
         return {
             'samples': self.history,
             'last_sample_s': self.history[-1]['s'] if self.history else None,
@@ -295,6 +356,8 @@ class Observation:
             'counter_increases': self.deltas,
             'counter_regressions': sorted(self.resets),
             'omci_reply_attempts_observed': increased('reply_attempts'),
+            'omci_fake_ok_disabled_at_all_samples': fake_ok_disabled,
+            'omci_fake_ok_replies_observed': increased('omci_fake_ok_replies'),
             'data_gem_install_mark_at_baseline': bool(baseline_mark) if baseline_mark is not None else None,
             'data_gem_install_mark_observed': new_install,
             'wan_netdev_downstream_frames_observed': increased('rx_packets'),
@@ -374,7 +437,8 @@ def run(client, command, timeout=18):
 
 def observe(args, result):
     max_gap = max(3, args.interval * 2.5)
-    observation = Observation(args.hold, max_gap)
+    first_fibre = getattr(args, 'first_fibre', False)
+    observation = Observation(args.hold, max_gap, require_gate_health=first_fibre)
     start = None
     window_complete = False
     endpoint_covered = None
@@ -391,8 +455,15 @@ def observe(args, result):
             start = time.monotonic()
             deadline = start + args.duration
             observation.add(0, values, ring)
+            if first_fibre:
+                phase = 'first_fibre_baseline'
+                result['first_fibre_readiness'] = first_fibre_readiness(values)
+                if not result['first_fibre_readiness']['ready']:
+                    raise RuntimeError('first-fibre baseline checks failed')
+                print('Observer armed. First-fibre baseline checks passed.', flush=True)
+            else:
+                print('Observer running. The first sample and class inventory have been read.', flush=True)
             phase = 'window'
-            print('Observer armed. The first sample and class inventory have been read.', flush=True)
             next_sample = start + args.interval
             while True:
                 time.sleep(max(0, min(deadline, next_sample) - time.monotonic()))
@@ -446,6 +517,8 @@ def main():
                    help='SSH private key; standard keys and the SSH agent are also tried')
     p.add_argument('--ask-password', action='store_true', help='Prompt for an SSH password')
     p.add_argument('--bind-address', help='Local source address for the management connection')
+    p.add_argument('--first-fibre', action='store_true',
+                   help='Check the disconnected optical state and effective strict OMCI mode before arming')
     p.add_argument('--output', required=True, type=Path, help='New private JSON file on the workstation')
     p.add_argument('--duration', type=int, default=240, help='Observation seconds, 10..1800')
     p.add_argument('--hold', type=int, default=60, help='Required consecutive O5 seconds')
@@ -464,7 +537,9 @@ def main():
             result['interruption_type']=type(e).__name__
         json.dump(result,dest,indent=2)
         dest.write('\n')
-    if 'interruption_type' in result:
+    if result.get('first_fibre_readiness', {}).get('ready') is False:
+        print('First-fibre checks failed. The report lists missing or unexpected readings.', file=sys.stderr)
+    elif 'interruption_type' in result:
         print('Observation interrupted (%s).' % result['interruption_type'], file=sys.stderr)
     else:
         print('Observation completed.')

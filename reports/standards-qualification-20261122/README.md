@@ -8,7 +8,7 @@ The r5 software remained in O5 after the test declared a loss of frame. The r6 p
 
 ## OMCI message format
 
-With the automatic version setting, the generic and Huawei profiles report `0x80` in ONU2-G class 257 attribute 2. The ZTE profile reports `0xA2`. Clause 9.1.2 lists the versions and their message formats. The tested parser implements the 48-byte baseline message with device identifier `0x0A`. The LuCI OMCC version selector changes the value the OLT reads from the MIB. The parser discards extended messages with identifier `0x0B`. The reported test results cover baseline transactions. [G.988 Amendment 2, printed pages 63–64](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
+With the automatic version setting, the generic and Huawei profiles report `0x80` in ONU2-G class 257 attribute 2. The ZTE profile reports `0xA2`, which clause 9.1.2 assigns to the baseline message set. The corresponding `0xB2` version adds the extended format. This attribute identifies the message version and format. The OLT discovers the supported entities separately. The tested parser implements the 48-byte baseline message with device identifier `0x0A`. The LuCI OMCC version selector changes the value the OLT reads from the MIB. The parser discards extended messages with identifier `0x0B`. The reported test results cover baseline transactions. [G.988 Amendment 2, printed pages 63–64](https://www.itu.int/rec/T-REC-G.988-202505-I!Amd2/en)
 
 ## Upstream traffic descriptors
 
