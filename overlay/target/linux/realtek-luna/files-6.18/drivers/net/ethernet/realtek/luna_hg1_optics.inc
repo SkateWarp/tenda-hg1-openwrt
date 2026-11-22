@@ -17,6 +17,15 @@ static void hg1_optics_recovery_started_locked(void);
 #define HG1_DDMI_RX_PER_POLL 4
 #define HG1_DDMI_WINDOW_MS 20000
 
+static bool hg1_ddmi_fast_reads;
+module_param(hg1_ddmi_fast_reads, bool, 0644);
+MODULE_PARM_DESC(hg1_ddmi_fast_reads, "Use standard-mode I2C for passive DDMI temperature reads");
+
+/* Keep the conservative speed after a fast transfer fails, including
+ * during any automatic cold recovery. Clearing this latch needs a reboot.
+ */
+static bool hg1_ddmi_fast_failed;
+
 enum hg1_optics_timeout_source {
 	HG1_TIMEOUT_UNCLASSIFIED,
 	HG1_TIMEOUT_OPERATION,
@@ -37,7 +46,9 @@ static struct {
 	unsigned long sampled[HG1_OPTICS_CHANNELS];
 	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
 	u64 deadline;
-	bool attempted, running;
+	u64 ddmi_temperature_ns, ddmi_temperature_reads, ddmi_fast_reads;
+	u64 ddmi_poll_ns;
+	bool attempted, running, ddmi_polling;
 	int error, retry_error;
 	u64 initial_power_deadline;
 	u64 tx_prepare_deadline;
@@ -192,11 +203,33 @@ static int hg1_optics_check_power_after_reset_locked(void *ctx)
 	}
 }
 
+static int hg1_optics_read_temperature(unsigned int reg)
+{
+	bool fast = READ_ONCE(hg1_ddmi_fast_reads) && !hg1_ddmi_fast_failed;
+	u64 started = ktime_get_ns();
+	int ret;
+
+	if (fast) {
+		ret = bosa_i2c_read_hg1_temperature(reg);
+		hg1_opt.ddmi_fast_reads++;
+		if (ret < 0)
+			hg1_ddmi_fast_failed = true;
+	} else {
+		ret = bosa_read_reg(reg);
+	}
+	hg1_opt.ddmi_temperature_reads++;
+	hg1_opt.ddmi_temperature_ns += ktime_get_ns() - started;
+	return ret;
+}
+
 static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
 {
 	int ret = hg1_optics_budget();
 	if (ret) return ret;
-	ret = bosa_read_reg(reg);
+	if (hg1_opt.ddmi_polling && reg >= 0x302 && reg <= 0x304)
+		ret = hg1_optics_read_temperature(reg);
+	else
+		ret = bosa_read_reg(reg);
 	if (ret < 0)
 		return ret == -ETIMEDOUT ? hg1_optics_timeout(HG1_TIMEOUT_I2C_READ, reg) : ret;
 	*value = ret;
@@ -625,6 +658,8 @@ static bool hg1_optics_service_locked(void)
 	/* Stock starts its DDMI worker while FSU is still pending. The cycle
 	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
 	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
+		u64 started;
+
 		/* Keep the existing per-poll deadline. A full RX measurement
 		 * includes sixty conversions and may span multiple polls.
 		 * Release the owner lock between slices so events can run. */
@@ -633,9 +668,13 @@ static bool hg1_optics_service_locked(void)
 		if (!hg1_opt.ddmi.active)
 			hg1_opt.ddmi_expires = jiffies + msecs_to_jiffies(HG1_DDMI_WINDOW_MS);
 		stage = "runtime supervision (DDMI)";
+		hg1_opt.ddmi_polling = true;
+		started = ktime_get_ns();
 		ret = hg1_seq_ddmi_step(&hg1_opt.sequence, hg1_opt.parameters,
 					sizeof(hg1_opt.parameters), &hg1_opt.ddmi,
 					HG1_DDMI_RX_PER_POLL, &sample);
+		hg1_opt.ddmi_polling = false;
+		hg1_opt.ddmi_poll_ns = ktime_get_ns() - started;
 		if (hg1_opt.sequence.error) {
 			ret = hg1_opt.sequence.error;
 			goto fail;
@@ -685,7 +724,13 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 		if (valid & BIT(i)) seq_printf(s, "%u", jiffies_to_msecs(jiffies - hg1_opt.sampled[i]));
 		else seq_puts(s, "null");
 	}
-	seq_puts(s, "],");
+	seq_printf(s, "],\"ddmi_i2c\":{\"fast_enabled\":%u,\"fast_failed\":%u,"
+		   "\"temperature_reads\":%llu,\"fast_reads\":%llu,"
+		   "\"temperature_ns\":%llu,\"poll_ns\":%llu},",
+		   READ_ONCE(hg1_ddmi_fast_reads) && !hg1_ddmi_fast_failed,
+		   hg1_ddmi_fast_failed, hg1_opt.ddmi_temperature_reads,
+		   hg1_opt.ddmi_fast_reads, hg1_opt.ddmi_temperature_ns,
+		   hg1_opt.ddmi_poll_ns);
 	hg1_optics_recovery_show_locked(s);
 	seq_puts(s, "}\n");
 	mutex_unlock(&bosa_lock);

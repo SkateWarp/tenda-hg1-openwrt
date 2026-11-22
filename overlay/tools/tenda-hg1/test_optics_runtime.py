@@ -24,8 +24,11 @@ class OpticsRuntimeTests(unittest.TestCase):
             flags=['-std=gnu11','-O1','-g','-ffunction-sections','-fdata-sections',
                    '-Wl,--gc-sections','-I'+str(tmp),'-I'+str(SRC),'-I'+str(ETH),'-I'+str(GPON)]
             owner=Path(os.environ.get('HG1_OPTICS_OWNER',str(ETH/'luna_hg1_optics.inc')))
-            if 'luna_hg1_recovery.inc' in owner.read_text():
+            owner_source = owner.read_text()
+            if 'luna_hg1_recovery.inc' in owner_source:
                 flags.append('-DHG1_OPTICAL_RECOVERY')
+            if 'hg1_ddmi_fast_reads' in owner_source:
+                flags.append('-DHG1_TEST_DDMI_TIMING')
             if os.environ.get('HG1_OPTICS_TRACE_OUTPUT'):
                 flags.append('-DHG1_OPTICS_TRACE_ONLY')
             sequence=os.environ.get('HG1_OPTICS_SEQUENCE',str(SRC/'hg1_optics_sequence.c'))

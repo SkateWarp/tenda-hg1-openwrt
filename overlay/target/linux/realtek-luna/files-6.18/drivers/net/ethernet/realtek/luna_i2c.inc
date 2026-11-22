@@ -2,6 +2,9 @@
 /* Luna I2C register transactions. Normal BOSA transfers hold bosa_lock.
  * See tools/tenda-hg1/I2C-RECOVERY.md for evidence and hardware limits. */
 #define I2C_XACT_SETTLE_US 600u
+/* Divide 31.25 MHz by 313 to stay within Standard-mode. */
+#define HG1_DDMI_I2C_DIVIDER 312u
+#define HG1_DDMI_I2C_SETTLE_US 350u
 
 /* A timed-out predecessor may still own the transfer registers. Route the
  * bus before waiting, then leave CONFIG/ADR/WD/CMD untouched until idle.
@@ -24,14 +27,14 @@ static int i2c_wait_idle(u32 ind_cmd, u32 *cmd_out)
 	return -EBUSY;
 }
 
-static int i2c_wait_done(u32 ind_cmd, u32 *cmd_out)
+static int i2c_wait_done(u32 ind_cmd, u32 *cmd_out, unsigned int settle_us)
 {
 	bool nacked = false;
 	int i;
 
 	/* sleep through the transfer: a 50 kHz read is ~0.8 ms, and spinning it
 	 * cost ~3% CPU on the 50 ms laser-maintenance loop */
-	usleep_range(I2C_XACT_SETTLE_US, I2C_XACT_SETTLE_US + 100);
+	usleep_range(settle_us, settle_us + 100);
 	/* Sample after the last delay as well; no extra delay is added. */
 	for (i = 0; i <= I2C_BUSY_POLL_MAX; i++) {
 		u32 cmd = sw_rd(ind_cmd);
@@ -48,7 +51,8 @@ static int i2c_wait_done(u32 ind_cmd, u32 *cmd_out)
 }
 
 
-static int bosa_i2c_read8(u8 slave, u8 reg)
+static int bosa_i2c_read8_timed(u8 slave, u8 reg, unsigned int divider,
+			       unsigned int settle_us)
 {
 	u32 cfg, pad_off = SOC_IO_MODE_EN;	/* per-chip: gpon_swc_map */
 	u32 bus_off = bosa_i2c_bus * I2C_BUS_STRIDE;
@@ -76,13 +80,13 @@ static int bosa_i2c_read8(u8 slave, u8 reg)
 		 (0x3u << I2C_CFG_AW_LSB) | (0x3u << I2C_CFG_DW_LSB) |
 		 (0x3ffu << I2C_CFG_CLKDIV_LSB));
 	cfg |= ((u32)(slave & 0x7f) << I2C_CFG_DEV_ID_LSB) |
-	       (I2C_CLKDIV_50K << I2C_CFG_CLKDIV_LSB);
+	       (divider << I2C_CFG_CLKDIV_LSB);
 	sw_wr(cfg_off, cfg);
 
 	sw_wr(ind_adr, reg);
 	sw_wr(ind_cmd, I2C_CMD_EN);			/* RW_EN=0 -> read */
 
-	ret = i2c_wait_done(ind_cmd, NULL);
+	ret = i2c_wait_done(ind_cmd, NULL, settle_us);
 	if (!ret)
 		ret = (int)(sw_rd(ind_rd) & 0xff);
 
@@ -94,6 +98,19 @@ restore_pad:
 	return ret;
 }
 
+
+static int bosa_i2c_read8(u8 slave, u8 reg)
+{
+	return bosa_i2c_read8_timed(slave, reg, I2C_CLKDIV_50K, I2C_XACT_SETTLE_US);
+}
+
+#ifdef CONFIG_LUNA_HG1_OPTICS
+static int bosa_i2c_read_hg1_temperature(unsigned int reg)
+{
+	return bosa_i2c_read8_timed(0x55, reg & 0xff, HG1_DDMI_I2C_DIVIDER,
+				   HG1_DDMI_I2C_SETTLE_US);
+}
+#endif
 
 static int i2c_rd_bus(int bus, u8 slave, u8 reg, u32 *cmd_out)
 {
@@ -122,7 +139,7 @@ static int i2c_rd_bus(int bus, u8 slave, u8 reg, u32 *cmd_out)
 	sw_wr(cfg_off, cfg);
 	sw_wr(ind_adr, reg);
 	sw_wr(ind_cmd, I2C_CMD_EN);				/* read */
-	ret = i2c_wait_done(ind_cmd, &cmd);
+	ret = i2c_wait_done(ind_cmd, &cmd, I2C_XACT_SETTLE_US);
 	if (!ret)
 		ret = (int)(sw_rd(ind_rd) & 0xff);
 	if (cmd_out)
@@ -156,7 +173,7 @@ static int bosa_i2c_write_raw(u8 slave, u8 reg, u8 val)
 	sw_wr(I2C_IND_WD + bus_off, val);
 	sw_wr(I2C_IND_CMD + bus_off, I2C_CMD_EN | I2C_CMD_RW_WR);
 
-	ret = i2c_wait_done(I2C_IND_CMD + bus_off, NULL);
+	ret = i2c_wait_done(I2C_IND_CMD + bus_off, NULL, I2C_XACT_SETTLE_US);
 
 restore_pad:
 	/* Reconnect the shared optical-SD pad so optic_los stays live (see

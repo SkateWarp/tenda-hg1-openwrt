@@ -22,6 +22,7 @@
 #define pr_info(...) ((void)0)
 #define timer_pending(timer) (*(timer))
 #define module_param_cb(...)
+#define module_param(...)
 #define MODULE_PARM_DESC(...)
 #define NSEC_PER_MSEC 1000000UL
 #define GPON_BWMAP_CTRL 0x200c
@@ -70,6 +71,10 @@ static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
 static unsigned event_reads;
 static unsigned rx_bus_delay_us;
+#ifdef HG1_TEST_DDMI_TIMING
+static unsigned fast_temperature_calls;
+static bool fast_temperature_timeout;
+#endif
 static void account_rx_bus_delay(void)
 {
  if (rx_bus_delay_us) {
@@ -174,6 +179,22 @@ static int bosa_read_reg(unsigned reg) {
  trace('R',reg,r?r:v);
  return r?r:v;
 }
+#ifdef HG1_TEST_DDMI_TIMING
+static int bosa_i2c_read_hg1_temperature(unsigned reg)
+{
+ assert(reg >= 0x302 && reg <= 0x304);
+ fast_temperature_calls++;
+ if (fast_temperature_timeout) return -ETIMEDOUT;
+ int ret = bosa_read_reg(reg);
+ if (rx_bus_delay_us) {
+  bus.elapsed -= rx_bus_delay_us / 2;
+  jiffies = (unsigned long)(bus.elapsed / 1000);
+ }
+ return ret;
+}
+
+#endif
+
 static int bosa_write_reg(unsigned reg,u8 value) {
  account_rx_bus_delay();
  trace('W',reg,value);
@@ -452,6 +473,10 @@ static void reset(unsigned fail) {
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
  event_reads=cold_sample_reads=cold_empty_mask=0;event_disable_level=-1;
  rx_bus_delay_us=0;
+#ifdef HG1_TEST_DDMI_TIMING
+ fast_temperature_calls=0;
+ hg1_ddmi_fast_reads=hg1_ddmi_fast_failed=fast_temperature_timeout=false;
+#endif
  gate_reads=gate_busy_remaining=gate_busy_polls=gate_waits=0;
  gate_commands=gate_sampling=gate_interval_count=0;
  gate_stuck=gate_last_busy=gate_shutdown_error=false;
@@ -536,6 +561,55 @@ static void test_rx_with_fibre(void)
  puts("RX signal fixture passed in fifteen polls with the same sixty-sample result.");
 #endif
 }
+
+#ifdef HG1_TEST_DDMI_TIMING
+static void test_ddmi_i2c_timing(void)
+{
+ u64 duration[2], worst_poll[2], temperature_time[2];
+ u32 power[2];
+ unsigned polls[2];
+
+ for (unsigned speed = 0; speed < 2; speed++) {
+  start_slow_signal();
+  hg1_ddmi_fast_reads = speed;
+  const u64 before = bus.elapsed;
+  worst_poll[speed] = 0;
+  for (polls[speed] = 0; !hg1_opt.ddm_cycles && polls[speed] < 20; polls[speed]++) {
+   assert(hg1_optics_service_locked() && hg1_opt.running && !hg1_opt.error);
+   if (hg1_opt.ddmi_poll_ns > worst_poll[speed]) worst_poll[speed] = hg1_opt.ddmi_poll_ns;
+   bus.elapsed += 50000;
+   jiffies = (unsigned long)(bus.elapsed / 1000);
+  }
+  duration[speed] = bus.elapsed - before;
+  power[speed] = hg1_opt.sample.rx_power;
+  temperature_time[speed] = hg1_opt.ddmi_temperature_ns;
+  assert(hg1_opt.ddmi_temperature_reads >= 60 * 28);
+  assert(hg1_opt.ddmi_fast_reads == (speed ? hg1_opt.ddmi_temperature_reads : 0));
+  assert(hg1_opt.ddm_cycles == 1 && !hg1_opt.ddmi_polling);
+  assert(!hg1_optics_stop_locked(0));
+ }
+ assert(polls[0] == 15 && polls[1] == 15 && power[0] == power[1] && power[0]);
+ assert(duration[1] < duration[0] && worst_poll[1] < worst_poll[0]);
+ assert(temperature_time[1] < temperature_time[0]);
+
+ start_slow_signal();
+ hg1_ddmi_fast_reads = fast_temperature_timeout = true;
+ assert(!hg1_optics_service_locked());
+ assert(hg1_opt.error == -ETIMEDOUT && hg1_opt.timeout_source == HG1_TIMEOUT_I2C_READ);
+ assert(hg1_ddmi_fast_failed && fast_temperature_calls == 1 && !hg1_opt.ddmi_polling);
+ assert(!hg1_opt.running && !hg1_optics_valid() && power_level && disable_level);
+ reset(0);
+ hg1_ddmi_fast_reads = hg1_ddmi_fast_failed = true;
+ assert(!hg1_optics_start_locked() && hg1_optics_service_locked());
+ assert(hg1_opt.ddm_cycles == 1 && !fast_temperature_calls && hg1_optics_valid());
+#ifndef HG1_RUNTIME_MIPS
+ printf("DDMI clock A/B: elapsed %llu -> %llu us, max poll %llu -> %llu us, same RX.\n",
+        (unsigned long long)duration[0], (unsigned long long)duration[1],
+        (unsigned long long)(worst_poll[0] / 1000), (unsigned long long)(worst_poll[1] / 1000));
+#endif
+}
+
+#endif
 
 /* A transient callback EAGAIN is distinct from a non-poisoning ADC/ERC wait. */
 static void test_runtime_again(void)
@@ -1165,6 +1239,9 @@ int main(void) {
  assert(hg1_opt.running && capture_writes==3 && hg1_opt.bandwidth_cycles==1);
  test_runtime_again();
  test_rx_with_fibre();
+#ifdef HG1_TEST_DDMI_TIMING
+ test_ddmi_i2c_timing();
+#endif
 #ifdef HG1_OPTICAL_RECOVERY
  test_runtime_recovery();
  test_recovery_worker();

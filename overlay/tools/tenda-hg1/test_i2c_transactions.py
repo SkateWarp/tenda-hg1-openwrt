@@ -21,6 +21,9 @@ class I2cTransactions(unittest.TestCase):
             self.assertIn('#include "luna_i2c.inc"', source)
             source += '\n' + include.read_text()
         names = ['i2c_wait_done', 'bosa_i2c_read8', 'bosa_i2c_write_raw', 'i2c_rd_bus']
+        timed = 'static int bosa_i2c_read_hg1_temperature(' in source
+        if timed:
+            names[1:1] = ['bosa_i2c_read8_timed', 'bosa_i2c_read_hg1_temperature']
         if 'static int i2c_wait_idle(' in source:
             names.insert(0, 'i2c_wait_idle')
         functions = []
@@ -28,18 +31,21 @@ class I2cTransactions(unittest.TestCase):
             start = source.index('static int ' + name + '(')
             end = source.index('\n}\n', start) + 3
             functions.append(source[start:end])
-        settle = re.search(r'^#define I2C_XACT_SETTLE_US\s+[^\n]+', source, re.M)
-        self.assertIsNotNone(settle)
+        timing = re.findall(r'^#define (?:I2C_XACT_SETTLE_US|HG1_DDMI_I2C_\w+)[ \t]+[^\n]+',
+                            source, re.M)
+        self.assertEqual(len(timing), 3 if timed else 1)
         registers = (SOURCE / 'luna_gpon_regs.h').read_text()
         start = registers.index('#define I2C_CONFIG0')
         end = registers.index('\n', registers.index('#define I2C_BUSY_POLL_MAX', start))
         with tempfile.TemporaryDirectory(prefix='hg1-i2c-') as name:
             tmp = Path(name)
             (tmp / 'i2c_registers.inc').write_text(registers[start:end])
-            (tmp / 'i2c_driver.inc').write_text(settle.group() + '\n' + '\n'.join(functions))
+            (tmp / 'i2c_driver.inc').write_text('\n'.join(timing + functions))
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                      '-Wno-unused-parameter', '-ffunction-sections', '-fdata-sections',
                      '-Wl,--gc-sections', '-I' + str(tmp)]
+            if timed:
+                flags.append('-DHG1_TEST_DDMI_TIMING')
             if os.environ.get('HG1_I2C_PENDING_FIRST') == '1':
                 flags.append('-DHG1_I2C_PENDING_FIRST')
             c = str(ROOT / 'tools/tenda-hg1/i2c_transaction_test.c')

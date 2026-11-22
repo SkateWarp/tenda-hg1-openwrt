@@ -112,6 +112,16 @@ static void udelay(unsigned delay)
 }
 #include "i2c_driver.inc"
 
+/* Earlier driver inputs have no separate timing argument. */
+static int wait_done(u32 command, u32 *status)
+{
+#ifdef HG1_TEST_DDMI_TIMING
+    return i2c_wait_done(command, status, I2C_XACT_SETTLE_US);
+#else
+    return i2c_wait_done(command, status);
+#endif
+}
+
 static void reset(unsigned bus,bool restore)
 {
     memset(controllers,0,sizeof(controllers));
@@ -143,14 +153,14 @@ static void final_window(void)
         reset(bus,false);pad_value|=BIT(pad_base+bus);
         struct controller *c=&controllers[bus];u32 last=~0u;
         arm(c,finish[n]);
-        CHECK(!i2c_wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last));
+        CHECK(!wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last));
         CHECK(!(last&(I2C_CMD_EN|I2C_CMD_BUSY)) && !c->active);
         CHECK(delayed_us<=10000 && settled_us==600 && c->completed==1);
     }
     for(unsigned bus=0;bus<2;bus++) {
         reset(bus,false);pad_value|=BIT(pad_base+bus);
         struct controller *c=&controllers[bus];u32 last=0;
-        arm(c,10601);CHECK(i2c_wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last)==-ETIMEDOUT);
+        arm(c,10601);CHECK(wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last)==-ETIMEDOUT);
         CHECK(c->active && delayed_us==10000 && settled_us==600);
         CHECK(last&(I2C_CMD_EN|I2C_CMD_BUSY));
     }
@@ -233,7 +243,7 @@ static void nack_history(void)
         reset(bus,false);pad_value|=BIT(pad_base+bus);
         struct controller *c=&controllers[bus];u32 last=~0u;
         arm(c,10600);c->nack_sample=sample;
-        CHECK(i2c_wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last)==-EIO);
+        CHECK(wait_done(I2C_IND_CMD+bus*I2C_BUS_STRIDE,&last)==-EIO);
         CHECK(!c->active && c->completed==1 && delayed_us==10000);
         CHECK(last==(sample==1000?I2C_CMD_NACK:0));
     }
@@ -263,6 +273,34 @@ static void routing_and_independence(void)
         CHECK(!mode_changes && pad_value==original_pad);
     }
 }
+#ifdef HG1_TEST_DDMI_TIMING
+static void hg1_temperature_timing(void)
+{
+    const unsigned durations[] = {360, 360, 10350, 10351};
+    const int expect[] = {0x7b, -EIO, 0x7b, -ETIMEDOUT};
+
+    for (unsigned i = 0; i < sizeof(durations) / sizeof(durations[0]); i++) {
+        reset(1, false);
+        pad_value = original_pad = 0x01024040;
+        hg1_mode = true;
+        struct controller *c = &controllers[1];
+
+        c->finish_after = durations[i];
+        if (i == 1)
+            c->nack_sample = 0;
+        CHECK(bosa_i2c_read_hg1_temperature(0x302) == expect[i]);
+        CHECK((c->cfg & 0x3ff) == HG1_DDMI_I2C_DIVIDER);
+        CHECK(((c->cfg >> I2C_CFG_DEV_ID_LSB) & 0x7f) == 0x55);
+        CHECK(c->adr == 2 && c->submissions == 1 && !c->overlap && !mode_changes);
+        CHECK(settled_us == HG1_DDMI_I2C_SETTLE_US && delayed_us <= 10000);
+        if (i == 3) {
+            CHECK(c->active && bosa_i2c_read8(0x55, 3) == 0x7b);
+            CHECK(c->submissions == 2 && c->start_at >= 10351 && !c->overlap);
+            CHECK((c->cfg & 0x3ff) == I2C_CLKDIV_50K);
+        }
+    }
+}
+#endif
 static void number(unsigned n)
 {
     char text[16];unsigned i=sizeof(text)-1;text[i]=0;
@@ -277,6 +315,9 @@ int main(void)
     final_window();pending_fence();
 #endif
     predecessor_boundaries();transactions();nack_history();routing_and_independence();
+#ifdef HG1_TEST_DDMI_TIMING
+    hg1_temperature_timing();
+#endif
     puts("I2C production transactions: PASS; assertions / scenarios:");
     number(assertions);number(cases);return 0;
 }
