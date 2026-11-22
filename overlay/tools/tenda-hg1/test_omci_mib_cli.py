@@ -60,6 +60,16 @@ class MibProfileTest(unittest.TestCase):
         self.cli('reload')
         self.assertEqual(device.read_bytes()[-1:], b'\x0d')
 
+    def test_meter_type_override_is_local_and_reversible(self):
+        self.cli('set', '280', '5', '8', '02')
+        self.assertEqual(self.cli('list'), 'set 280 5 8 02\n')
+        device = self.config.parent / 'unavailable-device'
+        device.touch()
+        self.cli('reload')
+        self.assertEqual(device.read_bytes()[-1:], b'\x02')
+        self.cli('revert', '280', '5', '8')
+        self.assertEqual(self.cli('list'), '')
+
     def test_invalid_updates_keep_saved_bytes(self):
         self.cli('set', '256', '0', '1', '54455354')
         saved = self.config.read_bytes()

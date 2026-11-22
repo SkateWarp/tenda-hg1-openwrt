@@ -191,8 +191,111 @@ static void chain(bool auxiliary, bool veip)
     rates(queue, 0, 201);
 }
 
+static unsigned int upload_count(void)
+{
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    return be16(response + 8);
+}
+
+static void check_uploaded_meter(unsigned int original_count, u8 type)
+{
+    CHECK(upload_count() == original_count + 1);
+    message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
+    omci_put_be16(request + 8, original_count);
+    exchange();
+    CHECK(be16(response + 8) == 280 && be16(response + 10) == 5);
+    CHECK(be16(response + 12) == 0xff00 && response[14 + 19] == type);
+}
+
+static void meter_attribute_access(void)
+{
+    const u16 type = OMCI_ATTR_BIT(8), scale = OMCI_ATTR_BIT(9);
+    const u8 replacement = 2;
+    u8 body[20] = {0}, mds;
+    unsigned int initial;
+    static union {
+        struct gpon_mib_profile profile;
+        u8 storage[sizeof(struct gpon_mib_profile) + 1];
+    } local;
+
+    reset();
+    onu.mds_adapt = false;
+    CHECK(!onu.id.fake_ok);
+    initial = upload_count();
+    body[19] = 1;
+    create(280, 5, body, sizeof(body));
+    mds = onu.mds;
+    get(280, 5, type);
+    CHECK(be16(response + 9) == type && response[11] == 1);
+    check_uploaded_meter(initial, 1);
+
+    /* Type is readable and set on creation. A standalone Set cannot
+     * modify the field or change the data-sync counter. */
+    set(280, 5, type, &replacement, 1, OMCI_RC_ATTR_FAILED);
+    CHECK(!be16(response + 9) && be16(response + 11) == type);
+    CHECK(onu.mds == mds && onu.store_n == 1);
+    get(280, 5, type);
+    CHECK(response[11] == 1);
+    check_uploaded_meter(initial, 1);
+
+    set(280, 5, scale, &replacement, 1, OMCI_RC_ATTR_FAILED);
+    CHECK(be16(response + 9) == scale && !be16(response + 11));
+    message(OMCI_MT_GET, 280, 5);
+    omci_put_be16(request + 8, scale);
+    exchange();
+    CHECK(response[8] == OMCI_RC_ATTR_FAILED && !be16(response + 9));
+    CHECK(be16(response + 36) == scale && !be16(response + 38));
+
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "1"));
+    message(OMCI_MT_SET, 280, 5);
+    omci_put_be16(request + 8, type);
+    request[10] = replacement;
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(!be16(response + 9) && !be16(response + 11) && onu.fake_ok_replies == 1);
+    message(OMCI_MT_GET, 280, 5);
+    omci_put_be16(request + 8, scale);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && !be16(response + 9) && !be16(response + 36));
+    CHECK(onu.fake_ok_replies == 2 && onu.mds == mds && onu.store_n == 1);
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "0"));
+
+    /* A deliberately installed local rule changes the effective MIB view.
+     * Removing it exposes the original data created by the OLT. */
+    local.profile.version = GPON_MIB_ABI_VERSION;
+    local.profile.count = local.profile.data_size = 1;
+    local.profile.rules[0] = (struct gpon_mib_rule) {
+        .class_id = 280, .instance = 5, .attribute = 8, .action = GPON_MIB_VALUE, .length = 1
+    };
+    local.profile.data[0] = replacement;
+    CHECK(omci_mib_profile_valid(&local.profile, sizeof(local.profile) + 1));
+    onu.mib_profile = &local.profile;
+    get(280, 5, type);
+    CHECK(response[11] == replacement);
+    /* Upload keeps the other seven native attributes in their original
+     * row and returns a separate row for the overridden scalar. */
+    CHECK(upload_count() == initial + 2);
+    message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
+    omci_put_be16(request + 8, initial);
+    exchange();
+    CHECK(be16(response + 8) == 280 && be16(response + 10) == 5);
+    CHECK(be16(response + 12) == 0xfe00);
+    message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
+    omci_put_be16(request + 8, initial + 1);
+    exchange();
+    CHECK(be16(response + 8) == 280 && be16(response + 10) == 5);
+    CHECK(be16(response + 12) == type && response[14] == replacement);
+    onu.mib_profile = NULL;
+    get(280, 5, type);
+    CHECK(response[11] == 1);
+    check_uploaded_meter(initial, 1);
+    CHECK(onu.mds == mds && onu.store_n == 1);
+}
+
 int main(void)
 {
+    meter_attribute_access();
     for (unsigned int aux = 0; aux < 2; aux++)
         for (unsigned int veip = 0; veip < 2; veip++)
             chain(aux, veip);

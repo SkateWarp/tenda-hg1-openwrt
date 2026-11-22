@@ -1,0 +1,60 @@
+{
+  "outcome": "PASS",
+  "predecessor": "efe6e2f5c012797da455c83c8790dd1ce17339ba",
+  "scope": "Baseline OMCI responder and local CLI. Host and emulated MIPS. No optical hardware or vendor OLT.",
+  "source_sha256": {
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c": "ca3d0eb378e03d91e11caad93c9f9eb924149418df9f6d855ca07c95a3b04bc5",
+    "omci_meter_test.c": "b5b60eef83fa0874ff626a531bddf42b2c844e2953a70e83af1b8b5563df858b",
+    "test_omci_mib_cli.py": "4f3457cee822d2c819483d353bda4740b763221c74898a5be44e765809dc9578"
+  },
+  "negative_control": {
+    "architectures": [
+      "x86-64 ASan/UBSan",
+      "qemu-mips 4Kc"
+    ],
+    "class": 280,
+    "instance": 5,
+    "operation": "Set",
+    "request_mask": "0x0100",
+    "old_response_result": 0,
+    "expected_result": 9
+  },
+  "native_and_mips": {
+    "combined_meter_fixture_assertions_each": 8591,
+    "combined_meter_fixture_checked_exchanges_each": 80,
+    "service_graph_exchanges_each": 5448
+  },
+  "responses_with_factory_defaults": {
+    "create_value": 1,
+    "get_meter_type": 1,
+    "set_type_result": 9,
+    "set_type_unsupported_mask": "0x0000",
+    "set_type_failed_mask": "0x0100",
+    "set_scale_result": 9,
+    "set_scale_unsupported_mask": "0x0080",
+    "get_scale_result": 9,
+    "get_scale_unsupported_mask": "0x0080",
+    "upload_class": 280,
+    "upload_instance": 5,
+    "upload_mask": "0xff00",
+    "data_sync_unchanged": true,
+    "same_single_stored_instance": true
+  },
+  "fake_ok_opt_in": {
+    "set_type_result": 0,
+    "set_type_accepted_by_engine": false,
+    "get_scale_result": 0,
+    "get_scale_returned_mask": "0x0000",
+    "responses_rewritten": 2,
+    "data_sync_unchanged": true
+  },
+  "deliberate_local_override": {
+    "effective_get_type": 2,
+    "native_upload_attributes": "0xfe00",
+    "override_upload_attributes": "0x0100",
+    "reverted_get_type": 1,
+    "standard_upload_restored": true,
+    "native_cli_save_reopen_load_and_revert": "pass"
+  },
+  "extended_omci": "Baseline-only implementation. Device identifier 0x0b has no operation handler. Extended operation support remains outside this result."
+}

@@ -1125,7 +1125,7 @@ index 6b22621688fd3a420434b67f908768e29454430a..167f0e32745a089c5a9263eae6c3e6c4
  #define OMCI_RC_PARAM_ERROR	0x03
  #define OMCI_RC_UNKNOWN_ME	0x04
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
-index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..2d03a45d4560ccd53d452b63ac28ba2ef6829766 100644
+index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..c67e61e0c25435fabe24304754d3c75ba8a37bef 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
 @@ -7,6 +7,8 @@
@@ -1241,6 +1241,15 @@ index 83a0f9eefcc935d428197d8f8673e4bf23f2a793..2d03a45d4560ccd53d452b63ac28ba2e
  					/* #8  DSCP -> P-bit map   DscpToPbitMapping */
  
  	/* ---- ME 131 OLT-G: what the OLT writes, stock's values until it does */
+@@ -846,7 +895,7 @@ static const struct omci_attr omci_attrs[] = {
+ 	A_ST(280, 5, 1, 16, 7),		/* #5  colour mode         ColourMode */
+ 	A_ST(280, 6, 1, 17, 7),		/* #6  ingress colour mark IngressColourMarking */
+ 	A_ST(280, 7, 1, 18, 7),		/* #7  egress colour mark  EgressColourMarking */
+-	A_ST(280, 8, 1, 19, 7),		/* #8  meter type          MeterType */
++	A_ST(280, 8, 1, 19, 5),		/* #8  meter type          MeterType */
+ 
+ 	/* ME 281 multicast GEM interworking termination point ...
+ 	 * dev/MEASURED-gpon_omci_me.c.md sec 21. */
 @@ -864,13 +913,13 @@ static const struct omci_attr omci_attrs[] = {
  					/* #10 IPv6 multicast addr IPv6MCastAddrTable */
  

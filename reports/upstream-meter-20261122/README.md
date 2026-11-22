@@ -16,3 +16,9 @@ From the prepared OpenWrt tree, run the following command.
 cd tools/tenda-hg1
 python3 -m unittest test_omci_services.OmciServiceTests.test_upstream_meter_application
 ```
+
+## Who can change the meter type
+
+G.988 defines traffic descriptor attribute 8 as readable and set by the OLT at creation. A subsequent standalone Set for that attribute must fail. The previous descriptor also granted write access, allowing the OLT to change the byte after Create. The corrected descriptor retains the Create and Get permissions. A Set for attribute 8 now returns result 9 with failed-attribute mask `0x0100`. Its stored value, MIB Data Sync counter and upload inventory stay the same. Attribute 9, the optional information rate scale factor, is absent from the native descriptor and returns the unsupported mask `0x0080`. [ITU-T G.988 (2022), Amendment 2, clause 9.2.12](https://www.itu.int/rec/dologin_pub.asp?id=T-REC-G.988-202505-I%21Amd2%21PDF-E&lang=e&type=items)
+
+The operator can still use the local CLI to override how attribute 8 appears in Get and MIB Upload. Reverting that rule exposes the OLT's original Create value. A separate test enables Fake OK, requests a forbidden write and checks that the apparent success leaves the managed entity and its data-sync counter intact. The protocol responder handles baseline OMCI. Extended frames have no handler in this engine. Changing the attribute access flags makes no change to packet marking or physical metering. [Attribute access results](attribute-access.json)
