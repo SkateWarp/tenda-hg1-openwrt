@@ -458,6 +458,212 @@ static void mixed_endpoint_wire(void)
     cases++;
 }
 
+static void filter_create_limits(void)
+{
+    const u16 operation = OMCI_ATTR_BIT(2), count = OMCI_ATTR_BIT(3);
+    u8 body[26] = {0}, mds = onu.mds;
+
+    /* Baseline frames are padded. Exercise missing SBC octets at the storage boundary. */
+    CHECK(gpon_vlan_filter_sbc_invalid(NULL, 26) == 0xe000);
+    CHECK(gpon_vlan_filter_sbc_invalid(body, 23) == 0xe000);
+    CHECK(gpon_vlan_filter_sbc_invalid(body, 24) == (operation | count));
+    CHECK(gpon_vlan_filter_sbc_invalid(body, 25) == count);
+    body[24] = 0x22;
+    CHECK(gpon_vlan_filter_sbc_invalid(body, 25) == (operation | count));
+    create_result(84, 90, body, sizeof(body), OMCI_RC_PARAM_ERROR);
+    CHECK(be16(response + 9) == operation);
+    body[25] = 13;
+    create_result(84, 90, body, sizeof(body), OMCI_RC_PARAM_ERROR);
+    CHECK(be16(response + 9) == (operation | count));
+    body[24] = 0x21;
+    create_result(84, 90, body, sizeof(body), OMCI_RC_PARAM_ERROR);
+    CHECK(be16(response + 9) == count);
+    CHECK(!omci_inst_exists(&onu, 84, 90) && onu.mds == mds);
+    CHECK(!omci_store_create(&onu, 84, 90, body, sizeof(body)));
+    CHECK(!omci_store_create(&onu, 84, 90, body, sizeof(body) - 1));
+    CHECK(!omci_inst_exists(&onu, 84, 90));
+    body[25] = 12;
+    create(84, 90, body, sizeof(body));
+    get(84, 90, operation | count);
+    CHECK(response[11] == 0x21 && response[12] == 12);
+    del(84, 90);
+    memset(body, 0, sizeof(body));
+    create(84, 90, body, sizeof(body));
+    get(84, 90, operation | count);
+    CHECK(response[11] == 0 && response[12] == 0);
+    del(84, 90);
+}
+
+static void filter_reject_set(u16 inst)
+{
+    const u16 list = OMCI_ATTR_BIT(1), operation = OMCI_ATTR_BIT(2), count = OMCI_ATTR_BIT(3);
+    u8 original[24], changed[26] = {0}, mds = onu.mds;
+
+    get(84, inst, list);
+    memcpy(original, response + 11, sizeof(original));
+    changed[24] = 0x22;
+    changed[25] = 13;
+    set(84, inst, operation, changed + 24, 1, OMCI_RC_ATTR_FAILED);
+    CHECK(be16(response + 9) == 0 && be16(response + 11) == operation);
+    set(84, inst, count, changed + 25, 1, OMCI_RC_ATTR_FAILED);
+    CHECK(be16(response + 9) == 0 && be16(response + 11) == count);
+
+    /* Only the count is invalid. All three requested attributes stay unapplied,
+     * so the failed mask includes the otherwise valid list and operation. */
+    changed[24] = 0;
+    set(84, inst, list | operation | count, changed, sizeof(changed), OMCI_RC_ATTR_FAILED);
+    CHECK(be16(response + 9) == 0 && be16(response + 11) == (list | operation | count));
+    get(84, inst, list);
+    CHECK(!memcmp(original, response + 11, sizeof(original)));
+    get(84, inst, operation | count);
+    CHECK(response[11] == 0x10 && response[12] == 1 && onu.mds == mds);
+}
+
+static void filter_create_attached(void)
+{
+    struct omci_packet_decision decision;
+    const u16 local_tci = (5u << 13) | 100, network_tci = (5u << 13) | 500;
+    u8 body[26] = {0}, bytes[64];
+
+    /* Replace the old VID-only filter with a full-TCI allow-list on the ANI
+     * bridge port. Only the twelfth entry matches. No Set follows Create. */
+    del(84, 1);
+    omci_put_be16(body + 22, network_tci);
+    body[24] = 0x21;
+    body[25] = 12;
+    create(84, 1, body, sizeof(body));
+    CHECK(luna_packet_compile(requested, 64) == 2 && luna_packet_publish());
+    frame(bytes, 100);
+    CHECK(!luna_gpon_packet_prepare(bytes, 64, false, 0, &decision));
+    frame(bytes, 500);
+    CHECK(!luna_gpon_packet_prepare(bytes, 64, true, 500, &decision));
+    frame(bytes, local_tci);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, false, 0, &decision) &&
+          decision.flow == 1 && decision.packet.tag[0].tci == network_tci);
+    frame(bytes, network_tci);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, true, 500, &decision) &&
+          decision.flow == 1 && decision.packet.tag[0].tci == local_tci);
+    frame(bytes, 600);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, true, 600, &decision) &&
+          decision.flow == 4 && decision.packet.tag[0].tci == 200);
+}
+
+static void filter_last_entry(void)
+{
+    const u16 list = OMCI_ATTR_BIT(1), operation = OMCI_ATTR_BIT(2), count = OMCI_ATTR_BIT(3);
+    struct omci_packet_decision decision;
+    u8 values[24] = {0}, bytes[64], value = 0;
+
+    /* VEIP has an empty allow-list. Its independent PPTP route stays active. */
+    set(84, 1, count, &value, 1, OMCI_RC_OK);
+    CHECK(luna_packet_compile(requested, 64) == 2 && luna_packet_publish());
+    frame(bytes, 100);
+    CHECK(!luna_gpon_packet_prepare(bytes, 64, false, 0, &decision));
+    frame(bytes, 200);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, false, 0, &decision) && decision.flow == 4);
+
+    /* The list, forward operation and count may be changed independently. */
+    omci_put_be16(values + 22, 500);
+    set(84, 1, list, values, sizeof(values), OMCI_RC_OK);
+    value = 0x21;
+    set(84, 1, operation, &value, 1, OMCI_RC_OK);
+    value = 12;
+    set(84, 1, count, &value, 1, OMCI_RC_OK);
+    get(84, 1, list);
+    CHECK(!memcmp(response + 11, values, sizeof(values)));
+    get(84, 1, operation | count);
+    CHECK(response[11] == 0x21 && response[12] == 12);
+    CHECK(luna_packet_compile(requested, 64) == 2 && luna_packet_publish());
+    frame(bytes, 100);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, false, 0, &decision) &&
+          decision.flow == 1 && decision.packet.tag[0].tci == 500);
+    frame(bytes, 500);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, true, 500, &decision) &&
+          decision.flow == 1 && decision.packet.tag[0].tci == 100);
+}
+
+static void filter_fake_ok(void)
+{
+    const u16 cls = OMCI_ME_VLAN_TAG_FILTER, count = OMCI_ATTR_BIT(3);
+    struct omci_packet_decision veip, pptp;
+    u8 bytes[64], mds = onu.mds;
+    unsigned int replies = onu.fake_ok_replies;
+
+    frame(bytes, 100);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, false, 0, &veip));
+    frame(bytes, 600);
+    CHECK(luna_gpon_packet_prepare(bytes, 64, true, 600, &pptp));
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "1"));
+    message(OMCI_MT_CREATE, cls, 90);
+    request[8 + 24] = 0x22;
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && !be16(response + 9));
+    CHECK(accepted.kind == OMCI_ACCEPT_NONE && !omci_inst_exists(&onu, cls, 90));
+
+    message(OMCI_MT_SET, cls, 1);
+    omci_put_be16(request + 8, count);
+    request[10] = 13;
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && !be16(response + 9) && !be16(response + 11));
+    CHECK(accepted.kind == OMCI_ACCEPT_NONE && onu.mds == mds);
+    exchange();
+    CHECK(response[8] == OMCI_RC_OK && accepted.kind == OMCI_ACCEPT_NONE);
+    CHECK(onu.fake_ok_replies == replies + 2 && onu.mds == mds);
+    get(cls, 1, count);
+    CHECK(response[11] == 1);
+    CHECK(luna_packet_compile(requested, 64) == 2 && luna_packet_publish());
+    CHECK(luna_gpon_packet_validate(&veip) && luna_gpon_packet_validate(&pptp));
+    CHECK(veip.packet.tag[0].tci == 500 && pptp.packet.tag[0].tci == 200);
+    CHECK(omci_id_set_str(&onu.id, OMCI_ID_FAKE_OK, "0"));
+}
+
+static void filter_profile_lifetime(void)
+{
+    static union {
+        struct gpon_mib_profile profile;
+        u8 bytes[sizeof(struct gpon_mib_profile) + 1];
+    } local;
+    struct gpon_mib_profile *profile = &local.profile;
+    const u16 cls = OMCI_ME_VLAN_TAG_FILTER, count = OMCI_ATTR_BIT(3);
+    const u8 serial[8] = "TEST0000";
+    u8 native[26] = {0};
+
+    fresh(true);
+    /* Reproduce the old store with an invalid count. A fresh MIB drops it. */
+    native[25] = 13;
+    CHECK(omci_store_put(&onu, cls, 1, native, sizeof(native)));
+    CHECK(!luna_packet_compile(requested, 64) && luna_packet_error == -EOPNOTSUPP);
+    profile->version = GPON_MIB_ABI_VERSION;
+    profile->count = 1;
+    profile->data_size = 1;
+    profile->rules[0] = (struct gpon_mib_rule){
+        .class_id = cls, .instance = 1, .attribute = 3, .action = GPON_MIB_VALUE, .length = 1
+    };
+    profile->data[0] = 13;
+    CHECK(omci_mib_profile_valid(profile, sizeof(*profile) + 1));
+    onu.mib_profile = profile;
+    omci_onu_reinit(&onu, serial, 0);
+    CHECK(!omci_store_find(&onu, cls, 1) && onu.mib_profile == profile);
+
+    /* An attribute-only override can be reported again once the OLT creates
+     * a native instance. The native filter still uses its provisioned count. */
+    CHECK(!omci_inst_exists(&onu, cls, 1));
+    bridge(1);
+    ctp(1, 500, 0x8001, 3);
+    iw(266, 1, 1, 1, 1);
+    port(1, 1, 5, 1);
+    port(2, 1, 11, OMCI_VEIP_INST);
+    filter(1, 500, 0x10);
+    get(cls, 1, count);
+    CHECK(response[11] == 13);
+    CHECK(omci_store_find(&onu, cls, 1)->body[25] == 1);
+    policy_build();
+    CHECK(policy.filters == 1 && policy.filter[0].filter.n == 1);
+    onu.mib_profile = NULL;
+    get(cls, 1, count);
+    CHECK(response[11] == 1);
+}
+
 static void mixed_endpoint_routed(void)
 {
     const u16 branches[8] = {2,2,2,2,2,2,2,2};
@@ -491,6 +697,10 @@ static void mixed_endpoint_routed(void)
     luna_idle_owned[0]=luna_idle_ready[0]=true;luna_idle_alloc[0]=1000;
     luna_rx_valid[4]=true;luna_rx_gem[4]=600;
     CHECK(luna_packet_publish());
+    filter_create_limits();
+    filter_reject_set(1);
+    filter_reject_set(3);
+    CHECK(luna_packet_compile(requested, 64) == 2 && luna_packet_publish());
     frame(bytes,100);
     CHECK(luna_gpon_packet_prepare(bytes,64,false,0,&decision) && decision.flow==1 &&
           !decision.wire && decision.packet.tag[0].tci==500);
@@ -504,6 +714,10 @@ static void mixed_endpoint_routed(void)
     CHECK(luna_gpon_packet_prepare(bytes,64,true,600,&decision) && decision.flow==4 &&
           !decision.wire && decision.packet.tag[0].tci==200);
     CHECK(!luna_gpon_packet_prepare(bytes,64,true,500,&decision));
+
+    filter_fake_ok();
+    filter_create_attached();
+    filter_last_entry();
 
     /* Both endpoints now accept local VLAN 100 with different treatments.
      * Withdrawing one GEM must not send the ambiguous packet to the other. */
@@ -530,6 +744,7 @@ static void mixed_endpoint_routed(void)
 int main(void)
 {
     manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();mixed_endpoint_routed();
+    filter_profile_lifetime();
     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;

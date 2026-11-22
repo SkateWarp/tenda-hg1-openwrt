@@ -16,21 +16,25 @@ def function(source, signature):
     return source[start:source.index('\n}', start) + 2] + '\n'
 
 
+def queue_includes(source, tmp, include_send=False):
+    start = source.index('#define LUNA_OMCI_QUEUE_LEN ')
+    end = source.index('} luna_omci;', start) + len('} luna_omci;')
+    state = source[start:end]
+    (tmp / 'queue_state.inc').write_text(state + '\n')
+    enqueue = function(source, 'int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)')
+    send = function(source, 'static int luna_omci_send(const u8 *msg, int n)') if include_send else ''
+    poll = function(source, 'static void luna_omci_poll(void)')
+    (tmp / 'queue_functions.inc').write_text(enqueue + send + poll)
+    return 'tx_sent, oversize;' not in state
+
+
 class OmciQueueTests(unittest.TestCase):
     def test_held_length_and_queue_consumers(self):
         origin = Path(os.environ.get('HG1_OMCI_QUEUE_SOURCE_TREE', ROOT))
         source = (origin / DRIVER).read_text()
-        start = source.index('#define LUNA_OMCI_QUEUE_LEN ')
-        state = source[start:source.index('} luna_omci;', start) + len('} luna_omci;')]
-        # Preserve the old declaration in the negative control: its absent
-        # diagnostic counter must not turn the regression into a compile error.
-        before = 'tx_sent, oversize;' not in state
         with tempfile.TemporaryDirectory(prefix='hg1-omci-queue-') as name:
             tmp = Path(name)
-            (tmp / 'queue_state.inc').write_text(state + '\n')
-            (tmp / 'queue_functions.inc').write_text(
-                function(source, 'int luna_omci_enqueue(void *cookie, const u8 *msg, unsigned int len)') +
-                function(source, 'static void luna_omci_poll(void)'))
+            before = queue_includes(source, tmp)
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-unused-variable',
                      '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',

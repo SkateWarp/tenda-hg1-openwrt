@@ -414,7 +414,7 @@ static int omci_policy_filter_copy(struct omci_policy_build *b, u16 inst)
 	if (p->filters == OMCI_POLICY_FILTERS)
 		return -ENOSPC;
 	if (!gpon_vlan_admit_decode(e->body, e->blen, &p->filter[p->filters].filter) ||
-	    p->filter[p->filters].filter.fwd_op > 0x21)
+	    p->filter[p->filters].filter.fwd_op > GPON_VLAN_FILTER_LAST_OP)
 		return -EOPNOTSUPP;
 	p->filter[p->filters].inst = inst;
 	return p->filters++;

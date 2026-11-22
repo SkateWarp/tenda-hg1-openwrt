@@ -1,0 +1,46 @@
+{
+  "outcome": "PASS",
+  "firmware_source_revision": "3d50139",
+  "pinned_openwrt_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "kernel": "6.18.63",
+  "protocol": "Baseline OMCI, device identifier 0x0a, 48-byte frames.",
+  "production_source_verification": {
+    "manifest_signature_verified": true,
+    "checked_optical_driver_and_selected_protocol_sources": 27,
+    "signed_build_manifest_sha256": "979a61580572372a08c1fe508a62a5542e6f566465e8a4115952fbf584c0625a"
+  },
+  "runs": {
+    "qemu_mips_4kc": {
+      "request_response_exchanges": 862,
+      "accepted_mutations_including_resets": 28,
+      "mib_resets": 2
+    },
+    "native_asan_ubsan": {
+      "request_response_exchanges": 862,
+      "accepted_mutations_including_resets": 28,
+      "mib_resets": 2
+    }
+  },
+  "service_paths": [
+    "VEIP, class 329",
+    "Ethernet PPTP, class 11"
+  ],
+  "steps": [
+    "Each OLT request enters the extracted driver queue. The production poll routine calls the production OMCI core and sends each response to the test peer through the production send routine. The peer verifies the transaction ID, message type, device identifier, class, instance and MIC.",
+    "The peer creates ME 171 instance 1, reads its three default rows with Get and Get Next, and sets an additional row to translate VLAN 100 to 500. Replacing its treatment translates VLAN 100 to 700. Repeating the same Set transaction returns its retained response and preserves the MIB data sync value.",
+    "Deleting instance 1 removes the rule and its upload rows. Recreating instance 1 restores only the defaults. The peer provisions VLAN 200 to 900 and confirms VLAN 100 passes unchanged. The production policy compiler and packet selector check the resulting GEM, tag and priority.",
+    "The peer enumerates all advertised MIB Upload Next rows after each provisioning state. It also queues a Delete and Create together, drains them in order, and verifies each response and model state between polls. MIB Reset removes dynamic instances, upload rows, service routes and VLAN programs."
+  ],
+  "boundaries": "The peer supplies synthetic requests. Work scheduling, locks, time, policy invalidation notifications and the NIC transmit callback are instrumented. A process executes the real queue, model, binding snapshot, framing, send routine, service-policy compiler and packet selection. Optical registration, the physical OMCC, OLT reception and ASIC programming require a fibre test.",
+  "regressions": [
+    "The existing queue bounds suite passed on both architectures.",
+    "The existing direct service graph suite passed on both architectures."
+  ],
+  "reproduce_in_prepared_openwrt_tree": "cd tools/tenda-hg1 && python3 -m unittest -v test_omci_services.OmciServiceTests.test_queued_evto_reprovision",
+  "test_sources": {
+    "omci_queue_reprovision_test.c": "c45dd39a69d30e0150d5f040fc4144f830b9ca27d9624dcfdd3ac3d9c4259b01",
+    "omci_service_test.c": "2d59e70f8ff9b7a0bb7e968ea80fbf5cd573f6d3925ec34c9017502b74ab11b6",
+    "test_omci_queue.py": "c3f95af52f065a8f3a45a82dd777144096372191e580faf0a83a7d7136fce071",
+    "test_omci_services.py": "b99dfe8b7fea5ee64d50f700229ee861d3e78ad7950319d4a28a75f6a7225783"
+  }
+}

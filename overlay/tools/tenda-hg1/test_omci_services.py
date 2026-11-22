@@ -18,6 +18,9 @@ class OmciServiceTests(unittest.TestCase):
     def test_service_protocol_and_graph(self):
         self.run_service('omci_service_test.c')
 
+    def test_queued_evto_reprovision(self):
+        self.run_service('omci_queue_reprovision_test.c')
+
     def test_packet_adapter_publication_and_owned_resources(self):
         self.run_service('packet_adapter_test.c')
 
@@ -78,6 +81,9 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
     return crc;
 }
 ''')
+            if filename == 'omci_queue_reprovision_test.c':
+                from test_omci_queue import DRIVER, queue_includes
+                self.assertFalse(queue_includes((ROOT / DRIVER).read_text(), tmp, include_send=True))
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-sign-compare', '-Wno-unused-function',
                      '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',

@@ -26,10 +26,14 @@ static void message(u8 type, u16 cls, u16 inst)
     omci_put_be16(request, ++tid); request[2] = 0x40 | type; request[3] = 0x0a;
     omci_put_be16(request + 4, cls); omci_put_be16(request + 6, inst);
 }
+#ifndef SERVICE_TEST_INPUT
+#define SERVICE_TEST_INPUT omci_onu_input_ex
+#endif
+
 static void exchange(void)
 {
     omci_finalize(request);
-    CHECK(omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted) == OMCI_LEN);
+    CHECK(SERVICE_TEST_INPUT(&onu, request, OMCI_LEN, response, &accepted) == OMCI_LEN);
     exchanges++;
     CHECK(omci_mic_ok(response, OMCI_LEN));
     CHECK(!memcmp(request, response, 2));

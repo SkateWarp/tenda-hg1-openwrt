@@ -1,0 +1,38 @@
+{
+  "outcome": "PASS",
+  "optical_package_source_version": "6.18.63-r4",
+  "comparison_release": "3d50139 (6.18.63-r3)",
+  "comparison_record": "omci-queued-reprovision.json",
+  "comparison_record_sha256": "256ed7140bceb74612d40fe66fba20f549b4e9bc60aeddf2fd23b14ca1134fde",
+  "unchanged_test_sources": {
+    "omci_queue_reprovision_test.c": "c45dd39a69d30e0150d5f040fc4144f830b9ca27d9624dcfdd3ac3d9c4259b01",
+    "omci_service_test.c": "2d59e70f8ff9b7a0bb7e968ea80fbf5cd573f6d3925ec34c9017502b74ab11b6",
+    "test_omci_queue.py": "c3f95af52f065a8f3a45a82dd777144096372191e580faf0a83a7d7136fce071",
+    "test_omci_services.py": "b99dfe8b7fea5ee64d50f700229ee861d3e78ad7950319d4a28a75f6a7225783"
+  },
+  "compared_production_sources": 27,
+  "changed_sources_matching_working_manifest": {
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c": "d875488114e6beac99e57cd0484bc2ec3ee00be74ae23ea347d57fc2966f786d",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c": "0a80da24c96973e22cca09fc269f8bb5cb5fac84dbb3b6ce966ab0a397b36981",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc": "d55f57e66537826a9559beaf41734166f17e59275d75196f152d6554111d28c6",
+    "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h": "82e1db3975f29ef7ad25aefd610f1470a0fb22f7605fff7e698c4c7c0789e615"
+  },
+  "runs": {
+    "qemu_mips_4kc": {
+      "request_response_exchanges": 862,
+      "accepted_mutations_including_resets": 28,
+      "mib_resets": 2
+    },
+    "native_asan_ubsan": {
+      "request_response_exchanges": 862,
+      "accepted_mutations_including_resets": 28,
+      "mib_resets": 2
+    }
+  },
+  "regressions": [
+    "The queue bounds test passed on native and big-endian MIPS.",
+    "The direct service graph test passed on native and big-endian MIPS."
+  ],
+  "finding": "The corrected r4 source passed the same queued OMCI reprovisioning sequence as the signed r3 source. Both VEIP and Ethernet PPTP translated VLAN 100 to 500, applied its replacement to 700, and cleared the old treatment when the same ME 171 instance was deleted and recreated. After reprovisioning, VLAN 100 passed unchanged and VLAN 200 translated to 900. The response, MIB Upload Next and MIB Reset checks passed on both architectures.",
+  "scope": "This comparison exercises the prepared r4 production source with the peer and hardware boundaries documented in the r3 report. It does not load the r4 module on the HG1 or validate OLT reception."
+}

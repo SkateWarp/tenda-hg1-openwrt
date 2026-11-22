@@ -51,6 +51,15 @@ class MibProfileTest(unittest.TestCase):
         self.assertEqual(self.cli('list'), 'set 33952 7 1 ab\n')
         self.cli('reload', ok=False)
 
+    def test_filter_presentation_survives_cli_restart(self):
+        self.cli('set', '84', '1', '3', '0d')
+        self.assertEqual(self.config.read_text(), 'set 84 1 3 0d\n')
+        self.assertEqual(self.cli('list'), self.config.read_text())
+        device = self.config.parent / 'unavailable-device'
+        device.touch()
+        self.cli('reload')
+        self.assertEqual(device.read_bytes()[-1:], b'\x0d')
+
     def test_invalid_updates_keep_saved_bytes(self):
         self.cli('set', '256', '0', '1', '54455354')
         saved = self.config.read_bytes()
