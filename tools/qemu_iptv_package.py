@@ -51,6 +51,75 @@ def attach_optical_fixture(vm, keep_modules=()):
            'ip link set eth1 down; ip link set eth1 name gpon0; ip link set gpon0 up')
 
 
+def check_filter_lifecycle(vm, check):
+    helper = '/usr/libexec/hg1-iptv-filters'
+    present = vm.run(f'if [ -x {helper} ]; then echo filter-helper-present; fi')
+    if 'filter-helper-present' not in present.splitlines():
+        return
+
+    prefix = '/tmp/iptv-before-reload'
+    for hook in ('ingress', 'egress'):
+        vm.run(f'tc -j filter show dev gpon0.70 {hook} > {prefix}-{hook}.json')
+    # Ignore tc's chain headers. Each installed rule has an action index.
+    verify = '''
+import { readfile } from 'fs';
+function rule(hook, pref) {
+    let rows = json(readfile('/tmp/iptv-before-reload-' + hook + '.json'));
+    let found = filter(rows, (r) => r.chain == 0 && r.pref == pref && r.options != null);
+    if (length(found) != 1 || length(found[0].options.actions) != 1 ||
+        found[0].options.handle != 1 || found[0].options.skip_hw !== true ||
+        !(found[0].options.actions[0].index > 0))
+        exit(1);
+    return found[0];
+}
+for (let hook in ['ingress', 'egress']) {
+    let drop = rule(hook, 26101), act = drop.options.actions[0];
+    if (drop.protocol != 'all' || drop.kind != 'matchall' ||
+        act.kind != 'gact' || act.control_action.type != 'drop')
+        exit(1);
+}
+let multicast = rule('ingress', 26100), action = multicast.options.actions[0];
+if (multicast.protocol != 'ip' || multicast.kind != 'flower' ||
+    multicast.options.keys.dst_ip != '224.0.0.0/4' ||
+    action.kind != 'mirred' || action.direction != 'ingress' ||
+    action.mirred_action != 'redirect' || action.to_dev != 'br-hg1-iptv')
+    exit(1);
+'''
+    check('Both drop guards and the multicast redirect are installed before reapply',
+          'ucode -e ' + shlex.quote(' '.join(verify.splitlines())))
+    # These independent invocations use the procd lock taken by /etc/rc.common.
+    vm.run('/etc/init.d/hg1-iptv start & first=$!; '
+           '/etc/init.d/hg1-iptv reload & second=$!; '
+           'wait "$first"; first_rc=$?; wait "$second" && test "$first_rc" -eq 0',
+           timeout=240)
+    unchanged = ' && '.join(
+        f'tc -j filter show dev gpon0.70 {hook} > /tmp/iptv-current.json && '
+        f'cmp {prefix}-{hook}.json /tmp/iptv-current.json' for hook in ('ingress', 'egress'))
+    check('Concurrent service start and reload retain all three actions and both multicast interfaces',
+          'pidof hg1-omcproxy && grep -qw br-hg1-iptv /proc/net/ip_mr_vif && '
+          'grep -qw br-lan /proc/net/ip_mr_vif && ' + unchanged)
+
+    # This VLAN has no peer outside the private guest. Mimic an unrelated
+    # administrator's drop with the same preference, selector and handle.
+    vm.run('/etc/init.d/hg1-iptv stop && ! pidof hg1-omcproxy && '
+           'test ! -s /var/run/hg1-iptv-filter && '
+           '(tc qdisc show dev gpon0.70 | grep -q "^qdisc clsact " || tc qdisc add dev gpon0.70 clsact) && '
+           'tc filter add dev gpon0.70 egress pref 26101 protocol all handle 1 matchall skip_hw action drop && '
+           'tc -j filter show dev gpon0.70 egress > /tmp/iptv-foreign.json')
+    unchanged_foreign = ('tc -j filter show dev gpon0.70 egress > /tmp/iptv-current.json && '
+                         'cmp /tmp/iptv-foreign.json /tmp/iptv-current.json')
+    check('An unowned drop rule is refused and retains its action index',
+          f'! {helper} apply gpon0.70 && ' + unchanged_foreign)
+    vm.run('/etc/init.d/hg1-iptv start', check=False)
+    check('The proxy stays withdrawn when the data VLAN has a conflicting filter',
+          '! pidof hg1-omcproxy && ! grep -qw br-hg1-iptv /proc/net/ip_mr_vif && ' + unchanged_foreign)
+    vm.run('/etc/init.d/hg1-iptv stop', check=False)
+    check('Service shutdown preserves the foreign filter', unchanged_foreign)
+    vm.run('tc filter del dev gpon0.70 egress pref 26101 protocol all handle 1 matchall && '
+           '/etc/init.d/hg1-iptv start', timeout=150)
+    check('The saved service starts once the conflicting rule is removed', settled(ACTIVE))
+
+
 def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
     image, overlay, report = inputs(kernel, output, rootfs, overlay_kib * 1024)
     index = json.loads((feed / 'package-feed.json').read_text())
@@ -68,7 +137,7 @@ def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
             earlier = json.loads((predecessor / 'package-feed.json').read_text())
             packages.append((predecessor, earlier, GATEWAY))
         paths = []
-        with tarfile.open(Path(temp) / 'iptv-apks.tar', 'w') as bundle:
+        with tarfile.open(Path(temp) / 'iptv-apks.tar', 'w', dereference=True) as bundle:
             for directory, package_index, name in packages:
                 filename = f"{name}-{package_index['optional_packages'][name]}.apk"
                 path = directory / filename
@@ -124,6 +193,10 @@ def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
             vm, port = boot('initial')
             vm.run('wget -T 20 http://192.168.1.4/iptv-apks.tar -O /tmp/iptv-apks.tar && '
                    'tar -xf /tmp/iptv-apks.tar -C /tmp')
+            checksums = [shlex.quote(f"{digest['sha256']}  /tmp/{filename}")
+                         for filename, digest in report['packages'].items()]
+            check('The guest received each signed APK with its expected digest',
+                  "printf '%s\\n' " + ' '.join(checksums) + " | sha256sum -c -")
             attach_optical_fixture(vm)
             if predecessor:
                 vm.run(f'apk --network=no add {paths[2]}')
@@ -148,6 +221,7 @@ def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
                       installed + ' && ' + wait_active)
             else:
                 check('The selected VLANs activate the signed IPTV proxy', installed + ' && ' + wait_active)
+            check_filter_lifecycle(vm, check)
             vm.run(f'apk --network=no del {IPTV}', timeout=150)
             check('Removing IPTV retires its interfaces, firewall policy, proxy and filters',
                   f'! apk info -e {IPTV} && apk info -e {GATEWAY} && '

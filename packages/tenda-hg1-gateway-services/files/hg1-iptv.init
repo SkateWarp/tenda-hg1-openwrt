@@ -4,38 +4,16 @@ START=99
 STOP=15
 USE_PROCD=1
 
-filter_state=/var/run/hg1-iptv-filter
-
-remove_split() {
-    local dev index live
-    [ -s "$filter_state" ] || return 0
-    read -r dev index < "$filter_state" || return 1
-    case "$dev" in gpon0.[0-9]*) ;; *) return 1 ;; esac
-    live=$(cat "/sys/class/net/$dev/ifindex" 2>/dev/null) || live=
-    if [ "$index" = "$live" ]; then
-        tc filter del dev "$dev" ingress pref 26100 protocol ip handle 1 flower 2>/dev/null
-        tc filter del dev "$dev" ingress pref 26101 protocol all handle 1 matchall 2>/dev/null
-        tc filter del dev "$dev" egress pref 26101 protocol all handle 1 matchall 2>/dev/null
-    fi
-    rm -f "$filter_state"
-}
-
-install_split() {
-    local data="$1" control="$2" index
-    index=$(cat "/sys/class/net/$data/ifindex") || return 1
-    tc qdisc show dev "$data" | grep -q '^qdisc clsact ' || tc qdisc add dev "$data" clsact || return 1
-    printf '%s %s\n' "$data" "$index" > "$filter_state" || return 1
-    tc filter replace dev "$data" egress pref 26101 protocol all handle 1 \
-        matchall skip_hw action drop &&
-    tc filter replace dev "$data" ingress pref 26101 protocol all handle 1 \
-        matchall skip_hw action drop &&
-    tc filter replace dev "$data" ingress pref 26100 protocol ip handle 1 \
-        flower skip_hw dst_ip 224.0.0.0/4 action mirred ingress redirect dev "$control"
+filters() {
+    flock -x /var/lock/hg1-iptv-filters.lock /usr/libexec/hg1-iptv-filters "$@"
 }
 
 start_service() {
     local upstream downstream data
-    [ "$(uci -q get network.hg1_iptv)" = interface ] || return 0
+    if [ "$(uci -q get network.hg1_iptv)" != interface ]; then
+        filters remove
+        return $?
+    fi
     . /lib/functions/network.sh
     network_is_up hg1_iptv && network_get_device upstream hg1_iptv &&
         [ "$upstream" = br-hg1-iptv ] || return 0
@@ -43,11 +21,12 @@ start_service() {
     if [ "$(uci -q get network.hg1_iptv_data)" = interface ]; then
         network_is_up hg1_iptv_data && network_get_device data hg1_iptv_data || return 0
         case "$data" in gpon0.[0-9]*) ;; *) return 1 ;; esac
-        install_split "$data" "$upstream" || {
-            remove_split
+        filters apply "$data" || {
             logger -t hg1-iptv 'Could not attach the multicast data VLAN'
             return 1
         }
+    else
+        filters remove || return 1
     fi
     procd_open_instance
     # Include scoped IPTV groups while keeping IPv4 link-local groups in the LAN.
@@ -58,12 +37,14 @@ start_service() {
 }
 
 stop_service() {
-    remove_split
+    # A restart reconciles the selected VLAN in start_service. Keep its
+    # data guards in place while the multicast proxy is replaced.
+    [ "$action" = restart ] || filters remove
 }
 
 service_triggers() {
     local network
     for network in hg1_iptv hg1_iptv_data lan; do
-        procd_add_interface_trigger "interface.*" "$network" /etc/init.d/hg1-iptv restart
+        procd_add_interface_trigger "interface.*" "$network" /etc/init.d/hg1-iptv reload
     done
 }
