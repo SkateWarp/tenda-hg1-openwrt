@@ -1,0 +1,320 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through the target WAN",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IPv4 packet crosses the routed WAN",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the WAN address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target odhcp6c obtains the delegated prefix",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "LAN client obtains a delegated SLAAC address and RA default route",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56",
+      "addresses": [
+        "2001:db8:4200:0:b8e5:20ff:fe6a:be7a"
+      ],
+      "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1799sec mtu 1492 hoplimit 64 pref medium"
+    },
+    {
+      "name": "IPv6 UDP round trip preserves the delegated LAN source",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56",
+      "source": "2001:db8:4200:0:b8e5:20ff:fe6a:be7a"
+    },
+    {
+      "name": "1492-byte IPv6 packet crosses the routed WAN",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "pppoe-initial-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-initial-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "A new inbound IPv6 TCP flow on the delegated LAN address is blocked by default",
+      "passed": true,
+      "target": "2001:db8:4200:0:b8e5:20ff:fe6a:be7a",
+      "result": "refused"
+    },
+    {
+      "name": "A narrow WAN-to-LAN rule reaches the delegated host and preserves the provider source",
+      "passed": true,
+      "target": "2001:db8:4200:0:b8e5:20ff:fe6a:be7a",
+      "response": "2001:db8:feed::8|ipv6-inbound-probe"
+    },
+    {
+      "name": "Removing the IPv6 allowance blocks a fresh inbound flow",
+      "passed": true,
+      "target": "2001:db8:4200:0:b8e5:20ff:fe6a:be7a",
+      "result": "refused"
+    },
+    {
+      "name": "Provider capture contains the DHCPv6 Reply granting the initial prefix",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "Provider capture sees both directions of the initial delegated client flow",
+      "passed": true,
+      "upstream_packets": 1,
+      "downstream_packets": 1,
+      "client": "2001:db8:4200:0:b8e5:20ff:fe6a:be7a"
+    },
+    {
+      "name": "A concentrator outage removes the PPP interface and its IPv6 default route",
+      "passed": true
+    },
+    {
+      "name": "pppoe-outage-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-outage-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "Target odhcp6c obtains the delegated prefix",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "LAN client obtains a delegated SLAAC address and RA default route",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56",
+      "addresses": [
+        "2001:db8:4300:0:b8e5:20ff:fe6a:be7a"
+      ],
+      "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1796sec hoplimit 64 pref medium"
+    },
+    {
+      "name": "IPv6 UDP round trip preserves the delegated LAN source",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56",
+      "source": "2001:db8:4300:0:b8e5:20ff:fe6a:be7a"
+    },
+    {
+      "name": "1492-byte IPv6 packet crosses the routed WAN",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "pppoe-renumbered-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-renumbered-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Provider capture contains the DHCPv6 Reply granting the redial prefix",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "Provider capture sees both directions of the redial delegated client flow",
+      "passed": true,
+      "upstream_packets": 1,
+      "downstream_packets": 1,
+      "client": "2001:db8:4300:0:b8e5:20ff:fe6a:be7a"
+    },
+    {
+      "name": "IPv6 preference restores custom LAN policy after repeated disable",
+      "passed": true
+    },
+    {
+      "name": "No guest panic or OOM during dual-stack PPPoE test",
+      "passed": true
+    }
+  ],
+  "network_isolated": true,
+  "virtual_nic": {
+    "model": "virtio-net-pci",
+    "ctrl_vlan": false,
+    "reason": "The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing."
+  },
+  "policy_scope": "Target hg1-network plan, UCI/netifd/firewall and exact nft guard rules; hardware-gated apply and ASIC mode switch are not exercised",
+  "ac_liveness": {
+    "session_limit": 1,
+    "lcp_echo_interval_seconds": 2,
+    "lcp_echo_failure": 3,
+    "client_wait_seconds": 60,
+    "scope": "Laboratory AC policy, not an ISP timeout guarantee"
+  },
+  "ipv6_scope": "PPP IPv6CP, DHCPv6 PD, LAN SLAAC and routed IPv6 across redial, selective inbound TCP and direct VLAN 400 across WAN loss",
+  "firmware_source": "3d50139aa98d19809bf91f72783613c738433f82",
+  "scenario": "--pppoe-ipv6-bridge",
+  "passed_checks": 34,
+  "captures": {
+    "initial": {
+      "file": "ipv6-initial.pcap",
+      "bytes": 4420,
+      "sha256": "1f4885c59f5c02be531c422645508ef3f5fe6c46cb8113a1917a5957020f2e5b",
+      "dhcpv6_replies_granting_prefix": 1,
+      "tcp_firewall_test": {
+        "initial_syn": 3,
+        "syn_ack": 1,
+        "reset_ack": 2
+      }
+    },
+    "redial": {
+      "file": "ipv6-redial.pcap",
+      "bytes": 2687,
+      "sha256": "82cc1dacc258fd669e7a6989824f2fba10173b9ba85c9e38ca411a65290ae23c",
+      "dhcpv6_replies_granting_prefix": 1
+    }
+  },
+  "bridge_probes": [
+    {
+      "phase": "initial",
+      "direction": "upstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    },
+    {
+      "phase": "initial",
+      "direction": "downstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    },
+    {
+      "phase": "outage",
+      "direction": "upstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    },
+    {
+      "phase": "outage",
+      "direction": "downstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    },
+    {
+      "phase": "renumbered",
+      "direction": "upstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    },
+    {
+      "phase": "renumbered",
+      "direction": "downstream",
+      "expected_frames": 32,
+      "matched_frames": 32,
+      "negative_controls": 6,
+      "missing": 0,
+      "unexpected_or_modified": 0
+    }
+  ]
+}

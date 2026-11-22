@@ -42,14 +42,17 @@ def wait_for(predicate, seconds=15):
 
 
 def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_services=False,
-        gateway_dhcp=False, pppoe_ipv6=False, ipoe_ipv6=False, named_qinq=False, rootfs_source=None):
+        gateway_dhcp=False, pppoe_ipv6=False, ipoe_ipv6=False, named_qinq=False, rootfs_source=None,
+        pppoe_ipv6_bridge=False):
     if (os.geteuid() != 0 or os.getpid() != 1 or
             os.readlink('/proc/self/ns/net') == parent_net or
             os.readlink('/proc/self/ns/mnt') == parent_mnt):
         raise RuntimeError('Refusing to touch networking outside private lab namespaces')
     run('mount', '-t', 'tmpfs', '-o', 'size=4m', 'tmpfs', '/run')
     run('mount', '-t', 'tmpfs', '-o', 'size=4m', 'tmpfs', '/etc/ppp')
-    rootfs, overlay, report = inputs(kernel, output, rootfs_source)
+    pppoe_ipv6 = pppoe_ipv6 or pppoe_ipv6_bridge
+    overlay_kib = 1664 if pppoe_ipv6_bridge else 1024
+    rootfs, overlay, report = inputs(kernel, output, rootfs_source, overlay_kib * 1024)
     report.update({'checks': [], 'network_isolated': True,
                    'virtual_nic': {'model': 'virtio-net-pci', 'ctrl_vlan': False,
                                    'reason': 'The HG1 WAN driver does not advertise a hardware VLAN receive filter; provider tags must reach tc before local VLAN demultiplexing.'},
@@ -235,6 +238,8 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             config += ['set network.wan.proto=pppoe', 'set network.wan.username=hg1lab',
                        'set network.wan.password=synthetic-lab-only',
                        'set network.wan.keepalive=3,2', 'set network.wan.holdoff=1']
+        if pppoe_ipv6_bridge:
+            config.append('add_list hg1.main.bridge_vlan=400')
         config += ['commit network', 'commit hg1', 'commit dhcp']
         vm.run("printf '%s\\n' "+' '.join(shlex.quote(line) for line in config)+' | uci batch')
         def reject_outer_bridge():
@@ -259,7 +264,7 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             # Malta skips the board-gated 10-hg1-validation defaults. Match
             # the HG1 LAN prefix policy without changing the guest board name.
             vm.run('uci -q delete network.lan.ip6class; uci commit network')
-        if ipoe_ipv6 or named_qinq:
+        if ipoe_ipv6 or named_qinq or pppoe_ipv6_bridge:
             apply_router_policy()
             vm.run('/etc/init.d/dnsmasq restart')
         else:
@@ -352,6 +357,79 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             reply = ns(client, 'ping', '-6', '-c', '1', '-W', '3', '-M', 'do', '-s', str(wan_mtu - 48), ipv6_peer)
             check(f'{wan_mtu}-byte IPv6 packet crosses the routed WAN', ', 0% packet loss' in reply, prefix=str(prefix))
 
+            return source
+
+        def check_inbound_ipv6(address):
+            listener_code = """import socket, sys
+sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+sock.bind((sys.argv[1], 18262))
+sock.listen(5)
+print('ready', flush=True)
+while True:
+    conn, peer = sock.accept()
+    with conn:
+        conn.settimeout(3)
+        conn.sendall(peer[0].encode() + b'|' + conn.recv(512))
+"""
+            probe_code = """import socket, sys
+with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as sock:
+    sock.settimeout(3)
+    sock.bind((sys.argv[2], 0))
+    try:
+        sock.connect((sys.argv[1], 18262))
+    except ConnectionRefusedError:
+        print('refused')
+    except socket.timeout:
+        print('timeout')
+    else:
+        sock.sendall(b'ipv6-inbound-probe')
+        print(sock.recv(512).decode())
+"""
+            listener = spawn(nsargs(client, sys.executable, '-u', '-c', listener_code, address),
+                             'delegated-lan-listener')
+            wait_for(lambda: 'ready' in (output/'delegated-lan-listener.log').read_text())
+
+            def probe():
+                return ns(ac, sys.executable, '-c', probe_code, address, ipv6_peer).strip()
+
+            denied = probe()
+            check('A new inbound IPv6 TCP flow on the delegated LAN address is blocked by default',
+                  denied in ('refused', 'timeout'), target=address, result=denied)
+            rule = ['set firewall.ipv6test=rule', 'set firewall.ipv6test.name=IPv6-lab-service',
+                    'set firewall.ipv6test.family=ipv6', 'set firewall.ipv6test.src=wan',
+                    'set firewall.ipv6test.dest=lan', 'set firewall.ipv6test.proto=tcp',
+                    'set firewall.ipv6test.src_ip=' + ipv6_peer, 'set firewall.ipv6test.dest_ip=' + address,
+                    'set firewall.ipv6test.dest_port=18262', 'set firewall.ipv6test.target=ACCEPT', 'commit firewall']
+            vm.run("set -e; printf '%s\\n' " + ' '.join(map(shlex.quote, rule)) +
+                   " | uci batch; /etc/init.d/firewall reload", timeout=90)
+            received = probe()
+            check('A narrow WAN-to-LAN rule reaches the delegated host and preserves the provider source',
+                  received == ipv6_peer + '|ipv6-inbound-probe', target=address, response=received)
+            vm.run('set -e; uci delete firewall.ipv6test; uci commit firewall; /etc/init.d/firewall reload',
+                   timeout=90)
+            denied = probe()
+            check('Removing the IPv6 allowance blocks a fresh inbound flow',
+                  denied in ('refused', 'timeout') and listener.poll() is None, target=address, result=denied)
+            listener.terminate()
+            listener.wait(timeout=5)
+
+        def check_pd_capture(label, prefix, address):
+            capture = output / ('ipv6-' + label + '.pcap')
+
+            def packets(expression):
+                return run('tcpdump', '-nnvv', '-r', str(capture), expression).splitlines()
+
+            replies = packets('ip6 and udp src port 547 and udp dst port 546')
+            check('Provider capture contains the DHCPv6 Reply granting the ' + label + ' prefix',
+                  any('dhcp6 reply' in row and 'IA_PD-prefix ' + str(prefix) + ' ' in row for row in replies),
+                  prefix=str(prefix))
+            upstream = packets(f'ip6 and src host {address} and dst host {ipv6_peer} and udp dst port 9999')
+            downstream = packets(f'ip6 and dst host {address} and src host {ipv6_peer} and udp src port 9999')
+            check('Provider capture sees both directions of the ' + label + ' delegated client flow',
+                  upstream and downstream, upstream_packets=len(upstream), downstream_packets=len(downstream),
+                  client=address)
+
+
         wait_wan('198.51.100.42')
         if ipoe_ipv6:
             check('Target netifd obtains an IPv4 lease on routed VLAN 20', True)
@@ -361,6 +439,8 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
         if ipv6:
             if pppoe_ipv6:
                 report['ipv6_scope'] = 'PPP IPv6CP, DHCPv6 PD, LAN SLAAC and routed IPv6 across redial'
+                if pppoe_ipv6_bridge:
+                    report['ipv6_scope'] += ', selective inbound TCP and direct VLAN 400 across WAN loss'
             initial_prefix = ipaddress.IPv6Network('2001:db8:4200::/56')
             ipv6_services = start_ipv6_provider(initial_prefix, 'initial')
         hook = output/'lease.sh'
@@ -438,7 +518,10 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
             udp6_probe = udp_probe.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
             udp6_server = udp_server.replace('AF_INET', 'AF_INET6').replace('203.0.113.8', ipv6_peer)
             spawn(nsargs(ac, sys.executable, '-u', '-c', udp6_server), 'udp6-server')
-            verify_ipv6(initial_prefix, udp6_probe)
+            initial_client = verify_ipv6(initial_prefix, udp6_probe)
+            if pppoe_ipv6_bridge:
+                bridge_packets('pppoe-initial')
+                check_inbound_ipv6(initial_client)
         if ipoe_ipv6:
             bridge_packets('ipoe-active')
             wan_down = ('test "$(ubus call network.interface.wan6 status | jsonfilter -e @.up)" = false && '
@@ -478,6 +561,12 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
                 if process.poll() is None:
                     process.terminate()
                     process.wait(timeout=5)
+        if pppoe_ipv6_bridge:
+            check_pd_capture('initial', initial_prefix, initial_client)
+            absent = 'test ! -e /sys/class/net/pppoe-wan && ! ip -6 route show default | grep -q pppoe-wan'
+            vm.run(f'for i in $(seq 1 35); do ( {absent} ) && break; sleep 1; done; {absent}', timeout=50)
+            check('A concentrator outage removes the PPP interface and its IPv6 default route', True)
+            bridge_packets('pppoe-outage')
         ac_server = server('198.51.100.43')
         wait_wan('198.51.100.43')
         check('Target PPPoE reconnects after server loss with a new address', True)
@@ -485,16 +574,21 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
 
         if pppoe_ipv6:
             new_prefix = ipaddress.IPv6Network('2001:db8:4300::/56')
-            start_ipv6_provider(new_prefix, 'redial')
-            verify_ipv6(new_prefix, udp6_probe)
+            redial_services = start_ipv6_provider(new_prefix, 'redial')
+            redial_client = verify_ipv6(new_prefix, udp6_probe)
+            if pppoe_ipv6_bridge:
+                bridge_packets('pppoe-renumbered')
+                redial_services[0].send_signal(signal.SIGINT)
+                redial_services[0].wait(timeout=6)
+                check_pd_capture('redial', new_prefix, redial_client)
             apply_uci = 'hg1-network plan > /tmp/hg1-policy; uci batch < /tmp/hg1-policy'
             vm.run('set -e; uci set dhcp.lan.ra=hybrid; uci set dhcp.lan.ndp=relay; '
                    'uci set dhcp.lan.dhcpv6=relay; uci commit dhcp; '
-                   'uci set hg1.main.ipv6=0; uci commit hg1; ' + apply_uci)
+                   'uci set network.wan.ipv6=0; uci commit network; ' + apply_uci)
             vm.run('set -e; ' + apply_uci + '; '
                    'for option in ra ndp dhcpv6; do test "$(uci get dhcp.lan.$option)" = disabled; done; '
                    'test "$(uci get network.wan.ipv6)" = 0')
-            vm.run('set -e; uci set hg1.main.ipv6=auto; uci commit hg1; ' + apply_uci + '; '
+            vm.run('set -e; uci set network.wan.ipv6=auto; uci commit network; ' + apply_uci + '; '
                    'test "$(uci get dhcp.lan.ra)" = hybrid; test "$(uci get dhcp.lan.ndp)" = relay; '
                    'test "$(uci get dhcp.lan.dhcpv6)" = relay; test "$(uci get network.wan.ipv6)" = auto; '
                    '! uci -q get hg1.ipv6_saved')
@@ -968,12 +1062,14 @@ def main():
     mode.add_argument('--named-qinq', action='store_true', help='Test a named stacked PPPoE WAN with direct VLAN bridging')
     mode.add_argument('--gateway-services', action='store_true')
     mode.add_argument('--gateway-dhcp', action='store_true')
+    mode.add_argument('--pppoe-ipv6-bridge', action='store_true',
+                      help='Test delegated IPv6, WAN firewall policy and direct VLAN forwarding through a PPPoE outage')
     mode.add_argument('--pppoe-ipv6', action='store_true', help='Test dual-stack PPPoE with DHCPv6 PD and SLAAC')
     mode.add_argument('--ipoe-ipv6', action='store_true', help='Test dual-stack IPoE with selective VLAN bridging')
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit('Run as root: the runner creates isolated namespaces before touching networking.')
-    if (args.pppoe_ipv6 or args.ipoe_ipv6) and not all(shutil.which(name) for name in ('kea-dhcp6', 'radvd')):
+    if (args.pppoe_ipv6 or args.ipoe_ipv6 or args.pppoe_ipv6_bridge) and not all(shutil.which(name) for name in ('kea-dhcp6', 'radvd')):
         parser.error('The IPv6 tests require kea-dhcp6 and radvd in PATH')
     if args.isolated is None:
         os.execvp('unshare', ['unshare', '--mount', '--net', '--pid', '--fork', '--kill-child=TERM',
@@ -985,12 +1081,13 @@ def main():
                              (['--gateway-services'] if args.gateway_services else []) +
                              (['--gateway-dhcp'] if args.gateway_dhcp else []) +
                              (['--pppoe-ipv6'] if args.pppoe_ipv6 else []) +
+                             (['--pppoe-ipv6-bridge'] if args.pppoe_ipv6_bridge else []) +
                              (['--ipoe-ipv6'] if args.ipoe_ipv6 else []) +
                              (['--rootfs', str(args.rootfs.resolve())] if args.rootfs else []))
     lab(args.kernel.resolve(), args.output.resolve(), *args.isolated, half_bridge=args.half_bridge,
         gateway_services=args.gateway_services, gateway_dhcp=args.gateway_dhcp,
         pppoe_ipv6=args.pppoe_ipv6, ipoe_ipv6=args.ipoe_ipv6, named_qinq=args.named_qinq,
-        rootfs_source=args.rootfs.resolve() if args.rootfs else None)
+        rootfs_source=args.rootfs.resolve() if args.rootfs else None, pppoe_ipv6_bridge=args.pppoe_ipv6_bridge)
 
 
 if __name__ == '__main__':
