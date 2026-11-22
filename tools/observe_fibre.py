@@ -48,11 +48,64 @@ def awk(program, path):
     return 'awk ' + shlex.quote(program) + ' ' + path
 
 
+# Run on the router. The full service graph includes operator-assigned identifiers.
+POLICY_UC = r"""
+function integer_in(value, low, high) {
+    return type(value) == 'int' && value >= low && value <= high;
+}
+function metric(name, value) { printf('%s %d\n', name, value); }
+function summarize(p) {
+    if (type(p) != 'object' || p.schema !== 1 || type(p.available) != 'bool' ||
+        type(p.compiled) != 'bool' || !integer_in(p.error, -4095, 0)) return;
+    metric('policy_available', p.available);
+    metric('policy_compiled', p.compiled);
+    metric('policy_error', p.error);
+    if (!p.available || !p.compiled || p.error != 0) return;
+
+    let graph = p.graph, masks = [0, 0, 0, 0], partial = 0, restricted = 0, locked = 0;
+    if (type(graph) != 'object' || type(p.routes) != 'array' ||
+        !integer_in(graph.routes, 0, 64) || length(p.routes) != graph.routes ||
+        type(p.packet_engine_active) != 'bool') return;
+    let counts = ['interworking_points', 'unresolved', 'unsupported', 'conflicts', 'locked'];
+    for (let key in counts)
+        if (!integer_in(graph[key], 0, 65535)) return;
+    for (let row in p.routes) {
+        if (type(row) != 'object' || !integer_in(row.direction, 1, 3) ||
+            !integer_in(row.installed, 0, 3) || (row.installed & ~row.direction) ||
+            !integer_in(row.blocked, 0, 255) || !integer_in(row.flags, 0, 255)) return;
+        masks[row.installed]++;
+        if (row.installed && row.installed != row.direction) partial++;
+        if (row.blocked) restricted++;
+        if (row.flags & 8) locked++;
+    }
+    let installed = graph.routes - masks[0];
+    if (p.packet_engine_active !== (installed > 0) || graph.locked != locked) return;
+    for (let key in counts) metric('graph_' + key, graph[key]);
+    metric('routes', graph.routes);
+    metric('installed_routes', installed);
+    metric('installed_upstream_only', masks[1]);
+    metric('installed_downstream_only', masks[2]);
+    metric('installed_bidirectional', masks[3]);
+    metric('partially_installed_routes', partial);
+    metric('treatment_restricted_routes', restricted);
+}
+let text = require('fs').readfile('/proc/gpon_services', 131073);
+if (text != null && length(text) <= 131072) {
+    try { summarize(json(text)); } catch (e) { /* Optional diagnostic unavailable. */ }
+}
+"""
+POLICY_METRICS = {
+    'policy_available', 'policy_compiled', 'policy_error', 'graph_interworking_points',
+    'graph_unresolved', 'graph_unsupported', 'graph_conflicts', 'graph_locked', 'routes',
+    'installed_routes', 'installed_upstream_only', 'installed_downstream_only',
+    'installed_bidirectional', 'partially_installed_routes', 'treatment_restricted_routes',
+}
+
 NET_KEYS = ('rx_packets', 'tx_packets', 'rx_bytes', 'tx_bytes')
 HEALTH = {'onu_state', 'los', 'o5_lost', 'driver_ready', 'activation_ready', 'init_error',
           'nic_reset_pending', 'omci_fake_ok_replies'}
 TIMING = {'reply_attempts', 'o5_ms', 'omci_first_ms', 'data_ms'}
-METRICS = HEALTH | TIMING | set(NET_KEYS) | {'routes', 'installed_routes', 'event_ring'}
+METRICS = HEALTH | TIMING | set(NET_KEYS) | POLICY_METRICS | {'event_ring'}
 SAMPLE = '\n'.join([
     awk(HEALTH_AWK, '/proc/gpon_health') + ' || exit 1',
     'if test -r /proc/gpon_timing; then ' + awk(TIMING_AWK, '/proc/gpon_timing') + '; fi',
@@ -63,15 +116,8 @@ SAMPLE = '\n'.join([
             case "$n" in ''|*[!0-9]*) ;; *) echo "$k $n";; esac
         fi
     done""",
-    # jsonfilter receives the policy privately. Installed is a direction bitmask.
-    """if test -r /proc/gpon_services && command -v jsonfilter >/dev/null; then
-        policy=$(cat /proc/gpon_services) || exit 1
-        routes=$(printf '%s' "$policy" | jsonfilter -e '@.graph.routes') || exit 0
-        case "$routes" in ''|*[!0-9]*) exit 0;; esac
-        echo "routes $routes"
-        printf '%s' "$policy" | jsonfilter -e '@.routes[*].installed' |
-            awk -v expected="$routes" '$1 ~ /^[0-9]+$/ && NF==1 {seen++; if ($1>0)n++} END{if(seen==expected) print "installed_routes",n+0}'
-    fi""",
+    'if test -r /proc/gpon_services && command -v ucode >/dev/null; then ' +
+    'ucode -e ' + shlex.quote(POLICY_UC) + ' || :; fi',
 ])
 MIB = 'set -o pipefail; omci-mib dump 2>/dev/null | ' + awk(CLASS_AWK, '')
 
@@ -82,7 +128,7 @@ def sample(text):
         parts = line.split()
         if len(parts) == 2 and parts[0] in METRICS and re.fullmatch(r'-?[0-9]{1,20}', parts[1]):
             key, value = parts[0], int(parts[1])
-            if key in values or (key not in ('los', 'init_error') and value < 0):
+            if key in values or (key not in ('los', 'init_error', 'policy_error') and value < 0):
                 raise ValueError('malformed metric')
             values[key] = value
         else:
@@ -94,6 +140,26 @@ def sample(text):
     if not HEALTH.issubset(values) or values['onu_state'] not in range(1, 8):
         raise ValueError('incomplete health sample')
     return values, events
+
+
+def service_policy_summary(metrics):
+    if metrics.get('policy_available') == 0:
+        status = 'model_unavailable'
+    elif metrics.get('policy_available') == 1 and (
+            metrics.get('policy_compiled') == 0 or metrics.get('policy_error', 0) != 0):
+        status = 'compilation_failed'
+    elif metrics.get('routes') == 0:
+        issues = ('graph_interworking_points', 'graph_unresolved', 'graph_unsupported',
+                  'graph_conflicts')
+        status = 'no_resolved_routes' if any(metrics.get(key) for key in issues) else 'empty'
+    elif metrics.get('installed_routes') == 0:
+        status = 'no_installed_directions'
+    elif metrics.get('installed_routes', 0) > 0:
+        status = 'installed_directions_present'
+    else:
+        status = 'unknown'
+    return {'status': status, **{key: metrics[key] for key in sorted(POLICY_METRICS)
+                                 if key in metrics}}
 
 
 def class_counts(status, text):
@@ -134,8 +200,14 @@ class Observation:
         self.longest = 0
         self.current = 0
         self.deltas, self.resets = {}, set()
+        self.counter_values, self.boot_marks = {}, {}
+        self.lifetime_changes = 0
 
-    def add(self, now, values, ring):
+    def add(self, now, values, ring, started=None):
+        # Health, ring and counters are read sequentially. The state was sampled
+        # somewhere between dispatch and receipt of this one command.
+        if started is None:
+            started = now
         prior = self.history[-1] if self.history else None
         old = prior['metrics'] if prior else {}
         state = values['onu_state']
@@ -150,46 +222,86 @@ class Observation:
         valid_o5 = (state == 5 and values['los'] == 0 and values['driver_ready'] == 1
                     and values['activation_ready'] == 1 and values['init_error'] == 0
                     and values['nic_reset_pending'] == 0)
+        # The driver records each of these once per initialization. A changed
+        # nonzero mark proves a new lifetime even when both loss counts are zero.
+        marks = {key: values[key] for key in ('o5_ms', 'omci_first_ms', 'data_ms')
+                 if key in values}
+        new_lifetime = any(self.boot_marks.get(key) and self.boot_marks[key] != value
+                           for key, value in marks.items())
+        if new_lifetime:
+            self.lifetime_changes += 1
+            self.boot_marks.clear()
+            self.resets.update(key for key, value in self.counter_values.items()
+                               if key in values and values[key] < value)
+            self.counter_values.clear()
+        self.boot_marks.update(marks)
         if not valid_o5:
             self.start_o5 = None
-        elif (self.start_o5 is None or now - prior['s'] > self.max_gap
+        elif (self.start_o5 is None or new_lifetime or now - prior['started_s'] > self.max_gap
               or old.get('o5_lost') != values['o5_lost']
               or any(before == 5 and after != 5 for _, before, after in new_events)):
             self.start_o5 = now
-        self.current = round(now - self.start_o5, 3) if self.start_o5 is not None else 0
+        self.current = max(0, started - self.start_o5) if self.start_o5 is not None else 0
         self.longest = max(self.longest, self.current)
         for key in ('reply_attempts', 'omci_fake_ok_replies', 'o5_lost') + NET_KEYS:
-            if key in old and key in values:
-                change = values[key] - old[key]
+            if key not in values:
+                continue
+            if key in self.counter_values:
+                change = values[key] - self.counter_values[key]
                 if change < 0:
                     self.resets.add(key)
                 else:
                     self.deltas[key] = self.deltas.get(key, 0) + change
-        self.history.append({'s': now, 'metrics': values})
+            self.counter_values[key] = values[key]
+        self.history.append({'s': now, 'started_s': started, 'metrics': values})
 
-    def report(self):
+    def report(self, endpoint_covered=True):
         states = {item['state'] for item in self.states}
         def increased(key):
-            return self.deltas[key] > 0 if key in self.deltas else None
+            if self.deltas.get(key, 0) > 0:
+                return True
+            if key not in self.deltas or key in self.resets or self.lifetime_changes:
+                return None
+            if any(key not in row['metrics'] for row in self.history):
+                return None
+            return False
 
-        install_marks = [s['metrics']['data_ms'] for s in self.history if 'data_ms' in s['metrics']]
+        marks = [row['metrics'].get('data_ms') for row in self.history]
+        baseline_mark = marks[0] if marks else None
+        # data_ms records only the first install since driver initialization.
+        # A pre-existing nonzero value cannot indicate a new installation.
+        known = [value for value in marks if value is not None]
+        if any(b > 0 and a != b for a, b in zip(known, known[1:])):
+            new_install = True
+        elif len(marks) >= 2 and all(value == 0 for value in marks):
+            new_install = False
+        else:
+            new_install = None
+        last_sustained = self.current >= self.hold if self.history else None
         return {
             'samples': self.history,
+            'last_sample_s': self.history[-1]['s'] if self.history else None,
+            'last_sample_service_policy': service_policy_summary(self.history[-1]['metrics'] if self.history else {}),
             'sampled_states': self.states,
             'driver_transitions_since_baseline': self.transitions,
-            'sampled_o1': 1 in states,
-            'sampled_o5': 5 in states,
-            'longest_observed_o5_s': self.longest,
-            'final_observed_o5_s': self.current,
-            'final_o5_sustained': self.current >= self.hold,
+            'sampled_o1': 1 in states if states else None,
+            'sampled_o5': 5 in states if states else None,
+            'longest_observed_o5_s': self.longest if self.history else None,
+            'last_observed_o5_s': self.current if self.history else None,
+            'last_observed_o5_sustained': last_sustained,
+            'final_observed_o5_s': self.current if self.history and endpoint_covered else None,
+            'final_o5_sustained': last_sustained if endpoint_covered else None,
+            'driver_lifetime_changes_observed': self.lifetime_changes if self.history else None,
             'counter_increases': self.deltas,
             'counter_regressions': sorted(self.resets),
             'omci_reply_attempts_observed': increased('reply_attempts'),
-            'data_gem_install_mark_observed': any(install_marks) if install_marks else None,
+            'data_gem_install_mark_at_baseline': bool(baseline_mark) if baseline_mark is not None else None,
+            'data_gem_install_mark_observed': new_install,
             'wan_netdev_downstream_frames_observed': increased('rx_packets'),
             'wan_netdev_upstream_submissions_observed': increased('tx_packets'),
             'individual_gem_packet_counters': 'unavailable',
             'olt_receipt': 'unmeasured',
+            'omci_interoperability': 'unmeasured',
         }
 
 
@@ -221,7 +333,13 @@ def run(client, command, timeout=18):
     limit = 256 * 1024
     deadline = time.monotonic() + timeout
     with client.get_transport().open_session(timeout=timeout) as channel:
-        timer = threading.Timer(max(0, deadline - time.monotonic()), channel.close)
+        expired = threading.Event()
+
+        def expire():
+            expired.set()
+            channel.close()
+
+        timer = threading.Timer(max(0, deadline - time.monotonic()), expire)
         timer.daemon = True
         timer.start()
         try:
@@ -237,37 +355,85 @@ def run(client, command, timeout=18):
                     if len(data) > limit:
                         raise ValueError('oversized observation')
                 elif channel.exit_status_ready() and (channel.eof_received or channel.closed):
-                    return channel.recv_exit_status(), data.decode('ascii')
+                    status = channel.recv_exit_status()
+                    if expired.is_set():
+                        raise TimeoutError('observation timed out')
+                    return status, data.decode('ascii')
                 else:
                     time.sleep(0.02)
             raise TimeoutError('observation timed out')
+        except Exception as error:
+            # Paramiko can raise a channel error instead of TimeoutError when
+            # our timer closes it during exec acknowledgement.
+            if expired.is_set() and not isinstance(error, TimeoutError):
+                raise TimeoutError('observation timed out') from error
+            raise
         finally:
             timer.cancel()
 
 
 def observe(args, result):
-    observation = Observation(args.hold, max(3, args.interval * 2.5))
+    max_gap = max(3, args.interval * 2.5)
+    observation = Observation(args.hold, max_gap)
+    start = None
+    window_complete = False
+    endpoint_covered = None
+    phase = 'connect'
     try:
         with pinned_connection(args) as client:
-            # One SSH transport throughout; a disconnect terminates this window.
+            phase = 'mib_before'
+            result['mib_before'] = class_counts(*run(client, MIB, 65))
+            phase = 'baseline'
+            status, text = run(client, SAMPLE)
+            if status != 0:
+                raise RuntimeError('optical health source unavailable')
+            values, ring = sample(text)
             start = time.monotonic()
+            deadline = start + args.duration
+            observation.add(0, values, ring)
+            phase = 'window'
+            print('Observer armed. The first sample and class inventory have been read.', flush=True)
+            next_sample = start + args.interval
             while True:
-                status, text = run(client, SAMPLE)
+                time.sleep(max(0, min(deadline, next_sample) - time.monotonic()))
+                dispatched = time.monotonic()
+                remaining = deadline - dispatched
+                if remaining <= 0:
+                    break
+                try:
+                    status, text = run(client, SAMPLE, min(18, remaining))
+                except TimeoutError:
+                    if remaining <= 18 and time.monotonic() >= deadline:
+                        break  # Partial reply at the window deadline.
+                    raise
+                received = time.monotonic()
                 if status != 0:
                     raise RuntimeError('optical health source unavailable')
+                if received > deadline:
+                    break  # The final reply can include events after the window.
                 values, ring = sample(text)
-                when = round(time.monotonic()-start, 3)
-                observation.add(when, values, ring)
-                if len(observation.history) == 1:
-                    result['mib_before'] = class_counts(*run(client, MIB, 65))
-                    print('Observer armed. The first sample and class inventory have been read.', flush=True)
-                if when >= args.duration:
-                    break
-                time.sleep(min(args.interval,max(0,start+args.duration-time.monotonic())))
+                observation.add(received - start, values, ring, dispatched - start)
+                next_sample = dispatched + args.interval
+            window_complete = True
+            endpoint_gap = args.duration - observation.history[-1]['started_s']
+            result['endpoint_gap_s'] = round(endpoint_gap, 3)
+            endpoint_covered = len(observation.history) > 1 and endpoint_gap <= args.interval
+            phase = 'mib_after'
             result['mib_after'] = class_counts(*run(client, MIB, 65))
-            result['capture'] = 'completed'
+            phase = 'close'
+        result['capture'] = 'completed'
+    except (Exception, KeyboardInterrupt):
+        result['capture'] = 'interrupted'
+        result['interruption_phase'] = phase
+        result['interruption_elapsed_s'] = (round(time.monotonic() - start, 3)
+                                            if start is not None else None)
+        raise
     finally:
-        result.update(observation.report())
+        result['window_completed'] = window_complete
+        result['endpoint_covered'] = endpoint_covered
+        result['endpoint_tolerance_s'] = args.interval
+        result.setdefault('endpoint_gap_s', None)
+        result.update(observation.report(endpoint_covered is True))
 
 
 def main():

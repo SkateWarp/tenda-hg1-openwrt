@@ -1,0 +1,213 @@
+{
+  "observer_sha256": "e9ee5f70da5a8775d76ba58657dd751dcdf56e7064bec6321c67c65916fb29bd",
+  "observation": {
+    "capture": "completed",
+    "transport": "one pinned SSH connection",
+    "inventory_order": "complete baseline inventory, samples, complete final inventory",
+    "inventory_before": {
+      "complete": true,
+      "classes": 15,
+      "instances": 45
+    },
+    "inventory_after": {
+      "complete": true,
+      "classes": 15,
+      "instances": 45
+    },
+    "requested_window_s": 12,
+    "elapsed_baseline_receipt_to_final_inventory_dispatch_s": 12.002,
+    "total_elapsed_s": 13.599,
+    "sample_count": 6,
+    "last_sample_s": 10.201,
+    "window_completed": true,
+    "endpoint_covered": true,
+    "endpoint_gap_s": 1.99,
+    "endpoint_tolerance_s": 2,
+    "all_samples_o1_los": true,
+    "sampled_o5": false,
+    "final_o5_sustained": false,
+    "all_samples_same_service_policy": true,
+    "last_sample_service_policy": {
+      "status": "empty",
+      "graph_conflicts": 0,
+      "graph_interworking_points": 0,
+      "graph_locked": 0,
+      "graph_unresolved": 0,
+      "graph_unsupported": 0,
+      "installed_bidirectional": 0,
+      "installed_downstream_only": 0,
+      "installed_routes": 0,
+      "installed_upstream_only": 0,
+      "partially_installed_routes": 0,
+      "policy_available": 1,
+      "policy_compiled": 1,
+      "policy_error": 0,
+      "routes": 0,
+      "treatment_restricted_routes": 0
+    },
+    "omci_reply_attempts_observed": false,
+    "individual_gem_packet_counters": "unavailable",
+    "olt_receipt": "unmeasured"
+  },
+  "schema": 1,
+  "scope": "Disconnected optical link. Passive observation and in-process synthetic policy input.",
+  "target_fixture_validation": {
+    "stdin_reader": "/dev/stdin",
+    "dev_stdin_available": true,
+    "process": "target ucode",
+    "only_source_change": "input pathname",
+    "reducer_sha256": "999e1c81dad31eaf4008367c029034bea7157cdeed71f608f7f10737ab364f3e",
+    "responses_contain_only_unique_allowlisted_integer_counters": true,
+    "empty_stderr_for_every_case": true,
+    "cases": [
+      {
+        "case": "mixed_masks",
+        "input_rows": 4,
+        "expectation_matched": true,
+        "summary": {
+          "status": "installed_directions_present",
+          "graph_conflicts": 3,
+          "graph_interworking_points": 5,
+          "graph_locked": 1,
+          "graph_unresolved": 1,
+          "graph_unsupported": 2,
+          "installed_bidirectional": 1,
+          "installed_downstream_only": 1,
+          "installed_routes": 3,
+          "installed_upstream_only": 1,
+          "partially_installed_routes": 2,
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0,
+          "routes": 4,
+          "treatment_restricted_routes": 2
+        }
+      },
+      {
+        "case": "mixed_masks",
+        "input_rows": 8,
+        "expectation_matched": true,
+        "summary": {
+          "status": "installed_directions_present",
+          "graph_conflicts": 3,
+          "graph_interworking_points": 9,
+          "graph_locked": 2,
+          "graph_unresolved": 1,
+          "graph_unsupported": 2,
+          "installed_bidirectional": 2,
+          "installed_downstream_only": 2,
+          "installed_routes": 6,
+          "installed_upstream_only": 2,
+          "partially_installed_routes": 4,
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0,
+          "routes": 8,
+          "treatment_restricted_routes": 4
+        }
+      },
+      {
+        "case": "mixed_masks",
+        "input_rows": 16,
+        "expectation_matched": true,
+        "summary": {
+          "status": "installed_directions_present",
+          "graph_conflicts": 3,
+          "graph_interworking_points": 17,
+          "graph_locked": 4,
+          "graph_unresolved": 1,
+          "graph_unsupported": 2,
+          "installed_bidirectional": 4,
+          "installed_downstream_only": 4,
+          "installed_routes": 12,
+          "installed_upstream_only": 4,
+          "partially_installed_routes": 8,
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0,
+          "routes": 16,
+          "treatment_restricted_routes": 8
+        }
+      },
+      {
+        "case": "mixed_masks",
+        "input_rows": 32,
+        "expectation_matched": true,
+        "summary": {
+          "status": "installed_directions_present",
+          "graph_conflicts": 3,
+          "graph_interworking_points": 33,
+          "graph_locked": 8,
+          "graph_unresolved": 1,
+          "graph_unsupported": 2,
+          "installed_bidirectional": 8,
+          "installed_downstream_only": 8,
+          "installed_routes": 24,
+          "installed_upstream_only": 8,
+          "partially_installed_routes": 16,
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0,
+          "routes": 32,
+          "treatment_restricted_routes": 16
+        }
+      },
+      {
+        "case": "mixed_masks",
+        "input_rows": 64,
+        "expectation_matched": true,
+        "summary": {
+          "status": "installed_directions_present",
+          "graph_conflicts": 3,
+          "graph_interworking_points": 65,
+          "graph_locked": 16,
+          "graph_unresolved": 1,
+          "graph_unsupported": 2,
+          "installed_bidirectional": 16,
+          "installed_downstream_only": 16,
+          "installed_routes": 48,
+          "installed_upstream_only": 16,
+          "partially_installed_routes": 32,
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0,
+          "routes": 64,
+          "treatment_restricted_routes": 32
+        }
+      },
+      {
+        "case": "compile_failure",
+        "input_rows": 4,
+        "expectation_matched": true,
+        "summary": {
+          "status": "compilation_failed",
+          "policy_available": 1,
+          "policy_compiled": 0,
+          "policy_error": -22
+        }
+      },
+      {
+        "case": "inconsistent_row_count",
+        "input_rows": 4,
+        "expectation_matched": true,
+        "summary": {
+          "status": "unknown",
+          "policy_available": 1,
+          "policy_compiled": 1,
+          "policy_error": 0
+        }
+      },
+      {
+        "case": "model_unavailable",
+        "input_rows": 4,
+        "expectation_matched": true,
+        "summary": {
+          "status": "model_unavailable",
+          "policy_available": 0,
+          "policy_compiled": 0,
+          "policy_error": 0
+        }
+      }
+    ]
+  }
+}
