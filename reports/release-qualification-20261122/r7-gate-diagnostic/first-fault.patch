@@ -1,0 +1,219 @@
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_loss_gate.h
+@@ -11,6 +11,29 @@
+ static u32 luna_loss_pending, luna_loss_at;
+ static bool luna_ds_discard;
+ 
++/* The first failing observation stays available until driver removal. All
++ * fault writes and snapshots share luna_us_lock. No diagnostic reads hardware. */
++struct luna_gate_failure {
++	const char *reason, *phase;
++	int before, expected, observed;
++};
++
++static const char *luna_gate_phase = "constructor";
++static struct luna_gate_failure luna_gate_first;
++
++static void luna_gate_fault_locked(const char *reason, int before,
++				   int expected, int observed)
++{
++	if (!luna_loss_fault) {
++		luna_gate_first.reason = reason;
++		luna_gate_first.phase = READ_ONCE(luna_gate_phase);
++		luna_gate_first.before = before;
++		luna_gate_first.expected = expected;
++		luna_gate_first.observed = observed;
++	}
++	WRITE_ONCE(luna_loss_fault, true);
++}
++
+ static void gpon_wr_us_unlocked(u32 off, u32 value)
+ {
+ 	gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
+@@ -82,25 +105,29 @@
+ {
+ 	u32 cfg = gpon_rd(GPON_GTC_US_CFG);
+ 	u32 dark = (cfg | LUNA_FS_LOFF) & ~LUNA_FS_LON;
++	u32 bits = LUNA_FS_LOFF | LUNA_FS_LON;
++	u32 observed;
+ 
+ 	WRITE_ONCE(luna_loss_held, true);
+ 	if (!(cfg & LUNA_FS_LOFF))
+ 		WRITE_ONCE(luna_loss_owned, true);
+ 	if (cfg != dark)
+ 		gpon_wr_us_unlocked(GPON_GTC_US_CFG, dark);
+-	if ((gpon_rd(GPON_GTC_US_CFG) & (LUNA_FS_LOFF | LUNA_FS_LON)) != LUNA_FS_LOFF) {
++	observed = gpon_rd(GPON_GTC_US_CFG) & bits;
++	if (observed != LUNA_FS_LOFF) {
+ 		/* Close independent upstream processing as well. A failed optical
+ 		 * inhibit readback requires inspection before traffic can resume. */
+ 		gpon_wr_us_unlocked(GPON_GTC_US_PROC_MODE,
+ 				gpon_rd(GPON_GTC_US_PROC_MODE) & ~BIT(0));
+ 		pi_field(PI_PONIP_CTL_US, 0, 0, 0);
+-		WRITE_ONCE(luna_loss_fault, true);
++		luna_gate_fault_locked("inhibit-readback", cfg & bits, LUNA_FS_LOFF, observed);
+ 	}
+ }
+ 
+ static void luna_loss_release_locked(void)
+ {
+-	u32 cfg;
++	u32 bits = LUNA_FS_LOFF | LUNA_FS_LON;
++	u32 cfg, observed;
+ 
+ 	if (!luna_loss_held || luna_loss_fault || luna_loss_pending ||
+ 			luna_dis_inhibit || luna_dis_pin_pending ||
+@@ -110,14 +137,15 @@
+ 		return;
+ 	cfg = gpon_rd(GPON_GTC_US_CFG);
+ 	if (cfg & LUNA_FS_LON) {
+-		WRITE_ONCE(luna_loss_fault, true);
++		luna_gate_fault_locked("release-force-on", -1, 0, cfg & LUNA_FS_LON);
+ 		luna_loss_inhibit_locked();
+ 		return;
+ 	}
+ 	if (luna_loss_owned && (cfg & LUNA_FS_LOFF)) {
+ 		gpon_wr_us_unlocked(GPON_GTC_US_CFG, cfg & ~LUNA_FS_LOFF);
+-		if (gpon_rd(GPON_GTC_US_CFG) & (LUNA_FS_LOFF | LUNA_FS_LON)) {
+-			WRITE_ONCE(luna_loss_fault, true);
++		observed = gpon_rd(GPON_GTC_US_CFG) & bits;
++		if (observed) {
++			luna_gate_fault_locked("release-readback", cfg & bits, 0, observed);
+ 			luna_loss_inhibit_locked();
+ 			return;
+ 		}
+@@ -235,6 +263,7 @@
+ static void luna_loss_state_after(u8 state)
+ {
+ 	unsigned long flags;
++	u32 observed;
+ 
+ 	if (!luna_hg1 || !READ_ONCE(luna_loss_held) ||
+ 			(state != GPON_O3_SERIAL && state != GPON_O4_RANGING &&
+@@ -242,10 +271,11 @@
+ 		return;
+ 	spin_lock_irqsave(&luna_us_lock, flags);
+ 	/* Confirm silicon reached the requested state before removing the gate. */
+-	if ((gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & 0xf) == state)
++	observed = gpon_rd(GPON_GTC_DS_ONU_ID_STATUS) & 0xf;
++	if (observed == state)
+ 		luna_loss_release_locked();
+ 	else
+-		WRITE_ONCE(luna_loss_fault, true);
++		luna_gate_fault_locked("onu-state-readback", -1, state, observed);
+ 	spin_unlock_irqrestore(&luna_us_lock, flags);
+ }
+ 
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -10167,10 +10167,25 @@
+ 		   bosa_gn_identified ? "GN25L95" : bosa_ux_identified ? "UX3320" : "unknown",
+ 		   READ_ONCE(o5loss.losses), luna_hg1_rx_staged, luna_hg1_identity_staged);
+ 	seq_printf(s, "nic_reset_pending: %u\n", luna_nic_reset_pending);
+-	if (luna_hg1)
++	if (luna_hg1) {
++		struct luna_gate_failure first;
++		bool held, owned, fault;
++
++		spin_lock_irqsave(&luna_us_lock, flags);
++		first = luna_gate_first;
++		held = luna_loss_held;
++		owned = luna_loss_owned;
++		fault = luna_loss_fault;
++		spin_unlock_irqrestore(&luna_us_lock, flags);
+ 		seq_printf(s, "loss_tx_inhibit: %u\nloss_tx_inhibit_external: %u\nloss_gate_fault: %u\n",
+-			   READ_ONCE(luna_loss_held), READ_ONCE(luna_loss_held) && !READ_ONCE(luna_loss_owned),
+-			   READ_ONCE(luna_loss_fault));
++			   held, held && !owned, fault);
++		seq_printf(s, "optical_init_errno: %d\n", luna_optical_init_error);
++		if (first.reason)
++			seq_printf(s, "loss_gate_first_reason: %s\nloss_gate_first_phase: %s\n"
++				   "loss_gate_first_before: %d\nloss_gate_first_expected: %d\n"
++				   "loss_gate_first_observed: %d\n",
++				   first.reason, first.phase, first.before, first.expected, first.observed);
++	}
+ 	spin_lock_irqsave(&luna_omci_lock, flags);
+ 	profile = luna_omci.onu ? omci_farend_name(luna_omci.onu) : "unknown";
+ 	if (luna_omci.onu)
+@@ -10329,15 +10344,32 @@
+ {
+ 	int ret;
+ 
+-	if (!laser_tx_dis || gpiod_cansleep(laser_tx_dis))
++	if (!laser_tx_dis) {
++		if (high)
++			luna_gate_fault_locked("inhibit-gpio-absent", -1, 1, -ENODEV);
+ 		return -ENODEV;
++	}
++	if (gpiod_cansleep(laser_tx_dis)) {
++		if (high)
++			luna_gate_fault_locked("inhibit-gpio-can-sleep", -1, 1, -ENODEV);
++		return -ENODEV;
++	}
+ 	if (!high && (luna_dis_inhibit || luna_loss_fault ||
+ 		      READ_ONCE(luna_nic_reset_pending) || READ_ONCE(luna_stopping)))
+ 		return -EPERM;
+ 	ret = gpiod_set_raw_value(laser_tx_dis, high);
+-	if (!ret && gpiod_get_raw_value(laser_tx_dis) != high)
+-		ret = -EIO;
+-	return ret;
++	if (ret) {
++		if (high)
++			luna_gate_fault_locked("inhibit-gpio-set", -1, 1, ret);
++		return ret;
++	}
++	ret = gpiod_get_raw_value(laser_tx_dis);
++	if (ret != high) {
++		if (high)
++			luna_gate_fault_locked("inhibit-gpio-readback", -1, 1, ret);
++		return -EIO;
++	}
++	return 0;
+ }
+ 
+ static int luna_dis_release_pin(void)
+@@ -10381,8 +10413,7 @@
+ 	if (blocked) {
+ 		WRITE_ONCE(luna_dis_pin_pending, true);
+ 		luna_loss_inhibit_locked();
+-		if (luna_dis_pin_locked(true))
+-			WRITE_ONCE(luna_loss_fault, true);
++		luna_dis_pin_locked(true);
+ 		gpon_wr_us_unlocked(GPON_GTC_US_PROC_MODE,
+ 				    gpon_rd(GPON_GTC_US_PROC_MODE) & ~BIT(0));
+ 		pi_field(PI_PONIP_CTL_US, 0, 0, 0);
+@@ -10643,8 +10674,10 @@
+ 	/* Both GPON register windows are now live. The inherited GPIO inhibit
+ 	 * was checked above. Assert the independent digital inhibit before any
+ 	 * constructor operation can enable upstream. */
+-	if (luna_hg1)
++	if (luna_hg1) {
++		WRITE_ONCE(luna_gate_phase, "windows-mapped");
+ 		luna_dis_applied(true);
++	}
+ 
+ 	ver  = gpon_rd(GPON_VERSION) & GPON_VER_ID_MASK;
+ 	rst  = gpon_rd(GPON_RESET);
+@@ -10901,12 +10934,14 @@
+ 	 * have US auto-processing enabled before and after this reset. Keep
+ 	 * TX_DISABLE asserted and verify the digital gates on both sides.
+ 	 */
++	WRITE_ONCE(luna_gate_phase, "before-mac-reset");
+ 	ret = hg1_close_upstream_for_reset("before");
+ 	if (ret)
+ 		goto fail_maps;
+ 	gpon_wr(GPON_RESET, GPON_SOFT_RST);
+ 	gpon_wr(GPON_RESET, 0);
+ 	ret = gpon_wait_rst_done();
++	WRITE_ONCE(luna_gate_phase, "after-mac-reset");
+ 	if (ret)
+ 		pr_warn("luna-gpon: RST_DONE not seen (reset=0x%08x)\n",
+ 			gpon_rd(GPON_RESET));
+@@ -11123,6 +11158,7 @@
+ 	timer_setup(&gpon_fsm_timer, gpon_fsm_poll, 0);
+ 	luna_async_initialized = true;
+ 	mutex_lock(&bosa_lock);
++	WRITE_ONCE(luna_gate_phase, "runtime");
+ 	luna_driver_ready = true;
+ 	/* The Ethernet probe can attach its model before the GPON initcall. */
+ 	spin_lock_irqsave(&luna_omci_lock, flags);

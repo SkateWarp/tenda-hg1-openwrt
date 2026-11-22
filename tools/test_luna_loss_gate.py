@@ -22,6 +22,7 @@ def main():
     ap.add_argument("tree", type=Path, help="Prepared tree with luna_gpon.c and its driver headers")
     ap.add_argument("--mips-cc", type=Path, help="Compile for QEMU MIPS32 4Kc instead of the host")
     ap.add_argument("--reset-only", action="store_true", help="Exercise the periodic SerDes reset independently")
+    ap.add_argument("--require-first-cause", action="store_true")
     args = ap.parse_args()
     rtl = args.tree.resolve() / RTL
     source = (rtl / "luna_gpon.c").read_text()
@@ -33,6 +34,8 @@ def main():
             if not (rtl / "luna_loss_gate.h").is_file():
                 raise ValueError("The prepared tree lacks the included gate")
             before = '#define HAS_LOSS_GATE 1\n' + include
+            if "struct luna_gate_failure" in (rtl / "luna_loss_gate.h").read_text():
+                before = "#define HAS_GATE_DIAGNOSTICS 1\n" + before
             if "luna_loss_drop_queued()" in source:
                 before = "#define HAS_FIFO_GATE 1\n" + before
                 parts.extend(["gpon_fsm_handle", "luna_ds_ploam_drain"])
@@ -57,6 +60,8 @@ def main():
         options = ["-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                    "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-parameter",
                    "-I", tmp, "-I", str(rtl), str(HERE / "luna_loss_gate_test.c")]
+        if args.require_first_cause:
+            options.insert(0, "-DREQUIRE_GATE_DIAGNOSTICS")
         if args.reset_only:
             options.insert(0, "-DRESET_ONLY")
         if args.mips_cc:

@@ -1,0 +1,36 @@
+{
+  "baseline": {
+    "modinfo": {
+      "alias": "",
+      "depends": "",
+      "description": "",
+      "license": "GPL",
+      "name": "luna_gpon",
+      "vermagic": "6.18.63 MIPS32_R1 32BIT"
+    },
+    "sha256": "00003dda0a405f00b23747a56535a10eb1d5f2ec0f39f54174f842599bbcc4f1",
+    "size": 384788,
+    "unresolved_imports": []
+  },
+  "diagnostic": {
+    "additional_imports": [],
+    "modinfo": {
+      "alias": "",
+      "depends": "",
+      "description": "",
+      "license": "GPL",
+      "name": "luna_gpon",
+      "vermagic": "6.18.63 MIPS32_R1 32BIT"
+    },
+    "sha256": "c847170c61dd209febd43a0b1090b4f9d74c4a15e2be93c3edf7015c01bb9ff4",
+    "size": 387140,
+    "source_sha256": {
+      "luna_gpon.c": "ac4c015f9032fe1095588edb10b1f3763301822145cbb34f8ade2b55d7c9266d",
+      "luna_loss_gate.h": "e76ff6bcad19b5b4e4ba8b0b664f423c83863433a81bb4242a16b33f324100c5"
+    },
+    "unresolved_imports": []
+  },
+  "diagnostic_patch_sha256": "8230fa640722ef9d618449ca84fd707b4493ea05ea0cb52626cfd6d53d44cb00",
+  "diagnostic_apk_sha256": "16550b66b0ac4d9ee2a239f1b11d1c9f334eb5c0768d03de9771ea250d046d84",
+  "purpose": "Isolate the origin of the latched gate error on a unit without fibre. This module preserves inhibition on every failed check."
+}

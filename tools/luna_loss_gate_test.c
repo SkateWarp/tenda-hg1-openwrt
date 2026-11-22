@@ -49,7 +49,8 @@ enum { GPON_O1_INITIAL = 1, GPON_O2_STANDBY, GPON_O3_SERIAL, GPON_O4_RANGING,
 static unsigned flush_edges;
 static u32 delta, status, signal, cfg, mode, hw_state, now, pi, at_work, before_state;
 static bool unlocked, drop_inhibit, drop_release, drop_state;
-static unsigned int scheduled, cfg_writes, clock_count;
+static unsigned int scheduled, cfg_writes, clock_count, cfg_reads, pin_reads;
+static int pin_set_errno;
 static bool luna_driver_ready, luna_hg1, luna_activation_ready, gpon_hold, luna_stopping, luna_nic_reset_pending;
 static u8 gpon_fsm_state;
 static unsigned luna_ds_last_delta, luna_omci_lock;
@@ -75,7 +76,7 @@ static u32 gpon_rd(u32 reg)
 	case GPON_GTC_DS_PLOAM_IND: return fifo_count ? 0 : GPON_DS_PLM_BUF_EMPTY;
 	case GPON_GTC_DS_INTR_DLT: { u32 old = delta; delta = 0; return old; }
 	case GPON_GTC_DS_INTR_STS: return status;
-	case GPON_GTC_US_CFG: return cfg;
+	case GPON_GTC_US_CFG: ++cfg_reads; return cfg;
 	case GPON_GTC_US_PROC_MODE: return mode;
 	case GPON_GTC_DS_ONU_ID_STATUS: return hw_state;
 	default: assert(0); return 0;
@@ -162,10 +163,11 @@ static int gpiod_set_raw_value(int *p, bool high)
 {
 	assert(p && !pin_may_sleep);
 	if (high) ++writes_high; else ++writes_low;
+	if (pin_set_errno) return pin_set_errno;
 	if (!lose_pin_write) tx_pin_state = high;
 	return 0;
 }
-static int gpiod_get_raw_value(int *p) { assert(p); return fail_pin_read ? -EIO : (int)tx_pin_state; }
+static int gpiod_get_raw_value(int *p) { assert(p); ++pin_reads; return fail_pin_read ? -EIO : (int)tx_pin_state; }
 #define mod_delayed_work(w,q,d) (++dis_queued)
 static bool gpon_ploam_ds_repetitive(u8 kind) { return false; }
 static void luna_ploam_capture(unsigned direction, const u8 *m, unsigned length) {}
@@ -213,6 +215,12 @@ static void reset_regs(void)
 	now = 1234;
 #ifdef HAS_LOSS_GATE
 	luna_loss_pending = luna_loss_at = 0;
+	pin_set_errno = 0;
+	cfg_reads = pin_reads = 0;
+#ifdef HAS_GATE_DIAGNOSTICS
+	memset(&luna_gate_first, 0, sizeof(luna_gate_first));
+	luna_gate_phase = "windows-mapped";
+#endif
 	luna_loss_held = luna_loss_owned = luna_loss_fault = false;
 #endif
 }
@@ -525,8 +533,120 @@ static void emergency_pin_faults(void)
 	assert(!writes_high && !writes_low && !cfg_writes && !dis_queued);
 }
 #endif
+/* Exercise the earliest constructor call, before the PON owner runs.
+ * The two failures have identical external-ownership and O7 health. */
+static void check_first(const char *reason, int before, int expected, int observed)
+{
+#ifdef HAS_GATE_DIAGNOSTICS
+	assert(luna_gate_first.reason && !strcmp(reason, luna_gate_first.reason));
+	assert(!strcmp(luna_gate_first.phase, "windows-mapped"));
+	assert(luna_gate_first.before == before && luna_gate_first.expected == expected);
+	assert(luna_gate_first.observed == observed);
+#endif
+}
+
+static void early_constructor_faults(void)
+{
+	const u32 off = BIT(14), on = BIT(15);
+
+	for (unsigned scenario = 0; scenario < 2; ++scenario) {
+		reset_regs();
+		luna_driver_ready = luna_activation_ready = false;
+		gpon_hold = true;
+		cfg = BIT(3) | off;
+		tx_pin_state = 1; /* Already asserted by the NIC GPIO owner. */
+		if (scenario == 0) {
+			cfg |= on;
+			drop_inhibit = true; /* No protected write sticks at this phase. */
+		} else {
+			fail_pin_read = true;
+		}
+		luna_dis_applied(true);
+		assert(luna_loss_held && !luna_loss_owned && luna_loss_fault);
+		assert(cfg_reads == 2 && cfg_writes == (scenario == 0));
+		assert(pin_reads == 1 && writes_high == 1 && !writes_low);
+		assert(!pi_reopens && !(pi & 1) && !(mode & 1));
+		/* After the MAC reset both bits may read as expected. A later
+		 * failure on the other path must not overwrite the first one. */
+		drop_inhibit = false;
+		fail_pin_read = scenario == 0;
+		cfg = BIT(3) | off;
+		if (scenario == 1) {
+			cfg |= on;
+			drop_inhibit = true;
+		}
+#ifdef HAS_GATE_DIAGNOSTICS
+		luna_gate_phase = "runtime";
+#endif
+		luna_driver_ready = true;
+		gpon_fsm_set_state(GPON_O7_EMERGENCY);
+		drop_inhibit = fail_pin_read = false;
+		cfg = BIT(3) | off;
+		luna_dis_applied(true);
+		assert(hw_state == GPON_O7_EMERGENCY && gpon_fsm_state == GPON_O7_EMERGENCY);
+		assert(luna_loss_held && !luna_loss_owned && luna_loss_fault && !luna_activation_ready);
+		assert(tx_pin_state == 1 && (cfg & (off | on)) == off);
+		gpon_set_us_start(true); luna_pbuf_field(0, 1);
+		assert(!(pi & 1) && !(mode & 1) && !pi_reopens && !writes_low);
+		if (scenario == 0)
+			check_first("inhibit-readback", off | on, off, off | on);
+		else
+			check_first("inhibit-gpio-readback", -1, 1, -EIO);
+	}
+
+	reset_regs(); cfg = 0; drop_inhibit = true;
+	luna_dis_applied(true);
+	assert(luna_loss_owned && luna_loss_fault); /* Always-zero has a distinct owner bit. */
+	check_first("inhibit-readback", 0, off, 0);
+
+	reset_regs(); cfg = off; pin_set_errno = -EIO;
+	luna_dis_applied(true);
+	assert(luna_loss_fault && !pin_reads);
+	check_first("inhibit-gpio-set", -1, 1, -EIO);
+
+	reset_regs(); cfg = off; lose_pin_write = true;
+	luna_dis_applied(true);
+	assert(luna_loss_fault && pin_reads == 1);
+	check_first("inhibit-gpio-readback", -1, 1, 0);
+
+	reset_regs(); laser_tx_dis = NULL;
+	luna_dis_applied(true);
+	assert(luna_loss_fault && !pin_reads);
+	check_first("inhibit-gpio-absent", -1, 1, -ENODEV);
+
+	reset_regs(); pin_may_sleep = true;
+	luna_dis_applied(true);
+	assert(luna_loss_fault && !pin_reads);
+	check_first("inhibit-gpio-can-sleep", -1, 1, -ENODEV);
+
+	reset_regs(); gpon_fsm_set_state(GPON_O6_POPUP); cfg |= on;
+	gpon_fsm_set_state(GPON_O3_SERIAL);
+	assert(luna_loss_fault);
+	check_first("release-force-on", -1, 0, on);
+
+	reset_regs(); gpon_fsm_set_state(GPON_O6_POPUP); drop_release = true;
+	gpon_fsm_set_state(GPON_O3_SERIAL);
+	assert(luna_loss_fault);
+	check_first("release-readback", off, 0, off);
+
+	reset_regs(); gpon_fsm_set_state(GPON_O6_POPUP); drop_state = true;
+	gpon_fsm_set_state(GPON_O3_SERIAL);
+	assert(luna_loss_fault);
+	check_first("onu-state-readback", -1, GPON_O3_SERIAL, GPON_O6_POPUP);
+
+	reset_regs(); cfg = off; tx_pin_state = 1;
+	luna_dis_applied(true);
+	assert(!luna_loss_fault && luna_loss_held && !luna_loss_owned);
+#ifdef HAS_GATE_DIAGNOSTICS
+	assert(!luna_gate_first.reason);
+#elif defined(REQUIRE_GATE_DIAGNOSTICS)
+	assert(0 && "indistinguishable first causes on original r7");
+#endif
+}
+
 int main(void)
 {
+	early_constructor_faults();
 #ifdef RESET_ONLY
 	periodic_tx_reset();
 	puts("PASS guarded periodic SerDes reset");

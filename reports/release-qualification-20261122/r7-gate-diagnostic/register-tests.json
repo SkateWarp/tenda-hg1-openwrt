@@ -1,0 +1,68 @@
+{
+  "result": "PASS",
+  "scope": "Offline extracted driver callbacks with injected GPIO and register observations",
+  "physical_artifacts_copied": false,
+  "input_source_sha256": {
+    "luna_gpon.c": "296a63f34bbc625e7f78e25a1de2b393b6383d146dffcc9ae26cad34948eb5d3",
+    "luna_loss_gate.h": "738c41bd419e950d7d75011c160a49b6199058de1bdb2e2d1b385a078365d4b9"
+  },
+  "diagnostic_source_sha256": {
+    "luna_gpon.c": "ac4c015f9032fe1095588edb10b1f3763301822145cbb34f8ade2b55d7c9266d",
+    "luna_loss_gate.h": "e76ff6bcad19b5b4e4ba8b0b664f423c83863433a81bb4242a16b33f324100c5"
+  },
+  "patch_sha256": "8230fa640722ef9d618449ca84fd707b4493ea05ea0cb52626cfd6d53d44cb00",
+  "test_sha256": {
+    "luna_loss_gate_test.c": "fff34a206806ad034f768a462d1ee8dcdd87b2a0984b79e8df1aa8f6e3c12ced",
+    "test_luna_loss_gate.py": "1810ba03fdfd7f1c84979fbdb897a943af49b56c0f2b2f7c75f98351df3dfecc"
+  },
+  "cases": {
+    "baseline-host": {
+      "exit_code": 0,
+      "expected": "pass",
+      "matched": true
+    },
+    "baseline-mips": {
+      "exit_code": 0,
+      "expected": "pass",
+      "matched": true
+    },
+    "diagnostic-host": {
+      "exit_code": 0,
+      "expected": "pass",
+      "matched": true
+    },
+    "diagnostic-mips": {
+      "exit_code": 0,
+      "expected": "pass",
+      "matched": true
+    },
+    "negative-host": {
+      "exit_code": 250,
+      "expected": "first-cause assertion failure",
+      "matched": true
+    },
+    "negative-mips": {
+      "exit_code": 1,
+      "expected": "first-cause assertion failure",
+      "matched": true
+    }
+  },
+  "paths_checked": [
+    "inhibit-readback",
+    "inhibit-gpio-absent",
+    "inhibit-gpio-can-sleep",
+    "inhibit-gpio-set",
+    "inhibit-gpio-readback",
+    "release-force-on",
+    "release-readback",
+    "onu-state-readback"
+  ],
+  "initial_expected_io_each_build": {
+    "US_CFG_reads": 2,
+    "GPIO_samples": 1,
+    "CFG_writes_in_conflict_case": 1,
+    "CFG_writes_in_inherited_inhibit_case": 0,
+    "GPIO_release_requests": 0
+  },
+  "unresolved": "Which initial operation failed on the board"
+}
