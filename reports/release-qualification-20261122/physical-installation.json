@@ -1,0 +1,266 @@
+{
+  "candidate": "3d50139",
+  "fibre_connected": false,
+  "previous_release": "35e3919",
+  "backup": {
+    "verified_partitions": 7,
+    "nor_bytes": 8388608
+  },
+  "serial": {
+    "kernel_data_bytes": 1348204,
+    "markers": {
+      "expected_kernel_data_size": true,
+      "jffs2_overlay": true,
+      "kernel_started": true,
+      "restarting": true,
+      "stock_uboot_banner": true,
+      "upgrade_completed": true
+    },
+    "ordered": true,
+    "subsequent_uboot_banners": 1
+  },
+  "signed_sysupgrade_sha256": "bba11ec27c450eda34066f86fa0b57b554b8dcb5631e22d8e0fb2eb357d1f923",
+  "retained_packages": 123,
+  "restored_packages": {
+    "gpon-provision": "1-r20",
+    "kmod-hg1-gpon": "6.18.63-r3",
+    "luci-app-hg1": "35",
+    "omci-mib": "1-r3",
+    "ont-mongoose": "2026.11.12-r3",
+    "pppoe-discovery": "2.5.2-r3",
+    "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r11",
+    "tenda-hg1-iptv": "2026.03.07~3abb601a-r11"
+  },
+  "installation": {
+    "boot_stable_during_probe": true,
+    "configuration": {
+      "checked": 36,
+      "mismatched": [],
+      "consumed_first_boot_scripts": [
+        "etc/uci-defaults/10_disable_services"
+      ],
+      "changed_package_metadata": [
+        "etc/backup/apk-world.before-upgrade"
+      ],
+      "identity_matches": true
+    },
+    "packages": {
+      "missing_from_baseline": [],
+      "other_version_changes": [
+        "gpon-factory-data"
+      ],
+      "candidate_versions_outstanding": []
+    },
+    "partitions": {
+      "layout_matches": true,
+      "protected_partitions_checked": 4,
+      "candidate_extents_checked": 2,
+      "mismatched": []
+    },
+    "mib": {
+      "instances": 45,
+      "attributes": 323,
+      "values": 323,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0,
+      "upload_rows_dropped": 0
+    },
+    "optical_state": {
+      "driver_ready": 1,
+      "activation_ready": 1,
+      "init_error": 0,
+      "onu_state": 1,
+      "los": 1,
+      "o5_lost": 0,
+      "hg1_rx_profile_staged": 1,
+      "hg1_identity_staged": 1,
+      "nic_reset_pending": 0
+    },
+    "luci_rpc_status": true,
+    "luci_rpc_overview": true,
+    "sample_seconds": 15,
+    "runtime_counter_change": {
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 5,
+      "event_cycles": 112,
+      "worker_runs": 222
+    },
+    "overlay": {
+      "device": "/dev/mtdblock6",
+      "free_kib": 680,
+      "total_kib": 1664,
+      "used_kib": 984
+    },
+    "within_boot_samples": [
+      {
+        "critical_events": 0,
+        "timeout_events": 0,
+        "ponic_ready_lines": 1,
+        "ponic_wait_warning": 1,
+        "flash": {
+          "core_error": 0,
+          "core_ready": 1,
+          "fault": 0,
+          "mismatches": 0,
+          "possible_mutation": 0,
+          "transfer_error": 0,
+          "transport_fault": 0
+        },
+        "recovery": {
+          "attempts": 0,
+          "automatic_attempts": 0,
+          "first_error": 0,
+          "last_error": 0,
+          "pending": 0,
+          "stop_error": 0,
+          "successes": 0
+        }
+      },
+      {
+        "critical_events": 0,
+        "timeout_events": 0,
+        "ponic_ready_lines": 1,
+        "ponic_wait_warning": 1,
+        "flash": {
+          "core_error": 0,
+          "core_ready": 1,
+          "fault": 0,
+          "mismatches": 0,
+          "possible_mutation": 0,
+          "transfer_error": 0,
+          "transport_fault": 0
+        },
+        "recovery": {
+          "attempts": 0,
+          "automatic_attempts": 0,
+          "first_error": 0,
+          "last_error": 0,
+          "pending": 0,
+          "stop_error": 0,
+          "successes": 0
+        }
+      }
+    ]
+  },
+  "warm_restart": {
+    "boot_stable_during_probe": true,
+    "configuration": {
+      "checked": 36,
+      "mismatched": [],
+      "consumed_first_boot_scripts": [
+        "etc/uci-defaults/10_disable_services"
+      ],
+      "changed_package_metadata": [
+        "etc/backup/apk-world.before-upgrade"
+      ],
+      "identity_matches": true
+    },
+    "packages": {
+      "missing_from_baseline": [],
+      "other_version_changes": [
+        "gpon-factory-data"
+      ],
+      "candidate_versions_outstanding": []
+    },
+    "partitions": {
+      "layout_matches": true,
+      "protected_partitions_checked": 4,
+      "candidate_extents_checked": 2,
+      "mismatched": []
+    },
+    "mib": {
+      "instances": 45,
+      "attributes": 323,
+      "values": 323,
+      "unavailable": 0,
+      "counted_only": 0,
+      "masked": 0,
+      "upload_rows_dropped": 0
+    },
+    "optical_state": {
+      "driver_ready": 1,
+      "activation_ready": 1,
+      "init_error": 0,
+      "onu_state": 1,
+      "los": 1,
+      "o5_lost": 0,
+      "hg1_rx_profile_staged": 1,
+      "hg1_identity_staged": 1,
+      "nic_reset_pending": 0
+    },
+    "luci_rpc_status": true,
+    "luci_rpc_overview": true,
+    "sample_seconds": 15,
+    "runtime_counter_change": {
+      "bandwidth_cycles": 0,
+      "ddm_cycles": 4,
+      "event_cycles": 117,
+      "worker_runs": 234
+    },
+    "overlay": {
+      "device": "/dev/mtdblock6",
+      "free_kib": 680,
+      "total_kib": 1664,
+      "used_kib": 984
+    },
+    "within_boot_samples": [
+      {
+        "critical_events": 0,
+        "timeout_events": 0,
+        "ponic_ready_lines": 1,
+        "ponic_wait_warning": 1,
+        "flash": {
+          "core_error": 0,
+          "core_ready": 1,
+          "fault": 0,
+          "mismatches": 0,
+          "possible_mutation": 0,
+          "transfer_error": 0,
+          "transport_fault": 0
+        },
+        "recovery": {
+          "attempts": 0,
+          "automatic_attempts": 0,
+          "first_error": 0,
+          "last_error": 0,
+          "pending": 0,
+          "stop_error": 0,
+          "successes": 0
+        }
+      },
+      {
+        "critical_events": 0,
+        "timeout_events": 0,
+        "ponic_ready_lines": 1,
+        "ponic_wait_warning": 1,
+        "flash": {
+          "core_error": 0,
+          "core_ready": 1,
+          "fault": 0,
+          "mismatches": 0,
+          "possible_mutation": 0,
+          "transfer_error": 0,
+          "transport_fault": 0
+        },
+        "recovery": {
+          "attempts": 0,
+          "automatic_attempts": 0,
+          "first_error": 0,
+          "last_error": 0,
+          "pending": 0,
+          "stop_error": 0,
+          "successes": 0
+        }
+      }
+    ]
+  },
+  "reboot": {
+    "outcome": "passed",
+    "changed_boot": true,
+    "persistent_overlay": true,
+    "candidate_probe": true,
+    "luci_https_login": true,
+    "stable_boot": true
+  }
+}
