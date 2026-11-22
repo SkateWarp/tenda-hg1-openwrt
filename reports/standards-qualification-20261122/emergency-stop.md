@@ -12,3 +12,7 @@ An OLT disable can reach the receiver just before power disappears and before th
 
 
 The abrupt shutdown test used a 32 MiB MIPS Malta guest, JFFS2 on block2mtd and synthetic requests through the production transaction code. Stopping QEMU after the disable acknowledgement reproduced an unexpected clear with file and directory sync alone. Adding syncfs on the mount also failed. With the targeted device flush, the second boot restored the same disabled serial. The guest accepted its enable, confirmed the write and was stopped again. The third boot restored the clear state. The test stopped the virtual machine without syncing the guest globally. The host computer remained powered. [Reproducible virtual power-cut test](../../tools/test_dis_power_cut.py)
+
+## First run on the physical unit
+
+On the disconnected HG1, the signed r7 module started in O7 with identity unstaged and activation closed. Its storage helper rejected tmpfs as expected. The driver reported a latched gate fault, surfaced as EIO. The two inhibit fields come from software ownership flags. Determining which check failed requires the first GPIO or MAC readback that raised the fault. The receiver profile was staged by the constructor after checking its masked register writes. This stage runs before a user requests optical service. The trial measured neither light output nor OLT behaviour. [Qualification of the physical and emulated paths](../release-qualification-20261122/gpon-r7.md)

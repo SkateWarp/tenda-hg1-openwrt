@@ -1,0 +1,60 @@
+{
+  "status": "FAIL",
+  "sample_count": 1,
+  "health_samples": [
+    {
+      "driver_ready": 1,
+      "activation_ready": 0,
+      "init_error": -5,
+      "onu_state": 7,
+      "los": -1,
+      "hg1_rx_profile_staged": 1,
+      "hg1_identity_staged": 0,
+      "nic_reset_pending": 0,
+      "loss_tx_inhibit": 1,
+      "loss_tx_inhibit_external": 1,
+      "loss_gate_fault": 1
+    }
+  ],
+  "checked_at_utc": "2026-11-22T16:12:20.464296+00:00",
+  "kernel": {
+    "sha256": "5993752fe8ad7009cd182f2a5debbffee7c31a5cf29d81400dab6c9e65b3dba4",
+    "bytes": 1854510
+  },
+  "squashfs": {
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5",
+    "bytes": 3701836
+  },
+  "signed_packages": {
+    "kmod-hg1-gpon-6.18.63-r7.apk": {
+      "sha256": "4dcb1a0fc8c8fbce5f5c17cef91c49cafb75122b2783c604e1f5380b97db3b20",
+      "bytes": 175929
+    },
+    "gpon-emergency-state-1-r1.apk": {
+      "sha256": "7793a795ceffd3d38c0fbe97ce75890555366b92b66a9fafa9f99397da3ed99f",
+      "bytes": 5481
+    }
+  },
+  "seven_partition_nor_unchanged_while_in_ram": null,
+  "helper_tmpfs_rejected": true,
+  "pending_restore_without_any_ack": null,
+  "optical_service_disabled": true,
+  "normal_r5_boot_restored_and_private_baseline_matched": true,
+  "stock_loader_on_return": true,
+  "fibre_connected": false,
+  "scope": "Module boot gate on the physical HG1, real helper with unavailable durable storage. No live DIS, OLT, optical service, wired TX_DISABLE measurement or optical power measurement.",
+  "gate_passed": false,
+  "init_eio_observed": true,
+  "first_hardware_fault_source": null,
+  "fixture_expectation_note": "The constructor can stage its RX filter while the optical service remains disabled. The original expectation that hg1_rx_profile_staged stays 0 was incorrect. Error -5 and loss_gate_fault=1 were separately observed.",
+  "sustained_o7_over_12_seconds": null,
+  "phase": "emergency-hold",
+  "partition_verification_after_return": {
+    "six_regions_byte_identical_after_return": true,
+    "seven_region_digest_byte_identical_after_return": false,
+    "seven_region_digest_repeated_stable_after_return": true,
+    "seventh_area_changed_during_full_experiment": true,
+    "individual_seventh_area_raw_digest_before_unavailable": true,
+    "note": "Post-return comparison includes the original r5 shutdown and production JFFS2 reboot. The RAM probe exited before its own final seven-region read."
+  }
+}
