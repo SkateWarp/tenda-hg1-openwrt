@@ -241,6 +241,28 @@ struct hg1_seq_ddmi_result {
 	u8 channels; /* BIT(enum hg1_seq_ddmi_channel); other fields are zero. */
 };
 
+#define HG1_SEQ_RX_SAMPLES 60
+
+struct hg1_seq_rx_window {
+	u32 samples[HG1_SEQ_RX_SAMPLES];
+	unsigned int count;
+};
+
+struct hg1_seq_ddmi_work {
+	struct hg1_seq_rx_window rx;
+	u32 tx_power;
+	bool active;
+};
+
+/* A positive RX sample budget bounds work between owner polls. EINPROGRESS
+ * keeps complete samples and leaves the ADC ready for other operations.
+ * Initialise *work to zero, and discard it when stopping or replacing the
+ * optical session. The result and phase change only after a complete cycle.
+ */
+int hg1_seq_ddmi_step(struct hg1_seq_startup *start, const u8 *data, size_t size,
+		      struct hg1_seq_ddmi_work *work, unsigned int rx_budget,
+		      struct hg1_seq_ddmi_result *result);
+
 /*
  * One whole internal DDMI cycle after post-cold preparation. The same owner
  * lock and calibration exclusion cover the single gate read, TX, extra tick,

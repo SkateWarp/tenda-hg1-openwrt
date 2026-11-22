@@ -1610,28 +1610,32 @@ static u32 hg1_seq_rx_calibrate(const u8 *data, u32 average)
 	return (u32)result;
 }
 
-static int hg1_seq_rx_power_update(struct hg1_seq_startup *start,
-				  const u8 *data, u32 *value)
+static int hg1_seq_rx_power_step(struct hg1_seq_startup *start, const u8 *data,
+				 struct hg1_seq_rx_window *window, unsigned int budget,
+				 u32 *value)
 {
-	u32 samples[60], sample = 0;
+	u32 sample = 0;
 	u64 sum = 0;
 	unsigned int status, polarity, i, j;
 
 	if (hg1_seq_read_value(start, 0x383, &status) ||
 	    hg1_seq_read_value(start, 0x25e, &polarity))
 		return start->error;
-	/* Stock reports zero without sampling when the normalized gate bits match. */
+	/* Loss during acquisition discards the window and publishes zero. */
 	if (((status >> 2) & 1) != (polarity & 1)) {
-		for (i = 0; i < ARRAY_SIZE(samples); i++) {
+		while (window->count < HG1_SEQ_RX_SAMPLES && budget--) {
 			if (hg1_seq_rx_power_sample(start, data, &sample))
 				return start->error;
-			for (j = i; j > 0 && samples[j - 1] > sample; j--)
-				samples[j] = samples[j - 1];
-			samples[j] = sample;
+			for (j = window->count; j && window->samples[j - 1] > sample; j--)
+				window->samples[j] = window->samples[j - 1];
+			window->samples[j] = sample;
+			window->count++;
 		}
-		for (i = 5; i < ARRAY_SIZE(samples) - 5; i++)
-			sum += samples[i];
-		sample = hg1_seq_rx_calibrate(data, div_u64(sum, 50));
+		if (window->count < HG1_SEQ_RX_SAMPLES)
+			return -EINPROGRESS;
+		for (i = 5; i < HG1_SEQ_RX_SAMPLES - 5; i++)
+			sum += window->samples[i];
+		sample = hg1_seq_rx_calibrate(data, div_u64(sum, HG1_SEQ_RX_SAMPLES - 10));
 	}
 	if (hg1_seq_ddmi_publish(start, RTL8290B_DDMI_RX_POWER, sample))
 		return start->error;
@@ -1642,6 +1646,7 @@ static int hg1_seq_rx_power_update(struct hg1_seq_startup *start,
 int hg1_seq_rx_power_refresh(struct hg1_seq_startup *start,
 			      const u8 *data, size_t size, u32 *value)
 {
+	struct hg1_seq_rx_window window = {};
 	unsigned int gate;
 	int ret;
 
@@ -1654,10 +1659,11 @@ int hg1_seq_rx_power_refresh(struct hg1_seq_startup *start,
 		return start->error;
 	if (gate & 0x10)
 		return -EAGAIN;
-	return hg1_seq_rx_power_update(start, data, value);
+	return hg1_seq_rx_power_step(start, data, &window, HG1_SEQ_RX_SAMPLES, value);
 }
 
-int hg1_seq_ddmi_cycle(struct hg1_seq_startup *start, const u8 *data, size_t size,
+int hg1_seq_ddmi_step(struct hg1_seq_startup *start, const u8 *data, size_t size,
+		      struct hg1_seq_ddmi_work *work, unsigned int rx_budget,
 		      struct hg1_seq_ddmi_result *result)
 {
 	struct hg1_seq_ddmi_result next = {};
@@ -1668,21 +1674,32 @@ int hg1_seq_ddmi_cycle(struct hg1_seq_startup *start, const u8 *data, size_t siz
 	if (ret)
 		return ret;
 	if (!start->cold_configured || !start->post_cold_configured ||
-	    !start->vmpd_calibrated || !result || start->ddmi_phase > 1 || data[1500] > 1)
+	    !start->vmpd_calibrated || !result || start->ddmi_phase > 1 || data[1500] > 1 ||
+	    !work || !rx_budget || work->rx.count > HG1_SEQ_RX_SAMPLES)
 		return -EINVAL;
 	if (hg1_seq_read_value(start, 0x253, &gate))
 		return start->error;
-	if (gate & 0x10)
+	if (gate & 0x10) {
+		memset(work, 0, sizeof(*work));
 		return -EAGAIN;
-	/* Stock samples this nibble once for diagnostic logging, not acquisition. */
-	if (hg1_seq_read_value(start, 0x268, &logging))
-		return start->error;
-	ret = hg1_seq_tx_power_update(start, data, &next.tx_power);
-	if (ret)
+	}
+	if (!work->active) {
+		/* Stock reads this nibble once for logging. */
+		if (hg1_seq_read_value(start, 0x268, &logging))
+			return start->error;
+		ret = hg1_seq_tx_power_update(start, data, &work->tx_power);
+		if (ret)
+			return ret;
+		hg1_delay(start, 10000, 10000);
+		if (start->error)
+			return start->error;
+		work->active = true;
+	}
+	ret = hg1_seq_rx_power_step(start, data, &work->rx, rx_budget, &next.rx_power);
+	if (ret == -EINPROGRESS)
 		return ret;
-	/* The stock cycle has one extra wait between the two optical channels. */
-	hg1_delay(start, 10000, 10000);
-	ret = hg1_seq_rx_power_update(start, data, &next.rx_power);
+	next.tx_power = work->tx_power;
+	memset(work, 0, sizeof(*work));
 	if (ret)
 		return ret;
 	next.channels = BIT(RTL8290B_DDMI_TX_POWER) | BIT(RTL8290B_DDMI_RX_POWER);
@@ -1703,4 +1720,12 @@ int hg1_seq_ddmi_cycle(struct hg1_seq_startup *start, const u8 *data, size_t siz
 	*result = next;
 	start->ddmi_phase ^= 1;
 	return 0;
+}
+
+int hg1_seq_ddmi_cycle(struct hg1_seq_startup *start, const u8 *data, size_t size,
+		       struct hg1_seq_ddmi_result *result)
+{
+	struct hg1_seq_ddmi_work work = {};
+
+	return hg1_seq_ddmi_step(start, data, size, &work, HG1_SEQ_RX_SAMPLES, result);
 }

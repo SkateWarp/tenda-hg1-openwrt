@@ -1,0 +1,9 @@
+# Optical supervision with a GPON receive signal
+
+The r8 driver reached O1 and completed five DDMI cycles during the detached-fibre recovery. With the fibre attached, a cold start, a manual recovery and a later connection all ended at the runtime supervision deadline. O5 and OMCI counters stayed at zero. Optical supervision stopped after each timeout and the driver reported transmit inhibition. The r8 kernel log reported the aggregate deadline without naming the internal supervision stage.
+
+The receive power calculation takes sixty ADC samples when the optical module reports a signal. A production-code fixture with that receive branch and modeled bus latency reproduced the old stop after eight seconds. The r10 owner collects four complete samples per poll and releases the optical lock between polls. It keeps the existing eight-second limit for an individual poll. A loss of signal or an expired acquisition window discards incomplete measurements. The completed calculation still discards the five highest and five lowest readings and averages the other fifty. FSU handling and the shutdown guards retain their previous checks.
+
+On x86-64 with address and undefined-behaviour sanitizers and in big-endian MIPS QEMU, the fixture finishes in fifteen polls and agrees with the whole-cycle measurement. The existing lifecycle and failure checks also pass. The module build first reproduced the released r8 payload byte for byte, then built the r10 candidate using the same kernel ABI. The offline upgrade of the original release inventory changed only the GPON module package and retained its package selections and configuration files. That transaction ran with package scripts disabled.
+
+The next hardware trial will measure optical supervision, O5 and OMCI with the signed r10 package. [Qualification details](qualification.json)

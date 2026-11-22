@@ -1,0 +1,82 @@
+{
+  "field_r8": {
+    "candidate_installed": false,
+    "current_physical_version": "6.18.63-r8",
+    "fibre_initial_pon_state": 2,
+    "fibre_o5_ms": 0,
+    "fibre_optical_timeout": -145,
+    "fibre_reply_attempts": 0,
+    "timeout_runs": [
+      "[   35.041122] luna-gpon: HG1 optical timeout during runtime supervision: operation deadline",
+      "[  549.996060] luna-gpon: HG1 optical timeout during runtime supervision: operation deadline",
+      "[  975.040610] luna-gpon: HG1 optical timeout during runtime supervision: operation deadline"
+    ],
+    "without_fibre_completed_ddmi_cycles": 5,
+    "without_fibre_samples": 8
+  },
+  "fixture": {
+    "completed_after_polls": 15,
+    "legacy_native_reproduction_microseconds": 8002600,
+    "modeled_recovery_cases": 4284,
+    "native_asan_ubsan": "PASS",
+    "native_runtime_io_fault_cases": 4199,
+    "operation_deadline_seconds": 8,
+    "qemu_big_endian_mips": "PASS",
+    "received_signal_samples": 60,
+    "rx_samples_per_poll": 4,
+    "sample_window_seconds": 20
+  },
+  "offline_package_upgrade": {
+    "after": "6.18.63-r10",
+    "before": "6.18.63-r8",
+    "changed_packages": [
+      "kmod-hg1-gpon"
+    ],
+    "config_files_preserved": 3,
+    "installed_module_sha256": "6f18296f3fbd2830c6beffad3e8bf9d83e1ec9b7a07c896d147ec110dd202cad",
+    "installed_packages": 124,
+    "package_scripts_run": false,
+    "package_selection_preserved": true,
+    "signed_feeds": true,
+    "status": "PASS"
+  },
+  "package": {
+    "apk_sha256": "abde8195b1f777ca9d0fbfc72dc2726549d326ca284b49a7487998c8e11886fb",
+    "body_bytes": 177722,
+    "file_metadata_match_except_module_hash_size": true,
+    "install_scripts_identical": true,
+    "kernel_and_helper_deps_identical": true,
+    "module_sha256": "6f18296f3fbd2830c6beffad3e8bf9d83e1ec9b7a07c896d147ec110dd202cad",
+    "package": "kmod-hg1-gpon-6.18.63-r10.apk",
+    "reference_apk_sha256": "77e6217d9371f477eaf8c5693ef3a4c1a785e3fe5e1cde35a310741bd0a08548",
+    "signed_archive_verified": true,
+    "unchanged_other_files": 4,
+    "version": "6.18.63-r10"
+  },
+  "review": [
+    {
+      "maxOutputTokens": 131072,
+      "model": "glm-5.3",
+      "provider": "opencode-go",
+      "reasoningEffort": "max"
+    },
+    {
+      "maxOutputTokens": 131072,
+      "model": "glm-5.3",
+      "provider": "opencode-go",
+      "reasoningEffort": "max"
+    }
+  ],
+  "source": {
+    "additional_kernel_imports": [],
+    "module_inputs": {
+      "hg1/hg1_optics_sequence.c": "6e1524f6e6403b34e04b0c23f5a0aeddcbdb35b69bcb36ef748eab08accec7ee",
+      "hg1/hg1_optics_sequence.h": "43eb5fd4bc4d5ca9b216e8eb0017efb76a1f0f6b234249373ae904ca69ceb07b",
+      "luna_gpon.c": "b56dde3d962b2782a63e7f28416cdef0dfca900af3a4d233d6486c45b667d175",
+      "luna_hg1_meter.inc": "8b0a8a2259e4d272d57b57164520359122e90aa316bc04e1d6125c6b6d71baeb",
+      "luna_hg1_optics.inc": "78fc467e6733eae9b08413773ea7c3203abc7076b7257fe0efd5c78acf44d8a0"
+    },
+    "r8_rebuilt_sha256": "1bd59c4de5f61da0b5190fab5ae1c41d5c059dd625d39cfa8935cae34a029a85",
+    "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
+  }
+}

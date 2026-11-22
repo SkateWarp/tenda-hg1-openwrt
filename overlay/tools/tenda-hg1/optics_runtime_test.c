@@ -15,6 +15,7 @@
 #define WRITE_ONCE(x, v) ((x) = (v))
 #define time_after(a,b) ((long)((b)-(a)) < 0)
 #define time_after_eq(a,b) ((long)((a)-(b)) >= 0)
+#define time_before(a,b) time_after((b),(a))
 #define msecs_to_jiffies(x) ((unsigned long)(x))
 #define jiffies_to_msecs(x) ((unsigned)(x))
 #define pr_err(...) ((void)0)
@@ -68,6 +69,14 @@ static int generic_calibrations;
 static unsigned tx_config, tx_process, tx_gate;
 static unsigned pad_select, pad_mode, disable_edges;
 static unsigned event_reads;
+static unsigned rx_bus_delay_us;
+static void account_rx_bus_delay(void)
+{
+ if (rx_bus_delay_us) {
+  bus.elapsed += rx_bus_delay_us;
+  jiffies = (unsigned long)(bus.elapsed / 1000);
+ }
+}
 static unsigned cold_sample_reads, cold_empty_mask;
 static unsigned gate_reads, gate_busy_remaining, gate_busy_polls, gate_waits;
 static unsigned gate_commands, gate_sampling, gate_interval_count;
@@ -122,7 +131,13 @@ static void usleep_range(unsigned low,unsigned high) {
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
+ account_rx_bus_delay();
  if (r) return injected_error;
+ if (rx_bus_delay_us && reg >= 0x30e && reg <= 0x310) {
+  unsigned select = bus.registers[0x212] & ~8u;
+  unsigned code = select == 0x82 ? 0x21000 : select == 0xc2 ? 0x23000 : 0x25000;
+  v = code >> (8 * (0x310 - reg));
+ }
  if (!disable_level && reg==0x30e) gate_sampling++;
  if (!r && reg==0x253 && !disable_level) {
   gate_reads++;
@@ -160,6 +175,7 @@ static int bosa_read_reg(unsigned reg) {
  return r?r:v;
 }
 static int bosa_write_reg(unsigned reg,u8 value) {
+ account_rx_bus_delay();
  trace('W',reg,value);
  if (!disable_level) {
   assert(!gate_last_busy);
@@ -435,6 +451,7 @@ static void reset(unsigned fail) {
  tx_config=GPON_US_CFG_BEN_POLAR;tx_process=tx_gate=0;
  pad_select=BIT(0)|BIT(13);pad_mode=0x01024040;disable_edges=0;tx_fault=TX_OK;
  event_reads=cold_sample_reads=cold_empty_mask=0;event_disable_level=-1;
+ rx_bus_delay_us=0;
  gate_reads=gate_busy_remaining=gate_busy_polls=gate_waits=0;
  gate_commands=gate_sampling=gate_interval_count=0;
  gate_stuck=gate_last_busy=gate_shutdown_error=false;
@@ -451,6 +468,75 @@ static void reset(unsigned fail) {
  hg1_optics_worker_runs = 0;
  jiffies=0;capture_writes=omci_publications=0;fw.size=sizeof(file_data);
 }
+static void start_slow_signal(void)
+{
+ reset(0);
+ assert(!hg1_optics_start_locked());
+ bus.registers[0x31d] = 0x43; /* FSU stays pending. */
+ bus.registers[0x383] = 4;
+ bus.registers[0x25e] = 0; /* Signal selects the sixty-sample path. */
+ bus.registers[0x305] = 3; /* Nonzero ADC reference. */
+ bus.registers[0x306] = bus.registers[0x307] = 0;
+ bus.registers[0x314] = bus.registers[0x315] = bus.registers[0x316] = 0;
+ rx_bus_delay_us = 3500;
+}
+
+static void test_rx_with_fibre(void)
+{
+ struct hg1_seq_ddmi_result whole;
+ unsigned polls = 0;
+ u64 before;
+
+ start_slow_signal();
+ hg1_opt.deadline = ktime_get_ns() + 60000000000ULL;
+ before = bus.elapsed;
+ assert(!hg1_seq_ddmi_cycle(&hg1_opt.sequence, file_data, sizeof(file_data), &whole));
+ assert(whole.rx_power && bus.elapsed-before > 8000000);
+
+ start_slow_signal();
+ while (!hg1_opt.ddm_cycles && polls < 20) {
+  before = bus.elapsed;
+  assert(hg1_optics_service_locked());
+  assert(hg1_opt.running && luna_activation_ready && !hg1_opt.error);
+#ifndef HG1_RUNTIME_MIPS
+  fprintf(stderr,"RX poll %u took %u us, samples %u\n",polls+1,
+          (unsigned)(bus.elapsed-before),hg1_opt.ddmi.rx.count);
+#endif
+  assert(bus.elapsed-before < 8000000);
+  polls++;
+  if (!hg1_opt.ddm_cycles)
+   assert(hg1_opt.ddmi.rx.count == polls * HG1_DDMI_RX_PER_POLL && !hg1_optics_valid());
+  bus.elapsed += 50000;
+  jiffies = (unsigned long)(bus.elapsed / 1000);
+ }
+ assert(polls == 15 && hg1_opt.event_cycles > 5 && hg1_opt.ddm_cycles == 1);
+ assert(hg1_opt.sample.rx_power == whole.rx_power && hg1_opt.sample.tx_power == whole.tx_power);
+ assert(!hg1_opt.ddmi.active && hg1_opt.sequence.ddmi_phase == 1 && hg1_opt.sequence.fsu_pending);
+ assert(!hg1_optics_stop_locked(0));
+
+ start_slow_signal();
+ assert(hg1_optics_service_locked() && hg1_opt.ddmi.rx.count == HG1_DDMI_RX_PER_POLL);
+ bus.registers[0x383] = 0; /* Current LOS ends the incomplete window. */
+ assert(hg1_optics_service_locked() && hg1_opt.ddm_cycles == 1);
+ assert(!hg1_opt.sample.rx_power && !hg1_opt.ddmi.active && !hg1_opt.ddmi.rx.count);
+ assert(hg1_opt.running && !hg1_opt.error);
+
+ start_slow_signal();
+ assert(hg1_optics_service_locked() && hg1_opt.ddmi.active);
+ assert(!hg1_optics_stop_locked(0));
+ assert(!hg1_opt.ddmi.active && !hg1_opt.ddmi.rx.count && power_level && disable_level);
+
+ start_slow_signal();
+ assert(hg1_optics_service_locked() && hg1_opt.ddmi.active);
+ bus.elapsed += (u64)HG1_DDMI_WINDOW_MS * 1000;
+ jiffies = (unsigned long)(bus.elapsed / 1000);
+ assert(hg1_optics_service_locked() && hg1_opt.ddmi.rx.count == HG1_DDMI_RX_PER_POLL);
+ assert(!hg1_opt.ddm_cycles && !hg1_opt.error);
+#ifndef HG1_RUNTIME_MIPS
+ puts("RX signal fixture passed in fifteen polls with the same sixty-sample result.");
+#endif
+}
+
 /* A transient callback EAGAIN is distinct from a non-poisoning ADC/ERC wait. */
 static void test_runtime_again(void)
 {
@@ -1078,6 +1164,7 @@ int main(void) {
  bus.elapsed+=6000000;jiffies+=6000;hg1_optics_service_locked();
  assert(hg1_opt.running && capture_writes==3 && hg1_opt.bandwidth_cycles==1);
  test_runtime_again();
+ test_rx_with_fibre();
 #ifdef HG1_OPTICAL_RECOVERY
  test_runtime_recovery();
  test_recovery_worker();

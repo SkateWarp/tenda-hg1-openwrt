@@ -14,6 +14,9 @@ static void hg1_optics_recovery_cancel_locked(void);
 static void hg1_optics_recovery_stopped_locked(int error);
 static void hg1_optics_recovery_started_locked(void);
 
+#define HG1_DDMI_RX_PER_POLL 4
+#define HG1_DDMI_WINDOW_MS 20000
+
 enum hg1_optics_timeout_source {
 	HG1_TIMEOUT_UNCLASSIFIED,
 	HG1_TIMEOUT_OPERATION,
@@ -29,6 +32,8 @@ static struct {
 	struct hg1_seq_startup sequence;
 	u8 parameters[HG1_OPTICS_PARAMETER_BYTES];
 	struct hg1_seq_ddmi_result sample;
+	struct hg1_seq_ddmi_work ddmi;
+	unsigned long ddmi_expires;
 	unsigned long sampled[HG1_OPTICS_CHANNELS];
 	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
 	u64 deadline;
@@ -351,6 +356,7 @@ static int hg1_optics_stop_locked(int error)
 	 * independent TX_DISABLE operation failed. */
 	stop_rc = luna_quiesce_finish_locked(stop_rc ?: power);
 	bosa_laser_up = 0;
+	memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
 	memset(&hg1_opt.sample, 0, sizeof(hg1_opt.sample));
 	memset(&luna_optic_last, 0, sizeof(luna_optic_last));
 	if (!hg1_opt.error)
@@ -550,6 +556,7 @@ static bool hg1_optics_service_locked(void)
 		.read = hg1_optics_capture_read, .write = hg1_optics_capture_write,
 		.pon_mode = 1, .ploam_state = READ_ONCE(gpon_fsm_state),
 	};
+	const char *stage = "runtime supervision (DIS admission)";
 	int ret;
 
 	lockdep_assert_held(&bosa_lock);
@@ -558,13 +565,14 @@ static bool hg1_optics_service_locked(void)
 		return hg1_optics_recovery_service_locked();
 	/* A failed NIC reset releases bosa_lock but retains ownership of its
 	 * hardware. Leave a durable clear pending until reset_end resumes it. */
-	if (READ_ONCE(luna_nic_reset_pending))
+	if (READ_ONCE(luna_nic_reset_pending) || READ_ONCE(luna_dis_inhibit)) {
+		memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
 		return true;
-	if (READ_ONCE(luna_dis_inhibit))
-		return true;
+	}
 	if (READ_ONCE(luna_dis_pin_pending)) {
 		bool power_stayed_high = false;
 
+		memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
 		/* Reopen only after durable operator clearance. Keep the same RX
 		 * power rail and optical calibration through the transition. */
 		hg1_opt.deadline = ktime_get_ns() + 15000000000ULL;
@@ -586,6 +594,7 @@ static bool hg1_optics_service_locked(void)
 	if (capture.ploam_state != 5) hg1_opt.o5_since = 0;
 	else if (!hg1_opt.o5_since) hg1_opt.o5_since = jiffies ?: 1;
 	if (time_after_eq(jiffies, hg1_opt.next_event)) {
+		stage = "runtime supervision (event poll)";
 		ret = hg1_seq_irq_service(&hg1_opt.sequence, hg1_opt.parameters,
 					 sizeof(hg1_opt.parameters), false, &event);
 		if (ret) goto fail;
@@ -593,6 +602,7 @@ static bool hg1_optics_service_locked(void)
 		hg1_opt.next_event = jiffies + msecs_to_jiffies(100);
 	}
 	if (hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_fsu)) {
+		stage = "runtime supervision (FSU)";
 		ret = hg1_seq_fsu_check(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters));
 		if (hg1_opt.sequence.error) { ret = hg1_opt.sequence.error; goto fail; }
 		if (ret && ret != -EAGAIN) goto fail;
@@ -603,6 +613,7 @@ static bool hg1_optics_service_locked(void)
 		hg1_opt.next_fsu = jiffies + msecs_to_jiffies(10 * hg1_opt.sequence.fsu_interval_stock_ticks);
 	}
 	if (!hg1_opt.sequence.fsu_pending && time_after_eq(jiffies, hg1_opt.next_bandwidth)) {
+		stage = "runtime supervision (bandwidth)";
 		ret = hg1_seq_bandwidth_service(&hg1_opt.sequence, hg1_opt.parameters,
 				 sizeof(hg1_opt.parameters), &capture, &bandwidth);
 		/* Empty/overflowed captures are incomplete measurements, not bus faults. */
@@ -614,11 +625,27 @@ static bool hg1_optics_service_locked(void)
 	/* Stock starts its DDMI worker while FSU is still pending. The cycle
 	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
 	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
-		ret = hg1_seq_ddmi_cycle(&hg1_opt.sequence, hg1_opt.parameters, sizeof(hg1_opt.parameters), &sample);
-		if (hg1_opt.sequence.error) { ret = hg1_opt.sequence.error; goto fail; }
-		if (ret && ret != -EAGAIN) goto fail;
-		if (!ret) hg1_optics_cache(&sample);
-		hg1_opt.next_ddm = jiffies + msecs_to_jiffies(3000);
+		/* Keep the existing per-poll deadline. A full RX measurement
+		 * includes sixty conversions and may span multiple polls.
+		 * Release the owner lock between slices so events can run. */
+		if (hg1_opt.ddmi.active && time_after_eq(jiffies, hg1_opt.ddmi_expires))
+			memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
+		if (!hg1_opt.ddmi.active)
+			hg1_opt.ddmi_expires = jiffies + msecs_to_jiffies(HG1_DDMI_WINDOW_MS);
+		stage = "runtime supervision (DDMI)";
+		ret = hg1_seq_ddmi_step(&hg1_opt.sequence, hg1_opt.parameters,
+					sizeof(hg1_opt.parameters), &hg1_opt.ddmi,
+					HG1_DDMI_RX_PER_POLL, &sample);
+		if (hg1_opt.sequence.error) {
+			ret = hg1_opt.sequence.error;
+			goto fail;
+		}
+		if (ret && ret != -EAGAIN && ret != -EINPROGRESS)
+			goto fail;
+		if (!ret && time_before(jiffies, hg1_opt.ddmi_expires))
+			hg1_optics_cache(&sample);
+		if (ret != -EINPROGRESS)
+			hg1_opt.next_ddm = jiffies + msecs_to_jiffies(3000);
 	}
 	hg1_optics_publish();
 	return true;
@@ -628,7 +655,7 @@ fail:
 
 		hg1_optics_recovery_fault_locked(ret, stop_rc);
 	}
-	hg1_optics_report_timeout("runtime supervision", ret);
+	hg1_optics_report_timeout(stage, ret);
 	pr_err("luna-gpon: HG1 optical supervision stopped: %d\n", ret);
 	return hg1_recovery.pending;
 }
