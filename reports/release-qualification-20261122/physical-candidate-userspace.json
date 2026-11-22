@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "candidate_tag": "hg1-clean-upgrade-base-20261122",
+  "candidate_commit": "317a1041636e2ee74e573dc962d059727f6adad7",
+  "released_squashfs": {
+    "bytes": 3702028,
+    "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f"
+  },
+  "downloaded_sysupgrade": {
+    "bytes": 5058815,
+    "sha256": "8999bd2c6921683bb38e24b7d54b970aff2a5a260cdb4e4d5ccfa593e9685bd6"
+  },
+  "release_openpgp_and_sysupgrade_contents_verified": true,
+  "diagnostic_uimage": {
+    "bytes": 1854510,
+    "sha256": "5993752fe8ad7009cd182f2a5debbffee7c31a5cf29d81400dab6c9e65b3dba4"
+  },
+  "diagnostic_device_tree": {
+    "bytes": 4201,
+    "sha256": "2ddc41ed87ea9b901d1a14ddf3da3066501a69311def7bfd2487bf72acc1f71d"
+  },
+  "normal_kernel_booted": false,
+  "normal_preinit_executed": false,
+  "physical_nor_mounted": false,
+  "all_seven_physical_nor_regions_read_only": true,
+  "all_seven_nor_regions_same_inside_ram_trial": true,
+  "board_defaults": {
+    "lan": "br-lan",
+    "lan_port": "eth0",
+    "wan_protocol": "none",
+    "optical_module_loaded": false
+  },
+  "physical_ethernet_carrier_checked": true,
+  "compiled_nftables_rules_installed": true,
+  "network_package_version": 20,
+  "diagnostic_module_import_resolution": {
+    "module_count": 64,
+    "distinct_imports": 1275,
+    "unresolved_imports": {},
+    "kernel": "read-only diagnostic vmlinux",
+    "module_export_source": "production Module.symvers, packaged modules only"
+  },
+  "luci": {
+    "tls_certificate_pinned": true,
+    "authenticated_interfaces": true,
+    "interfaces_javascript": true
+  },
+  "memory_kib": {
+    "MemTotal": 25868,
+    "MemAvailable": 8012
+  },
+  "physical_api_control": "The direct /ubus call was refused after successful LuCI authentication",
+  "luci_authenticated_browser_rpc_in_mips_qemu": {
+    "tls_certificate_pinned": false,
+    "authenticated_interfaces": true,
+    "interfaces_javascript": true,
+    "authenticated_lan_status": true,
+    "default_address": "192.168.1.12",
+    "l3_device": "br-lan"
+  },
+  "luci_browser_rpc_endpoint": "/cgi-bin/luci/admin/ubus",
+  "stock_uboot_returned_to_r5": true,
+  "six_firmware_regions_settings_and_package_inventory_match": true,
+  "fiber_connected": false,
+  "live_registration_omci_and_traffic_tested": false,
+  "glm_go_parameters": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:00:45.221Z"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:00:45.553Z"
+    }
+  ]
+}
