@@ -1,0 +1,175 @@
+{
+  "status": "PASS",
+  "module_and_helper": {
+    "module": {
+      "sha256": "1bd59c4de5f61da0b5190fab5ae1c41d5c059dd625d39cfa8935cae34a029a85",
+      "bytes": 387188
+    },
+    "helper": {
+      "bytes": 12309,
+      "sha256": "ef0b754fcaef1ba9dfa8ba972efa9394517ccbfcf36d142659132840d4e10f94"
+    },
+    "vermagic": "6.18.63 MIPS32_R1 32BIT",
+    "kernel_dependency": "6.18.63~4867ece53b734eaaf61585b9cb47f3f4-r1",
+    "all_imports_match": 170,
+    "equal_generated_layout_headers": 4,
+    "modversions_enabled": false,
+    "diagnostic_kernel": {
+      "sha256": "3c3dbaa4c4ca6a5880ee91b64d425f672ee917814b11fb1c09928a32d5f954f4",
+      "bytes": 7686948
+    },
+    "same_executable_readback_as_registry": true
+  },
+  "media": {
+    "size": 10348,
+    "sha256": "312e4ea322e0002a1fc0cc0e401c9ae69223f810b4a8b6708bea773b39c519b5",
+    "imports_match": 41,
+    "source_sha256": "46604ad4906d19cb5536e816ed24862028784f22bb50f76d46d8539166b55c73",
+    "same_as_diagnostic_kernel_source": true,
+    "fixtures": {
+      "block2mtd.ko": {
+        "bytes": 10348,
+        "sha256": "312e4ea322e0002a1fc0cc0e401c9ae69223f810b4a8b6708bea773b39c519b5"
+      },
+      "attach-loop": {
+        "bytes": 42800,
+        "sha256": "9af3d541d970fe7a131cde2aaa014c22555786c3451cd80503d4c66674a8692b"
+      },
+      "corrupt.jffs2": {
+        "bytes": 262144,
+        "sha256": "d6cbf2dd7ac1edc04bfae2cdfacfa3067703bfa963a4b09c1d8c5c39dc4ef0f5"
+      },
+      "empty.jffs2": {
+        "bytes": 262144,
+        "sha256": "f6e5b778a7994fa4d9a3c4566abd934716bbd44fb929a74563ef92e1011bdcb2"
+      }
+    }
+  },
+  "both_jffs2_volumes_ram_only": true,
+  "corrupt_volume_rejected_and_content_preserved": true,
+  "newly_initialized_clear_record": "canonical GDIS format with checksum",
+  "kernel_retry_restored_empty_volume": true,
+  "manual_proc_acknowledgements": false,
+  "actual_board_optical_start_with_read_only_factory_calibration": true,
+  "ethernet_base_default_optical_service_off": true,
+  "optical_started_and_stopped": true,
+  "optical_timeouts_seen": 0,
+  "fibre_connected": false,
+  "seven_nor_region_hashes_match_at_start_and_end_of_ram_boot": true,
+  "original_uboot_r5_management_configuration_and_packages_recovered": true,
+  "samples": {
+    "corrupt": {
+      "kernel_request": "restore",
+      "health": {
+        "driver_ready": 1,
+        "activation_ready": 0,
+        "init_error": 0,
+        "onu_state": 7,
+        "los": -1,
+        "hg1_rx_profile_staged": 1,
+        "hg1_identity_staged": 0,
+        "nic_reset_pending": 0,
+        "loss_tx_inhibit": 1,
+        "loss_tx_inhibit_external": 0,
+        "loss_gate_fault": 0,
+        "optical_init_errno": 0
+      }
+    },
+    "restored": {
+      "kernel_request": "idle",
+      "health": {
+        "driver_ready": 1,
+        "activation_ready": 0,
+        "init_error": 0,
+        "onu_state": 1,
+        "los": -1,
+        "hg1_rx_profile_staged": 1,
+        "hg1_identity_staged": 0,
+        "nic_reset_pending": 0,
+        "loss_tx_inhibit": 1,
+        "loss_tx_inhibit_external": 0,
+        "loss_gate_fault": 0,
+        "optical_init_errno": 0
+      }
+    },
+    "o1_start": {
+      "kernel_request": "idle",
+      "health": {
+        "driver_ready": 1,
+        "activation_ready": 1,
+        "init_error": 0,
+        "onu_state": 1,
+        "los": 1,
+        "hg1_rx_profile_staged": 1,
+        "hg1_identity_staged": 1,
+        "nic_reset_pending": 0,
+        "loss_tx_inhibit": 1,
+        "loss_tx_inhibit_external": 0,
+        "loss_gate_fault": 0,
+        "optical_init_errno": 0
+      }
+    },
+    "o1_later": {
+      "kernel_request": "idle",
+      "health": {
+        "driver_ready": 1,
+        "activation_ready": 1,
+        "init_error": 0,
+        "onu_state": 1,
+        "los": 1,
+        "hg1_rx_profile_staged": 1,
+        "hg1_identity_staged": 1,
+        "nic_reset_pending": 0,
+        "loss_tx_inhibit": 1,
+        "loss_tx_inhibit_external": 0,
+        "loss_gate_fault": 0,
+        "optical_init_errno": 0
+      }
+    }
+  },
+  "review_transport": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T18:04:33.579Z"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T18:04:33.911Z"
+    }
+  ],
+  "signed_packages": {
+    "kmod-hg1-gpon-6.18.63-r8.apk": {
+      "sha256": "d6aa869e77cc3def844f7039edb13325849c64fb1002ccff412654d8032ea945",
+      "bytes": 176812
+    },
+    "gpon-emergency-state-1-r1.apk": {
+      "sha256": "7793a795ceffd3d38c0fbe97ce75890555366b92b66a9fafa9f99397da3ed99f",
+      "bytes": 5481
+    },
+    "gpon-provision-1-r20.apk": {
+      "sha256": "3701fe0fb4bbc69c007b7ddfd604981161202ee87a33c03584dcb34b15c2d64a",
+      "bytes": 26657
+    },
+    "gpon-factory-data-1-r20.apk": {
+      "sha256": "30801cc4a2de6004c06474a2a50f663fad5b80acb7bf13431d4121d598fe149b",
+      "bytes": 22696
+    },
+    "pppoe-discovery-2.5.2-r3.apk": {
+      "sha256": "91c81c53fbb199a8bb3644f24a00bde36f477f25dc4f320e81b7cebad44c19a1",
+      "bytes": 9008
+    }
+  },
+  "initial_run": {
+    "automatic_restore_passed": true,
+    "optical_start_reached": false,
+    "cause": "Optional gpon-provision package absent from the lab root",
+    "seven_ram_run_hashes_match": true,
+    "returned_r5_verified": true
+  }
+}

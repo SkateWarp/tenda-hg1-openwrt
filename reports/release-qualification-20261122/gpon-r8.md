@@ -9,3 +9,11 @@ The native sanitizer run and big-endian MIPS fixture exercised the driver code. 
 The signed r8 module ran in the same read-only RAM environment on the same HG1. It entered O7 with zero initialization error and zero gate fault in four observations over twelve seconds. Optical service stayed disabled, and the helper kept restoration pending when the RAM overlay could not supply a persistent record. All seven NOR partition hashes matched across each RAM run. The stock U-Boot loaded r5 on return. The running module, configured packages, user settings and the six firmware partitions matched the pretest inventory. The aggregate hash changed after the normal r5 boot. The difference is confined to the writable JFFS2 overlay, which matched across the RAM run. [Physical measurements and GLM review parameters](gpon-r8-physical-ram.json)
 
 Optical emission, GPON registration and live OMCI require a separate physical test with an OLT. [Emergency-stop coverage](../standards-qualification-20261122/emergency-stop.md)
+
+## Optical startup after journal restoration
+
+The read-only RAM kernel exposed two test JFFS2 volumes through loop devices on tmpfs. The signed helper rejected a malformed record and kept restoration pending in O7. When the harness mounted the empty second volume, the kernel's normal retry invoked the helper. It created the canonical clear record and the kernel changed its request to idle while optical service was still disabled.
+
+The production provisioning functions then read the board calibration and started optical service from a RAM-only UCI change. Two readings two seconds apart showed O1 with loss of signal, activation ready, a zero initialization error and a zero gate fault. The test checked for optical initialization timeouts and stopped the service. The seven NOR hashes matched at entry and exit. The original U-Boot returned the unit to r5 with matching firmware, settings and package inventory. [Physical startup evidence](gpon-r8-full-startup.json)
+
+The first run qualified restoration but stopped at the optical step with the provisioning package absent. The second used the signed gpon-provision, gpon-factory-data and PPPoE discovery packages from the same r8 feed. The base's optical default was disabled before the explicit start.
