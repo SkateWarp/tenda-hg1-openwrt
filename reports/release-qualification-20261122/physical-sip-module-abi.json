@@ -1,0 +1,69 @@
+{
+  "candidate": "3d50139",
+  "board": "tenda,hg1",
+  "kernel_release": "6.18.63",
+  "openwrt_revision": "r0-17e9e83",
+  "fibre_connected": false,
+  "onu_state": "O1",
+  "los": true,
+  "package": "kmod-hg1-sip-nat-6.18.63-r1.apk",
+  "package_sha256": "ca3a8bbb651229bb0524b10be7d0b278939a3f84b5e48f6d244204f4379a7465",
+  "verified_release_manifest_signature": true,
+  "verified_apk_signature_with_release_key": true,
+  "feed_package_identical_to_signed_release": true,
+  "signed_kernel_config_sha256": "15c4ed26cffc6636ddb916a1f108527cf602367610e67c10d4aeb62fa54cbe26",
+  "signed_uimage_sha256": "5770bdf3d208c9c9a5f01c26be96f9d8433deb1b78fe18628ef0ee7ba10c987b",
+  "kernel_export_source": "The raw image produced from the symbol-bearing ELF with objcopy -R .notes -O binary, followed by the signed board DTB, matched the decompressed signed uImage payload byte for byte.",
+  "module_export_source": "The base nf_nat and nf_conntrack module images were read from the authenticated board. Export names were read from the MIPS32 module export table relocations. SIP modules were extracted from the verified APK on the host.",
+  "module_unload_configured": false,
+  "modversions_configured": false,
+  "running_nf_nat_refcnt_attribute": false,
+  "modules_present_before": {
+    "nf_conntrack_sip": false,
+    "nf_nat_sip": false
+  },
+  "modules_present_after": {
+    "nf_conntrack_sip": false,
+    "nf_nat_sip": false
+  },
+  "rebooted": false,
+  "uploaded_to_board": false,
+  "module_insertion": "DEFERRED",
+  "reason": "This kernel cannot unload modules. Insertion would require a reboot to restore the initial state.",
+  "modules": {
+    "nf_conntrack_sip": {
+      "sha256": "1bdd6f690b151804eadea9dcf022126d18b028a27219f928c347e8fb3ee7f442",
+      "bytes": 25716,
+      "vermagic": "6.18.63 MIPS32_R1 32BIT",
+      "declared_dependencies": [
+        "nf_conntrack"
+      ],
+      "required_undefined_symbols": 35,
+      "matched_exports_by_provider": {
+        "kernel": 23,
+        "nf_conntrack": 12
+      },
+      "unmatched": []
+    },
+    "nf_nat_sip": {
+      "sha256": "8bce51072dd665d5d41f506ebc09f12faffc1e221376bbf67db8f74ff1abb6b9",
+      "bytes": 11980,
+      "vermagic": "6.18.63 MIPS32_R1 32BIT",
+      "declared_dependencies": [
+        "nf_nat",
+        "nf_conntrack_sip",
+        "nf_conntrack"
+      ],
+      "required_undefined_symbols": 28,
+      "matched_exports_by_provider": {
+        "kernel": 8,
+        "nf_nat": 4,
+        "nf_conntrack_sip": 7,
+        "nf_conntrack": 9
+      },
+      "unmatched": []
+    }
+  },
+  "static_symbol_check": "PASS",
+  "scope": "This read-only check covers package provenance, the kernel release, vermagic, declared dependencies and exported symbol names. It does not exercise relocation, module initialization or a SIP call on the physical board."
+}

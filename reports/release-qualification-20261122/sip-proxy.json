@@ -1,0 +1,97 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1048576,
+    "sha256": "5e85a2b4803c8c30b4e04c824ea0a903efd54a9bc85e97cce80b8972fa4b4050"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1024 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. Optical board controls are synthetic; package scripts, SIP and RTP are exercised.",
+  "checks": [
+    "The signed APK starts the managed proxy as nobody with a scoped voice rule",
+    "The installed proxy registers across the LAN and configured voice VLAN",
+    "The call offer and answer advertise the correct interfaces and relay ports",
+    "The provider receives the in-dialog ACK from the proxy",
+    "RTP crosses the configured voice VLAN in both directions",
+    "RTP from an unconfigured voice-side address is blocked",
+    "The LAN client receives the provider response to BYE on the same dialog",
+    "Reloading the service withdraws and restores the proxy with the selected mode",
+    "Removing the SIP APK withdraws the proxy and keeps its profile and LuCI"
+  ],
+  "network_isolated": true,
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 4853,
+      "sha256": "04358f23127409bb66e9c0bde7689ff6df26bbf66eb081624fefc61ac86d9575"
+    },
+    "tenda-hg1-sip-proxy-2025.07.24~0bb5dd4a-r5.apk": {
+      "bytes": 2610,
+      "sha256": "ea10d5ef385084e948fa100b0606c3102d8c22fc93360c5cc1208f21e531f62b"
+    },
+    "libpthread-1.2.5-r5.apk": {
+      "bytes": 771,
+      "sha256": "5fcfc21c1a4deeab30d6b040d931b3989f02c9b2e8564e805fca865e84ce0d10"
+    }
+  },
+  "live_packaged_daemon_sha256": "651625535f7f435c28afb952165cd04e5781c3ae55c66b1f5dfff029418109b8",
+  "media": {
+    "lan_to_provider": {
+      "rtp_packets": 24,
+      "unique_packets": 24,
+      "pcmu_payload_bytes": 3840,
+      "received_rtp_sha256": "369c68de8bb68cf918342b263adc117dfb89dd30e7ceec3d325cea0c04828e0f"
+    },
+    "provider_to_lan": {
+      "rtp_packets": 24,
+      "unique_packets": 24,
+      "pcmu_payload_bytes": 3840,
+      "received_rtp_sha256": "20a42b1c2982bbb79906828c8cf0a858b4df758ed56f06bc96a71739f7739488"
+    }
+  },
+  "packet_capture": {
+    "test-lan": {
+      "vlans": [
+        null
+      ],
+      "signaling": [
+        "REGISTER",
+        "200 REGISTER",
+        "INVITE",
+        "200 INVITE",
+        "ACK",
+        "BYE",
+        "200 BYE"
+      ],
+      "lan_to_provider_rtp_frames": 24,
+      "provider_to_lan_rtp_frames": 24,
+      "unconfigured_sender_rtp_frames": 0
+    },
+    "test-voice": {
+      "vlans": [
+        40
+      ],
+      "signaling": [
+        "REGISTER",
+        "200 REGISTER",
+        "INVITE",
+        "200 INVITE",
+        "ACK",
+        "BYE",
+        "200 BYE"
+      ],
+      "lan_to_provider_rtp_frames": 24,
+      "provider_to_lan_rtp_frames": 24,
+      "unconfigured_sender_rtp_frames": 1
+    }
+  }
+}

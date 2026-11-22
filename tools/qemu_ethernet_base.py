@@ -46,6 +46,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('kernel', 'rootfs', 'feed', 'output'):
         parser.add_argument('--' + key, required=True, type=Path)
+    parser.add_argument('--software-feed', action='store_true',
+                        help='Exercise the LuCI Software backend using the signed LAN repository')
     args = parser.parse_args()
     image, overlay, report = inputs(args.kernel, args.output, args.rootfs)
     feed = json.loads((args.feed / 'package-feed.json').read_text())
@@ -62,9 +64,12 @@ def main():
 
     def started(label):
         port = free_port()
+        # A repository transaction opens a new HTTP connection for each APK.
+        feed_link = (f'cmd:nc 127.0.0.1 {server.server_port}' if args.software_feed
+                     else f'tcp:127.0.0.1:{server.server_port}')
         net = ['-netdev', 'user,id=lan,restrict=on,net=192.168.1.0/24,'
                f'hostfwd=tcp:127.0.0.1:{port}-192.168.1.12:443,'
-               f'guestfwd=tcp:192.168.1.4:80-tcp:127.0.0.1:{server.server_port}',
+               f'guestfwd=tcp:192.168.1.4:80-{feed_link}',
                '-device', 'virtio-net-pci,netdev=lan,mac=52:54:00:12:34:01,romfile=']
         vm = VM(args.kernel, image, args.output / label, overlay, network=net)
         predicate = ("grep -q '^/dev/mtdblock0 /overlay jffs2 rw' /proc/mounts && "
@@ -96,6 +101,24 @@ def main():
         check('The LuCI login page responds over Ethernet')
         check('The standard Software view and SSH are installed',
               'test -f /www/luci-static/resources/view/package-manager.js && test -x /usr/sbin/dropbear')
+        if args.software_feed:
+            backend = '/usr/libexec/package-manager-call'
+            iptv = 'tenda-hg1-iptv'
+            gateway = 'tenda-hg1-gateway-services'
+            vm.run(f'! apk info -e {iptv} && ! apk info -e {gateway} && '
+                   'echo http://192.168.1.4/packages.adb >> /etc/apk/repositories.d/customfeeds.list')
+            for action in ('update', f'install {iptv}'):
+                if action.startswith('install'):
+                    vm.run(f"{backend} list-available > /tmp/catalog && "
+                           f"jsonfilter -i /tmp/catalog -e '@[*].name' | grep -Fxq {iptv}")
+                vm.run(f'{backend} {action} > /tmp/software-result && '
+                       'test "$(jsonfilter -i /tmp/software-result -e @.code)" = 0', timeout=120)
+            for name in (gateway, iptv):
+                expected = feed['optional_packages'][name]
+                vm.run(f'apk --network=no list --manifest --installed {name} | grep -Fx "{name} {expected}"')
+            check('LuCI Software refreshes a signed LAN index and installs IPTV with its gateway dependency',
+                  'test -x /usr/libexec/hg1-omcproxy && test -L /etc/rc.d/S99hg1-iptv && '
+                  'test "$(uci get hg1_services.iptv.enabled)" = 0 && ' + absence)
         vm.run(f'wget -T 20 http://192.168.1.4/{package} -O {signed} && '
                f"test \"$(sha256sum {signed} | cut -d' ' -f1)\" = {package_digest['sha256']}")
         check('The target APK manager installs the real signed OMCI tool independently',

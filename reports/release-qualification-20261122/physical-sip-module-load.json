@@ -1,0 +1,73 @@
+{
+  "candidate": "3d50139",
+  "board": "tenda,hg1",
+  "method": "The two modules came from the verified release APK. The board received them in tmpfs, verified their hashes and loaded them with insmod. A single normal warm reboot cleared the modules and their temporary files.",
+  "checks": {
+    "authenticated_before": true,
+    "protected_partitions_before": 4,
+    "verified_image_extents_before": 2,
+    "voice_or_other_service_active": false,
+    "upgrade_pending": false,
+    "other_management_connection": false,
+    "com8_passive_listener": true,
+    "verified_ram_module_hashes": 2,
+    "all_modules_live": {
+      "nf_conntrack_sip": "Live",
+      "nf_nat_sip": "Live"
+    },
+    "ssh_and_overlay_after_seconds": 102.2,
+    "boot_id_changed": true,
+    "reboot_requests": 1,
+    "authenticated_luci_https_after": true,
+    "protected_partitions_after": 4,
+    "verified_image_extents_after": 2,
+    "installed_packages_unchanged": 123,
+    "configuration_files_unchanged": 16,
+    "identity_unchanged": true,
+    "tmpfs_files_gone": true,
+    "modules_absent_after": true
+  },
+  "samples": {
+    "before": {
+      "onu_state": "O1",
+      "los": true,
+      "ready": true,
+      "driver_initialized": true,
+      "driver_log_lines": 22,
+      "optical_timeout_lines": 0,
+      "optical_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "loaded": {
+      "onu_state": "O1",
+      "los": true,
+      "ready": true,
+      "driver_initialized": true,
+      "driver_log_lines": 22,
+      "optical_timeout_lines": 0,
+      "optical_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "after": {
+      "onu_state": "O1",
+      "los": true,
+      "ready": true,
+      "driver_initialized": true,
+      "driver_log_lines": 22,
+      "optical_timeout_lines": 0,
+      "optical_retries": 0,
+      "critical_kernel_messages": 0
+    }
+  },
+  "serial": {
+    "stock_uboot": 1,
+    "kernel_started": 1,
+    "candidate_kernel_bytes": 1,
+    "jffs2": 1,
+    "oops": 0,
+    "panic": 0,
+    "optical_timeout": 0,
+    "reboot_marker": 1
+  },
+  "outcome": "PASS"
+}

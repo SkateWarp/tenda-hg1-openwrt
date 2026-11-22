@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7656724,
+    "sha256": "1298fef542c3219c86379f00819e15d837ade54cd6db976bb015ac6ad4db7fe3"
+  },
+  "rootfs": {
+    "bytes": 3701836,
+    "sha256": "7ce02d782eab30628456bdbfcdae3e48e87e066ce44301913bbbe899291515a5"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation. Kernel SIP helpers are built into this Malta control kernel. The fixture supplies their sysfs directories if built-ins omit them. APK install scripts are skipped to avoid loading the board modules; the actual firewall planner and removal scripts are exercised.",
+  "network_isolated": true,
+  "checks": [
+    "The installed policy compiles only an explicit SIP helper rule",
+    "The first authorized INVITE creates a SIP media expectation and rewrites SDP",
+    "The corresponding 200 OK advertises a translated media endpoint on the LAN",
+    "The media expectation accepts RTP from the SIP provider on the voice VLAN",
+    "An unrelated address on the voice VLAN cannot deliver RTP to this call",
+    "Return RTP from the LAN reaches the provider from the endpoint in the offer",
+    "An unconfigured LAN client cannot use the SIP NAT listener",
+    "Removing SIP NAT withdraws the configured listener and preserves the profile"
+  ],
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r12.apk": {
+      "bytes": 4853,
+      "sha256": "04358f23127409bb66e9c0bde7689ff6df26bbf66eb081624fefc61ac86d9575"
+    },
+    "kmod-hg1-sip-nat-6.18.63-r1.apk": {
+      "bytes": 16205,
+      "sha256": "ca3a8bbb651229bb0524b10be7d0b278939a3f84b5e48f6d244204f4379a7465"
+    }
+  },
+  "call": {
+    "provider_received_offer": {
+      "address": "198.18.40.2",
+      "rtp_port": 20000
+    },
+    "client_received_answer": {
+      "address": "192.168.1.12",
+      "rtp_port": 20020
+    },
+    "rtp_bytes_received_from_provider": 172,
+    "rtp_bytes_received_from_client": 172
+  }
+}
