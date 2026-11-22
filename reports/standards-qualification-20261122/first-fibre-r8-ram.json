@@ -1,0 +1,212 @@
+{
+  "status": "PASS",
+  "source_observer_commit": "266f685714723d75a03bf3e81cd0384dc4926081",
+  "observer_source_sha256": "08a3b4a8374bfedeff750930c7746d376efaf51060690d1d26c2bb608dfa298c",
+  "physical_reduced_serial_capture_sha256": "8b2e36e082146947f2c37710bdc55b221fd7fbaa5ab7c0c187b0a33be59adf81",
+  "readiness_checked_from_original_capture": true,
+  "capture_reporter_adjustment": "Preserve unavailable Fake OK before identity staging. The readiness code and device readings are unchanged.",
+  "device_reducer_sha256": "577056b72f0ecb1f308669da132a5b06eb110c93f6088cf5ece12294c2951589",
+  "released_rootfs": {
+    "sha256": "315eecee23e0d30911348736865b14bcd8c659f0e1a91be812b42805f905c26f",
+    "bytes": 3702028
+  },
+  "diagnostic_uimage": {
+    "sha256": "5993752fe8ad7009cd182f2a5debbffee7c31a5cf29d81400dab6c9e65b3dba4",
+    "bytes": 1854510
+  },
+  "signed_packages": {
+    "kmod-hg1-gpon-6.18.63-r8.apk": {
+      "sha256": "77e6217d9371f477eaf8c5693ef3a4c1a785e3fe5e1cde35a310741bd0a08548",
+      "bytes": 176815
+    },
+    "gpon-emergency-state-1-r1.apk": {
+      "sha256": "7793a795ceffd3d38c0fbe97ce75890555366b92b66a9fafa9f99397da3ed99f",
+      "bytes": 5481
+    },
+    "gpon-provision-1-r20.apk": {
+      "sha256": "f38240da9911b9ab6c811bab61c4aad1056120a2a294023b477384a2dc6f78dd",
+      "bytes": 26658
+    },
+    "gpon-factory-data-1-r20.apk": {
+      "sha256": "4c36abf4cb2c3eddb558df92d6fe598d3d47f88973f34c1b57b1a4fecc642586",
+      "bytes": 22695
+    },
+    "pppoe-discovery-2.5.2-r3.apk": {
+      "sha256": "9f856b0606d58e79960d17d80aa3be7d0a2da43d8c9e6927f38cfea7f4aecb9b",
+      "bytes": 9008
+    }
+  },
+  "optional_package_resolution": {
+    "request": "luci-app-hg1",
+    "offline_apk_solver_simulation": true,
+    "release_index_sha256": "1bf3cf034cdb4d0a906eb1ef2ca195b21e2acba6e6fd49114fed18ba4c2bab21",
+    "resolved_versions": {
+      "gpon-emergency-state": "1-r1",
+      "kmod-hg1-gpon": "6.18.63-r8",
+      "pppoe-discovery": "2.5.2-r3",
+      "gpon-provision": "1-r20",
+      "luci-app-hg1": "37"
+    }
+  },
+  "optical_module_payload": {
+    "bytes": 387188,
+    "sha256": "1bd59c4de5f61da0b5190fab5ae1c41d5c059dd625d39cfa8935cae34a029a85"
+  },
+  "emergency_state_helper_payload": {
+    "bytes": 12309,
+    "sha256": "ef0b754fcaef1ba9dfa8ba972efa9394517ccbfcf36d142659132840d4e10f94"
+  },
+  "optical_start_path": "packaged gpon_provision with this unit\u2019s protected calibration",
+  "journal_medium": "two loop-backed JFFS2 volumes in tmpfs",
+  "original_persistent_operator_state_used": false,
+  "stock_uboot_used": true,
+  "seven_nor_partitions_unchanged_during_ram_boot": true,
+  "returned_installed_r5_with_firmware_configuration_and_packages_matching": true,
+  "fibre_connected": false,
+  "olt_or_transmit_power_tested": false,
+  "samples": {
+    "corrupt": {
+      "readiness": {
+        "ready": false,
+        "missing": [
+          "omci_fake_ok_enabled"
+        ],
+        "unexpected": {
+          "onu_state": {
+            "expected": 1,
+            "observed": 7
+          },
+          "los": {
+            "expected": 1,
+            "observed": -1
+          },
+          "activation_ready": {
+            "expected": 1,
+            "observed": 0
+          },
+          "hg1_identity_staged": {
+            "expected": 1,
+            "observed": 0
+          },
+          "dis_journal_idle": {
+            "expected": 1,
+            "observed": 0
+          }
+        }
+      },
+      "onu_state": 7,
+      "los": -1,
+      "driver_ready": 1,
+      "activation_ready": 0,
+      "gate_held": 1,
+      "gate_fault": 0,
+      "optical_init_errno": 0,
+      "dis_journal_idle": 0,
+      "fake_ok_enabled": null
+    },
+    "restored": {
+      "readiness": {
+        "ready": false,
+        "missing": [
+          "omci_fake_ok_enabled"
+        ],
+        "unexpected": {
+          "los": {
+            "expected": 1,
+            "observed": -1
+          },
+          "activation_ready": {
+            "expected": 1,
+            "observed": 0
+          },
+          "hg1_identity_staged": {
+            "expected": 1,
+            "observed": 0
+          }
+        }
+      },
+      "onu_state": 1,
+      "los": -1,
+      "driver_ready": 1,
+      "activation_ready": 0,
+      "gate_held": 1,
+      "gate_fault": 0,
+      "optical_init_errno": 0,
+      "dis_journal_idle": 1,
+      "fake_ok_enabled": null
+    },
+    "o1_start": {
+      "readiness": {
+        "ready": true,
+        "missing": [],
+        "unexpected": {}
+      },
+      "onu_state": 1,
+      "los": 1,
+      "driver_ready": 1,
+      "activation_ready": 1,
+      "gate_held": 1,
+      "gate_fault": 0,
+      "optical_init_errno": 0,
+      "dis_journal_idle": 1,
+      "fake_ok_enabled": 0
+    },
+    "o1_later": {
+      "readiness": {
+        "ready": true,
+        "missing": [],
+        "unexpected": {}
+      },
+      "onu_state": 1,
+      "los": 1,
+      "driver_ready": 1,
+      "activation_ready": 1,
+      "gate_held": 1,
+      "gate_fault": 0,
+      "optical_init_errno": 0,
+      "dis_journal_idle": 1,
+      "fake_ok_enabled": 0
+    },
+    "stopped": {
+      "readiness": {
+        "ready": false,
+        "missing": [],
+        "unexpected": {
+          "los": {
+            "expected": 1,
+            "observed": -1
+          },
+          "activation_ready": {
+            "expected": 1,
+            "observed": 0
+          }
+        }
+      },
+      "onu_state": 1,
+      "los": -1,
+      "driver_ready": 1,
+      "activation_ready": 0,
+      "gate_held": 1,
+      "gate_fault": 0,
+      "optical_init_errno": 0,
+      "dis_journal_idle": 1,
+      "fake_ok_enabled": 0
+    }
+  },
+  "glm_review_transport": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:36:14.828Z"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max",
+      "at": "2026-11-22T19:36:15.159Z"
+    }
+  ]
+}
