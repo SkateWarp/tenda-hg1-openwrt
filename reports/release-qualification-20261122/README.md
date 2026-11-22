@@ -25,3 +25,27 @@ The published source tree was also reconstructed from the pinned upstream revisi
 After restoration, the GPON driver reached O1 with loss of signal on the disconnected port. A normal reboot through the original U-Boot preserved the configuration, all 123 packages and authenticated LuCI access over HTTPS. On both boots the local OMCI dump returned all 323 attributes across 45 instances. The optical worker advanced during each 15-second sample. The driver recorded zero initialization errors, recovery attempts and `ETIMEDOUT` events. Each boot did log an initial 200 ms wait for `PONIC_INITRDY`. A later check observed the bit set. The NOR controller reported no program fault or readback mismatch. The writable overlay had 680 KiB free out of 1,664 KiB after the warm reboot. [Physical installation and warm reboot](physical-installation.json)
 
 The saved settings enable optical startup, so the next physical test can begin with ONU-ID assignment, ranging to O5 and OMCI provisioning on the operator’s line. The saved WAN has no protocol selected. A separate test of routed Internet access requires PPPoE credentials and the service VLAN if the operator uses one. Live service traffic and downstream isolation by GEM before hardware NAT remain open.
+
+## Observing optical registration
+
+The [workstation observer](../../tools/observe_fibre.py) samples optical health and state changes over a single SSH connection. It records the number of OMCI instances in each class before and after the window. It also measures changes in the reply-attempt counter and the optical network interface counters. An installed GEM route and an increment in an interface counter are separate observations. The interface counters cannot attribute an individual packet to a particular GEM or establish that the OLT received it.
+
+From a workstation with Python 3 and Paramiko, start the observer over Ethernet before connecting the optical line. Supply the router address and a known-hosts file containing its verified SSH key. The observer announces when it has collected its baseline. It samples for four minutes by default and reports how long O5 held at the end of the window.
+
+```sh
+python3 tools/observe_fibre.py --host 192.168.1.1 --known-hosts ~/.ssh/known_hosts --output first-fibre.json
+```
+
+On the disconnected HG1 the observer recorded seven O1 samples in 12.21 seconds. Both inventories contained 45 instances across 15 ME classes. The driver reported no OMCI reply attempts and the optical interface carried no packets during this interval. [Observer baseline](first-fibre-observer.json)
+
+The [timeout classifier](classify_optical_timeouts.py) recognizes driver stage messages that omit the numeric error as well as MIPS `ETIMEDOUT` (`-145`). It counts retries and advisory readiness waits separately. Both candidate boots contained one advisory wait followed by readiness, with zero observed optical timeouts and zero startup retries. The warm-boot kernel ring agreed with the serial trace. [Serial and kernel log counts](optical-timeouts.json)
+
+The driver also ran for 600 seconds on the installed candidate with the optical port disconnected. All eleven samples showed O1 with LOS, a ready driver and zero recovery attempts. The worker advanced by 9,008 iterations and completed 181 diagnostic sampling cycles. The overlay remained at 680 KiB free. The NOR readback matched the candidate before and after the observation. [Physical optical stability samples](physical-optical-soak.json)
+
+## Optical diagnostics in LuCI
+
+The optional LuCI package from source revision `64087a9` reports the driver’s signed MIPS error code. A timeout appears as `ETIMEDOUT (-145)`. The GPON page shows a pending network-interface reset while it is active and retains the count of departures from O5 after re-registration. It distinguishes a current fault, an immediate cold-restart error and a later recovery attempt. Historical errors stay visible after successful recovery. Six view tests and 25 RPC tests exercise these fields, including operation with an older driver.
+
+OpenWrt Software installed the signed package update on the candidate SquashFS in Malta. Of the 119 guest packages, only `luci-app-hg1` advanced from 35 to 36. The pre-existing test identity and network configuration survived the post-install hooks. Reconstruction verified all 427 port files and the 1,193 recorded build inputs. Three build inputs changed from the signed firmware, all in the standalone LuCI package. [Emulated Software upgrade](malta-luci-upgrade.json) · [Source verification](luci-source-verification.json)
+
+The physical HG1 verified the package with its installed APK trust key. After installation, all 123 package names and 18 checked configuration files were intact. The device kept the same boot ID, the optical worker continued to run in O1, and authenticated LuCI remained available. The JavaScript served by the router over HTTPS matched the tested asset. The writable overlay had 668 KiB free after this update. [Physical package upgrade](physical-luci-upgrade.json)

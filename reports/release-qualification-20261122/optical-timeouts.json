@@ -1,0 +1,73 @@
+{
+  "outcome": "passed",
+  "signed_candidate": "3d50139",
+  "serial_boot_count": 2,
+  "serial_boots": [
+    {
+      "phase": "installed",
+      "outcome": "passed",
+      "counts": {
+        "driver_lines": 23,
+        "staged_timeouts": 0,
+        "other_optical_timeouts": 0,
+        "other_driver_timeout_lines": 0,
+        "startup_retries": 0,
+        "recovery_retries": 0,
+        "retry_reports_with_timeout": 0,
+        "retry_succeeded": 0,
+        "retry_failed": 0,
+        "timeout_lines": 0,
+        "readiness_waits": 1,
+        "readiness_confirmations": 1,
+        "waits_followed_by_readiness": 1,
+        "trailing_waits": 0,
+        "distinct_optical_timeout_incidents": 0
+      }
+    },
+    {
+      "phase": "warm_reboot",
+      "outcome": "passed",
+      "counts": {
+        "driver_lines": 22,
+        "staged_timeouts": 0,
+        "other_optical_timeouts": 0,
+        "other_driver_timeout_lines": 0,
+        "startup_retries": 0,
+        "recovery_retries": 0,
+        "retry_reports_with_timeout": 0,
+        "retry_succeeded": 0,
+        "retry_failed": 0,
+        "timeout_lines": 0,
+        "readiness_waits": 1,
+        "readiness_confirmations": 1,
+        "waits_followed_by_readiness": 1,
+        "trailing_waits": 0,
+        "distinct_optical_timeout_incidents": 0
+      }
+    }
+  ],
+  "live_kernel_ring": {
+    "outcome": "passed",
+    "same_verified_warm_boot": true,
+    "counts": {
+      "driver_lines": 22,
+      "staged_timeouts": 0,
+      "other_optical_timeouts": 0,
+      "other_driver_timeout_lines": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "retry_reports_with_timeout": 0,
+      "retry_succeeded": 0,
+      "retry_failed": 0,
+      "timeout_lines": 0,
+      "readiness_waits": 1,
+      "readiness_confirmations": 1,
+      "waits_followed_by_readiness": 1,
+      "trailing_waits": 0,
+      "distinct_optical_timeout_incidents": 0
+    }
+  },
+  "event_scope": "Each classified kernel line counts once. The ring and second serial segment observe the same boot and are not added together.",
+  "incident_scope": "Zero means no observed optical timeout incidents. Positive lines may describe the same incident and leave the unique count unknown.",
+  "fibre": "disconnected"
+}
