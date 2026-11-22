@@ -129,13 +129,18 @@ class VM:
         (directory/'qemu.pid').write_text(str(self.proc.pid)+'\n')
         try:
             deadline = time.monotonic()+10
-            while not serial_path.exists():
-                if self.proc.poll() is not None or time.monotonic() > deadline:
-                    raise RuntimeError('QEMU did not open serial; see '+str(directory/'qemu.log'))
-                time.sleep(.05)
             self.serial = socket.socket(socket.AF_UNIX)
             self.serial.settimeout(.2)
-            self.serial.connect(str(serial_path))
+            while True:
+                try:
+                    self.serial.connect(str(serial_path))
+                    break
+                except (FileNotFoundError, ConnectionRefusedError) as error:
+                    if self.proc.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError(
+                            'QEMU did not open serial; see '+str(directory/'qemu.log')
+                        ) from error
+                    time.sleep(.05)
         except BaseException:
             self.close()
             raise
