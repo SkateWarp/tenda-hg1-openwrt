@@ -11,6 +11,7 @@ import tarfile
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'overlay/tools/tenda-hg1'))
+from qemu_ethernet_base import check_web, free_port
 from qemu_control import VM, inputs, record, save
 from qemu_factory_reset import PENDING, RESET_LIBRARY, RESET_READY, interrupt_reset, reset_checkpoint_source
 
@@ -27,6 +28,8 @@ def main():
                         help='Fill the overlay with disposable user configuration before reset')
     parser.add_argument('--expect-optics-off', action='store_true',
                         help='Restore the packaged defaults over a saved enabled optical setting')
+    parser.add_argument('--userspace-hooks', action='store_true',
+                        help='Run userspace install scripts and verify their effects before and after reset')
     parser.add_argument('--overlay-kib', type=int, default=1024, choices=(1024, 1664))
     args = parser.parse_args()
     filesystem, overlay, report = inputs(args.kernel, args.output, args.rootfs, args.overlay_kib * 1024)
@@ -47,12 +50,26 @@ def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.output))
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = free_port() if args.userspace_hooks else None
+    forward = f'hostfwd=tcp:127.0.0.1:{port}-192.168.1.12:443,' if port else ''
     network = ['-netdev', 'user,id=lan,restrict=on,net=192.168.1.0/24,'
-               f'guestfwd=tcp:192.168.1.4:80-tcp:127.0.0.1:{server.server_port}',
+               f'{forward}guestfwd=tcp:192.168.1.4:80-tcp:127.0.0.1:{server.server_port}',
                '-device', 'virtio-net-pci,netdev=lan,mac=52:54:00:12:34:01,romfile=']
     vm = None
     report['optional_packages'] = optional
-    report['scope'] += ' APK payloads are written on JFFS2 with package scripts disabled.'
+    if args.userspace_hooks:
+        report['scope'] += (' Userspace APKs run their normal install scripts. Kernel APKs skip install '
+                            'scripts on the Malta control kernel.')
+    else:
+        report['scope'] += ' APK payloads are written on JFFS2 with package scripts disabled.'
+
+    def check_userspace():
+        vm.run('ubus -t 30 wait_for hg1 && '
+               'test -L /etc/rc.d/S99hg1-iptv && test -L /etc/rc.d/S98hg1-sip-proxy && '
+               'test "$(uci -q get gpon.optical.enabled)" = 0 && '
+               'test "$(uci -q get hg1_services.voice.enabled)" = 0 && '
+               'test ! -e /var/run/hg1-sip-proxy/siproxd && ! pidof siproxd')
+        check_web(port)
     try:
         vm = VM(args.kernel, filesystem, args.output / 'boot', overlay, network=network)
         vm.boot()
@@ -68,7 +85,23 @@ def main():
         report['before'] = capacity()
         vm.run('mkdir /tmp/optional && wget -T 25 http://192.168.1.4/optional.tar -O /tmp/optional.tar && '
                'tar -xf /tmp/optional.tar -C /tmp/optional && rm /tmp/optional.tar', timeout=40)
-        vm.run('apk --network=no --no-scripts add /tmp/optional/*.apk && sync', timeout=120)
+        if args.userspace_hooks:
+            # The SIP helper APK requires gateway-services, while the optical userspace needs its kmod.
+            gateway = 'tenda-hg1-gateway-services'
+            order = ([gateway], [pkg for pkg in optional if pkg.startswith('kmod-')],
+                     [pkg for pkg in optional if pkg != gateway and not pkg.startswith('kmod-')])
+            for group in order:
+                paths = ' '.join(f'/tmp/optional/{pkg}-{optional[pkg]}.apk' for pkg in group)
+                options = '--no-scripts ' if group == order[1] else ''
+                vm.run(f'apk --network=no {options}add {paths} && sync', timeout=180)
+            check_userspace()
+            vm.run("uci set hg1_services.voice.enabled=1 && uci commit hg1_services && "
+                   "printf '%s\\n' local-reset-test local-reset-test | passwd root >/dev/null 2>&1 && "
+                   "awk -F: '$1 == \"root\" {print $2}' /etc/shadow > /tmp/root-password && "
+                   "awk -F: '$1 == \"root\" {print $2}' /rom/etc/shadow | "
+                   "{ ! cmp -s /tmp/root-password -; } && rm /tmp/root-password")
+        else:
+            vm.run('apk --network=no --no-scripts add /tmp/optional/*.apk && sync', timeout=120)
         installed = vm.run('apk --network=no list --installed --manifest').splitlines()
         for pkg, version in optional.items():
             if f'{pkg} {version}' not in installed:
@@ -96,6 +129,13 @@ def main():
                "echo 'synthetic edit' > /etc/omci-mib.conf")
         if args.expect_optics_off:
             vm.run('uci set gpon.optical=optical && uci set gpon.optical.enabled=1 && uci commit gpon')
+        if args.userspace_hooks:
+            vm.run('test "$(uci -q get hg1_services.voice.enabled)" = 1 && '
+                   'test "$(uci -q get hg1_services.iptv.enabled)" = 1 && '
+                   'test "$(uci -q get system.@system[0].hostname)" = full-overlay-reset-test && '
+                   'grep -Fqx "synthetic edit" /etc/omci-mib.conf && sync')
+            if args.expect_optics_off:
+                vm.run('test "$(uci -q get gpon.optical.enabled)" = 1')
         if args.near_full:
             vm.run('rm -f /etc/config/dhcp')
             available = capacity()['available_kib']
@@ -137,6 +177,14 @@ def main():
         report['after_factory_reset'] = capacity()
         report['reset_proof'] = {'retained_versions': optional, 'gpon_module_sha256': digest,
                                   'defaults_restored': True}
+        if args.userspace_hooks:
+            check_userspace()
+            vm.run("awk -F: '$1 == \"root\" {print $2}' /etc/shadow > /tmp/root-password && "
+                   "awk -F: '$1 == \"root\" {print $2}' /rom/etc/shadow | "
+                   "cmp -s /tmp/root-password - && rm /tmp/root-password")
+            report['reset_proof']['userspace_hooks'] = True
+            report['reset_proof']['luci_https_and_rpc_before_and_after_reset'] = True
+            report['reset_proof']['root_password_restored'] = True
         if proxy:
             report['reset_proof']['sip_proxy_archive_sha256'] = proxy_digest
         if args.reset_library:
