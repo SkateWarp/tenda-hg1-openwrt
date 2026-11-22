@@ -75,12 +75,10 @@ hg1_upgrade_write() {
 	if [ -w /sys/module/luna_gpon/parameters/hg1_optics ]; then
 		printf 'stop\n' > /sys/module/luna_gpon/parameters/hg1_optics || return 1
 	fi
-	if [ -n "$UPGRADE_BACKUP" ]; then
-		hg1_config_mount hg1_config_stage_at "$image" "$UPGRADE_BACKUP" || {
-			echo "Could not stage the configuration on rootfs_data. Firmware was left intact." >&2
-			return 1
-		}
-	fi
+	hg1_config_mount hg1_config_stage_at "$image" "$UPGRADE_BACKUP" || {
+		echo "Could not stage the upgrade on rootfs_data. Firmware was left intact." >&2
+		return 1
+	}
 	sync
 	# Both payloads validated before any erase. Root first; kernel is last.
 	for name in root kernel; do
@@ -91,11 +89,6 @@ hg1_upgrade_write() {
 		got=$(head -c "$bytes" "$HG1_DEV/mtd$part" | sha256sum) || return 1
 		[ "${got%% *}" = "${want%% *}" ] || return 1
 	done
-	if [ -z "$UPGRADE_BACKUP" ]; then
-		mtd erase "$HG1_DEV/mtd6" || return 1
-		printf '\336\255\300\336' | mtd write - "$HG1_DEV/mtd6" || return 1
-		[ "$(head -c 4 "$HG1_DEV/mtd6" | hexdump -v -e '1/1 "%02x"')" = deadc0de ] || return 1
-	fi
 	sync
 }
 

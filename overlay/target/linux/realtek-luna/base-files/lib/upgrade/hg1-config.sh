@@ -81,25 +81,34 @@ hg1_config_stage_at() (
 	local volume="$1" image="$2" archive="$3" journal part size sum published=
 	journal="$volume/.hg1-config"
 	umask 077
-	hg1_config_archive_check "$archive" || return 1
-	rm -rf "$journal" && mkdir "$journal" "$journal/probe" || return 1
+	if [ -n "$archive" ]; then
+		hg1_config_archive_check "$archive" || return 1
+	fi
+	rm -rf "$journal" && mkdir "$journal" || return 1
 	trap '[ -n "$published" ] || rm -rf "$journal"' EXIT
-	cp "$archive" "$journal/config.tgz" || return 1
-	# Exercise extraction while the existing upper is intact. ENOSPC here
-	# leaves both the running firmware and its saved settings intact.
-	tar -xzf "$journal/config.tgz" -C "$journal/probe" || return 1
-	rm -rf "$journal/probe" || return 1
-	awk 'FILENAME == ARGV[1] { defaults[$0]; next } NF && !($0 in defaults)' \
-		"$HG1_ROM_APK_WORLD" "$HG1_APK_WORLD" > "$journal/world" || return 1
+	if [ -n "$archive" ]; then
+		mkdir "$journal/probe" && cp "$archive" "$journal/config.tgz" || return 1
+		# Check space for extraction while the previous upper is intact.
+		tar -xzf "$journal/config.tgz" -C "$journal/probe" || return 1
+		rm -rf "$journal/probe" || return 1
+		awk 'FILENAME == ARGV[1] { defaults[$0]; next } NF && !($0 in defaults)' \
+			"$HG1_ROM_APK_WORLD" "$HG1_APK_WORLD" > "$journal/world" || return 1
+	else
+		# An empty tar and package list reset the upper on the target boot.
+		# Keep unit-local records stored outside the upper, including GPON DIS.
+		dd if=/dev/zero of="$journal/empty.tar" bs=1024 count=1 2>/dev/null &&
+			gzip < "$journal/empty.tar" > "$journal/config.tgz" &&
+			rm "$journal/empty.tar" && : > "$journal/world" || return 1
+	fi
 	for part in kernel root; do
 		size=$(hg1_member "$image" "$part" | wc -c)
 		sum=$(hg1_member "$image" "$part" | sha256sum) || return 1
 		printf '%s %s\n' "${sum%% *}" "$size" >> "$journal/target" || return 1
 	done
-	sha256sum < "$archive" > "$journal/config.sha256" || return 1
+	sha256sum < "$journal/config.tgz" > "$journal/config.sha256" || return 1
 	sha256sum < "$journal/world" > "$journal/world.sha256" || return 1
 	sync
-	cmp -s "$archive" "$journal/config.tgz" || return 1
+	[ -z "$archive" ] || cmp -s "$archive" "$journal/config.tgz" || return 1
 	# Publish the completed transaction last. A partial prepare is ignored.
 	mv "$journal/target" "$journal/ready" || return 1
 	sync

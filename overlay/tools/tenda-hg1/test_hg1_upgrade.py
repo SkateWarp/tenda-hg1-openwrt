@@ -204,10 +204,31 @@ esac
         r=self.run_shell('restore')
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual((upper/'etc/next-boot').read_text(),'post-upgrade')
-    def test_reset_erases_only_overlay_after_image_verification(self):
-        r=self.run_shell('hg1_upgrade_write',UPGRADE_BACKUP='');self.assertEqual(r.returncode,0,r.stderr)
-        calls=(self.path/'calls').read_text().splitlines();self.assertEqual(len(calls),4)
-        self.assertEqual((self.path/'dev/mtd6').read_bytes(),bytes.fromhex('deadc0de'))
+    def test_clean_upgrade_honours_device_local_optical_state(self):
+        volume = self.path / 'volume'
+        record = volume / '.gpon-dis-state'
+        record.write_bytes(b'unit-local disabled record')
+        overlay = self.path / 'dev/mtd6'
+        baseline = overlay.read_bytes()
+        result = self.run_shell('hg1_upgrade_write', UPGRADE_BACKUP='')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = (self.path / 'calls').read_text().splitlines()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual([call.split('/')[-1] for call in calls], ['mtd5', 'mtd4'])
+        self.assertEqual(overlay.read_bytes(), baseline)
+        self.assertTrue((self.journal / 'ready').is_file())
+        self.assertTrue((volume / 'upper/lib/apk/db/installed').exists())
+        result = self.run_shell('restore')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list((volume / 'upper').iterdir()), [])
+        self.assertEqual(record.read_bytes(), b'unit-local disabled record')
+        self.assertFalse(self.journal.exists())
+
+    def test_clean_upgrade_rejects_unmountable_overlay_before_writes(self):
+        result = self.run_shell('hg1_upgrade_write', UPGRADE_BACKUP='', FAIL_CONFIG_STAGE='1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.path / 'calls').exists())
+
     def test_write_failure_does_not_touch_kernel_or_overlay(self):
         r=self.run_shell('hg1_upgrade_write',FAIL_MTD='mtd5')
         self.assertNotEqual(r.returncode,0);self.assertEqual(len((self.path/'calls').read_text().splitlines()),1)
