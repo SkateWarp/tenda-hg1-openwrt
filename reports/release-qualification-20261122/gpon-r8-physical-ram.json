@@ -200,6 +200,13 @@
         "request": "restore",
         "first_cause": null
       }
+    },
+    "nor_after_return": {
+      "six_firmware_region_digests_match": true,
+      "seven_region_aggregate_matches": false,
+      "two_post_return_reads_match": true,
+      "changed_region": "rootfs_data",
+      "difference_observed_between": "The final read in RAM and the read after r5 mounted its normal writable overlay"
     }
   },
   "upstream_register": "GPON_GTC_US_CFG",
