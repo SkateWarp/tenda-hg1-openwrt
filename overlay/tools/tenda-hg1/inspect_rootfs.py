@@ -21,6 +21,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / 'package/utils/tenda-hg1-port-policy/Makefile'
 WWW = ROOT / 'package/network/services/ont-mongoose/www'
+PLATFORM_FILES = ROOT / 'target/linux/realtek-luna/base-files'
+UPGRADE_HANDOFF = ('lib/upgrade/hg1.sh', 'lib/upgrade/hg1-config.sh',
+                   'lib/upgrade/platform.sh', 'lib/preinit/79_hg1_overlay')
 REMOVED = (
     'etc/dropbear/authorized_keys', 'etc/init.d/telnet',
     'etc/init.d/gpon-wan-recover', 'etc/init.d/onu_crashlog',
@@ -93,6 +96,11 @@ def target_path(root, name):
 
 def root_read(root, name, limit=16 * 1024 * 1024):
     return bounded_regular(target_path(root, name), limit)
+
+
+def upgrade_handoff_matches(root, files):
+    return all(name in files and root_read(root, name) == (PLATFORM_FILES / name).read_bytes()
+               for name in UPGRADE_HANDOFF)
 
 
 def elf_metadata(data):
@@ -466,9 +474,9 @@ def inspect_ethernet_base(root, files, expected_rtk, check):
     check('factory_defaults_replay_from_ram',
           b'( uci_apply_defaults ) && hg1_reset_finish' in boot and
           b'mount -o bind "$HG1_RESET_DEFAULTS" /etc/uci-defaults' in reset_library)
-    check('firmware_helper_files_present', all(
-        file in files for file in ('lib/upgrade/hg1.sh', 'lib/upgrade/platform.sh',
-                                   'sbin/sysupgrade')))
+    check('firmware_helper_files_present',
+          all(name in files for name in (*UPGRADE_HANDOFF, 'sbin/sysupgrade')))
+    check('hg1_update_helpers_match_sources', upgrade_handoff_matches(root, files))
     factory = root_read(root, 'usr/sbin/rtk_factory')
     meta = elf_metadata(factory)
     check('factory_reader_matches_build', expected_rtk is not None and factory == expected_rtk and
@@ -696,9 +704,7 @@ def inspect_tree(root, expected_httpd=None, expected_rtk=None, ethernet_base=Fal
           and 'value=$(onu_software_version 2>/dev/null)' in provision
           and bool(re.fullmatch(rb'r[0-9]+-[0-9a-fA-F]{7,64}(?:-dirty)?\n?',
                                 root_read(root, 'etc/openwrt_version'))))
-    check('hg1_update_helpers_match_sources',
-          root_read(root, 'lib/upgrade/hg1.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh').read_bytes()
-          and root_read(root, 'lib/upgrade/platform.sh') == (ROOT / 'target/linux/realtek-luna/base-files/lib/upgrade/platform.sh').read_bytes())
+    check('hg1_update_helpers_match_sources', upgrade_handoff_matches(root, files))
     factory = root_read(root, 'usr/sbin/rtk_factory')
     factory_meta = elf_metadata(factory)
     factory_missing = []

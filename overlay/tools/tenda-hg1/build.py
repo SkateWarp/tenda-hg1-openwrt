@@ -85,6 +85,7 @@ def source_records():
         'tools/tenda-hg1/package_image.py', 'tools/tenda-hg1/sync_optics.py',
         'tools/tenda-hg1/check_package.py', 'tools/tenda-hg1/STOCK-UBOOT-INSTALL.template.txt',
         'target/linux/realtek-luna/base-files/lib/upgrade/hg1.sh',
+        'target/linux/realtek-luna/base-files/lib/upgrade/hg1-config.sh',
         'tools/tenda-hg1/inspect_rootfs.py', 'tools/tenda-hg1/check_board_kernel.py',
         'tools/tenda-hg1/package_feed.py',
     ]
