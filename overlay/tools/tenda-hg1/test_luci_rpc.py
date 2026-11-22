@@ -137,6 +137,16 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         health.write_text('omci_profile: custom-device-text\nhg1_olt_clock: unexpected\n')
         self.assertEqual(self.call('status')['health'], {})
 
+    def test_reset_flag_and_recorded_o5_losses_are_bounded(self):
+        health = self.root / 'proc/gpon_health'
+        for pending, losses in ((0, 0), (1, 2), (0, 4294967295)):
+            with self.subTest(pending=pending, losses=losses):
+                health.write_text(f'nic_reset_pending: {pending}\no5_lost: {losses}\n')
+                self.assertEqual(self.call('status')['health'], {'nic_reset_pending': pending, 'o5_lost': losses})
+        for body in ('nic_reset_pending: 2\no5_lost: -1\n', 'nic_reset_pending: -1\no5_lost: 4294967296\n'):
+            health.write_text(body)
+            self.assertEqual(self.call('status')['health'], {})
+
     def test_expired_channels_are_not_reported_as_measurements(self):
         runtime = dict(schema=1, running=1, error=0, cold_configured=1, post_cold_configured=1,
             valid_channels=31, temperature_q8=6528, vcc_100uv=33000, bias_2ua=1500,

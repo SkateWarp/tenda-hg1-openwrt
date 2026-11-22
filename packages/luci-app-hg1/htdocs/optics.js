@@ -11,13 +11,26 @@ var callDefaults = rpc.declare({ object: 'hg1', method: 'identity_defaults', exp
 var callRecover = rpc.declare({ object: 'hg1', method: 'optical_recover', expect: { '': {} } });
 var opticalActionPending = false;
 
+// The driver reports negative Linux MIPS errno values, including ETIMEDOUT at 145.
+function opticalError(code) {
+    var names = { 1: 'EPERM', 2: 'ENOENT', 5: 'EIO', 6: 'ENXIO', 11: 'EAGAIN',
+        16: 'EBUSY', 19: 'ENODEV', 22: 'EINVAL', 122: 'EOPNOTSUPP', 140: 'EREMOTEIO', 145: 'ETIMEDOUT', 151: 'ESTALE' };
+    return names[-code] ? names[-code] + ' (' + code + ')' : String(code);
+}
+
 function statusNode(st) {
+    var runtime = st.runtime || {};
     var h = st.health || {}, o = st.optical || {}, rows = [
         [_('GPON state'), h.onu_state == null ? _('Unavailable') : 'O' + h.onu_state],
         [_('Loss of signal'), h.los == null || h.los < 0 ? _('Unknown') : h.los ? _('Yes') : _('No')],
-        [_('Optical startup'), st.runtime == null ? _('Unavailable') : st.runtime.error ? _('Fault') : st.runtime.running ? _('Running') : _('Stopped')],
+        [_('Optical driver'), st.runtime == null ? _('Unavailable') : runtime.error < 0 ?
+            opticalError(runtime.error) : runtime.running ? _('Running') : _('Stopped')],
         [_('Calibration'), st.calibration && st.calibration.plan_valid ? _('Validated from this unit') : _('Not available')]
     ];
+    if (h.nic_reset_pending === 1)
+        rows.push([_('Network interface reset'), _('Pending')]);
+    if (h.o5_lost > 0)
+        rows.push([_('Times the ONU left O5'), String(h.o5_lost)]);
     var profiles = { generic: _('Generic'), zte: _('ZTE'), huawei: _('Huawei') };
     rows.push([_('Active OMCI profile'), profiles[h.omci_profile] || _('Unavailable')]);
     if (h.omci_profile === 'huawei') {
@@ -32,15 +45,29 @@ function statusNode(st) {
      [ 'temperature_c', _('Temperature'), '°C' ], [ 'voltage_v', _('Voltage'), 'V' ], [ 'bias_ma', _('Bias current'), 'mA' ]].forEach(function(x) {
         rows.push([x[1], o[x[0]] == null ? _('Unavailable') : Number(o[x[0]]).toFixed(2) + ' ' + x[2]]);
     });
-    var runtime = st.runtime || {};
+    if (runtime.retry_error < 0)
+        rows.push([_('Cold restart error'), opticalError(runtime.retry_error)]);
     var recovery = runtime.recovery || {};
     var recoveryStates = { idle: _('Ready'), pending: _('Waiting to recover'), recovering: _('Recovering'),
-        recovered: _('Recovered'), failed: _('Recovery failed'), cancelled: _('Cancelled'),
+        recovered: _('Recovered'), failed: recovery.last_result < 0 ? _('Recovery failed') : _('Fault detected'), cancelled: _('Cancelled'),
         exhausted: _('Automatic retry limit reached'),
         blocked: recovery.allowed === 1 ? _('Shutdown retry needed') : _('Recovery unavailable') };
     if (recovery.state) {
         rows.push([_('Recovery'), recoveryStates[recovery.state] || _('Unavailable')]);
-        rows.push([_('Successful recoveries'), String(recovery.successes || 0)]);
+        if (recovery.first_error < 0 && recovery.first_error !== runtime.error && recovery.first_error !== recovery.last_error)
+            rows.push([_('First recorded optical fault'), opticalError(recovery.first_error)]);
+        if (recovery.last_error < 0 && recovery.last_error !== runtime.error)
+            rows.push([_('Last recorded optical fault'), opticalError(recovery.last_error)]);
+        if (recovery.last_result < 0)
+            rows.push([_('Last recovery error'), opticalError(recovery.last_result)]);
+        if (recovery.stop_error < 0)
+            rows.push([_('Optical shutdown error'), opticalError(recovery.stop_error)]);
+        if (recovery.attempts > 0)
+            rows.push([_('Cold recovery attempts'), String(recovery.attempts)]);
+        if (recovery.successes > 0)
+            rows.push([_('Successful recoveries'), String(recovery.successes)]);
+        if (runtime.error < 0 && recovery.policy === 'automatic' && Number.isInteger(recovery.auto_remaining))
+            rows.push([_('Automatic attempts remaining'), String(recovery.auto_remaining)]);
     }
     var opticalRestartAvailable = runtime.restart_allowed === 1 ||
         (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);

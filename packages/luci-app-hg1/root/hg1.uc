@@ -68,11 +68,20 @@ function vlan_ownership(request) {
     };
 }
 
+function bounded_int(value, max) {
+    return type(value) == 'int' && value >= 0 && value <= max;
+}
+
 function status() {
     let c = cursor(), health = {}, runtime = jsonfile('/proc/hg1_optics', 4096);
     for (let line in split(textfile('/proc/gpon_health', 16384) || '', '\n')) {
-        let m = match(line, /^(driver_ready|activation_ready|onu_state|los|init_error|hg1_rx_profile_staged|hg1_identity_staged|hg1_huawei_available|hg1_huawei_qos_active|hg1_huawei_qos_error|hg1_olt_clock|hg1_olt_clock_error|omci_fake_ok_replies): (-?[0-9]+)$/);
-        if (m) health[m[1]] = int(m[2]);
+        let m = match(line, /^(driver_ready|activation_ready|onu_state|los|nic_reset_pending|o5_lost|init_error|hg1_rx_profile_staged|hg1_identity_staged|hg1_huawei_available|hg1_huawei_qos_active|hg1_huawei_qos_error|hg1_olt_clock|hg1_olt_clock_error|omci_fake_ok_replies): (-?[0-9]+)$/);
+        if (m) {
+            let value = int(m[2]);
+            if (m[1] == 'nic_reset_pending' && !bounded_int(value, 1)) continue;
+            if (m[1] == 'o5_lost' && !bounded_int(value, 0xffffffff)) continue;
+            health[m[1]] = value;
+        }
         let profile = match(line, /^omci_profile: (generic|zte|huawei|unknown)$/);
         if (profile) health.omci_profile = profile[1];
     }
@@ -124,10 +133,6 @@ function vlan_ranges(value) {
         push(ranges, { first: first, last: last });
     }
     return length(ranges) ? ranges : null;
-}
-
-function bounded_int(value, max) {
-    return type(value) == 'int' && value >= 0 && value <= max;
 }
 
 // This snapshot describes the OLT's typed service graph. It does not infer
