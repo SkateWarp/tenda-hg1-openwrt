@@ -1,0 +1,89 @@
+{
+  "firmware": "3d50139",
+  "method": "The native APK manager installed the verified optical module from tmpfs using its normal package scripts.",
+  "apk_sha256": "02c196db1413c1d9352ed428ceabaecde4f17ed605942b519ceb829f362f5a5d",
+  "module_sha256": "e599984c782fea969bbec518c2fc8b6eba0f5d42e1ff5f5a36b67be0099c6aed",
+  "previous_version": "6.18.63-r3",
+  "installed_version": "6.18.63-r4",
+  "samples": {
+    "before": {
+      "ready": true,
+      "onu_state": "O1",
+      "los": true,
+      "identity_staged": true,
+      "etimedout": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "before_reboot": {
+      "ready": true,
+      "onu_state": "O1",
+      "los": true,
+      "identity_staged": true,
+      "etimedout": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "after_reboot": {
+      "ready": true,
+      "onu_state": "O1",
+      "los": true,
+      "identity_staged": true,
+      "etimedout": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "critical_kernel_messages": 0
+    },
+    "after_observation": {
+      "ready": true,
+      "onu_state": "O1",
+      "los": true,
+      "identity_staged": true,
+      "etimedout": 0,
+      "startup_retries": 0,
+      "recovery_retries": 0,
+      "critical_kernel_messages": 0
+    }
+  },
+  "ssh_and_overlay_after_seconds": 104.9,
+  "backup_configuration_files_matched": 18,
+  "live_configuration_files_unchanged": 16,
+  "saved_identity_unchanged": true,
+  "protected_regions_verified": 4,
+  "installed_firmware_extents_verified": 2,
+  "installed_packages": 123,
+  "only_changed_package": "kmod-hg1-gpon",
+  "authenticated_luci_https": true,
+  "observed_new_boot": true,
+  "normal_reboot_requests": 1,
+  "persistent_overlay_free_kib": 672,
+  "factory_reset_reserve_bytes": 32768,
+  "module_initstate": "live",
+  "single_module_path": "/lib/modules/6.18.63/luna_gpon.ko",
+  "autoload_verified": true,
+  "gnu_build_id_available": false,
+  "runtime_identification": "On the new boot the only installed module at the autoload path matched the r4 payload byte for byte. The kernel reported that module live and the optical backend ready. The release modules do not carry a GNU build ID.",
+  "serial": {
+    "counts": {
+      "normal_restart": 1,
+      "stock_uboot": 1,
+      "kernel_started": 1,
+      "kernel_size": 1,
+      "jffs2": 1,
+      "kernel_panic": 0,
+      "oops": 0,
+      "optical_timeout": 0,
+      "optical_retry": 0
+    },
+    "order": [
+      "normal_restart",
+      "stock_uboot",
+      "kernel_size",
+      "kernel_started",
+      "jffs2"
+    ]
+  },
+  "outcome": "PASS"
+}
