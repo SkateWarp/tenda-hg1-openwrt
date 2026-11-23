@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "version": "6.18.63-r15",
+  "module_sha256": "a4491309b2766260c1ddcfd544b8bbe1523709533807711141b6fe1a54bfb6af",
+  "package_sha256": "89211aa6a265d7b93629f03c75ce7142c68e7ec3c6085cdb47970ca683c99b00",
+  "updated_package_count": 1,
+  "nor_jffs2_verified": true,
+  "unchanged_mtd_regions": 6,
+  "original_uboot_partitions_verified": true,
+  "new_boot": true,
+  "configuration_files_preserved": 18,
+  "installed_packages": 124,
+  "fresh_settings_archive_verified": true,
+  "previous_signed_apk_verified": true,
+  "free_overlay_kib": 656,
+  "luci_daemon_running": true,
+  "physical_optics": {
+    "profile_khz": 1008,
+    "observed_ddmi_cycles": 8,
+    "fast_temperature_reads": 120,
+    "optical_event_cycles": 197,
+    "state": {
+      "driver_ready": 1,
+      "activation_ready": 1,
+      "init_error": 0,
+      "onu_state": 1,
+      "los": 1,
+      "loss_tx_inhibit": 1,
+      "loss_gate_fault": 0,
+      "optical_init_errno": 0
+    },
+    "mean_read_us": 200.33,
+    "elapsed_seconds": 26.74,
+    "valid_channels": 31,
+    "temperature_bounds_c": [
+      41.37109375,
+      41.546875
+    ]
+  },
+  "qualification": "Fibre disconnected. The fault-at-1008 cases were injected in the native and MIPS model.",
+  "source_reconstruction": {
+    "sha256": "a4491309b2766260c1ddcfd544b8bbe1523709533807711141b6fe1a54bfb6af",
+    "module_inputs": 6,
+    "reconstructed_manifest_records": 435,
+    "same_binary": true
+  },
+  "model": {
+    "i2c_transaction_scenarios": 2193,
+    "optical_i_o_fault_positions": 4199,
+    "recovery_scenarios": 4284,
+    "tested_native_and_big_endian_mips": true,
+    "stock_divider_register": 30,
+    "nominal_parent_hz": 31250000,
+    "automatic_ddmi_rate_fallback_at_1008": false
+  }
+}

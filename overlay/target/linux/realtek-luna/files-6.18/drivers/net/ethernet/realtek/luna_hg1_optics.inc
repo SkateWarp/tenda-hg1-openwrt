@@ -17,11 +17,11 @@ static void hg1_optics_recovery_started_locked(void);
 #define HG1_DDMI_RX_PER_POLL 4
 #define HG1_DDMI_WINDOW_MS 20000
 
-static bool hg1_ddmi_fast_reads;
+static bool hg1_ddmi_fast_reads = true;
 module_param(hg1_ddmi_fast_reads, bool, 0644);
 MODULE_PARM_DESC(hg1_ddmi_fast_reads, "Select faster I2C for passive DDMI temperature reads");
 
-static unsigned int hg1_ddmi_i2c_khz = 100;
+static unsigned int hg1_ddmi_i2c_khz = 1008;
 
 #ifdef __KERNEL__
 static int hg1_ddmi_i2c_set(const char *value, const struct kernel_param *kp)
@@ -31,7 +31,7 @@ static int hg1_ddmi_i2c_set(const char *value, const struct kernel_param *kp)
 
 	if (ret)
 		return ret;
-	if (khz != 100 && khz != 400 && khz != 1000)
+	if (khz != 100 && khz != 400 && khz != 1000 && khz != 1008)
 		return -EINVAL;
 	WRITE_ONCE(*(unsigned int *)kp->arg, khz);
 	return 0;
@@ -42,11 +42,11 @@ static const struct kernel_param_ops hg1_ddmi_i2c_ops = {
 	.get = param_get_uint,
 };
 module_param_cb(hg1_ddmi_i2c_khz, &hg1_ddmi_i2c_ops, &hg1_ddmi_i2c_khz, 0644);
-MODULE_PARM_DESC(hg1_ddmi_i2c_khz, "I2C profile for fast passive DDMI reads (100, 400 or 1000 kHz)");
+MODULE_PARM_DESC(hg1_ddmi_i2c_khz, "I2C profile for fast passive DDMI reads (100, 400, 1000 or 1008 kHz)");
 #endif
 
-/* Keep the conservative speed after a fast transfer fails, including
- * during any automatic cold recovery. Clearing this latch needs a reboot.
+/* Retain the fast transfer fault for diagnostics until reboot.
+ * The stock-divider trial keeps its selected rate after a fault.
  */
 static bool hg1_ddmi_fast_failed;
 
@@ -229,9 +229,12 @@ static int hg1_optics_check_power_after_reset_locked(void *ctx)
 
 static unsigned int hg1_ddmi_clock_khz(void)
 {
-	if (!READ_ONCE(hg1_ddmi_fast_reads) || hg1_ddmi_fast_failed)
+	unsigned int khz = READ_ONCE(hg1_ddmi_i2c_khz);
+
+	if (!READ_ONCE(hg1_ddmi_fast_reads) ||
+	    (hg1_ddmi_fast_failed && khz != 1008))
 		return 50;
-	return READ_ONCE(hg1_ddmi_i2c_khz);
+	return khz;
 }
 
 static int hg1_optics_read_temperature(unsigned int reg)

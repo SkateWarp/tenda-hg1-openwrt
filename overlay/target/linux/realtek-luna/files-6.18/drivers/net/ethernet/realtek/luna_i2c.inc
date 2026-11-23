@@ -109,8 +109,8 @@ static int bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)
 {
 	u8 address = reg & 0xff;
 
-	/* Each divider stays within the requested I2C rate. Allow about
-	 * one byte-read's wire time before the first status check.
+	/* Allow about one byte-read's wire time before the first status
+	 * check. The 1008 profile uses the original firmware's divider.
 	 */
 	switch (khz) {
 	case 100:
@@ -120,6 +120,8 @@ static int bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)
 		return bosa_i2c_read8_timed(0x55, address, 78, 100);
 	case 1000:
 		return bosa_i2c_read8_timed(0x55, address, 31, 50);
+	case 1008:
+		return bosa_i2c_read8_timed(0x55, address, 30, 50);
 	default:
 		return -EINVAL;
 	}

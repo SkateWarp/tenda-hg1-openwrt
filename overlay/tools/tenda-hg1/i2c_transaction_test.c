@@ -293,6 +293,7 @@ static void hg1_temperature_timing(void)
 #ifdef HG1_TEST_DDMI_RATES
         { 400, 78, 100 },
         { 1000, 31, 50 },
+        { 1008, 30, 50 },
 #endif
     };
     const int expect[] = {0x7b, -EIO, 0x7b, -ETIMEDOUT};
@@ -325,6 +326,8 @@ static void hg1_temperature_timing(void)
 #ifdef HG1_TEST_DDMI_RATES
     reset(1, false);
     CHECK(temperature_read(200) == -EINVAL);
+    CHECK(temperature_read(1116) == -EINVAL);
+    CHECK(temperature_read(1250) == -EINVAL);
     CHECK(!controllers[1].transfer_writes && !controllers[1].submissions);
 #endif
 }
