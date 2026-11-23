@@ -19,7 +19,31 @@ static void hg1_optics_recovery_started_locked(void);
 
 static bool hg1_ddmi_fast_reads;
 module_param(hg1_ddmi_fast_reads, bool, 0644);
-MODULE_PARM_DESC(hg1_ddmi_fast_reads, "Use standard-mode I2C for passive DDMI temperature reads");
+MODULE_PARM_DESC(hg1_ddmi_fast_reads, "Select faster I2C for passive DDMI temperature reads");
+
+static unsigned int hg1_ddmi_i2c_khz = 100;
+
+#ifdef __KERNEL__
+static int hg1_ddmi_i2c_set(const char *value, const struct kernel_param *kp)
+{
+	unsigned int khz;
+	int ret = kstrtouint(value, 10, &khz);
+
+	if (ret)
+		return ret;
+	if (khz != 100 && khz != 400 && khz != 1000)
+		return -EINVAL;
+	WRITE_ONCE(*(unsigned int *)kp->arg, khz);
+	return 0;
+}
+
+static const struct kernel_param_ops hg1_ddmi_i2c_ops = {
+	.set = hg1_ddmi_i2c_set,
+	.get = param_get_uint,
+};
+module_param_cb(hg1_ddmi_i2c_khz, &hg1_ddmi_i2c_ops, &hg1_ddmi_i2c_khz, 0644);
+MODULE_PARM_DESC(hg1_ddmi_i2c_khz, "I2C profile for fast passive DDMI reads (100, 400 or 1000 kHz)");
+#endif
 
 /* Keep the conservative speed after a fast transfer fails, including
  * during any automatic cold recovery. Clearing this latch needs a reboot.
@@ -203,14 +227,21 @@ static int hg1_optics_check_power_after_reset_locked(void *ctx)
 	}
 }
 
+static unsigned int hg1_ddmi_clock_khz(void)
+{
+	if (!READ_ONCE(hg1_ddmi_fast_reads) || hg1_ddmi_fast_failed)
+		return 50;
+	return READ_ONCE(hg1_ddmi_i2c_khz);
+}
+
 static int hg1_optics_read_temperature(unsigned int reg)
 {
-	bool fast = READ_ONCE(hg1_ddmi_fast_reads) && !hg1_ddmi_fast_failed;
+	unsigned int khz = hg1_ddmi_clock_khz();
 	u64 started = ktime_get_ns();
 	int ret;
 
-	if (fast) {
-		ret = bosa_i2c_read_hg1_temperature(reg);
+	if (khz != 50) {
+		ret = bosa_i2c_read_hg1_temperature(reg, khz);
 		hg1_opt.ddmi_fast_reads++;
 		if (ret < 0)
 			hg1_ddmi_fast_failed = true;
@@ -700,9 +731,10 @@ fail:
 }
 static int hg1_optics_show(struct seq_file *s, void *unused)
 {
-	unsigned i, valid;
+	unsigned i, valid, clock;
 	mutex_lock(&bosa_lock);
 	valid = hg1_optics_valid();
+	clock = hg1_ddmi_clock_khz();
 	seq_printf(s, "{\"schema\":1,\"attempted\":%u,\"running\":%u,\"error\":%d,\"retry_error\":%d,"
 		"\"restart_allowed\":%u,\"cold_configured\":%u,\"post_cold_configured\":%u,"
 		"\"fsu_pending\":%u,"
@@ -725,10 +757,9 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 		else seq_puts(s, "null");
 	}
 	seq_printf(s, "],\"ddmi_i2c\":{\"fast_enabled\":%u,\"fast_failed\":%u,"
-		   "\"temperature_reads\":%llu,\"fast_reads\":%llu,"
+		   "\"profile_khz\":%u,\"temperature_reads\":%llu,\"fast_reads\":%llu,"
 		   "\"temperature_ns\":%llu,\"poll_ns\":%llu},",
-		   READ_ONCE(hg1_ddmi_fast_reads) && !hg1_ddmi_fast_failed,
-		   hg1_ddmi_fast_failed, hg1_opt.ddmi_temperature_reads,
+		   clock != 50, hg1_ddmi_fast_failed, clock, hg1_opt.ddmi_temperature_reads,
 		   hg1_opt.ddmi_fast_reads, hg1_opt.ddmi_temperature_ns,
 		   hg1_opt.ddmi_poll_ns);
 	hg1_optics_recovery_show_locked(s);

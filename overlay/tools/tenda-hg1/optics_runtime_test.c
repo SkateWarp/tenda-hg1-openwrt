@@ -180,14 +180,22 @@ static int bosa_read_reg(unsigned reg) {
  return r?r:v;
 }
 #ifdef HG1_TEST_DDMI_TIMING
+#ifdef HG1_TEST_DDMI_RATES
+static int bosa_i2c_read_hg1_temperature(unsigned reg, unsigned khz)
+#else
 static int bosa_i2c_read_hg1_temperature(unsigned reg)
+#endif
 {
+#ifndef HG1_TEST_DDMI_RATES
+ unsigned khz = 100;
+#endif
  assert(reg >= 0x302 && reg <= 0x304);
+ assert(khz == 100 || khz == 400 || khz == 1000);
  fast_temperature_calls++;
  if (fast_temperature_timeout) return -ETIMEDOUT;
  int ret = bosa_read_reg(reg);
  if (rx_bus_delay_us) {
-  bus.elapsed -= rx_bus_delay_us / 2;
+  bus.elapsed -= rx_bus_delay_us - rx_bus_delay_us * 50 / khz;
   jiffies = (unsigned long)(bus.elapsed / 1000);
  }
  return ret;
@@ -476,6 +484,9 @@ static void reset(unsigned fail) {
 #ifdef HG1_TEST_DDMI_TIMING
  fast_temperature_calls=0;
  hg1_ddmi_fast_reads=hg1_ddmi_fast_failed=fast_temperature_timeout=false;
+#ifdef HG1_TEST_DDMI_RATES
+ hg1_ddmi_i2c_khz=100;
+#endif
 #endif
  gate_reads=gate_busy_remaining=gate_busy_polls=gate_waits=0;
  gate_commands=gate_sampling=gate_interval_count=0;
@@ -592,9 +603,42 @@ static void test_ddmi_i2c_timing(void)
  assert(duration[1] < duration[0] && worst_poll[1] < worst_poll[0]);
  assert(temperature_time[1] < temperature_time[0]);
 
+#ifdef HG1_TEST_DDMI_RATES
+ const unsigned rates[] = {400, 1000};
+ u64 previous_elapsed = duration[1];
+ for (unsigned i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
+  start_slow_signal();
+  hg1_ddmi_fast_reads = true;
+  hg1_ddmi_i2c_khz = rates[i];
+  assert(hg1_ddmi_clock_khz() == rates[i]);
+  const u64 started = bus.elapsed;
+  for (unsigned j = 0; j < 15; j++) {
+   assert(hg1_optics_service_locked() && hg1_opt.running && !hg1_opt.error);
+   bus.elapsed += 50000;
+   jiffies = (unsigned long)(bus.elapsed / 1000);
+  }
+  assert(hg1_opt.ddm_cycles == 1 && hg1_opt.sample.rx_power == power[0]);
+  assert(fast_temperature_calls == hg1_opt.ddmi_temperature_reads);
+  const u64 elapsed = bus.elapsed - started;
+  assert(elapsed < previous_elapsed);
+  previous_elapsed = elapsed;
+#ifndef HG1_RUNTIME_MIPS
+  printf("DDMI %u kHz model: %llu us with the same RX result.\n",
+         rates[i], (unsigned long long)elapsed);
+#endif
+  assert(!hg1_optics_stop_locked(0));
+ }
+#endif
+
  start_slow_signal();
  hg1_ddmi_fast_reads = fast_temperature_timeout = true;
+#ifdef HG1_TEST_DDMI_RATES
+ hg1_ddmi_i2c_khz = 1000;
+#endif
  assert(!hg1_optics_service_locked());
+#ifdef HG1_TEST_DDMI_RATES
+ assert(hg1_ddmi_clock_khz() == 50);
+#endif
  assert(hg1_opt.error == -ETIMEDOUT && hg1_opt.timeout_source == HG1_TIMEOUT_I2C_READ);
  assert(hg1_ddmi_fast_failed && fast_temperature_calls == 1 && !hg1_opt.ddmi_polling);
  assert(!hg1_opt.running && !hg1_optics_valid() && power_level && disable_level);

@@ -274,31 +274,59 @@ static void routing_and_independence(void)
     }
 }
 #ifdef HG1_TEST_DDMI_TIMING
+static int temperature_read(unsigned int khz)
+{
+#ifdef HG1_TEST_DDMI_RATES
+    return bosa_i2c_read_hg1_temperature(0x302, khz);
+#else
+    CHECK(khz == 100);
+    return bosa_i2c_read_hg1_temperature(0x302);
+#endif
+}
+
 static void hg1_temperature_timing(void)
 {
-    const unsigned durations[] = {360, 360, 10350, 10351};
+    const struct {
+        unsigned int khz, divider, settle_us;
+    } profiles[] = {
+        { 100, 312, 350 },
+#ifdef HG1_TEST_DDMI_RATES
+        { 400, 78, 100 },
+        { 1000, 31, 50 },
+#endif
+    };
     const int expect[] = {0x7b, -EIO, 0x7b, -ETIMEDOUT};
 
-    for (unsigned i = 0; i < sizeof(durations) / sizeof(durations[0]); i++) {
-        reset(1, false);
-        pad_value = original_pad = 0x01024040;
-        hg1_mode = true;
-        struct controller *c = &controllers[1];
+    for (unsigned n = 0; n < sizeof(profiles) / sizeof(profiles[0]); n++) {
+        const unsigned settle = profiles[n].settle_us;
+        const unsigned durations[] = {settle + 10, settle + 10, settle + 10000, settle + 10001};
 
-        c->finish_after = durations[i];
-        if (i == 1)
-            c->nack_sample = 0;
-        CHECK(bosa_i2c_read_hg1_temperature(0x302) == expect[i]);
-        CHECK((c->cfg & 0x3ff) == HG1_DDMI_I2C_DIVIDER);
-        CHECK(((c->cfg >> I2C_CFG_DEV_ID_LSB) & 0x7f) == 0x55);
-        CHECK(c->adr == 2 && c->submissions == 1 && !c->overlap && !mode_changes);
-        CHECK(settled_us == HG1_DDMI_I2C_SETTLE_US && delayed_us <= 10000);
-        if (i == 3) {
-            CHECK(c->active && bosa_i2c_read8(0x55, 3) == 0x7b);
-            CHECK(c->submissions == 2 && c->start_at >= 10351 && !c->overlap);
-            CHECK((c->cfg & 0x3ff) == I2C_CLKDIV_50K);
+        for (unsigned i = 0; i < sizeof(durations) / sizeof(durations[0]); i++) {
+            reset(1, false);
+            pad_value = original_pad = 0x01024040;
+            hg1_mode = true;
+            struct controller *c = &controllers[1];
+
+            c->finish_after = durations[i];
+            if (i == 1)
+                c->nack_sample = 0;
+            CHECK(temperature_read(profiles[n].khz) == expect[i]);
+            CHECK((c->cfg & 0x3ff) == profiles[n].divider);
+            CHECK(((c->cfg >> I2C_CFG_DEV_ID_LSB) & 0x7f) == 0x55);
+            CHECK(c->adr == 2 && c->submissions == 1 && !c->overlap && !mode_changes);
+            CHECK(settled_us == settle && delayed_us <= 10000);
+            if (i == 3) {
+                CHECK(c->active && bosa_i2c_read8(0x55, 3) == 0x7b);
+                CHECK(c->submissions == 2 && c->start_at >= durations[i] && !c->overlap);
+                CHECK((c->cfg & 0x3ff) == I2C_CLKDIV_50K);
+            }
         }
     }
+#ifdef HG1_TEST_DDMI_RATES
+    reset(1, false);
+    CHECK(temperature_read(200) == -EINVAL);
+    CHECK(!controllers[1].transfer_writes && !controllers[1].submissions);
+#endif
 }
 #endif
 static void number(unsigned n)

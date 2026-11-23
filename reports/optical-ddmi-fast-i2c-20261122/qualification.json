@@ -1,0 +1,224 @@
+{
+  "timing_profiles": [
+    {
+      "profile_khz": 50,
+      "divider": 624,
+      "nominal_hz": 50000,
+      "initial_wait_us": 600
+    },
+    {
+      "profile_khz": 100,
+      "divider": 312,
+      "nominal_hz": 99840,
+      "initial_wait_us": 350
+    },
+    {
+      "profile_khz": 400,
+      "divider": 78,
+      "nominal_hz": 395570,
+      "initial_wait_us": 100
+    },
+    {
+      "profile_khz": 1000,
+      "divider": 31,
+      "nominal_hz": 976563,
+      "initial_wait_us": 50
+    }
+  ],
+  "default_khz": 50,
+  "optimized_registers": [
+    "0x302",
+    "0x303",
+    "0x304"
+  ],
+  "model": {
+    "i2c_scenarios": 2189,
+    "runtime_io_failure_positions": 4199,
+    "recovery_scenarios": 4284,
+    "native_asan_ubsan": "PASS",
+    "big_endian_mips_qemu": "PASS",
+    "all_rx_values_equal": true,
+    "rx_samples": 60,
+    "polls": 15,
+    "elapsed_us": {
+      "50": 16332600,
+      "100": 13340100,
+      "400": 11094870,
+      "1000": 10646850
+    }
+  },
+  "physical": {
+    "windows": [
+      {
+        "label": "A-50kHz",
+        "requested_khz": 50,
+        "temp_min_c": 38.99609375,
+        "temp_max_c": 39.55078125,
+        "temp_first_c": 38.99609375,
+        "temp_last_c": 39.55078125,
+        "max_adjacent_temp_step_c": 0.21484375,
+        "valid_channels": 31,
+        "temperature_reads": 120,
+        "fast_reads": 0,
+        "average_read_us": 918.979,
+        "median_ddmi_us": 332814.88,
+        "max_ddmi_us": 344396.16,
+        "ddmi_cycles": 8,
+        "event_cycles": 199,
+        "seconds": 26.56
+      },
+      {
+        "label": "B-100kHz",
+        "requested_khz": 100,
+        "temp_min_c": 39.52734375,
+        "temp_max_c": 39.75,
+        "temp_first_c": 39.53125,
+        "temp_last_c": 39.75,
+        "max_adjacent_temp_step_c": 0.12890625,
+        "valid_channels": 31,
+        "temperature_reads": 120,
+        "fast_reads": 120,
+        "average_read_us": 485.741,
+        "median_ddmi_us": 322829.6,
+        "max_ddmi_us": 323901.76,
+        "ddmi_cycles": 8,
+        "event_cycles": 197,
+        "seconds": 26.334,
+        "temp_step_from_previous_profile_c": 0.01953125
+      },
+      {
+        "label": "C-400kHz",
+        "requested_khz": 400,
+        "temp_min_c": 39.7265625,
+        "temp_max_c": 39.98046875,
+        "temp_first_c": 39.75,
+        "temp_last_c": 39.98046875,
+        "max_adjacent_temp_step_c": 0.12890625,
+        "valid_channels": 31,
+        "temperature_reads": 120,
+        "fast_reads": 120,
+        "average_read_us": 234.211,
+        "median_ddmi_us": 324612.96,
+        "max_ddmi_us": 326933.76,
+        "ddmi_cycles": 8,
+        "event_cycles": 200,
+        "seconds": 26.634,
+        "temp_step_from_previous_profile_c": 0.0
+      },
+      {
+        "label": "D-near-1MHz",
+        "requested_khz": 1000,
+        "temp_min_c": 39.96484375,
+        "temp_max_c": 40.27734375,
+        "temp_first_c": 39.96484375,
+        "temp_last_c": 40.27734375,
+        "max_adjacent_temp_step_c": 0.078125,
+        "valid_channels": 31,
+        "temperature_reads": 180,
+        "fast_reads": 180,
+        "average_read_us": 197.886,
+        "median_ddmi_us": 319773.12,
+        "max_ddmi_us": 325830.4,
+        "ddmi_cycles": 12,
+        "event_cycles": 297,
+        "seconds": 39.515,
+        "temp_step_from_previous_profile_c": 0.015625
+      },
+      {
+        "label": "A2-50kHz",
+        "requested_khz": 50,
+        "temp_min_c": 40.27734375,
+        "temp_max_c": 40.4296875,
+        "temp_first_c": 40.27734375,
+        "temp_last_c": 40.4296875,
+        "max_adjacent_temp_step_c": 0.12109375,
+        "valid_channels": 31,
+        "temperature_reads": 120,
+        "fast_reads": 0,
+        "average_read_us": 917.117,
+        "median_ddmi_us": 331789.44,
+        "max_ddmi_us": 334779.2,
+        "ddmi_cycles": 8,
+        "event_cycles": 197,
+        "seconds": 26.277,
+        "temp_step_from_previous_profile_c": 0.0
+      }
+    ],
+    "warmup": {
+      "seconds": 39.32,
+      "complete_cycles": 11,
+      "first_temperature_c": 35.64453125,
+      "last_temperature_c": 38.890625
+    },
+    "status": "PASS",
+    "seven_nor_identical": true,
+    "highest_profile_read_latency_reduction_percent": 78.44
+  },
+  "return_to_r10": {
+    "status": "PASS",
+    "boot_changed": true,
+    "module_version": "6.18.63-r10",
+    "optics": {
+      "running": 1,
+      "error": 0,
+      "ddm_cycles": 3,
+      "event_cycles": 49
+    },
+    "state": {
+      "activation_ready": 1,
+      "onu_state": 1,
+      "los": 1,
+      "loss_tx_inhibit": 1,
+      "optical_init_errno": 0
+    },
+    "optical_enabled_in_uci": true
+  },
+  "review": [
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max"
+    },
+    {
+      "provider": "opencode-go",
+      "model": "glm-5.3",
+      "maxOutputTokens": 131072,
+      "reasoningEffort": "max"
+    }
+  ],
+  "reconstruction": {
+    "sha256": "9eb7b8dc53f5ade371b5c204df58a768c66861d7148358d7ffd9c86202e6431a",
+    "module_inputs": 6,
+    "reconstructed_manifest_records": 435,
+    "same_binary": true
+  },
+  "package": {
+    "version": "6.18.63-r12",
+    "sha256": "221ee9d7eab84e07ec064f89c394aba52bc9701e396e0b9d42598325a573ca5c",
+    "module_sha256": "9eb7b8dc53f5ade371b5c204df58a768c66861d7148358d7ffd9c86202e6431a",
+    "apk_upgrade": {
+      "status": "PASS",
+      "before": "6.18.63-r11",
+      "after": "6.18.63-r12",
+      "installed_packages": 124,
+      "config_files": 3,
+      "sole_changed_package": "kmod-hg1-gpon",
+      "package_selection_preserved": true,
+      "package_scripts_run": false
+    }
+  },
+  "build": {
+    "same_r11_from_pinned_inputs": "4ad83a69e382f99581b317dd37cb6bf97bda4eb05dafb67dd73e635e64937ce6",
+    "kernel_vermagic": "6.18.63 MIPS32_R1 32BIT",
+    "additional_imports": [],
+    "r12_sources": {
+      "hg1/hg1_optics_sequence.c": "6e1524f6e6403b34e04b0c23f5a0aeddcbdb35b69bcb36ef748eab08accec7ee",
+      "hg1/hg1_optics_sequence.h": "43eb5fd4bc4d5ca9b216e8eb0017efb76a1f0f6b234249373ae904ca69ceb07b",
+      "luna_gpon.c": "b56dde3d962b2782a63e7f28416cdef0dfca900af3a4d233d6486c45b667d175",
+      "luna_hg1_meter.inc": "8b0a8a2259e4d272d57b57164520359122e90aa316bc04e1d6125c6b6d71baeb",
+      "luna_hg1_optics.inc": "e272ac85c3475926cdde5b4637abf6f2eb7043f4ebaccd3f266ef5633a23b7ba",
+      "luna_i2c.inc": "b00489ac87213da5919f150edb1de1319eab0a1da604e6acf256cdc6b73a2668"
+    }
+  }
+}

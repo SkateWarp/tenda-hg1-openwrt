@@ -46,6 +46,8 @@ class I2cTransactions(unittest.TestCase):
                      '-Wl,--gc-sections', '-I' + str(tmp)]
             if timed:
                 flags.append('-DHG1_TEST_DDMI_TIMING')
+            if 'bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)' in source:
+                flags.append('-DHG1_TEST_DDMI_RATES')
             if os.environ.get('HG1_I2C_PENDING_FIRST') == '1':
                 flags.append('-DHG1_I2C_PENDING_FIRST')
             c = str(ROOT / 'tools/tenda-hg1/i2c_transaction_test.c')

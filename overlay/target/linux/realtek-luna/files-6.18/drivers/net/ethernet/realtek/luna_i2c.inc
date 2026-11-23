@@ -105,10 +105,24 @@ static int bosa_i2c_read8(u8 slave, u8 reg)
 }
 
 #ifdef CONFIG_LUNA_HG1_OPTICS
-static int bosa_i2c_read_hg1_temperature(unsigned int reg)
+static int bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)
 {
-	return bosa_i2c_read8_timed(0x55, reg & 0xff, HG1_DDMI_I2C_DIVIDER,
-				   HG1_DDMI_I2C_SETTLE_US);
+	u8 address = reg & 0xff;
+
+	/* Each divider stays within the requested I2C rate. Allow about
+	 * one byte-read's wire time before the first status check.
+	 */
+	switch (khz) {
+	case 100:
+		return bosa_i2c_read8_timed(0x55, address, HG1_DDMI_I2C_DIVIDER,
+					   HG1_DDMI_I2C_SETTLE_US);
+	case 400:
+		return bosa_i2c_read8_timed(0x55, address, 78, 100);
+	case 1000:
+		return bosa_i2c_read8_timed(0x55, address, 31, 50);
+	default:
+		return -EINVAL;
+	}
 }
 #endif
 
