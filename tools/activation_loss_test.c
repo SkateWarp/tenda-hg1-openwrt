@@ -20,10 +20,12 @@ static const u8 replacement[8] = "TEST5678";
 static enum gpon_ostate hw_state;
 static unsigned int tx, eqd_writes, deactivations, reason, below, offered;
 static u8 hw_id;
+static unsigned int cdr_reseats;
 static const struct gpon_ploam_cfg cfg = {
 #ifndef GPON_PLOAM_TO2_MS
 	.los_rerange_ticks = 30, /* The signed r5 negative control uses its shipping default. */
 #endif
+	.cdr_reseat_on_reactivate = true,
 	.o4_ranging_timeout_ticks = 1000,
 };
 static void state(void *sh, enum gpon_ostate next) { hw_state = next; }
@@ -43,6 +45,7 @@ static void trace(void *sh, enum gpon_ploam_ev event, u32 a, u32 b)
 }
 static void withdraw(void *sh) { below++; }
 static void noop(void *sh) {}
+static void cdr_reseat(void *sh) { cdr_reseats++; }
 static u32 zero(void *sh) { return 0; }
 static int ok(void *sh) { return 0; }
 static void burst(void *sh, u32 cfg, const u8 *data, u8 size) {}
@@ -57,7 +60,7 @@ static const struct gpon_ploam_ops ops = {
 	.set_hw_state = state, .set_hw_onu_id = set_id, .ploam_tx = enqueue, .trace = trace,
 	.get_min_delay = zero, .set_eqd = delay, .boh_write = burst, .us_ploam_flush = noop,
 	.on_below_o5 = withdraw, .o5_rearm_burst = noop, .analog_relock = noop,
-	.o3_feed_reset = noop, .cdr_reseat = noop, .rng = rng, .aes_cancel_switch = ok,
+	.o3_feed_reset = noop, .cdr_reseat = cdr_reseat, .rng = rng, .aes_cancel_switch = ok,
 	.aes_stage_key = stage, .aes_arm_switch = arm, .install_omcc = omcc,
 	.install_tcont = tcont, .install_data_gem = data, .omci_report_oper_up = noop,
 };
@@ -80,6 +83,31 @@ static void require_state(enum gpon_ostate expected)
 	}
 #endif
 }
+static void standby_loss(void)
+{
+	hw_state = GPON_O1_INITIAL;
+	hw_id = 0xff;
+	tx = offered = cdr_reseats = 0;
+	CHECK(!gpon_ploam_init(&onu, &ops, &cfg, NULL, serial));
+	gpon_ploam_poll_los(&onu, false, true, 0);
+	for (u32 now = 10; now < 170; now += 10) {
+		gpon_ploam_poll_los(&onu, false, false, now);
+		require_state(GPON_O2_STANDBY);
+		gpon_ploam_poll_los(&onu, false, true, now + 1);
+		require_state(GPON_O1_INITIAL);
+		CHECK(cdr_reseats == 0);
+		CHECK(hw_id == 0xff && tx == 0);
+	}
+	gpon_ploam_poll_los(&onu, false, false, 170);
+	require_state(GPON_O2_STANDBY);
+	receive(0xff, PLM_DS_UPSTREAM_OVERHEAD, 0, NULL, 171);
+	require_state(GPON_O3_SERIAL);
+	CHECK(offered == 1 && cdr_reseats == 0);
+	gpon_ploam_poll_los(&onu, false, true, 172);
+	require_state(GPON_O1_INITIAL);
+	CHECK(cdr_reseats == 1);
+}
+
 static void register_onu(void)
 {
 	hw_state = GPON_O1_INITIAL;
@@ -371,6 +399,7 @@ static void persistent_emergency(void)
 
 int main(void)
 {
+	standby_loss();
 	directed(); broadcast(); expiry(false); expiry(true); timer_without_messages();
 	teardown(); disable_during_loss(); emergency(false); emergency(true);
 #if defined(TEST_DIS_STORE) || defined(TEST_VOLATILE_DIS)

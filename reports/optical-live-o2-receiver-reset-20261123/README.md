@@ -1,0 +1,11 @@
+# Receiver resets during GPON standby
+
+On 23 November 2026, the test HG1 ran r15 at the nominal 1.008 MHz temperature-read profile with live fibre. The trace recorded 92.3 O2 to O1 to O2 cycles per second, with a median O1 dwell of 0.578 ms. The retained driver log included 168 receiver-clock reset events at a median interval of 10.746 ms. O5 and OMCI remained unobserved. The GPON transmitter stayed inhibited in the recorded states.
+
+The fibre window recorded 2688 completed temperature-register transactions and zero reported I2C failures. A transaction averaged 8.68 ms while the sampled CPU window showed full utilization. The repeated resets coincided with stalled optical diagnostic cycles and absent valid receive-power measurements. After the fibre was removed, the diagnostics advanced again at the same clock, with a mean read time of 183.1 microseconds.
+
+The RTL9602C SDK helped identify the standby transition and the difference between a frame alarm and an optical LOS reading. In r15 the common GPON loss path applies the re-ranging cleanup in O2. Its board callback pulses the transmit interface for 500 microseconds and schedules a receiver-clock reset that occupies the worker for 10 ms. The trace shows that reset between repeated losses of synchronization. The first alarm requires a live comparison.
+
+With r16, a downstream alarm in O2 returns the ONU to O1 while keeping the receiver available to synchronize again. The protection gate still inhibits transmission in both states. In the regression fixture, r15 calls the reset callback on the first simulated standby alarm. The r16 core passes a sequence of sixteen alarms, accepts the resulting Upstream Overhead event and exercises the existing O3 recovery. The native sanitizer and MIPS QEMU suites also covered emergency stop and the RTL9602C transmit gate. [ITU-T G.984.3 activation specification](https://www.itu.int/rec/T-REC-G.984.3-201401-I%21%21PDF-E/en)
+
+The signed r16 package reproduced byte for byte with the same Linux 6.18.63 module ABI. The HG1 validated its signature and simulated replacing only the optical package. The APK SHA-256 is 0d7eecc98d86791fc6c65c7ffbad445fd498a2f3925f9efde9c577cb8183770f. Confirmation of stable O5 with r16 awaits the next fibre test.

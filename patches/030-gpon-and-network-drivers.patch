@@ -2790,7 +2790,7 @@ index a60c09922291de02e63c1ec77024377c7030b19f..ffdb3b5b9999cf45a9617e9fd19b2e11
  	}
  }
 diff --git a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c
-index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b191f0f34b 100644
+index 9b58064e3fb3e12cc9b39656f5833a66009a0011..512a5900d9504d5e71739b58fff5b9b9925e6039 100644
 --- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c
 +++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c
 @@ -58,12 +58,16 @@ static inline unsigned int ploam_slot(u8 type)
@@ -3277,7 +3277,7 @@ index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b1
  		o->ops->set_hw_onu_id(o->sh, 0xff);
  		set_state(o, GPON_O1_INITIAL, now_ms);
  		return (int)(o->tx_total - tx0);
-@@ -941,44 +1081,32 @@ int gpon_ploam_poll_grants(struct gpon_ploam *o, u32 grants, u32 now_ms)
+@@ -941,44 +1081,37 @@ int gpon_ploam_poll_grants(struct gpon_ploam *o, u32 grants, u32 now_ms)
  	return 1;
  }
  
@@ -3333,7 +3333,12 @@ index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b1
 +		if (o->state == GPON_O5_OPERATION) {
 +			o->popup_started_ms = now_ms;
 +			set_state(o, GPON_O6_POPUP, now_ms);
-+		} else if (o->state >= GPON_O2_STANDBY && o->state <= GPON_O4_RANGING) {
++		} else if (o->state == GPON_O2_STANDBY) {
++			/* Standby has no acquired ONU ID. Keep the receiver clock
++			 * available for the next attempt to synchronize.
++			 */
++			set_state(o, GPON_O1_INITIAL, now_ms);
++		} else if (o->state >= GPON_O3_SERIAL && o->state <= GPON_O4_RANGING) {
 +			gpon_ploam_data_alloc_reset(o);
 +			leave_o5(o, now_ms);
 +		}
@@ -3344,7 +3349,7 @@ index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b1
  }
  
  /* :6834-6836 — while unregistered at O3, re-offer the Serial_Number_ONU about
-@@ -988,7 +1116,7 @@ int gpon_ploam_poll_sn_reoffer(struct gpon_ploam *o, u32 now_ms)
+@@ -988,7 +1121,7 @@ int gpon_ploam_poll_sn_reoffer(struct gpon_ploam *o, u32 now_ms)
  	u32 tx0 = o->tx_total;
  
  	(void)now_ms;
@@ -3353,7 +3358,7 @@ index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b1
  	    o->onu_id == 0xff && (o->ticks % GPON_PLOAM_SN_REOFFER_TICKS) == 0)
  		send_sn(o);
  	return (int)(o->tx_total - tx0);
-@@ -1137,6 +1265,8 @@ const char *gpon_ploam_init(struct gpon_ploam *o,
+@@ -1137,6 +1270,8 @@ const char *gpon_ploam_init(struct gpon_ploam *o,
  	memset(o, 0, sizeof(*o));
  	if (missing)
  		return missing;
@@ -3362,7 +3367,7 @@ index 9b58064e3fb3e12cc9b39656f5833a66009a0011..6bc9336e7ab6b2c94daf42922f3bf4b1
  
  	o->ops = ops;
  	o->cfg = cfg;
-@@ -1149,6 +1279,8 @@ const char *gpon_ploam_init(struct gpon_ploam *o,
+@@ -1149,6 +1284,8 @@ const char *gpon_ploam_init(struct gpon_ploam *o,
  	o->boh_ptn = GPON_PLOAM_BOH_PTN_DEFAULT;
  	memcpy(o->boh_delim, delim_default, sizeof(o->boh_delim));
  	o->aes_switch_time = 0xffffffff;

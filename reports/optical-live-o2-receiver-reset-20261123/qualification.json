@@ -1,0 +1,77 @@
+{
+  "live_fibre": {
+    "profile_khz": 1008,
+    "sample_count": 25,
+    "duration_seconds": 65.86,
+    "sampled_onu_states": [
+      2
+    ],
+    "sampled_los": [
+      0
+    ],
+    "diagnostic_cycles": 0,
+    "fast_temperature_reads": 2688,
+    "mean_read_latency_us": 8676.55,
+    "optical_valid_mask": 0,
+    "driver_reported_i2c_error": false
+  },
+  "fibre_removed": {
+    "profile_khz": 1008,
+    "sample_count": 5,
+    "duration_seconds": 8.84,
+    "sampled_onu_states": [
+      1
+    ],
+    "sampled_los": [
+      1
+    ],
+    "diagnostic_cycles": 3,
+    "fast_temperature_reads": 30,
+    "mean_read_latency_us": 183.14,
+    "optical_valid_mask": 31,
+    "driver_reported_i2c_error": false
+  },
+  "activation_ring": {
+    "o1_o2_pairs": 167,
+    "alternations_per_second": 92.3,
+    "median_o1_ms": 0.578,
+    "receiver_reset_events_in_retained_ring": 168,
+    "median_receiver_reset_ms": 10.746,
+    "o5_and_omci_observed": false
+  },
+  "cpu_with_fibre": {
+    "window_seconds": 17.24,
+    "busy_pct": 100.0
+  },
+  "r15_control": {
+    "reproduced_cdr_callback_from_o2": true,
+    "native": true
+  },
+  "r16_candidate": {
+    "standby_loss_without_receiver_reset": true,
+    "o3_recovery_exercised": true,
+    "tx_inhibit_suite": "PASS",
+    "native_and_big_endian_mips": "PASS",
+    "verified_board_installation_dry_run": {
+      "status": "PASS",
+      "signed_index_and_apk": true,
+      "module_only": true,
+      "disk_free_kib": 656,
+      "fibre_connected": false,
+      "source_module": "6.18.63-r15",
+      "candidate_module": "6.18.63-r16",
+      "candidate_sha256": "0d7eecc98d86791fc6c65c7ffbad445fd498a2f3925f9efde9c577cb8183770f",
+      "profile_khz": 1008
+    },
+    "build": {
+      "r15_reproduced": true,
+      "r16_reproduced": true,
+      "same_kernel_abi": true,
+      "matched_manifest_records": 435,
+      "control_module_sha256": "a4491309b2766260c1ddcfd544b8bbe1523709533807711141b6fe1a54bfb6af",
+      "candidate_module_sha256": "d8125dc4c23d9e84a977d276211b588a2096e4c8fa1b70c0a171225c89744014",
+      "core_source_sha256": "c60e42b6e2b66d74704084c7e2c8f4872b4ed7df9ecae9b144da7c8e6cd5a77f"
+    },
+    "field_registration_verified": false
+  }
+}
