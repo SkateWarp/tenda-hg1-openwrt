@@ -21,9 +21,11 @@ class I2cTransactions(unittest.TestCase):
             self.assertIn('#include "luna_i2c.inc"', source)
             source += '\n' + include.read_text()
         names = ['i2c_wait_done', 'bosa_i2c_read8', 'bosa_i2c_write_raw', 'i2c_rd_bus']
-        timed = 'static int bosa_i2c_read_hg1_temperature(' in source
+        over_1mhz = 'static int bosa_i2c_read_hg1_page3(' in source
+        timed = over_1mhz or 'static int bosa_i2c_read_hg1_temperature(' in source
         if timed:
-            names[1:1] = ['bosa_i2c_read8_timed', 'bosa_i2c_read_hg1_temperature']
+            name = 'bosa_i2c_read_hg1_page3' if over_1mhz else 'bosa_i2c_read_hg1_temperature'
+            names[1:1] = ['bosa_i2c_read8_timed', name]
         if 'static int i2c_wait_idle(' in source:
             names.insert(0, 'i2c_wait_idle')
         functions = []
@@ -46,8 +48,10 @@ class I2cTransactions(unittest.TestCase):
                      '-Wl,--gc-sections', '-I' + str(tmp)]
             if timed:
                 flags.append('-DHG1_TEST_DDMI_TIMING')
-            if 'bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)' in source:
+            if over_1mhz or 'bosa_i2c_read_hg1_temperature(unsigned int reg, unsigned int khz)' in source:
                 flags.append('-DHG1_TEST_DDMI_RATES')
+            if over_1mhz:
+                flags.append('-DHG1_TEST_DDMI_OVER_1MHZ')
             if os.environ.get('HG1_I2C_PENDING_FIRST') == '1':
                 flags.append('-DHG1_I2C_PENDING_FIRST')
             c = str(ROOT / 'tools/tenda-hg1/i2c_transaction_test.c')

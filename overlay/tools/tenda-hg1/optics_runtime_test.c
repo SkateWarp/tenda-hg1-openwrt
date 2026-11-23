@@ -25,6 +25,8 @@
 #define module_param(...)
 #define MODULE_PARM_DESC(...)
 #define NSEC_PER_MSEC 1000000UL
+#define BOSA_REG_NUM 0x390
+#define BOSA_REG_VID 0x394
 #define GPON_BWMAP_CTRL 0x200c
 #define GPON_GTC_US_CFG 0x5014
 #define GPON_GTC_US_PROC_MODE 0x5200
@@ -180,7 +182,9 @@ static int bosa_read_reg(unsigned reg) {
  return r?r:v;
 }
 #ifdef HG1_TEST_DDMI_TIMING
-#ifdef HG1_TEST_DDMI_RATES
+#if defined(HG1_TEST_DDMI_OVER_1MHZ)
+static int bosa_i2c_read_hg1_page3(unsigned reg, unsigned khz)
+#elif defined(HG1_TEST_DDMI_RATES)
 static int bosa_i2c_read_hg1_temperature(unsigned reg, unsigned khz)
 #else
 static int bosa_i2c_read_hg1_temperature(unsigned reg)
@@ -189,10 +193,18 @@ static int bosa_i2c_read_hg1_temperature(unsigned reg)
 #ifndef HG1_TEST_DDMI_RATES
  unsigned khz = 100;
 #endif
- assert(reg >= 0x302 && reg <= 0x304);
- assert(khz == 100 || khz == 400 || khz == 1000);
- fast_temperature_calls++;
- if (fast_temperature_timeout) return -ETIMEDOUT;
+ bool temperature = reg >= 0x302 && reg <= 0x304;
+#ifdef HG1_TEST_DDMI_OVER_1MHZ
+ assert(temperature || reg == BOSA_REG_NUM || reg == BOSA_REG_NUM+1 || reg == BOSA_REG_VID);
+ assert(khz==100 || khz==400 || khz==1000 || khz==1008 || khz==1116 || khz==1250);
+#else
+ assert(temperature);
+ assert(khz==100 || khz==400 || khz==1000);
+#endif
+ if (temperature) {
+  fast_temperature_calls++;
+  if (fast_temperature_timeout) return -ETIMEDOUT;
+ }
  int ret = bosa_read_reg(reg);
  if (rx_bus_delay_us) {
   bus.elapsed -= rx_bus_delay_us - rx_bus_delay_us * 50 / khz;
@@ -473,6 +485,11 @@ static void reset(unsigned fail) {
  luna_nic_reset_pending=false;
  memset(&hg1_opt,0,sizeof(hg1_opt));memset(file_data,0,sizeof(file_data));
  memory_setup(&bus,fail,0);memset(capture,0,sizeof(capture));
+#ifdef HG1_TEST_DDMI_OVER_1MHZ
+ bus.registers[BOSA_REG_NUM]=0x82;
+ bus.registers[BOSA_REG_NUM+1]=0x90;
+ bus.registers[BOSA_REG_VID]=0x01;
+#endif
  file_data[512]=133;file_data[264]=0x9c;file_data[265]=0x40;file_data[1440]=1;file_data[1356]=0x20;
  luna_hg1=luna_driver_ready=luna_hg1_rx_staged=luna_hg1_identity_staged=true;
  luna_stopping=luna_hg1_optics_ready=false;bosa_laser_up=0;gpon_hold=laser_off=skip_bosa=true;
@@ -604,7 +621,11 @@ static void test_ddmi_i2c_timing(void)
  assert(temperature_time[1] < temperature_time[0]);
 
 #ifdef HG1_TEST_DDMI_RATES
- const unsigned rates[] = {400, 1000};
+ const unsigned rates[] = {400, 1000
+#ifdef HG1_TEST_DDMI_OVER_1MHZ
+                           , 1008, 1116, 1250
+#endif
+ };
  u64 previous_elapsed = duration[1];
  for (unsigned i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
   start_slow_signal();
@@ -646,6 +667,19 @@ static void test_ddmi_i2c_timing(void)
  hg1_ddmi_fast_reads = hg1_ddmi_fast_failed = true;
  assert(!hg1_optics_start_locked() && hg1_optics_service_locked());
  assert(hg1_opt.ddm_cycles == 1 && !fast_temperature_calls && hg1_optics_valid());
+
+#ifdef HG1_TEST_DDMI_OVER_1MHZ
+ start_slow_signal();
+ hg1_ddmi_fast_reads=true;
+ hg1_ddmi_i2c_khz=1250;
+ assert(hg1_optics_service_locked() && hg1_opt.ddmi_identity_reads==24);
+ assert(!hg1_opt.ddmi_identity_mismatches);
+ bus.registers[BOSA_REG_NUM+1]=0;
+ assert(!hg1_optics_service_locked());
+ assert(hg1_opt.ddmi_identity_reads==26 && hg1_opt.ddmi_identity_mismatches==1);
+ assert(hg1_opt.error==-EBADMSG && hg1_ddmi_fast_failed);
+ assert(hg1_ddmi_clock_khz()==50 && !hg1_opt.running && power_level && disable_level);
+#endif
 #ifndef HG1_RUNTIME_MIPS
  printf("DDMI clock A/B: elapsed %llu -> %llu us, max poll %llu -> %llu us, same RX.\n",
         (unsigned long long)duration[0], (unsigned long long)duration[1],

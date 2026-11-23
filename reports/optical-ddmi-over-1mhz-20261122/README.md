@@ -1,0 +1,13 @@
+# Optical diagnostics above 1 MHz on the HG1
+
+On 22 November 2026, one Tenda HG1 read the RTL8290B successfully through the divider for 1.250 MHz nominal. The three settings above 1 MHz completed 28 diagnostic cycles, with 420 temperature register reads and 672 identity byte checks. Every identity byte matched its expected value. The driver reported zero I2C faults, and all five diagnostic channels remained valid.
+
+The two 976.6 kHz control windows bracketed the higher settings. Together they produced 384 matching identity bytes. The mean temperature register read took 196.0 and 189.9 microseconds in the opening and closing controls. The stock divider gave 1.008 MHz nominal and 182.8 microseconds. The next dividers gave 1.116 and 1.250 MHz nominal and 191.7 and 182.9 microseconds, respectively. These software timings include the controller status checks and the wait for the transaction. The 1.008 and 1.250 MHz windows had essentially the same mean read time. The JSON receipt retains the per-window times and counts.
+
+After warm-up at the normal clock, the diagnostic module used the same first status-check delay at each setting. Every diagnostic cycle read the three identity registers eight times and compared the bytes against a known-good reference. The faster settings applied only to these reads and the temperature registers. Calibration, optical control, and other diagnostics kept their existing paths. Fibre was disconnected. The ONU stayed in O1 with loss of signal asserted and its transmitter inhibited.
+
+The rates come from the 31.25 MHz parent clock divided by the register value plus one. The module used the existing I2C read sequence. The Fast-mode Plus specification sets a 1 MHz upper limit. Electrical timing, operation over fibre, and tolerance across units or temperatures remain untested. [NXP I2C-bus specification and user manual, UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)
+
+The signed diagnostic package was kmod-hg1-gpon-6.18.63-r13.apk with SHA-256 e7e4599adf9045f34914895aa0245f8a43c5b8b64f74cd7029f36069009aeaf6. A build from 435 reconstructed source manifest records reproduced the module byte for byte. The native sanitizer and big-endian MIPS QEMU tests exercised 2,201 I2C transaction scenarios. The runtime model also verified that an acknowledged read with an incorrect identity byte stopped the driver.
+
+The module ran in a RAM overlay with the NOR exposed as read-only. All seven partition hashes matched before and after the test. The installed OpenWrt r10 firmware booted again and its optical initialization completed with the fibre disconnected. The above-limit rates are confined to this experimental branch.

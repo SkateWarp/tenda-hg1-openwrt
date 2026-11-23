@@ -31,6 +31,8 @@ class OpticsRuntimeTests(unittest.TestCase):
                 flags.append('-DHG1_TEST_DDMI_TIMING')
             if 'hg1_ddmi_i2c_khz' in owner_source:
                 flags.append('-DHG1_TEST_DDMI_RATES')
+            if 'hg1_optics_probe_identity' in owner_source:
+                flags.append('-DHG1_TEST_DDMI_OVER_1MHZ')
             if os.environ.get('HG1_OPTICS_TRACE_OUTPUT'):
                 flags.append('-DHG1_OPTICS_TRACE_ONLY')
             sequence=os.environ.get('HG1_OPTICS_SEQUENCE',str(SRC/'hg1_optics_sequence.c'))

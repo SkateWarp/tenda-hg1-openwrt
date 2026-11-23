@@ -276,7 +276,9 @@ static void routing_and_independence(void)
 #ifdef HG1_TEST_DDMI_TIMING
 static int temperature_read(unsigned int khz)
 {
-#ifdef HG1_TEST_DDMI_RATES
+#if defined(HG1_TEST_DDMI_OVER_1MHZ)
+    return bosa_i2c_read_hg1_page3(0x302, khz);
+#elif defined(HG1_TEST_DDMI_RATES)
     return bosa_i2c_read_hg1_temperature(0x302, khz);
 #else
     CHECK(khz == 100);
@@ -293,6 +295,11 @@ static void hg1_temperature_timing(void)
 #ifdef HG1_TEST_DDMI_RATES
         { 400, 78, 100 },
         { 1000, 31, 50 },
+#endif
+#ifdef HG1_TEST_DDMI_OVER_1MHZ
+        { 1008, 30, 50 },
+        { 1116, 27, 50 },
+        { 1250, 24, 50 },
 #endif
     };
     const int expect[] = {0x7b, -EIO, 0x7b, -ETIMEDOUT};

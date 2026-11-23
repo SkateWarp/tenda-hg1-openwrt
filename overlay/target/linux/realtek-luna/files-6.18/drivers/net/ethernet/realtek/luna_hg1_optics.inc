@@ -31,7 +31,8 @@ static int hg1_ddmi_i2c_set(const char *value, const struct kernel_param *kp)
 
 	if (ret)
 		return ret;
-	if (khz != 100 && khz != 400 && khz != 1000)
+	if (khz != 100 && khz != 400 && khz != 1000 &&
+	    khz != 1008 && khz != 1116 && khz != 1250)
 		return -EINVAL;
 	WRITE_ONCE(*(unsigned int *)kp->arg, khz);
 	return 0;
@@ -42,7 +43,7 @@ static const struct kernel_param_ops hg1_ddmi_i2c_ops = {
 	.get = param_get_uint,
 };
 module_param_cb(hg1_ddmi_i2c_khz, &hg1_ddmi_i2c_ops, &hg1_ddmi_i2c_khz, 0644);
-MODULE_PARM_DESC(hg1_ddmi_i2c_khz, "I2C profile for fast passive DDMI reads (100, 400 or 1000 kHz)");
+MODULE_PARM_DESC(hg1_ddmi_i2c_khz, "RAM diagnostic I2C profile: 100, 400, 1000, 1008, 1116 or 1250 kHz");
 #endif
 
 /* Keep the conservative speed after a fast transfer fails, including
@@ -71,7 +72,7 @@ static struct {
 	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
 	u64 deadline;
 	u64 ddmi_temperature_ns, ddmi_temperature_reads, ddmi_fast_reads;
-	u64 ddmi_poll_ns;
+	u64 ddmi_poll_ns, ddmi_identity_reads, ddmi_identity_mismatches;
 	bool attempted, running, ddmi_polling;
 	int error, retry_error;
 	u64 initial_power_deadline;
@@ -241,7 +242,7 @@ static int hg1_optics_read_temperature(unsigned int reg)
 	int ret;
 
 	if (khz != 50) {
-		ret = bosa_i2c_read_hg1_temperature(reg, khz);
+		ret = bosa_i2c_read_hg1_page3(reg, khz);
 		hg1_opt.ddmi_fast_reads++;
 		if (ret < 0)
 			hg1_ddmi_fast_failed = true;
@@ -251,6 +252,41 @@ static int hg1_optics_read_temperature(unsigned int reg)
 	hg1_opt.ddmi_temperature_reads++;
 	hg1_opt.ddmi_temperature_ns += ktime_get_ns() - started;
 	return ret;
+}
+
+/* Repeat known page-3 ID bytes at each high-speed DDMI poll. A transfer
+ * can finish without a NACK and still deliver the wrong byte.
+ */
+static int hg1_optics_probe_identity(unsigned int khz)
+{
+	static const struct {
+		unsigned int reg;
+		u8 expected;
+	} bytes[] = {
+		{ BOSA_REG_NUM, 0x82 },
+		{ BOSA_REG_NUM + 1, 0x90 },
+		{ BOSA_REG_VID, 0x01 },
+	};
+	unsigned int round, i;
+	int ret;
+
+	for (round = 0; round < 8; round++) {
+		for (i = 0; i < ARRAY_SIZE(bytes); i++) {
+			ret = hg1_optics_budget();
+			if (ret)
+				return ret;
+			ret = bosa_i2c_read_hg1_page3(bytes[i].reg, khz);
+			hg1_opt.ddmi_identity_reads++;
+			if (ret < 0)
+				return ret == -ETIMEDOUT ?
+					hg1_optics_timeout(HG1_TIMEOUT_I2C_READ, bytes[i].reg) : ret;
+			if (ret != bytes[i].expected) {
+				hg1_opt.ddmi_identity_mismatches++;
+				return -EBADMSG;
+			}
+		}
+	}
+	return hg1_optics_budget();
 }
 
 static int hg1_optics_read(void *ctx, unsigned reg, u8 *value)
@@ -689,6 +725,7 @@ static bool hg1_optics_service_locked(void)
 	/* Stock starts its DDMI worker while FSU is still pending. The cycle
 	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
 	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
+		unsigned int khz = hg1_ddmi_clock_khz();
 		u64 started;
 
 		/* Keep the existing per-poll deadline. A full RX measurement
@@ -698,6 +735,14 @@ static bool hg1_optics_service_locked(void)
 			memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
 		if (!hg1_opt.ddmi.active)
 			hg1_opt.ddmi_expires = jiffies + msecs_to_jiffies(HG1_DDMI_WINDOW_MS);
+		if (khz >= 1000) {
+			stage = "runtime supervision (I2C identity probe)";
+			ret = hg1_optics_probe_identity(khz);
+			if (ret) {
+				hg1_ddmi_fast_failed = true;
+				goto fail;
+			}
+		}
 		stage = "runtime supervision (DDMI)";
 		hg1_opt.ddmi_polling = true;
 		started = ktime_get_ns();
@@ -758,10 +803,11 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 	}
 	seq_printf(s, "],\"ddmi_i2c\":{\"fast_enabled\":%u,\"fast_failed\":%u,"
 		   "\"profile_khz\":%u,\"temperature_reads\":%llu,\"fast_reads\":%llu,"
-		   "\"temperature_ns\":%llu,\"poll_ns\":%llu},",
+		   "\"temperature_ns\":%llu,\"poll_ns\":%llu,"
+		   "\"identity_reads\":%llu,\"identity_mismatches\":%llu},",
 		   clock != 50, hg1_ddmi_fast_failed, clock, hg1_opt.ddmi_temperature_reads,
-		   hg1_opt.ddmi_fast_reads, hg1_opt.ddmi_temperature_ns,
-		   hg1_opt.ddmi_poll_ns);
+		   hg1_opt.ddmi_fast_reads, hg1_opt.ddmi_temperature_ns, hg1_opt.ddmi_poll_ns,
+		   hg1_opt.ddmi_identity_reads, hg1_opt.ddmi_identity_mismatches);
 	hg1_optics_recovery_show_locked(s);
 	seq_puts(s, "}\n");
 	mutex_unlock(&bosa_lock);
