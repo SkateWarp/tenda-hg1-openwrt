@@ -62,6 +62,38 @@ owned_neighbor() {
         '
 }
 
+# The lease stays assigned to PPP. With source validation disabled, Linux can
+# reject the client's ARP and IP packets by consulting interface addresses
+# before looking up our /32 route. Loose validation uses that route and also
+# permits asymmetric paths. Preserve any validation the administrator enabled.
+enable_lan_rpf() (
+    local current global
+    cd "/proc/sys/net/ipv4/conf/$lan" && [ "$(ifindex "$lan")" = "$1" ] &&
+        current=$(cat rp_filter) && global=$(cat ../all/rp_filter) || exit 1
+    case "$current:$global" in
+        0:0) ;;
+        [012]:[012]) exit 0 ;;
+        *) exit 1 ;;
+    esac
+    printf '%s\n' "$1" > "$run/rpf-ifindex.new" &&
+        mv -f "$run/rpf-ifindex.new" "$run/rpf-ifindex" &&
+        printf '2\n' > rp_filter && current=$(cat rp_filter) && [ "$current" = 2 ]
+)
+
+restore_lan_rpf() (
+    local index current
+    [ -f "$run/rpf-ifindex" ] || exit 0
+    read -r index < "$run/rpf-ifindex" || exit 1
+    if [ "$(ifindex "$lan")" = "$index" ]; then
+        cd "/proc/sys/net/ipv4/conf/$lan" && [ "$(ifindex "$lan")" = "$index" ] &&
+            current=$(cat rp_filter) || exit 1
+        if [ "$current" = 2 ]; then
+            printf '0\n' > rp_filter || exit 1
+        fi
+    fi
+    rm -f "$run/rpf-ifindex"
+)
+
 snapshot() {
     local upstream downstream ip gateway wi li mtu dns servers server proto
     proto=$(uci -q get network.wan.proto) || return 1
@@ -159,6 +191,7 @@ withdraw() {
             fi
         fi
     fi
+    restore_lan_rpf || failed=1
     [ "$failed" = 0 ] || return 1
     rm -f "$run/session" "$run/dnsmasq.conf" "$run/dnsmasq.pid" "$run/dnsmasq.leases" "$run/forward.new"
 }
@@ -176,7 +209,8 @@ EOF
         [ -z "$(ip -4 neigh show to "$ip" dev "$lan")" ] &&
         nft list chain inet fw4 hg1_half_bridge >/dev/null 2>&1 || return 1
     printf '%s\n' "$1" > "$run/session.new" && mv -f "$run/session.new" "$run/session" || return 1
-    ip -4 neigh add "$ip" lladdr "$owner" nud permanent dev "$lan" &&
+    enable_lan_rpf "$li" &&
+        ip -4 neigh add "$ip" lladdr "$owner" nud permanent dev "$lan" &&
         ip -4 route add table main "$ip/32" dev "$lan" scope link proto "$route_protocol" &&
         ip -4 route del table local local "$ip/32" dev "$wan" proto kernel || return 1
     [ "$(snapshot)" = "$1" ] || return 1
@@ -258,9 +292,11 @@ if ! key=$(snapshot); then
     exit 0
 fi
 if [ -s "$run/active.nft" ] && [ "$(cat "$run/session" 2>/dev/null)" = "$key" ] && dhcp_running; then
-    address=${key%% *}
+    read -r address gateway owner wi li mtu dns <<EOF
+$key
+EOF
     if [ -n "$(owned_route "$address")" ] && [ -z "$(local_route "$address")" ] &&
-       owned_neighbor "$address" "$mac"; then
+       owned_neighbor "$address" "$mac" && enable_lan_rpf "$li"; then
         exit 0
     fi
 fi
