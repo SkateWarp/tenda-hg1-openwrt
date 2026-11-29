@@ -55,6 +55,9 @@ class PackageDefaults(unittest.TestCase):
                                 .replace('/etc/uci-defaults/', str(defaults) + '/')
                                 .replace('. /lib/functions.sh', 'board_name() { echo tenda,hg1; }'))
                 copies.append(copy)
+            for script in copies:
+                subprocess.run(['/bin/sh', str(script)], env=dict(env, PKG_UPGRADE='1'), check=True)
+            self.assertFalse(commands.exists(), 'Package replacement rewrote board settings')
             domains = ('network', 'firewall', 'system')
             for preserved in ((), ('network',), ('firewall', 'system'), domains):
                 with self.subTest(preserved=preserved):

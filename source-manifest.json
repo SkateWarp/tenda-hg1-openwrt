@@ -26,7 +26,7 @@
       "mode": 420,
       "patch": "patches/060-hg1-base-files-apk-revision.patch",
       "path": "package/base-files/Makefile",
-      "sha256": "c6b37ed307aebece6b1cdb8957d78697f9c0ed2228bffee5505b92fd73718dd8"
+      "sha256": "9924bf85cd4b0ca11c20bccef8f8ec2f3e0e4141c21e50ec3e429d7e22e0c12a"
     },
     {
       "bytes": 1808,
@@ -1289,11 +1289,11 @@
       "sha256": "880c685ca7ef696fead844dc15d7880bfd79e92c095183f1723c544ee26ea37c"
     },
     {
-      "bytes": 7205,
+      "bytes": 7244,
       "mode": 493,
-      "patch": "patches/020-hg1-platform-and-storage.patch",
+      "patch": "patches/060-hg1-base-files-apk-revision.patch",
       "path": "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr",
-      "sha256": "6a2beb1311d69cface7c92b5859e7aab2e430d4aa377fad67c986a729c2c9bb3"
+      "sha256": "6cd4f926fd91d2f4e176fc67095190db37c95f4792192b9072147ffe7e1eacfd"
     },
     {
       "bytes": 1551,
@@ -2997,10 +2997,10 @@
       "source": "overlay/tools/tenda-hg1/test_optics_samples.c"
     },
     {
-      "bytes": 3770,
+      "bytes": 3999,
       "mode": 420,
       "path": "tools/tenda-hg1/test_package_defaults.py",
-      "sha256": "683f2ac1794248f2ab93d85277c1f167a4640a5c69924ea3860421ebad4d8d51",
+      "sha256": "91ae555b4b8963726d6d557178019cc6b951a21fae8158283ae7424ab502df8f",
       "source": "overlay/tools/tenda-hg1/test_package_defaults.py"
     },
     {
@@ -3242,11 +3242,12 @@
       ]
     },
     {
-      "bytes": 579,
+      "bytes": 1177,
       "path": "patches/060-hg1-base-files-apk-revision.patch",
-      "sha256": "92ea8d36ef106ad79056521041a2c17a0ab0ed3f0a1205299f3d5048237abfd5",
+      "sha256": "1e5f4a8f1c5d067f19d26d806dd9340283c2f295c8f92e538db21b462f72a9c8",
       "targets": [
-        "package/base-files/Makefile"
+        "package/base-files/Makefile",
+        "target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr"
       ]
     }
   ],

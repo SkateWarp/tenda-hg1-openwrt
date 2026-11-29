@@ -6,7 +6,18 @@ diff --git a/package/base-files/Makefile b/package/base-files/Makefile
    TITLE:=Base filesystem for OpenWrt
    URL:=https://openwrt.org/
 -  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))
-+  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))$(if $(filter y,$(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1) $(CONFIG_TARGET_realtek_luna_taroko_DEVICE_tenda_hg1)),-r1)
++  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))$(if $(filter y,$(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1) $(CONFIG_TARGET_realtek_luna_taroko_DEVICE_tenda_hg1)),-r2)
  endef
  
  define Package/base-files/conffiles
+diff --git a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
+--- a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
++++ b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
+@@ -46,6 +46,7 @@
+ 
+ case "$board" in
+ tenda,hg1)
++	[ "${PKG_UPGRADE:-0}" = 1 ] && exit 0
+ 	[ -f /etc/uci-defaults/99-hg1-kept-network ] && exit 0
+ 	# Retain the HG1 management address used by its Mongoose firmware.
+ 	# The first port has read-only flash and a RAM-backed configuration.
