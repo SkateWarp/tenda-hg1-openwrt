@@ -1,0 +1,67 @@
+{
+  "source": "4effa4787cd876462c8f5f36ad7fd4c5bf13a5d1",
+  "signed_packages": {
+    "luci-app-hg1-40.apk": {
+      "sha256": "9155f6f846534b42ac593114fbe4797ac16c5054698963fe4ab3e37ccb11f248",
+      "bytes": 25322
+    },
+    "luci-proto-pppoe-half-1.apk": {
+      "sha256": "dfb8db4af1dffed400dde1a04ab386711bb71a92f751b54645fa42709d2457a8",
+      "bytes": 1477
+    }
+  },
+  "protocol": "pppoe_half",
+  "form_sha256": "ecbec0534407eeda30fbaf6a506ecfcce82197292e50c21532afaf5b10cce66f",
+  "inputs": {
+    "ethernet-base": {
+      "sha256": "642f8d1deb80774fde2a9e82c2c0941a2c1ecc83aec28b2406701b4d0417f709",
+      "original_owners": {
+        "backend": "/lib/netifd/proto/pppoe_half.sh is owned by tenda-hg1-port-policy-23",
+        "form": "",
+        "app": null,
+        "base_pppoe_form": "/www/luci-static/resources/protocol/pppoe.js is owned by luci-proto-ppp-26.316.56866~326145c"
+      }
+    },
+    "full": {
+      "sha256": "b3d26e407c609baaef2f605ffef088135d1223ad3466e1fc3911bf0112a19457",
+      "original_owners": {
+        "backend": "/lib/netifd/proto/pppoe_half.sh is owned by tenda-hg1-port-policy-23",
+        "form": "/www/luci-static/resources/protocol/pppoe_half.js is owned by luci-app-hg1-38",
+        "app": "38",
+        "base_pppoe_form": "/www/luci-static/resources/protocol/pppoe.js is owned by luci-proto-ppp-26.316.56866~326145c"
+      }
+    }
+  },
+  "checks": {
+    "ethernet-base": {
+      "packages_before": 116,
+      "packages_after": 117,
+      "only_added": "luci-proto-pppoe-half",
+      "form_owner": "/www/luci-static/resources/protocol/pppoe_half.js is owned by luci-proto-pppoe-half-1",
+      "verified_backend_registration": true,
+      "optional_app_removal_preserved_form": null,
+      "optics_installed_after": false
+    },
+    "full": {
+      "packages_before": 125,
+      "packages_after": 126,
+      "only_added": "luci-proto-pppoe-half",
+      "form_owner": "/www/luci-static/resources/protocol/pppoe_half.js is owned by luci-proto-pppoe-half-1",
+      "verified_backend_registration": true,
+      "optional_app_removal_preserved_form": true,
+      "optics_installed_after": true
+    }
+  },
+  "javascript_fixture": {
+    "registered_protocol": "pppoe_half",
+    "underlying_package": "tenda-hg1-port-policy",
+    "wan_eligible": true,
+    "lan_ineligible": true,
+    "visible_controls": [
+      "username",
+      "password",
+      "half_bridge_mac"
+    ],
+    "client_unicast_validation": true
+  }
+}
