@@ -68,6 +68,8 @@
 };
 
 &nic {
+	/* The enclosure has one RJ45 socket, wired to switch port 1 (GE). */
+	realtek,default-copper-port = <1>;
 	/* Conservative allocation for 32 MiB, not a claim about stock ring
 	 * sizing. The fork's 1024-entry default consumes about 2.4 MiB. */
 	realtek,rx-ring-entries = <256>;
