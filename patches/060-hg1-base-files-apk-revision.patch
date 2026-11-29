@@ -1,0 +1,12 @@
+diff --git a/package/base-files/Makefile b/package/base-files/Makefile
+--- a/package/base-files/Makefile
++++ b/package/base-files/Makefile
+@@ -46,7 +46,7 @@
+ 	+SELINUX:busybox-selinux +!SELINUX:busybox
+   TITLE:=Base filesystem for OpenWrt
+   URL:=https://openwrt.org/
+-  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))
++  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))$(if $(filter y,$(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1) $(CONFIG_TARGET_realtek_luna_taroko_DEVICE_tenda_hg1)),-r1)
+ endef
+ 
+ define Package/base-files/conffiles

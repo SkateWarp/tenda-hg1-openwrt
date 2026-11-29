@@ -22,6 +22,13 @@
       "source": "overlay/configs/tenda-hg1.config"
     },
     {
+      "bytes": 9373,
+      "mode": 420,
+      "patch": "patches/060-hg1-base-files-apk-revision.patch",
+      "path": "package/base-files/Makefile",
+      "sha256": "c6b37ed307aebece6b1cdb8957d78697f9c0ed2228bffee5505b92fd73718dd8"
+    },
+    {
       "bytes": 1808,
       "mode": 493,
       "patch": "patches/040-openwrt-package-integration.patch",
@@ -3232,6 +3239,14 @@
         "package/utils/gpon-provision/Makefile",
         "package/utils/gpon-provision/files/gpon_provision.init",
         "package/utils/gpon-provision/src/rtk_factory.c"
+      ]
+    },
+    {
+      "bytes": 579,
+      "path": "patches/060-hg1-base-files-apk-revision.patch",
+      "sha256": "92ea8d36ef106ad79056521041a2c17a0ab0ed3f0a1205299f3d5048237abfd5",
+      "targets": [
+        "package/base-files/Makefile"
       ]
     }
   ],
