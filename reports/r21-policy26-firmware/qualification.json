@@ -1,0 +1,75 @@
+{
+  "base_files": "1~17e9e83-r3",
+  "full_module_elf_sha256": "537262cf64b7e5664d975f8410ad762e8919b64b482b926b0f7d2a32d53243f1",
+  "kernel": {
+    "bytes": 1349757,
+    "sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d"
+  },
+  "kernel_abi": "6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1",
+  "optical_driver_version": "6.18.63-r21",
+  "physical_candidate_installed_by_this_qualification": false,
+  "port_policy": 26,
+  "profiles": {
+    "ethernet-base": {
+      "package_count": 117,
+      "qemu_boots": 2,
+      "rootfs": {
+        "bytes": 3703940,
+        "sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c"
+      },
+      "rootfs_reserve": 359292
+    },
+    "full": {
+      "package_count": 126,
+      "qemu_boots": 2,
+      "rootfs": {
+        "bytes": 4036286,
+        "sha256": "8176d69cdb41c12c24ece5da9c29618dd12ea47d73d7bbffc6004cd284cbf020"
+      },
+      "rootfs_reserve": 26946
+    }
+  },
+  "release_artifacts": {
+    "ethernet-base/hg1-ethernet-base-sysupgrade.bin": {
+      "bytes": 5069055,
+      "sha256": "377e35155d0e7cc3259686022dfdfd7cbcf3ff8f1f13356e75532900663013c2"
+    },
+    "ethernet-base/unsigned-rootfs.bin": {
+      "bytes": 3703940,
+      "sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c"
+    },
+    "full/hg1-stock-migration.bin": {
+      "bytes": 7905280,
+      "sha256": "8b75dad3b0401443b3caddaf128263a2d9da19fb130982f8533dbad9a0022b43"
+    },
+    "full/hg1-sysupgrade.bin": {
+      "bytes": 5396735,
+      "sha256": "dfce79384155cde37b20306c21e96b1d8c5cd45bfcb9d082d7b1cc33be2d24a3"
+    },
+    "full/unsigned-kernel.bin": {
+      "bytes": 1349757,
+      "sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d"
+    },
+    "full/unsigned-rootfs.bin": {
+      "bytes": 4036286,
+      "sha256": "8176d69cdb41c12c24ece5da9c29618dd12ea47d73d7bbffc6004cd284cbf020"
+    },
+    "hg1-matching-apk-feed.tar.gz": {
+      "bytes": 5496259,
+      "sha256": "2d18d336608653bb85c7a78d392500fae951ff208654efd5b3d6bec11fb5220b"
+    },
+    "packages/base-files-1~17e9e83-r3.apk": {
+      "bytes": 85860,
+      "sha256": "d3f3578adfa33430e960be985b7aa97d1250e27615546f86201c2f33d4b881c3"
+    },
+    "packages/tenda-hg1-port-policy-26.apk": {
+      "bytes": 21352,
+      "sha256": "a788882a27339485dc3b52b4fc3eedfcf112afeb3f2f29916259ff25ab0b04ed"
+    }
+  },
+  "reproduced_firmware_manifest_sha256": "eac20196374030be812cdc36a290896cb5d4c81d62548dd1e12a1cb5fb572121",
+  "same_kernel_as_sealed_r21_policy24": true,
+  "signed_feed_packages": 129,
+  "source": "a7270eab88ee8ee7e79de9d954a4a233452d7628",
+  "status": "PASS"
+}
