@@ -1,0 +1,126 @@
+#!/bin/sh
+# Enter a digest-checked OpenWrt SquashFS over a volatile overlay.
+# PID 1 returns to its original console if the preparation process fails.
+bb=/bin/busybox
+recover() {
+	printf '%s\n' "RAM handoff stopped. The initial console is available." >&2
+	exec "$bb" sh -i
+}
+if [ "$$" -eq 1 ]; then
+	if [ "$#" -ne 1 ]; then recover; fi
+	"$bb" sh "$0" "$1" stage || recover
+	export INITRAMFS=1
+	unset PREINIT
+	exec "$bb" switch_root /ram-new /sbin/init
+fi
+
+if [ "$#" -ne 2 ] || [ "$2" != stage ] || [ "$PPID" -ne 1 ]; then
+	printf '%s\n' "Run the handoff from PID 1 of the RAM diagnostic console." >&2
+	exit 1
+fi
+set -eu
+case "$1" in
+@PROFILE_CASES@
+	*) echo "Unknown RAM profile." >&2; exit 1 ;;
+esac
+file="/tmp/$1.squashfs"
+rom=/mnt/rom
+new=/ram-new
+state=/ram-state
+
+# The immutable diagnostic init and helper anchor the target's read-only configuration.
+verify_file() {
+	s=$("$bb" sha256sum "$1")
+	[ "${s%% *}" = "$2" ]
+}
+verify_file /init @INIT@
+verify_file /bin/inspect-profile @INSPECT@
+verify_file /bin/mount-profile @MOUNT@
+[ "$("$bb" cat /proc/sys/kernel/osrelease)" = 6.18.63 ]
+[ ! -d /sys/module/luna_gpon ]
+[ -z "$("$bb" cat /proc/modules)" ]
+[ -w /proc/sys/kernel/modules_disabled ]
+"$bb" grep -q '^[^ ]* /tmp tmpfs ' /proc/mounts
+[ ! -L "$file" ]
+[ -f "$file" ]
+verify_file "$file" "$digest"
+# Before committing, unwind only mounts created by this attempt.
+made_rom=0; exec_rom=0; made_upper=0; made_new=0; own_dirs=0
+moved_rom=0; moved_upper=0; moved_input=0; sealed_input=0
+cleanup() {
+	code=$?
+	trap - EXIT
+	[ "$code" -ne 0 ] || exit 0
+	set +e
+	[ "$moved_input" = 0 ] || "$bb" mount -o move "$new/mnt/ram-input" /tmp
+	[ "$moved_upper" = 0 ] || "$bb" mount -o move "$new/overlay" "$state"
+	[ "$moved_rom" = 0 ] || "$bb" mount -o move "$new/rom" "$rom"
+	[ "$sealed_input" = 0 ] || "$bb" mount -t tmpfs -o remount,rw,nosuid,nodev tmpfs /tmp
+	[ "$made_new" = 0 ] || "$bb" umount "$new"
+	[ "$made_upper" = 0 ] || "$bb" umount "$state"
+	[ "$own_dirs" = 0 ] || "$bb" rmdir "$new" "$state"
+	if [ "$made_rom" = 1 ]; then
+		"$bb" umount "$rom"
+	elif [ "$exec_rom" = 1 ]; then
+		"$bb" mount -t squashfs -o remount,ro,nodev,nosuid,noexec /dev/loop0 "$rom"
+	fi
+	exit "$code"
+}
+trap cleanup EXIT
+if "$bb" grep -q ' /mnt/rom ' /proc/mounts; then
+	[ "$("$bb" cat /sys/block/loop0/loop/backing_file)" = "$file" ]
+else
+	/bin/inspect-profile "$1"
+	made_rom=1
+fi
+"$bb" grep -q '^/dev/loop0 /mnt/rom squashfs ro,' /proc/mounts
+[ "$("$bb" cat /sys/block/loop0/ro)" = 1 ]
+for f in /sys/class/mtd/mtd[0-9]*/flags; do
+	[ -e "$f" ] || continue
+	flags=$("$bb" cat "$f")
+	[ $((flags & 0x400)) -eq 0 ] || { echo "A writable MTD device is present." >&2; exit 1; }
+done
+# Only the verified profiles can advance from inspection to executable lower layers.
+"$bb" mount -t squashfs -o remount,ro,nodev,nosuid,exec /dev/loop0 "$rom"
+exec_rom=1
+[ ! -e "$new" ]
+[ ! -e "$state" ]
+"$bb" mkdir "$new" "$state"
+own_dirs=1
+"$bb" mount -t tmpfs -o size=4m,nodev,nosuid,mode=0755 tmpfs "$state"
+made_upper=1
+"$bb" mkdir "$state/upper" "$state/work"
+"$bb" mount -t overlay -o "lowerdir=$rom,upperdir=$state/upper,workdir=$state/work" overlay "$new"
+made_new=1
+"$bb" grep -q '^overlay /ram-new overlay rw,' /proc/mounts
+[ -x "$new/sbin/init" ]
+[ -x "$new/sbin/procd" ]
+"$bb" chroot "$new" /bin/busybox true
+"$bb" chroot "$new" /lib/ld-musl-mips-sf.so.1 --list /sbin/init >/dev/null
+# Stock S95done invokes the flash overlay helper again. The volatile root already exists.
+printf '%s\n' '#!/bin/sh' 'exit 0' > "$new/sbin/mount_root"
+"$bb" chmod 0755 "$new/sbin/mount_root"
+# ro firmware packages target a different kernel configuration. Block module insertion
+# until reboot and skip the optical services, while keeping installed software intact.
+for entry in "$new"/etc/modules-boot.d/* "$new"/etc/modules.d/*; do
+	if [ -f "$entry" ] || [ -L "$entry" ]; then "$bb" rm "$entry"; fi
+done
+for service in S06luna-gpon S08omci-mib S09gpon_provision; do
+	[ ! -L "$new/etc/rc.d/$service" ] || "$bb" rm "$new/etc/rc.d/$service"
+done
+"$bb" mkdir -p "$new/mnt/ram-input" "$new/overlay" "$new/rom"
+"$bb" mount -t tmpfs -o remount,ro,nosuid,nodev,noexec tmpfs /tmp
+sealed_input=1
+"$bb" mount -o move "$rom" "$new/rom"
+moved_rom=1
+"$bb" mount -o move "$state" "$new/overlay"
+moved_upper=1
+"$bb" mount -o move /tmp "$new/mnt/ram-input"
+moved_input=1
+echo 1 > /proc/sys/kernel/modules_disabled
+[ "$("$bb" cat /proc/sys/kernel/modules_disabled)" = 1 ]
+# procd creates its own proc, sysfs and populated tmpfs /dev during early init.
+"$bb" umount -l /sys
+"$bb" umount -l /proc
+"$bb" umount -l /dev
+echo "HG1_RAM_HANDOFF_READY profile=$1"

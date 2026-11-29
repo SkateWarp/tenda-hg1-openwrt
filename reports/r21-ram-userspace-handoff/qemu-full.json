@@ -1,0 +1,57 @@
+{
+  "clean_reboot": true,
+  "evidence": [
+    "PID1 procd",
+    "netifd, rpcd, uhttpd",
+    "read-only loop lower",
+    "4 MiB RAM overlay",
+    "no flash mount",
+    "module insertion disabled",
+    "optical module absent",
+    "UCI commit only in tmpfs"
+  ],
+  "guest_physical_hg1": false,
+  "handoff_script": {
+    "bytes": 5110,
+    "sha256": "dfa877427120531b08d2f935150494197c8e97d572e5f3a07b6cb153ff38d7e4"
+  },
+  "https": {
+    "body_bytes": 2803,
+    "status": 403
+  },
+  "initial_cpio": {
+    "bytes": 1536512,
+    "sha256": "f35a4a73bd041787c31aaa28c9a7cca5cc67565a8bdbaf42e3cb50443decb3a8"
+  },
+  "malta_kernel": {
+    "bytes": 9256088,
+    "sha256": "47cb575a5ae50259063d82a21527be5a8f3b9d9507f975d13487ddd170f1d2d9"
+  },
+  "memory_kib": {
+    "after_copy": {
+      "MemAvailable": 10928,
+      "MemFree": 11804,
+      "MemTotal": 21668,
+      "Shmem": 5472
+    },
+    "diagnostic_console": {
+      "MemAvailable": 15036,
+      "MemFree": 15912,
+      "MemTotal": 21668,
+      "Shmem": 1520
+    },
+    "services_ready": {
+      "MemAvailable": 3740,
+      "MemFree": 2804,
+      "MemTotal": 21668,
+      "Shmem": 4088
+    }
+  },
+  "payload": {
+    "bytes": 4034560,
+    "sha256": "63e73320d50ab63396d115558f6a8434d4161d720d5c83b1ebe414e4eaffae87"
+  },
+  "profile": "full",
+  "scope": "Exact physical RAM diagnostic initramfs and release filesystem, substitute MIPS Malta platform, 32 MiB RAM with mem=28M. Only read-only input disks and restricted QEMU user networking.",
+  "status": "PASS"
+}
