@@ -119,7 +119,7 @@ static unsigned data_suspends, packet_withdrawals;
 static void luna_packet_withdraw(void) { packet_withdrawals++; }
 static bool luna_activation_ready, luna_data_admitted, luna_receive_admitted, gpon_data_installed;
 static bool luna_aes_arm_valid, luna_aes_parked;
-static struct { struct { bool installed; } armed; struct { bool seen; } settle; } luna_data;
+static struct { bool queue_dirty; struct { bool installed; } armed; struct { bool seen; } settle; } luna_data;
 static struct { bool data_installed; } luna_ploam;
 static struct work_struct gpon_cdr_reset_work;
 static struct work_struct gpon_optical_work;
@@ -140,7 +140,11 @@ static u32 luna_optic_last[2];
 static u8 gpon_sn_bytes[8];
 static int gpio_error;
 static unsigned optical_writes, gpio_calls, shutdown_waits;
-static bool optical_shutdown;
+static bool optical_shutdown, test_admin_stop;
+static unsigned test_late_event, test_live_alarm;
+static bool test_stuck_pbuf, luna_admin_drain_watch, luna_dis_pin_pending;
+static int luna_admin_retire_closed;
+static u32 luna_loss_levels(void) { return test_live_alarm; }
 static unsigned power_off_calls;
 static int power_error;
 static bool require_power_off, range_program;
@@ -238,7 +242,7 @@ static void flush_work(struct work_struct *w)
     if (optical_shutdown) {
         /* The blocking wait must follow optical inhibition, even when
          * cleanup fails or the GPIO operation returned an error. */
-        assert(gpio_calls && optical_writes == 6 * gpio_calls);
+        assert(gpio_calls && optical_writes + (test_admin_stop && (pi_us_ctl & 1u)) == 6 * gpio_calls);
         if (require_power_off) assert(power_off_calls);
         shutdown_waits++;
     }
@@ -390,7 +394,11 @@ static int scnprintf(char *buf, size_t size, const char *format, unsigned vid)
 static bool sysfs_streq(const char *a, const char *b) { return !strcmp(a, b); }
 static bool hg1_huawei_available(void) { return false; }
 static u32 omci_mib_generation_next(u32 gen) { return gen + 1; }
-static void luna_fsm_stop(void) { assert(bosa_held); fsm_running = false; }
+static void luna_fsm_stop(void) {
+    assert(bosa_held); fsm_running = false;
+    if (test_late_event == 1) luna_health_los = 1;
+    if (test_late_event == 3) test_live_alarm = BIT(1);
+}
 static void luna_resume_poll(void) { assert(bosa_held); if (!luna_nic_reset_pending) fsm_running = true; }
 /* This suite isolates offload shutdown ordering; the complete optical owner
  * and its recovery bookkeeping execute in test_optics_runtime.py. */
@@ -427,7 +435,7 @@ static void gpon_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
 static void pi_field(unsigned reg, unsigned hi, unsigned lo, unsigned value)
 {
     assert(reg == PI_PONIP_CTL_US && !hi && !lo && !value);
-    pi_us_ctl &= ~BIT(0);
+    if (!test_stuck_pbuf) pi_us_ctl &= ~BIT(0);
     optical_writes++;
 }
 static u32 gpon_rd(unsigned reg)
@@ -465,7 +473,11 @@ static void gpon_us_feed_rearm(void) { assert(false); }
 /* This fixture isolates the offload half of reset. */
 static void hg1_huawei_nic_reset_begin(void) {}
 static void hg1_huawei_nic_reset_end(void) {}
-static int hg1_huawei_quiesce(void) { return 0; }
+static int hg1_huawei_quiesce(void) {
+    if (test_late_event == 2) luna_nic_reset_pending = true;
+    if (test_late_event == 4) test_live_alarm = BIT(0);
+    return 0;
+}
 static inline void gpon_set_us_start(bool enable)
 {
     gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_UNLOCK);
@@ -485,6 +497,36 @@ static inline int luna_dis_rx_only_locked(void) { assert(false); return -EIO; }
 static inline int luna_dis_release_pin(void)
 {
     return luna_gpio_drive(laser_tx_dis, false, "TX_DISABLE release");
+}
+#define GPON_O5_OPERATION 5
+#define SOC_IO_GPIO_EN 0x48
+#define SOC_IO_MODE_EN 0x23018
+static int gpon_fsm_state;
+static bool luna_loss_held, test_geometry, test_bad_mux;
+static unsigned test_retires, test_retire_fault;
+static struct { const char *phase, *wait; int error; } luna_admin_retire;
+static bool luna_data_queue_geometry_ok(void) { return test_geometry; }
+static u32 sw_rd(unsigned reg)
+{
+    if (reg == SOC_IO_GPIO_EN)
+        return test_bad_mux ? 0 : BIT(0) | BIT(13);
+    assert(reg == SOC_IO_MODE_EN);
+    return 0x01024040;
+}
+static int luna_data_retire_stage(const char **phase, const char **wait)
+{
+    assert(bosa_held && !fsm_running && !luna_activation_ready);
+    assert(gpio_calls && power_off_calls && !gpio_error && !power_error);
+    assert(!us_proc_mode && us_cfg == GPON_US_CFG_BEN_POLAR && (pi_us_ctl & 1));
+    assert(shutdown_waits && ep.offload_closed && luna_data.queue_dirty && test_geometry);
+    test_retires++;
+    if (test_retire_fault) {
+        *phase = "queue-drain-data";
+        *wait = test_retire_fault == 1 ? "pre-submit" : "post-submit";
+        return -ETIMEDOUT;
+    }
+    luna_data.queue_dirty = false;
+    return 0;
 }
 #include "offload_reset.inc"
 #include "wan_vid_param.inc"
@@ -541,6 +583,74 @@ static void reset(void)
     wan_row_writes = fail_wan_row = 0;
     check_wan_order = false;
     fail_after = drop_disable = drop_enable = fail_reset = false;
+}
+
+static void admin_stop(void)
+{
+    for (unsigned scenario = 0; scenario < 26; scenario++) {
+        reset();
+        test_admin_stop = optical_shutdown = require_power_off = true;
+        test_retires = test_retire_fault = test_late_event = 0;
+        luna_loss_held = luna_loss_fault = luna_dis_inhibit = test_bad_mux = false;
+        luna_data.queue_dirty = test_geometry = true;
+        gpon_fsm_state = GPON_O5_OPERATION;
+        switch (scenario) {
+        case 2: luna_loss_held = true; break;
+        case 3: luna_loss_fault = true; break;
+        case 4: luna_dis_inhibit = true; break;
+        case 5: luna_stopping = true; break;
+        case 6: luna_nic_reset_pending = true; break;
+        case 7: luna_health_los = 1; break;
+        case 8: gpon_fsm_state = 2; break;
+        case 9: luna_data.queue_dirty = false; break;
+        case 10: test_geometry = false; break;
+        case 11: pi_us_ctl = 0; break;
+        case 12: gpio_error = -EIO; break;
+        case 13: power_error = -EACCES; break;
+        case 14: test_bad_mux = true; break;
+        case 15: fail_flush = 1; break;
+        case 16: test_retire_fault = 1; break;
+        case 17: test_retire_fault = 2; break;
+        case 18: luna_hg1_optics_ready = false; break;
+        case 19: test_late_event = 1; break;
+        case 20: test_late_event = 2; break;
+        case 21: test_late_event = 3; break;
+        case 22: test_late_event = 4; break;
+        case 23: luna_dis_pin_pending = true; break;
+        case 24: test_stuck_pbuf = true; break;
+        case 25: test_stuck_pbuf = true; test_retire_fault = 2; break;
+        }
+        mutex_lock(&bosa_lock);
+        int rc = scenario == 1 ? hg1_optics_stop_locked(-EIO) :
+                                 hg1_optics_stop_mode_locked(0, true);
+        mutex_unlock(&bosa_lock);
+        assert(gpio_calls == 1 && power_off_calls == 1 && shutdown_waits == 1);
+        assert(!!pi_us_ctl == test_stuck_pbuf && !us_proc_mode && us_cfg == GPON_US_CFG_BEN_POLAR);
+        assert(!luna_admin_drain_watch);
+        assert(!luna_activation_ready && !fsm_running && !hg1_opt.running);
+        assert(test_retires == (scenario == 0 || scenario == 16 || scenario == 17 || scenario >= 24));
+        assert(luna_data.queue_dirty == (scenario != 0 && scenario != 9 && scenario != 24));
+        if (scenario == 0)
+            assert(!rc && !strcmp(luna_admin_retire.phase, "retired"));
+        if (scenario == 16 || scenario == 17) {
+            assert(rc == -ETIMEDOUT && luna_admin_retire.error == rc);
+            assert(!strcmp(luna_admin_retire.phase, "queue-drain-data"));
+            assert(!strcmp(luna_admin_retire.wait, scenario == 16 ? "pre-submit" : "post-submit"));
+        }
+        if (scenario == 24 || scenario == 25) {
+            assert(!luna_admin_retire_closed);
+            assert(rc == (scenario == 24 ? -EIO : -ETIMEDOUT));
+            assert(!strcmp(luna_admin_retire.phase, scenario == 24 ? "pbuf-close" : "queue-drain-data"));
+            assert(scenario == 24 ? !luna_admin_retire.wait : !strcmp(luna_admin_retire.wait, "post-submit"));
+        }
+        if (scenario == 0 || scenario == 16 || scenario == 17) assert(luna_admin_retire_closed == 1);
+        if (scenario >= 12 && scenario <= 15)
+            assert(rc < 0 && !test_retires);
+        luna_stopping = luna_nic_reset_pending = luna_loss_held = luna_loss_fault = luna_dis_inhibit = false;
+        test_admin_stop = test_stuck_pbuf = luna_dis_pin_pending = false;
+        test_late_event = test_live_alarm = 0;
+        cases++;
+    }
 }
 
 static void optical_stop(void)
@@ -1089,7 +1199,7 @@ int main(void)
     cases++;
     crypto_gate();
     live_service_vid();
-    lifecycle(); faults(); nic_reset(); optical_stop();
+    lifecycle(); faults(); nic_reset(); optical_stop(); admin_stop();
     wan_events(); wan_cleanup_faults();
 #ifndef HG1_OFFLOAD_MIPS
     install_interleaving();

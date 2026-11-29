@@ -404,8 +404,21 @@ static int hg1_optics_prepare_tx_locked(bool *power_stayed_high)
 	return hg1_optics_restore_tx_disable_locked(first);
 }
 
-static int hg1_optics_stop_locked(int error)
+static bool hg1_admin_retire_allowed(void)
 {
+	return luna_hg1_optics_ready && hg1_opt.running && luna_activation_ready &&
+	       READ_ONCE(gpon_fsm_state) == GPON_O5_OPERATION &&
+	       !READ_ONCE(luna_health_los) && !READ_ONCE(luna_loss_held) &&
+	       !READ_ONCE(luna_loss_fault) && !READ_ONCE(luna_dis_inhibit) &&
+	       !READ_ONCE(luna_dis_pin_pending) &&
+	       !luna_stopping && !READ_ONCE(luna_nic_reset_pending) &&
+	       laser_tx_dis && laser_tx_pwr;
+}
+
+static int hg1_optics_stop_mode_locked(int error, bool administrative)
+{
+	bool drain = administrative && !error && hg1_admin_retire_allowed();
+	const char *phase = "retired", *wait = NULL;
 	int stop_rc, power;
 	lockdep_assert_held(&bosa_lock);
 	hg1_optics_recovery_cancel_locked();
@@ -416,12 +429,50 @@ static int hg1_optics_stop_locked(int error)
 	luna_hg1_optics_ready = false;
 	gpon_hold = laser_off = skip_bosa = true;
 	/* Stop timer/IRQ consumers before changing the FSM configuration. */
-	stop_rc = luna_quiesce_begin_locked();
+	stop_rc = drain ? luna_quiesce_begin_mode_locked(&drain) : luna_quiesce_begin_locked();
 	luna_ploam_cfg_live.hold = true;
 	power = luna_gpio_drive(laser_tx_pwr, true, "HG1 TX power off");
 	/* Cut TX power before waiting on the accelerator, including when the
 	 * independent TX_DISABLE operation failed. */
-	stop_rc = luna_quiesce_finish_locked(stop_rc ?: power);
+	stop_rc = stop_rc ?: power;
+	if (drain && !stop_rc) {
+		/* The shifter is closed and both output GPIOs were independently
+		 * driven high and read back. Their pad mux must still reach the board. */
+		const u32 pins = BIT(0) | BIT(13);
+
+		if ((sw_rd(SOC_IO_GPIO_EN) & pins) != pins ||
+		    sw_rd(SOC_IO_MODE_EN) != 0x01024040 || !luna_gtc_upstream_closed())
+			stop_rc = -EIO;
+	}
+	if (drain && stop_rc)
+		luna_pbuf_field(0, 0);
+	stop_rc = luna_quiesce_finish_locked(stop_rc);
+	if (drain) {
+		if (!stop_rc && !READ_ONCE(luna_loss_held) && !READ_ONCE(luna_loss_fault) &&
+		    !READ_ONCE(luna_dis_inhibit) && !READ_ONCE(luna_dis_pin_pending) &&
+		    !READ_ONCE(luna_nic_reset_pending) && !luna_loss_levels() &&
+		    (pi_rd(PI_PONIP_CTL_US) & BIT(0)))
+			stop_rc = luna_data_retire_stage(&phase, &wait);
+		else
+			phase = "inhibited";
+		/* Full closure is mandatory even if a command remains in flight. */
+		luna_pbuf_field(0, 0);
+		luna_admin_retire_closed = luna_upstream_closed();
+		if (!luna_admin_retire_closed && !stop_rc) {
+			phase = "pbuf-close";
+			stop_rc = -EIO;
+		}
+		luna_admin_retire.phase = phase;
+		luna_admin_retire.wait = wait;
+		luna_admin_retire.error = stop_rc;
+	} else if (administrative) {
+		luna_admin_retire_closed = -1;
+		luna_admin_retire.phase = "hard-stop";
+		luna_admin_retire.wait = NULL;
+		luna_admin_retire.error = stop_rc;
+	}
+	if (administrative)
+		WRITE_ONCE(luna_admin_drain_watch, false);
 	bosa_laser_up = 0;
 	memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
 	memset(&hg1_opt.sample, 0, sizeof(hg1_opt.sample));
@@ -433,6 +484,11 @@ static int hg1_optics_stop_locked(int error)
 		pr_err("luna-gpon: HG1 optical stop incomplete (%d)\n", stop_rc);
 	hg1_optics_recovery_stopped_locked(stop_rc);
 	return stop_rc;
+}
+
+static int hg1_optics_stop_locked(int error)
+{
+	return hg1_optics_stop_mode_locked(error, false);
 }
 
 static bool hg1_optics_restart_allowed(void)
@@ -786,7 +842,7 @@ static int hg1_optics_set(const char *value, const struct kernel_param *kp)
 			hg1_optics_recovery_cancel_locked();
 		ret = 0;
 	}
-	else ret = hg1_optics_stop_locked(0);
+	else ret = hg1_optics_stop_mode_locked(0, true);
 	mutex_unlock(&bosa_lock);
 	return ret;
 }

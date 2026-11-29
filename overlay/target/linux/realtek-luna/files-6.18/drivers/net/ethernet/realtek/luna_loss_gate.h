@@ -10,6 +10,8 @@ static DEFINE_SPINLOCK(luna_us_lock);
 static bool luna_loss_held, luna_loss_owned, luna_loss_fault;
 static u32 luna_loss_pending, luna_loss_at;
 static bool luna_ds_discard;
+/* Only the explicit stop may retain an already active PBUF for queue retirement. */
+static bool luna_admin_drain_watch;
 
 /* The first failing observation stays available until driver removal. All
  * fault writes and snapshots share luna_us_lock. No diagnostic reads hardware. */
@@ -193,12 +195,14 @@ static void luna_loss_irq(u32 events)
 	if (!luna_hg1 || !(events & (LUNA_ALARM_LOS | LUNA_ALARM_LOF)))
 		return;
 	spin_lock_irqsave(&luna_us_lock, flags);
-	if (READ_ONCE(luna_activation_ready)) {
+	if (READ_ONCE(luna_activation_ready) || READ_ONCE(luna_admin_drain_watch)) {
 		loss = luna_loss_levels() & events;
 		if (loss) {
 			if (!luna_loss_pending)
 				luna_loss_at = luna_loss_now_ms();
 			luna_loss_pending |= loss;
+			if (READ_ONCE(luna_admin_drain_watch))
+				pi_field(PI_PONIP_CTL_US, 0, 0, 0);
 			luna_loss_inhibit_locked();
 			luna_loss_mark_fifo_locked();
 		}

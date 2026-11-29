@@ -35,6 +35,9 @@ static unsigned control_off, count_off;
 #define PI_PONIP_DBG_CTRL_US control_off
 #define PI_PONIP_SID_USED_PAGE_CNT_US count_off
 static u32 control, pages[128];
+#define PI_DRN_CMD 0x20e4u
+static unsigned drain_pre_busy, drain_post_busy, drain_writes, drain_selector;
+static bool testing_drain;
 static unsigned pre_busy, post_busy, remaining, requests, samples, pauses, resets;
 static bool active, interleave;
 static unsigned cases;
@@ -48,6 +51,11 @@ static void boundary(void)
 }
 static u32 pi_rd(u32 off)
 {
+    if (off == PI_DRN_CMD) {
+        unsigned *busy = drain_writes ? &drain_post_busy : &drain_pre_busy;
+        if (*busy) { (*busy)--; return BIT(0); }
+        return 0;
+    }
     boundary();
     if (off == count_off) {
         assert(!active);
@@ -66,6 +74,12 @@ static u32 pi_rd(u32 off)
 }
 static void pi_wr(u32 off, u32 value)
 {
+    if (off == PI_DRN_CMD) {
+        assert(!drain_pre_busy && !drain_writes);
+        assert(value == (BIT(1) | BIT(2) | (drain_selector << 3)));
+        drain_writes++;
+        return;
+    }
     boundary();
     assert(off == control_off);
     if (value == 0x00086000u) {
@@ -83,9 +97,33 @@ static u32 reg_at(struct reg reg) { return reg.off; }
 static int reg_rc(struct reg reg) { (void)reg; return 0; }
 static u32 hwio_rd(const struct hwio *io, u32 off) { (void)io; return pi_rd(off); }
 static void hwio_wr(const struct hwio *io, u32 off, u32 value) { (void)io; pi_wr(off, value); }
-static void pi_pause_1us(void) { boundary(); pauses++; }
+static void pi_pause_1us(void) { if (!testing_drain) boundary(); pauses++; }
 #include "page_functions.inc"
 
+static void queue_drain_timeout(void)
+{
+    testing_drain = true;
+    for (unsigned qid = 32; qid <= 33; qid++) {
+        const unsigned waits[] = {0, 1, 9999, 10000, 10001};
+        for (unsigned pre = 0; pre < 5; pre++) for (unsigned post = 0; post < 5; post++) {
+            const char *stage = NULL;
+            drain_selector = qid;
+            drain_writes = 0;
+            drain_pre_busy = waits[pre];
+            drain_post_busy = waits[post];
+            int rc = luna_queue_drain_wait(qid, &stage);
+            if (waits[pre] >= 10000) {
+                assert(rc == -ETIMEDOUT && !drain_writes && !strcmp(stage, "pre-submit"));
+            } else if (waits[post] >= 10000) {
+                assert(rc == -ETIMEDOUT && drain_writes == 1 && !strcmp(stage, "post-submit"));
+            } else {
+                assert(!rc && drain_writes == 1 && !stage);
+            }
+            cases++;
+        }
+    }
+    testing_drain = false;
+}
 static void reset(unsigned family)
 {
     assert(!held);
@@ -193,6 +231,7 @@ static void concurrent_readers(unsigned family)
 
 int main(void)
 {
+    queue_drain_timeout();
     for (unsigned family = 0; family < 2; family++) {
         boundaries(family);
 #ifndef HG1_PAGE_MIPS

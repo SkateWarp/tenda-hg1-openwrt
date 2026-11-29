@@ -418,7 +418,45 @@ static inline void gpon_set_us_start(bool enable)
     gpon_wr(GPON_GTC_US_WRITE_PROTECT, GPON_US_WP_LOCK);
 }
 
-static bool luna_loss_fault;
+#define GPON_O5_OPERATION 5
+static int luna_health_los;
+static unsigned admin_emergency, admin_retire_calls;
+static bool luna_loss_held, luna_loss_fault, luna_admin_drain_watch;
+static int luna_admin_retire_closed;
+static u32 luna_loss_levels(void) { return 0; }
+static struct { const char *phase, *wait; int error; } luna_admin_retire;
+static int luna_quiesce_begin_mode_locked(bool *drain)
+{
+    unsigned pbuf = tx_gate;
+    *drain = *drain && admin_emergency && pbuf;
+    int rc = luna_quiesce_begin_locked();
+    if (*drain)
+        tx_gate = pbuf; /* Simulate retaining an already enabled PBUF. */
+    return rc;
+}
+static bool luna_gtc_upstream_closed(void)
+{
+    return tx_config == GPON_US_CFG_BEN_POLAR && !tx_process;
+}
+static void luna_pbuf_field(unsigned bit, unsigned value)
+{
+    assert(!bit && !value);
+    tx_gate = 0;
+}
+static int luna_data_retire_stage(const char **phase, const char **wait)
+{
+    assert(admin_emergency && disable_level && power_level && !tx_process && tx_gate);
+    assert(!luna_activation_ready && tx_config == GPON_US_CFG_BEN_POLAR);
+    admin_retire_calls++;
+    /* An optical emergency arrives after the orderly command was submitted. */
+    luna_dis_inhibit = luna_dis_pin_pending = true;
+    if (admin_emergency == 2) {
+        *phase = "queue-drain-data";
+        *wait = "post-submit";
+        return -ETIMEDOUT;
+    }
+    return 0;
+}
 static unsigned dis_rx_starts;
 static void luna_dis_rx_begin(void) { dis_rx_starts++; }
 static int luna_dis_release_pin(void)
@@ -1050,8 +1088,35 @@ static void test_gate_cause_metadata(void)
  }
 }
 
+static void admin_stop_emergency(void)
+{
+ for (unsigned when = 0; when < 3; when++) {
+  reset(0);
+  assert(!hg1_optics_start_locked() && hg1_opt.running);
+  gpon_fsm_state = GPON_O5_OPERATION;
+  luna_health_los = 0;
+  tx_gate = 1;
+  unsigned released = disable_edges;
+  admin_emergency = when;
+  admin_retire_calls = 0;
+  if (!when)
+   luna_dis_inhibit = luna_dis_pin_pending = true;
+  int expected = when == 2 ? -ETIMEDOUT : 0;
+  assert(hg1_optics_set("stop", NULL) == expected);
+  assert(admin_retire_calls == !!when && luna_dis_inhibit && luna_dis_pin_pending);
+  assert(disable_level && power_level && !tx_process && !tx_gate && disable_edges == released);
+  assert(hg1_optics_set("start", NULL) == expected);
+  assert(luna_dis_inhibit && luna_dis_pin_pending && disable_level && disable_edges == released);
+  assert(!tx_process && !tx_gate);
+  /* A clean stop admits receive-only operation. A timeout keeps both pins inhibited. */
+  assert(when == 2 ? power_level && !hg1_opt.running : !power_level && hg1_opt.running);
+  admin_emergency = 0;
+ }
+}
+
 static void dis_cold_recovery(void)
 {
+ admin_stop_emergency();
  reset(0);
  luna_dis_inhibit=luna_dis_pin_pending=true;
  assert(!hg1_optics_start_locked() && hg1_opt.running);
