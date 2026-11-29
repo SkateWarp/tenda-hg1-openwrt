@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "checks": {
+    "integer_wait": {
+      "status": "PASS",
+      "test": "tools/test_half_bridge_wait.sh",
+      "fixture": "deterministic shell checks"
+    },
+    "arp": {
+      "status": "PASS",
+      "test": "tools/test_half_bridge_arp.py",
+      "fixture": "Linux host"
+    }
+  }
+}

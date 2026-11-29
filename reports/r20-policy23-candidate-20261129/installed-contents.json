@@ -1,0 +1,48 @@
+{
+  "excluded_metadata": [
+    "timestamps",
+    "inode numbers"
+  ],
+  "full_comparison": "Every inode type, mode, uid, gid, regular-file size and SHA-256, link target and device number was compared.",
+  "profiles": {
+    "ethernet-base": {
+      "changed_paths_from_predecessor": [
+        "lib/apk/db/installed",
+        "lib/apk/db/scripts.tar.gz",
+        "usr/sbin/hg1-half-bridge"
+      ],
+      "files_and_directories": 1108,
+      "matches_freshly_extracted_build": true,
+      "tree_sha256": "753afbfd21fdceb041864f05770f6eeae22c5bf6788924770cd6b2e6593b3aed"
+    },
+    "full": {
+      "changed_paths_from_predecessor": [
+        "lib/apk/db/installed",
+        "lib/apk/db/scripts.tar.gz",
+        "lib/modules/6.18.63/luna_gpon.ko",
+        "usr/sbin/hg1-half-bridge"
+      ],
+      "files_and_directories": 1224,
+      "matches_freshly_extracted_build": true,
+      "tree_sha256": "18fccf75d6cbef7ce688ec79a792106ae3b49a76dea883f8932bfc4292f6fe94"
+    }
+  },
+  "status": "PASS",
+  "verified_replacement_packages": {
+    "iptv": {
+      "package": "tenda-hg1-iptv-2026.03.07~3abb601a-r13.apk",
+      "payload_files": 5,
+      "payload_tree_sha256": "c715aeac03eca7a5ddd452d8ada306efa62686515235bbbe2e33207b86815d03"
+    },
+    "module": {
+      "package": "kmod-hg1-gpon-6.18.63-r20.apk",
+      "payload_files": 5,
+      "payload_tree_sha256": "35511f3bdb0c12e53bb7dd5b88d5d4ac43b9ee01b402f8c6f8a08b0867a7e2d2"
+    },
+    "policy": {
+      "package": "tenda-hg1-port-policy-23.apk",
+      "payload_files": 26,
+      "payload_tree_sha256": "09bbcfd1a069a4908eaa77cd80d72351829256b9dd8bf3d49ebab92b3b8c5a3c"
+    }
+  }
+}

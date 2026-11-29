@@ -1,0 +1,60 @@
+{
+  "status": "PASS",
+  "scope": "Separate MIPS Malta, Linux DHCP client, synthetic PPPoE server and VLAN. Physical Windows retest pending.",
+  "package_sha256": "26ce14e60b9d0648548c6f7394a18ef4a04fa74c1f275f14376e12cf40122a31",
+  "helper_sha256": "56f74a862e78e47ce361c8095c3fd7007e30f881a8ec0531658c8d50674d0e9d",
+  "separate_native_apk_database_reopen": true,
+  "checks_passed": 13,
+  "cold_arp": {
+    "arm": "normal-installed-r23",
+    "interface_rpf": 2,
+    "arp": {
+      "offered": {
+        "sent": 3,
+        "claim_frames": 0,
+        "competing_probes": 0
+      },
+      "known_local_control": {
+        "sent": 3,
+        "claim_frames": 3,
+        "competing_probes": 0
+      },
+      "ordinary_gateway": {
+        "sent": 3,
+        "claim_frames": 3,
+        "competing_probes": 0
+      }
+    },
+    "gateway_neighbor_after_cold_ping": "REACHABLE",
+    "gateway_icmp": true,
+    "wan_icmp": true
+  },
+  "before_lease": {
+    "offered": {
+      "sent": 3,
+      "claim_frames": 0,
+      "competing_probes": 0
+    },
+    "known_local_control": {
+      "sent": 3,
+      "claim_frames": 3,
+      "competing_probes": 0
+    }
+  },
+  "rpf_lifecycle": {
+    "before": 0,
+    "active": 2,
+    "ifdown": 0,
+    "after_new_ppp_session": 2,
+    "explicit_stop": 0
+  },
+  "renewal_after_new_ppp_session": true,
+  "unchanged_r21_control_also_reached_gateway": true,
+  "independent_receipt_sha256": "e80f78fbb58dd20b07010283c156b067888c60dd98d6a87489197652e09bfb07",
+  "additional_r19_full_mips_test": {
+    "checks_passed": 13,
+    "packet_from_wrong_mac_using_right_lease_rejected": true,
+    "interrupted_route_recovered_by_ifupdate": true,
+    "receipt_sha256": "b6f61cdd08d1e90e811fb2afe9b6aca316da77bb4f8b4b557dcf3d3808bd7f1e"
+  }
+}

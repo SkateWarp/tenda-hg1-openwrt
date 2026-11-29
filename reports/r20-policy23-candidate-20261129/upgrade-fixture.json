@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "physical_flash_written": false,
+  "profiles": {
+    "full": [
+      "test_package_preserves_entire_protected_region_by_exclusion",
+      "test_good_image_preflight_has_no_writes",
+      "test_upgrade_keeps_overlay_and_all_boot_factory_bytes",
+      "test_only_matching_firmware_consumes_backup",
+      "test_restore_retries_from_independent_archive_and_keeps_user_accounts",
+      "test_clean_upgrade_honours_device_local_optical_state"
+    ],
+    "ethernet-base": [
+      "test_good_image_preflight_has_no_writes",
+      "test_upgrade_keeps_overlay_and_all_boot_factory_bytes",
+      "test_only_matching_firmware_consumes_backup",
+      "test_restore_retries_from_independent_archive_and_keeps_user_accounts",
+      "test_clean_upgrade_honours_device_local_optical_state"
+    ]
+  }
+}

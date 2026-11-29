@@ -1,0 +1,121 @@
+{
+  "github_verification": [
+    {
+      "commit": "9401cb2660b7c412b16e34c2d6b0dfeed6dfa76b",
+      "reason": "valid",
+      "verified": true
+    },
+    {
+      "commit": "46d45d6cfc3b12143e8868b594358e3e138b4d77",
+      "reason": "valid",
+      "verified": true
+    },
+    {
+      "commit": "e82563cbfda357d261f9065b2d3a6fe7745e9dac",
+      "reason": "valid",
+      "verified": true
+    },
+    {
+      "commit": "fd1facbd4f4914010b56af1b5cb0b35f07198880",
+      "reason": "valid",
+      "verified": true
+    }
+  ],
+  "iptv": {
+    "apk": {
+      "bytes": 21275,
+      "sha256": "247a4b7da1aaf3f722d73bbf1cf62b595ce3302c573c1548b7b1c0ec92bb31e5"
+    },
+    "canonical_shared_and_split_wire_checks": true,
+    "commit": "fd1facbd4f4914010b56af1b5cb0b35f07198880",
+    "component_report_sha256": {
+      "canonical-wire.json": "342e8ece8c46cabeca5d8650f9c90452f542cfe553462f393b365e5156e2ed98",
+      "host-tests.json": "0fb9db35c6d70b36bb428531e53c6b208e922eb54c610e03d3f2c0efbd48c13e",
+      "package-lifecycle.json": "79e9c1fb1ef7853586e4125aa1413f4626562fb2be1083831f8c28175155bcf5",
+      "package-verified.json": "bce26fb6404e35b7e8b6d229d173d9d6d56ff8f02c7986f63fc68e55727633ba",
+      "r21-iptv-luci.json": "7c2ed9c81eeac2d4d8c8e15b8320a39620e31d48fc9e491bd598f59e0e8fab0a",
+      "shared-wire.json": "11f9bc3c55c14425ececec4cb05ddef8f3cf3cf3d85482f8eb8410b2f2df2279",
+      "split-wire.json": "68ced6874527ab421e8b33bba6268e15a0ea8f465f184e8644c4b422ac503a97"
+    },
+    "lifecycle_checks": 15,
+    "native_key_sha256": "b4b5f46cd311b6ce36b293228247825a4f25f06942155f38ac760c0ef8092d49",
+    "version": "2026.03.07~3abb601a-r13"
+  },
+  "optical": {
+    "apk": {
+      "bytes": 181329,
+      "sha256": "85e91650813c780e1c0ea1a37a24e6d1b5750939e3fe0dd691c4a856a93b951d"
+    },
+    "commit": "9401cb2660b7c412b16e34c2d6b0dfeed6dfa76b",
+    "component_receipt_sha256": "3fa9b91598155304c0abe9276dd4749cef073ed8072147e4a322f03e7ebefa07",
+    "elf_sha256": "df2406d635ef88c5fbdd736a3f0d3662fea460a5416ff7cd84a4118c41439a22",
+    "kernel_vermagic": "6.18.63 MIPS32_R1 32BIT",
+    "offline_tests": {
+      "activation_loss": "passed",
+      "aes_key_lifecycle": "passed",
+      "dis_storage_host": "passed",
+      "gem_encryption": "passed",
+      "kernel_shutdown": "passed",
+      "loss_gate_host": "passed",
+      "loss_gate_mips": "passed",
+      "nic_recovery": "passed",
+      "offload_retire": "passed",
+      "omci_packets": "passed",
+      "optics_guard": "passed",
+      "optics_runtime": "passed",
+      "service_pool": "passed",
+      "sid_pages": "passed",
+      "tx_lifetime": "passed"
+    },
+    "repeatable_module_bytes": true,
+    "unchanged_imports": 170,
+    "unresolved_imports": 0
+  },
+  "port_policy": {
+    "apk": {
+      "bytes": 20281,
+      "sha256": "26ce14e60b9d0648548c6f7394a18ef4a04fa74c1f275f14376e12cf40122a31"
+    },
+    "commit": "46d45d6cfc3b12143e8868b594358e3e138b4d77",
+    "helper_sha256": "56f74a862e78e47ce361c8095c3fd7007e30f881a8ec0531658c8d50674d0e9d",
+    "inherited_dhcp_fix": "e82563cbfda357d261f9065b2d3a6fe7745e9dac",
+    "matching_description_of_r21": true,
+    "native_reopen_after_upgrade": {
+      "ethernet-base": {
+        "available_installed": 115,
+        "enabled_revision": 23,
+        "reopen_success": true
+      },
+      "full": {
+        "available_installed": 124,
+        "enabled_revision": 23,
+        "reopen_success": true
+      }
+    },
+    "release": "23"
+  },
+  "standalone_policy_22": {
+    "apk_sha256": "5d6aec52a736b2da794b99cf4294aba80fd0bdf9bebebaa8925f33731f72db69",
+    "commit": "e82563cbfda357d261f9065b2d3a6fe7745e9dac",
+    "guest_checks": {
+      "ethernet-base": [
+        "integer_only=1",
+        "native_upgrade=1",
+        "fresh_database_reopen=1",
+        "legacy_invalid_waits=30",
+        "cold_delayed_real_procd_start=1",
+        "delayed_real_procd_stop=1",
+        "service_restart=1"
+      ],
+      "full": [
+        "integer_only=1",
+        "native_upgrade=1",
+        "fresh_database_reopen=1",
+        "legacy_invalid_waits=30",
+        "cold_delayed_real_procd_start=1",
+        "delayed_real_procd_stop=1",
+        "service_restart=1"
+      ]
+    }
+  }
+}
