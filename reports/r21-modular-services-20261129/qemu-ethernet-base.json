@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3703260,
+    "sha256": "b94ee254cb8121e6af0a58d04f9bc456542decd8e6fac692a1fa039c0b4a2a58"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "profile": "ethernet-base",
+  "checks": [
+    {
+      "boot": 1,
+      "initial_package_count": 117,
+      "version_list_sha256": "54d8c410b5633a0843ddf90c5afee1bd78cdfcad5917a213207fc60ed61acb97",
+      "management_https": {
+        "status": 403,
+        "body_bytes": 2800
+      },
+      "writable_jffs2": true,
+      "service_checks": true,
+      "panic_oom_squashfs_errors": false
+    },
+    {
+      "boot": 2,
+      "initial_package_count": 118,
+      "version_list_sha256": "54d8c410b5633a0843ddf90c5afee1bd78cdfcad5917a213207fc60ed61acb97",
+      "management_https": {
+        "status": 403,
+        "body_bytes": 2800
+      },
+      "writable_jffs2": true,
+      "service_checks": true,
+      "panic_oom_squashfs_errors": false
+    }
+  ],
+  "reset_requested": true
+}

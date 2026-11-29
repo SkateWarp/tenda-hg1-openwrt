@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "source": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "kernel_sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d",
+  "kernel_abi": "6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1",
+  "physical_device_access": false,
+  "profiles": {
+    "full": {
+      "packages": 126,
+      "rootfs_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+      "available_rootfs_bytes": 27610,
+      "guest_boots": 2
+    },
+    "ethernet-base": {
+      "packages": 117,
+      "rootfs_sha256": "b94ee254cb8121e6af0a58d04f9bc456542decd8e6fac692a1fa039c0b4a2a58",
+      "available_rootfs_bytes": 359972,
+      "guest_boots": 2
+    }
+  },
+  "release_files": {
+    "full/hg1-sysupgrade.bin": {
+      "bytes": 5396735,
+      "sha256": "8f3acf8326346b220bf33dbb4444a5f0d889baa25fb63241acd97a6390fe582e"
+    },
+    "full/hg1-stock-migration.bin": {
+      "bytes": 7905280,
+      "sha256": "42c96d4bd453c187852c60a8091e1cbc91cba93b438045013f69f88ae152a209"
+    },
+    "ethernet-base/hg1-ethernet-base-sysupgrade.bin": {
+      "bytes": 5058815,
+      "sha256": "3751126c0beb9926360fedde9748225c8cffccae6abd681a2a4e511fdc527ff7"
+    },
+    "hg1-matching-apk-feed.tar.gz": {
+      "bytes": 5495345,
+      "sha256": "e05356502f42a1197c25ad3b9c8bcba4efacdbbb7a41d247950dfb0708d7e868"
+    }
+  },
+  "signed_apks": 129,
+  "simulated_upgrade": {
+    "status": "PASS",
+    "physical_flash_written": false,
+    "profiles": {
+      "full": [
+        "test_package_preserves_entire_protected_region_by_exclusion",
+        "test_good_image_preflight_has_no_writes",
+        "test_upgrade_keeps_overlay_and_all_boot_factory_bytes",
+        "test_only_matching_firmware_consumes_backup",
+        "test_restore_retries_from_independent_archive_and_keeps_user_accounts",
+        "test_clean_upgrade_honours_device_local_optical_state"
+      ],
+      "ethernet-base": [
+        "test_good_image_preflight_has_no_writes",
+        "test_upgrade_keeps_overlay_and_all_boot_factory_bytes",
+        "test_only_matching_firmware_consumes_backup",
+        "test_restore_retries_from_independent_archive_and_keeps_user_accounts",
+        "test_clean_upgrade_honours_device_local_optical_state"
+      ]
+    }
+  }
+}

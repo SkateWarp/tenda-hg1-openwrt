@@ -1,0 +1,64 @@
+{
+  "layout": "hg1-stock-single-v3",
+  "migration_ends_exclusive": "0x800000",
+  "migration_starts_at": "0x76000",
+  "physical_writes": false,
+  "prior_signed_inputs": {
+    "base": {
+      "manifest_sha256": "b6e9e26ea16d0ccf44b883e86dc850845b9a64c2472eff33d9b90c0378c528e8",
+      "release_fingerprint": "5B074185254A4F547B19C097F4411AB23DA53EF2"
+    },
+    "previous": {
+      "manifest_sha256": "6bc9e9d8270346221e16390e728f0241e7a8782abe8a503004b4c7c42caa788f",
+      "release_fingerprint": "5B074185254A4F547B19C097F4411AB23DA53EF2"
+    }
+  },
+  "profiles": {
+    "ethernet-base": {
+      "kernel_free_bytes": 788355,
+      "kernel_sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d",
+      "openwrt_supported_devices": [
+        "tenda,hg1"
+      ],
+      "rootfs_bytes": 3703260,
+      "rootfs_free_bytes": 359972,
+      "rootfs_sha256": "b94ee254cb8121e6af0a58d04f9bc456542decd8e6fac692a1fa039c0b4a2a58",
+      "sysupgrade_sha256": "3751126c0beb9926360fedde9748225c8cffccae6abd681a2a4e511fdc527ff7"
+    },
+    "full": {
+      "kernel_free_bytes": 788355,
+      "kernel_sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d",
+      "openwrt_supported_devices": [
+        "tenda,hg1"
+      ],
+      "rootfs_bytes": 4035622,
+      "rootfs_free_bytes": 27610,
+      "rootfs_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+      "sysupgrade_sha256": "8f3acf8326346b220bf33dbb4444a5f0d889baa25fb63241acd97a6390fe582e"
+    }
+  },
+  "protected_ranges": [
+    {
+      "end_exclusive": "0x40000",
+      "name": "boot",
+      "start": "0x0"
+    },
+    {
+      "end_exclusive": "0x42000",
+      "name": "env",
+      "start": "0x40000"
+    },
+    {
+      "end_exclusive": "0x44000",
+      "name": "env2",
+      "start": "0x42000"
+    },
+    {
+      "end_exclusive": "0x76000",
+      "name": "config",
+      "start": "0x44000"
+    }
+  ],
+  "rootfs_data_bytes": 1703936,
+  "status": "PASS"
+}
