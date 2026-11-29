@@ -1,0 +1,21 @@
+# Routed IPv6 over PPPoE
+
+Both r20 images negotiated IPv6CP, obtained a delegated prefix over PPPoE and routed IPv6 traffic for a downstream client. The Ethernet-base image passed on WAN VLAN 20. The full image passed on VLAN 20 and on a manually configured VLAN 100. All three runs also bridged VLAN 400 to Ethernet while the PPP session was down. Each successful run passed 34 checks. [Qualification summary](qualification.json) · [Detached signature](qualification.json.asc)
+
+## Configuring prefix delegation
+
+In LuCI, open **Network → Interfaces**, edit the PPPoE WAN and select **Advanced Settings → Obtain IPv6 address → Automatic**. Leave **Request IPv6-prefix** empty to accept the provider's assignment, or enter a length hint if the service calls for one. The corresponding OpenWrt setting is `network.wan.ipv6=auto`. The PPP IPv6-up hook asks netifd to create a dynamic DHCPv6 interface named `wan_6`. The **Manual** setting negotiates IPv6CP and leaves the DHCPv6 interface to the administrator. [OpenWrt package policy](../../packages/tenda-hg1-port-policy/files/hg1-network)
+
+## What the peers observed
+
+A real PPPoE concentrator ran pppd, Kea and radvd in an isolated network namespace. The MIPS guest used the released SquashFS and its installed pppd, netifd, odhcp6c, odhcpd and firewall. A separate Ethernet client accepted a router advertisement and formed its own address using SLAAC. The substitute Malta board required the fixture to remove the inherited ULA-only LAN class. The HG1 first-boot script makes the same change on the device. VirtIO provided the Ethernet interfaces. Optical registration, hardware forwarding and the physical ISP connection require their own tests. [Network fixture](../../overlay/tools/tenda-hg1/qemu_network_lab.py)
+
+The canonical fixture runs with `--pppoe-ipv6-bridge` and takes explicit `--rootfs`, `--kernel` and `--output` paths. The VLAN 100 run set `hg1.main.omci_policy=manual` and `network.wan.device=gpon0.100`, and kept VLAN 400 as the selected bridge.
+
+In each run the access concentrator and guest exchanged two IPv6CP Configure-Requests and their two matching Configure-Acks during the first PPP session. They repeated the exchange after reconnecting. A capture on the provider side recorded the DHCPv6 Reply granting `2001:db8:4200::/56` initially and `2001:db8:4300::/56` after redial. The guest's live ubus state matched those assignments. The LAN client acquired a /64 address from each prefix and received a default route by router advertisement. The provider saw traffic with the delegated client source in both epochs, including a UDP round trip. The client also sent a 1492-byte IPv6 packet successfully. [Ethernet-base VLAN 20](ethernet-base-vlan20.json) · [Full VLAN 20](full-vlan20.json) · [Full manual VLAN 100](full-manual-vlan100.json)
+
+The concentrator stopped between epochs. The guest removed the PPP interface and its IPv6 default route, while the selected VLAN 400 continued carrying tagged frames in both directions. After redial, the client deprecated its old address, preferred an address in the new /64 and selected that source for the test WAN. A new inbound TCP connection was denied under the default firewall policy. Adding a specific WAN-to-LAN allow rule let the connection reach the client with the original provider-side source. Removing the rule blocked a fresh connection. [IPv6CP headers and LAN address transitions](wire-events.json)
+
+## Other attempts
+
+The first full-image VLAN 20 run passed the IPv4 ICMP and UDP checks. The PPP link then timed out during a 128 KiB IPv4 TCP transfer, before the prefix-delegation checks completed. The full-image VLAN 100 and VLAN 20 runs both passed that same transfer in each direction. The available evidence does not establish the cause of the first PPP timeout. A separate full-image attempt timed out while waiting for the guest's writable JFFS2 overlay and netifd. The successful VLAN 20 repeat extended the simulated cold-start wait to 220 iterations with a 300-second serial deadline. It used the same firmware, network settings and packet test deadlines. [PPP timeout](first-full-vlan20-failure.json) · [Cold-start timeout](second-full-startup-timeout.json)

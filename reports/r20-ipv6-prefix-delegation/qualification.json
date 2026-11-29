@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "offline functional qualification passed",
+  "source_evidence": "fea49e8eec0da4b1ea0049a380f28b161d7fca9b",
+  "firmware_changed_for_tests": false,
+  "physical_ont_used": false,
+  "asic_offload_checked": false,
+  "qualification_runs": [
+    {
+      "profile": "ethernet-base",
+      "wan_vlan": 20,
+      "receipt": "ethernet-base-vlan20.json",
+      "sha256": "56acf6acb94016fa9d675ce73083bb94aa6f51ecff15beef3d1381571fa6cbc3",
+      "passed_checks": 34
+    },
+    {
+      "profile": "full",
+      "wan_vlan": 100,
+      "receipt": "full-manual-vlan100.json",
+      "sha256": "6592aefcffa6fc1444b9b582d87d0c89126288127368abd99ecee370bdfe921e",
+      "passed_checks": 34
+    },
+    {
+      "profile": "full",
+      "wan_vlan": 20,
+      "receipt": "full-vlan20.json",
+      "sha256": "ae4e1ac2aa9538b586f601f7208f47b2b9e2330aace795648ff7ad4cf1d37f47",
+      "passed_checks": 34
+    }
+  ],
+  "other_attempts": [
+    {
+      "receipt": "first-full-vlan20-failure.json",
+      "sha256": "c6b45988ceb604c493d4eaaeb049ac51f50c706f31187cb2de497a6f086bee3e"
+    },
+    {
+      "receipt": "second-full-startup-timeout.json",
+      "sha256": "a6f30c026fa5f426c4a1b49d68ba69bfaec1c76acfa0daae0bfaff833cb8da20"
+    }
+  ],
+  "verified_protocols": [
+    "IPv6CP Configure-Request and corresponding Configure-Ack in each direction on both PPP epochs",
+    "Provider DHCPv6 Reply with IA_PD containing each /56",
+    "LAN /64, RA-installed default route, real LAN UDP both ways and 1492-byte IPv6 packet",
+    "Old source marked deprecated after disconnect; newly delegated source selected after reconnect",
+    "Default-denied and specifically allowed inbound WAN-to-LAN IPv6 TCP, with the synthetic peer source preserved",
+    "Concurrent tagged VLAN 400 data path preserved during the PPP outage"
+  ],
+  "initial_failure_scope": "One full-image IPv4 TCP run ended after an LCP peer timeout. Both subsequent completed full-image runs passed the same 128 KiB each-way transfer. A separate cold-start attempt timed out before network setup. The successful canonical repeat increased the simulated cold-overlay startup allowance; its network checks and deadlines remained identical. These observations do not identify the cause of the first LCP timeout.",
+  "controls": "The MIPS guest uses the released SquashFS and a substitute Malta kernel with VirtIO. The access concentrator runs real pppd, Kea DHCPv6 and radvd in private namespaces. The target runs netifd, pppd, odhcp6c and odhcpd; the only board-specific config adaptation removes the inherited ULA-only LAN restriction to match actual HG1 first boot. No local Ubus API fixtures returned synthetic state.",
+  "functional_luci_choice": "Network > Interfaces > edit the PPPoE interface > Advanced Settings > Obtain IPv6 address > Automatic. Request IPv6-prefix can carry an optional length hint.",
+  "test_helper_sha256": {
+    "ipv6cp-observe.py": "e672d833359bc8c09cacb7a118d74e3cad1fffc835a1e048a07f2566ceddc562",
+    "client-monitor.py": "4f8bb268f65e5b6f44fd911b05dd686333cea7bc553556947725b9975c699e01",
+    "receipt.py": "045485c20b86ba741a9c41855b9a53e9bdc97087c5cf282f579efb91fe828f83",
+    "start-observers.py": "e646024915f42e9b3b93bd4979ccf3aaa091a170fddbc666e6d0ca89e1378f06",
+    "cold-boot-fixture.diff": "d087bdd35fb7e988b83b542a5404cf872093918b7fb0ed1a8adb4b6eeeaab35b",
+    "vlan100-fixture.diff": "aa36ffd8b6f2825bb563465b195eb84b95696bc18fac6ca3bee9bcbf519121b2"
+  }
+}

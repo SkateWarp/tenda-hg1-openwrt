@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "profile": "full",
+  "wan_vlan": 20,
+  "transparent_vlan": 400,
+  "assembled_squashfs": {
+    "bytes": 4030594,
+    "sha256": "998385a5fcf723f9cbf8a8c65252a474c1b3d3101a0f76c52f4e51d5bd5d64d0"
+  },
+  "malta_kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "initial_and_redial": [
+    {
+      "epoch": "initial",
+      "prefix": "2001:db8:4200::/56",
+      "dhcpv6_reply_pd_option_verified": true,
+      "provider_pcap_sha256": "6ec62e32c016b46383f7bd979c3cea1e594e94a018ec0cc0277daa17a252cea3",
+      "first_pd_reply_epoch_time": 1795973341.842159,
+      "both_ipv6cp_requests_acknowledged": true
+    },
+    {
+      "epoch": "redial",
+      "prefix": "2001:db8:4300::/56",
+      "dhcpv6_reply_pd_option_verified": true,
+      "provider_pcap_sha256": "a62d7271593c1d9afb6520c7a6271b99a9e5ddc4089a46a82df5bbb31fbb5aeb",
+      "first_pd_reply_epoch_time": 1795973401.323223,
+      "both_ipv6cp_requests_acknowledged": true
+    }
+  ],
+  "lans": {
+    "slaac_prefix_lengths": [
+      64,
+      64
+    ],
+    "old_prefix_seen_deprecated_after_reconnect": true,
+    "new_lan_prefix_preferred": true,
+    "old_and_new_sources_used_on_corresponding_wan": true
+  },
+  "checks": [
+    "Target firewall selects the LAN zone before the bridge exists",
+    "Zone default preserves extra devices and is stable on repeated execution",
+    "Target netifd and pppd establish PPPoE over VLAN 20",
+    "Target dnsmasq supplies LAN DHCP address and gateway",
+    "LAN ICMP routes through the target WAN",
+    "1492-byte IPv4 packet crosses the routed WAN",
+    "UDP reply proves target NAT uses the WAN address",
+    "TCP transfers 128 KiB each way through target NAT",
+    "Target odhcp6c obtains the delegated prefix",
+    "LAN client obtains a delegated SLAAC address and RA default route",
+    "IPv6 UDP round trip preserves the delegated LAN source",
+    "1492-byte IPv6 packet crosses the routed WAN",
+    "pppoe-initial-downstream preserves selected frame bytes and keeps the other VLANs local",
+    "pppoe-initial-upstream preserves selected frame bytes and keeps the other VLANs local",
+    "A new inbound IPv6 TCP flow on the delegated LAN address is blocked by default",
+    "A narrow WAN-to-LAN rule reaches the delegated host and preserves the provider source",
+    "Removing the IPv6 allowance blocks a fresh inbound flow",
+    "Provider capture contains the DHCPv6 Reply granting the initial prefix",
+    "Provider capture sees both directions of the initial delegated client flow",
+    "A concentrator outage removes the PPP interface and its IPv6 default route",
+    "pppoe-outage-downstream preserves selected frame bytes and keeps the other VLANs local",
+    "pppoe-outage-upstream preserves selected frame bytes and keeps the other VLANs local",
+    "Target PPPoE reconnects after server loss with a new address",
+    "New sessions use the new NAT address after reconnect",
+    "Target odhcp6c obtains the delegated prefix",
+    "LAN client obtains a delegated SLAAC address and RA default route",
+    "IPv6 UDP round trip preserves the delegated LAN source",
+    "1492-byte IPv6 packet crosses the routed WAN",
+    "pppoe-renumbered-downstream preserves selected frame bytes and keeps the other VLANs local",
+    "pppoe-renumbered-upstream preserves selected frame bytes and keeps the other VLANs local",
+    "Provider capture contains the DHCPv6 Reply granting the redial prefix",
+    "Provider capture sees both directions of the redial delegated client flow",
+    "IPv6 preference restores custom LAN policy after repeated disable",
+    "No guest panic or OOM during dual-stack PPPoE test"
+  ],
+  "observed_all_results_synthetic": true,
+  "uses_real_kea_radvd_netifd_pppd_odhcp6c_odhcpd": true,
+  "ubus_state_queried_from_guest": true,
+  "interfaces": "VirtIO Ethernet and substitute MIPS Malta kernel. GPON registration and optical hardware were outside the test.",
+  "lab_adaptation": "The test removes Malta LAN ULA-only ip6class restriction, as the stock board-gated HG1 first-boot script does. It executes the production plan and VLAN, netifd and firewall changes on the substitute interfaces.",
+  "source_capture_hashes": {
+    "ipv6cp-headers.json": "5cc5a0f8feda96c53260ac4c17704ac1f187fa7c3ea1df0c9baea03dc5a2bd18",
+    "lan-state.json": "07ba2130dc716f4d76399b55da047bad4dc92ee3d22eae50435d4af18ab97abf",
+    "lab/qemu-network.json": "035560520bc830a83afc8849d12cbc693fe6ce699691bd6aea97e612de7200ef"
+  }
+}

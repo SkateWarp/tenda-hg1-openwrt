@@ -1,0 +1,470 @@
+{
+  "description": "PPP control codes 1 and 2 are Configure-Request and Configure-Ack. The two prefix indexes are 0 for the initial /56 and 1 for the replacement /56. Each recorded LAN row contains the prefix index, prefix length, DAD-complete flag, and preferred flag. The source selection reads the LAN kernel route to the test WAN.",
+  "runs": [
+    {
+      "run": "ethernet-base-vlan20",
+      "ipv6cp": {
+        "snaplen": 26,
+        "observations": [
+          {
+            "time_epoch": 1795972430.02,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972430.208,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972430.208,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972430.266,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972515.014,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972515.733,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795972515.733,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795972515.783,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          }
+        ]
+      },
+      "client": [
+        {
+          "epoch": 1795972423.199,
+          "lan_addresses": [],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972474.181,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972476.006,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 0
+        },
+        {
+          "epoch": 1795972507.586,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972514.26,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972538.544,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972539.778,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 1
+        }
+      ]
+    },
+    {
+      "run": "full-manual-vlan100",
+      "ipv6cp": {
+        "snaplen": 26,
+        "observations": [
+          {
+            "time_epoch": 1795972706.68,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972706.957,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972706.958,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972707.019,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972828.92,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795972829.296,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795972829.296,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795972829.31,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          }
+        ]
+      },
+      "client": [
+        {
+          "epoch": 1795972607.332,
+          "lan_addresses": [],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972793.789,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972795.006,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 0
+        },
+        {
+          "epoch": 1795972819.964,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972825.431,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972849.726,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795972850.334,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 1
+        }
+      ]
+    },
+    {
+      "run": "full-vlan20",
+      "ipv6cp": {
+        "snaplen": 26,
+        "observations": [
+          {
+            "time_epoch": 1795973263.159,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795973263.387,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795973263.387,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795973263.39,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795973383.505,
+            "from_provider": true,
+            "session": 1,
+            "code": 1,
+            "id": 1
+          },
+          {
+            "time_epoch": 1795973383.956,
+            "from_provider": false,
+            "session": 1,
+            "code": 1,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795973383.956,
+            "from_provider": true,
+            "session": 1,
+            "code": 2,
+            "id": 2
+          },
+          {
+            "time_epoch": 1795973384.016,
+            "from_provider": false,
+            "session": 1,
+            "code": 2,
+            "id": 1
+          }
+        ]
+      },
+      "client": [
+        {
+          "epoch": 1795973100.589,
+          "lan_addresses": [],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795973346.924,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795973348.14,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 0
+        },
+        {
+          "epoch": 1795973378.513,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795973386.402,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795973406.428,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              false,
+              true
+            ]
+          ],
+          "source_selection": null
+        },
+        {
+          "epoch": 1795973408.252,
+          "lan_addresses": [
+            [
+              0,
+              64,
+              true,
+              false
+            ],
+            [
+              1,
+              64,
+              true,
+              true
+            ]
+          ],
+          "source_selection": 1
+        }
+      ]
+    }
+  ]
+}

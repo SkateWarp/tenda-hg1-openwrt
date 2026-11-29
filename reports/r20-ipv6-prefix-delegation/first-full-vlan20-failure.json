@@ -1,0 +1,25 @@
+{
+  "status": "FAILED_BEFORE_IPV6_DATA_TEST",
+  "profile": "full",
+  "wan_vlan": 20,
+  "guest_rootfs": {
+    "bytes": 4030594,
+    "sha256": "998385a5fcf723f9cbf8a8c65252a474c1b3d3101a0f76c52f4e51d5bd5d64d0"
+  },
+  "ipv4_checks_that_passed": [
+    "Target firewall selects the LAN zone before the bridge exists",
+    "Zone default preserves extra devices and is stable on repeated execution",
+    "Target netifd and pppd establish PPPoE over VLAN 20",
+    "Target dnsmasq supplies LAN DHCP address and gateway",
+    "LAN ICMP routes through the target WAN",
+    "1492-byte IPv4 packet crosses the routed WAN",
+    "UDP reply proves target NAT uses the WAN address"
+  ],
+  "failure": "The first IPv4 TCP/128 KiB echo timed out. The access concentrator and ONT negotiation logs include a PPP LCP peer-response timeout and termination. The expected DHCPv6 PD test did not complete before this run exited.",
+  "physical_hardware": false,
+  "simultaneous_vm_runs": 2,
+  "root_cause_proven": false,
+  "readable_kernel_panic_or_oom_markers_in_guest_log": false,
+  "upstream_ppp_log_sha256": "0816c35c1c89425857e9b68924abe246b3c62f410197b69c7a4b909dfbb531cf",
+  "guest_console_sha256": "739a462c7e60b24f46b9ef1950d79381f2d1fe4ec546acd5ecc284e294e3b040"
+}
