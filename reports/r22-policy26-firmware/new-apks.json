@@ -1,0 +1,45 @@
+{
+  "kmod-hg1-gpon": {
+    "bytes": 183651,
+    "depends": [
+      "gpon-emergency-state",
+      "kernel=6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1"
+    ],
+    "previous_signed_apk_sha256": "a988f15c06d57d6dde2a390bfeaa62462e6b9c525de9d540a1398f472b146555",
+    "selected": "kmod-hg1-gpon-6.18.63-r22.apk",
+    "sha256": "1c096bb74534540a7f434da157b8323ee97405810675c539317d04e41b19420d",
+    "version": "6.18.63-r22"
+  },
+  "luci-app-hg1": {
+    "bytes": 25684,
+    "depends": [
+      "gpon-provision>=1-r19",
+      "libc",
+      "luci-app-firewall",
+      "luci-base",
+      "luci-ledtrig-switch-panel",
+      "luci-mod-network",
+      "luci-mod-system",
+      "luci-proto-ppp",
+      "luci-proto-pppoe-half",
+      "rpcd-mod-ucode",
+      "tenda-hg1-port-policy>=24"
+    ],
+    "previous_signed_apk_sha256": "9155f6f846534b42ac593114fbe4797ac16c5054698963fe4ab3e37ccb11f248",
+    "selected": "luci-app-hg1-41.apk",
+    "sha256": "38d619b5437c4795a439c5b68d4d69d12a62380439d2e6b43e900e74ba9a7465",
+    "version": "41"
+  },
+  "ont-mongoose": {
+    "bytes": 248410,
+    "depends": [
+      "libc",
+      "ubus",
+      "uci"
+    ],
+    "previous_signed_apk_sha256": "b6750eb880ab18c87a9a3dd6c293793dd37905be797b88300446a2878b83d6e9",
+    "selected": "ont-mongoose-2026.11.12-r4.apk",
+    "sha256": "df234bf0fe663f22811306606dab04ee2d8f9f95b66d5398e3bfef55968e7043",
+    "version": "2026.11.12-r4"
+  }
+}

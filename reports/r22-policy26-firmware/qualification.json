@@ -1,0 +1,91 @@
+{
+  "base_files": "1~17e9e83-r3",
+  "full_luci_release": 41,
+  "full_module_elf_sha256": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a",
+  "full_rootfs_growth_bytes_from_r21_policy26": 576,
+  "kernel": {
+    "bytes": 1349757,
+    "sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d"
+  },
+  "kernel_abi": "6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1",
+  "mongoose_release": "2026.11.12-r4",
+  "optical_driver_version": "6.18.63-r22",
+  "physical_candidate_installed_by_this_qualification": false,
+  "physical_optical_dataplane_on_candidate": false,
+  "port_policy": 26,
+  "profiles": {
+    "ethernet-base": {
+      "package_count": 117,
+      "qemu_boots": 2,
+      "rootfs": {
+        "bytes": 3703940,
+        "sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c"
+      },
+      "rootfs_reserve": 359292
+    },
+    "full": {
+      "package_count": 126,
+      "qemu_boots": 2,
+      "rootfs": {
+        "bytes": 4036862,
+        "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+      },
+      "rootfs_reserve": 26370
+    }
+  },
+  "release_artifacts": {
+    "ethernet-base/hg1-ethernet-base-sysupgrade.bin": {
+      "bytes": 5069055,
+      "sha256": "377e35155d0e7cc3259686022dfdfd7cbcf3ff8f1f13356e75532900663013c2"
+    },
+    "ethernet-base/unsigned-rootfs.bin": {
+      "bytes": 3703940,
+      "sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c"
+    },
+    "full/hg1-stock-migration.bin": {
+      "bytes": 7905280,
+      "sha256": "3305a7d49c6d55a3a9839f444bd764d40be287bb4ca78283bc41c7d52c495a8e"
+    },
+    "full/hg1-sysupgrade.bin": {
+      "bytes": 5396735,
+      "sha256": "77422d2b0ebc26cae261fb9808649b27f883d4972a958606fad257c86086c5ca"
+    },
+    "full/unsigned-kernel.bin": {
+      "bytes": 1349757,
+      "sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d"
+    },
+    "full/unsigned-rootfs.bin": {
+      "bytes": 4036862,
+      "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+    },
+    "hg1-matching-apk-feed.tar.gz": {
+      "bytes": 5497929,
+      "sha256": "bedeb64d3d9cdaeb8034fb059622accf684e9bb91b860fbe78fef8f4075a2b3f"
+    },
+    "packages/base-files-1~17e9e83-r3.apk": {
+      "bytes": 85860,
+      "sha256": "d3f3578adfa33430e960be985b7aa97d1250e27615546f86201c2f33d4b881c3"
+    },
+    "packages/kmod-hg1-gpon-6.18.63-r22.apk": {
+      "bytes": 183651,
+      "sha256": "1c096bb74534540a7f434da157b8323ee97405810675c539317d04e41b19420d"
+    },
+    "packages/luci-app-hg1-41.apk": {
+      "bytes": 25684,
+      "sha256": "38d619b5437c4795a439c5b68d4d69d12a62380439d2e6b43e900e74ba9a7465"
+    },
+    "packages/ont-mongoose-2026.11.12-r4.apk": {
+      "bytes": 248410,
+      "sha256": "df234bf0fe663f22811306606dab04ee2d8f9f95b66d5398e3bfef55968e7043"
+    },
+    "packages/tenda-hg1-port-policy-26.apk": {
+      "bytes": 21352,
+      "sha256": "a788882a27339485dc3b52b4fc3eedfcf112afeb3f2f29916259ff25ab0b04ed"
+    }
+  },
+  "reproduced_firmware_manifest_sha256": "02117db8989c36f8cc0772d8791d7a2609682dd721148ccbf341684955270cb0",
+  "same_kernel_as_sealed_r21_policy24": true,
+  "signed_feed_packages": 129,
+  "source": "94904393a3c739eda83cf3d1fc0bfe03d73af5df",
+  "status": "PASS"
+}
