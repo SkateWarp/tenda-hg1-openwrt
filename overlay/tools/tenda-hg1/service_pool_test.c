@@ -221,9 +221,11 @@ static bool gpon_gtc_us_gem_stamp(void *io, const void *layout, u8 f, u16 gem)
     writes++;
     return !hit || fail_mode == 3;
 }
-static int luna_queue_drain(u8 qid)
+static int luna_queue_drain_wait(u8 qid, const char **wait)
 {
     bool hit = fail();
+    if (hit && wait)
+        *wait = "post-submit";
     assert(qid != GPON_OMCC_PHYS_QID);
     drains[qid]++; writes++;
     if (!hit || fail_mode == 2)
@@ -232,6 +234,8 @@ static int luna_queue_drain(u8 qid)
                 queued_pages[f] = 0;
     return hit && fail_mode != 3 ? -ETIMEDOUT : 0;
 }
+
+static int luna_queue_drain(u8 qid) { return luna_queue_drain_wait(qid, NULL); }
 static int pi_sid_page_cnt(u32 flow, u32 *count)
 {
     assert(flow < 64);
@@ -481,6 +485,11 @@ static void warm_identity_stages(unsigned family)
         assert(stage_qos_calls == qos + 1);
         assert(luna_stage_first.phase && !strcmp(luna_stage_first.phase, failures[i].phase));
         assert(luna_stage_first.error == failures[i].error);
+        const char *first_wait = luna_stage_first.wait;
+        if (!strncmp(failures[i].phase, "queue-drain-", 12))
+            assert(first_wait && !strcmp(first_wait, "post-submit"));
+        else
+            assert(!first_wait);
         assert(luna_stage_first.dirty == failures[i].dirty && !luna_stage_first.recovered);
         assert_service(1, 3001);
 
@@ -493,10 +502,12 @@ static void warm_identity_stages(unsigned family)
         assert(onu_sn_set(serial, NULL) == -ENODEV);
         assert(!strcmp(luna_stage_first.phase, failures[i].phase));
         assert(luna_stage_first.error == failures[i].error && !luna_stage_first.recovered);
+        assert(luna_stage_first.wait == first_wait);
         stage_inhibit_error = 0;
         assert(!onu_sn_set(serial, NULL));
         assert(luna_hg1_identity_staged && stage_publications == pubs + 1);
         assert(!luna_data_dirty() && luna_stage_first.recovered);
+        assert(luna_stage_first.wait == first_wait);
         assert(!strcmp(luna_stage_first.phase, failures[i].phase));
         assert(luna_stage_first.error == failures[i].error && luna_stage_first.dirty == failures[i].dirty);
         assert_service(1, 3001);

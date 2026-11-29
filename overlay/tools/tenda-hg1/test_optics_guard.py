@@ -109,6 +109,8 @@ hg1_optical_command() { printf 'optical %s\n' "$1"; }
 
     def test_saved_enabled_preference_preserves_running_optics(self):
         command = r'''
+# The separate network helper normally acknowledges the saved service VID.
+hg1_sync_service_vlan() { return 0; }
 OPTICAL_SETTING=1
 printf '{"running":1}\n' > "$HG1_RUNTIME"
 printf 'saved-config\n' > "$HG1_CONFIG_HASH"

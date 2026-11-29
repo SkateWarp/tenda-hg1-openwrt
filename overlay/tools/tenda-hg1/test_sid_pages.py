@@ -23,7 +23,8 @@ class SidPageTests(unittest.TestCase):
                             'static inline int gpon_ind_go(')),
                 (driver, ('static void pi_sid_page_reset(',
                           'static int pi_sid_page_cnt(',
-                          'static int luna_flow_pages_idle(')),
+                          'static int luna_flow_pages_idle(',
+                          'static int luna_queue_drain_wait(u8 qid, const char **wait)\n{')),
             ):
                 for signature in signatures:
                     start = source.index(signature)

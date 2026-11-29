@@ -1,0 +1,67 @@
+{
+  "release": "6.18.63-r20",
+  "status": "offline-qualified candidate",
+  "baseline_source": "de42f6cb35b354fc9e8eea49209aaf31402857b2",
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "source_reconstruction": {
+    "patches": 4,
+    "files": 436,
+    "removed": 12
+  },
+  "selected_apk": {
+    "bytes": 181329,
+    "sha256": "85e91650813c780e1c0ea1a37a24e6d1b5750939e3fe0dd691c4a856a93b951d",
+    "module_bytes": 397160,
+    "module_sha256": "df2406d635ef88c5fbdd736a3f0d3662fea460a5416ff7cd84a4118c41439a22",
+    "unsigned_bytes": 181217,
+    "unsigned_sha256": "2392729653b23f05851fc785513c42646dcd555145b7fa3af10c55d6443799a2",
+    "version": "6.18.63-r20",
+    "metadata_and_scripts_match_except_version_and_module": true,
+    "signatures_verified": true,
+    "other_payload_files": 4
+  },
+  "independent_repack": {
+    "bytes": 181327,
+    "sha256": "a9c3a68978973862c05f39a429233a1465244b341f1232cbf2a7235a820ea042",
+    "module_bytes": 397160,
+    "module_sha256": "df2406d635ef88c5fbdd736a3f0d3662fea460a5416ff7cd84a4118c41439a22",
+    "unsigned_bytes": 181217,
+    "unsigned_sha256": "2392729653b23f05851fc785513c42646dcd555145b7fa3af10c55d6443799a2",
+    "version": "6.18.63-r20",
+    "metadata_and_scripts_match_except_version_and_module": true,
+    "signatures_verified": true,
+    "other_payload_files": 4
+  },
+  "baseline_apk": {
+    "bytes": 179560,
+    "sha256": "3609f0e868e58694c868323aef92ea41a0e651cd45e5305315a458bf2fe7d212"
+  },
+  "raw_elf_repeatable": true,
+  "vermagic": "6.18.63 MIPS32_R1 32BIT",
+  "imports_match_r19": 170,
+  "unresolved_imports": 0,
+  "gzip_module": {
+    "sha256": "e9d6678aefb11a912c1613decb0c19ce59fc3502667015c0e3378b5dbbca6e23",
+    "bytes": 179549
+  },
+  "tests": {
+    "activation_loss": "passed",
+    "aes_key_lifecycle": "passed",
+    "dis_storage_host": "passed",
+    "gem_encryption": "passed",
+    "kernel_shutdown": "passed",
+    "loss_gate_host": "passed",
+    "loss_gate_mips": "passed",
+    "nic_recovery": "passed",
+    "offload_retire": "passed",
+    "omci_packets": "passed",
+    "optics_guard": "passed",
+    "optics_runtime": "passed",
+    "service_pool": "passed",
+    "sid_pages": "passed",
+    "tx_lifetime": "passed"
+  },
+  "field_trials": 0,
+  "field_timeout_attribution": "open",
+  "signed_package_field_name": "kmod-hg1-gpon-6.18.63-r20.apk"
+}

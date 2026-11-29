@@ -36,6 +36,8 @@ def main():
             if not (rtl / "luna_loss_gate.h").is_file():
                 raise ValueError("The prepared tree lacks the included gate")
             before = '#define HAS_LOSS_GATE 1\n' + include
+            if "luna_admin_drain_watch" in (rtl / "luna_loss_gate.h").read_text():
+                before = "#define HAS_ADMIN_DRAIN_WATCH 1\n" + before
             if "struct luna_gate_failure" in (rtl / "luna_loss_gate.h").read_text():
                 before = "#define HAS_GATE_DIAGNOSTICS 1\n" + before
             if "luna_loss_drop_queued()" in source:
@@ -61,6 +63,8 @@ def main():
             positions = [constructor.index(stage) for stage in stages]
             assert positions == sorted(positions)
             assert "luna_dis_applied(true)" not in constructor
+            if "static bool luna_gtc_upstream_closed(void)" in source:
+                parts.extend(("luna_gtc_upstream_closed", "luna_close_gtc_upstream"))
             parts.extend(("luna_upstream_closed", "luna_close_upstream",
                           "hg1_close_upstream_for_reset"))
         elif args.require_reset_gate:

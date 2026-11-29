@@ -249,6 +249,32 @@ static void interrupt(u32 event)
 	assert(!delta && !unlocked);
 }
 
+#ifdef HAS_ADMIN_DRAIN_WATCH
+static void administrative_loss_interrupt(void)
+{
+	for (unsigned alarm = 0; alarm < 4; alarm++)
+		for (unsigned watched = 0; watched <= 1; watched++) {
+			reset_regs();
+			luna_activation_ready = false;
+			luna_admin_drain_watch = watched;
+			gpon_hold = true;
+			status = alarm == 0 ? 0 : alarm == 3 ? BIT(1) : BIT(0);
+			signal = alarm == 2 ? 0 : SDS_FIB_SDS_SDET;
+			interrupt(status ? status : BIT(0));
+			bool blocked = watched && alarm >= 2;
+			assert(luna_loss_held == blocked && !!(pi & 1) == !blocked);
+			assert(!blocked || (cfg & BIT(14)));
+			status = 0;
+			signal = SDS_FIB_SDS_SDET;
+			luna_loss_poll();
+			luna_loss_release_locked();
+			assert(luna_loss_held == blocked && !!(pi & 1) == !blocked);
+			assert(!writes_low && !pi_reopens);
+		}
+	luna_admin_drain_watch = false;
+}
+#endif
+
 static void irq_before_work(void)
 {
 	reset_regs();
@@ -710,6 +736,10 @@ int main(void)
 	receive_then_authorized_clear();
 	emergency_pin_faults();
 	stale_enable_after_rx_restart();
+#endif
+
+#ifdef HAS_ADMIN_DRAIN_WATCH
+	administrative_loss_interrupt();
 #endif
 	irq_before_work(); /* Signed r5 fails here. No candidate helper is linked in that run. */
 #ifdef HAS_LOSS_GATE

@@ -148,9 +148,12 @@ class OffloadRetirementTests(unittest.TestCase):
                               'int luna_gpon_nic_reset_begin(',
                               'void luna_gpon_nic_reset_abort(',
                               'void luna_gpon_nic_reset_end(',
+                              'static bool luna_gtc_upstream_closed(',
                               'static bool luna_upstream_closed(',
+                              'static void luna_close_gtc_upstream(',
                               'static void luna_close_upstream(',
                               'static int luna_stage_error(',
+                              'static int luna_quiesce_begin_mode_locked(',
                               'static int luna_quiesce_begin_locked(',
                               'static int luna_quiesce_finish_stage(',
                               'static int luna_quiesce_finish_locked(',
@@ -162,8 +165,11 @@ class OffloadRetirementTests(unittest.TestCase):
                 end = gpon.index('\n}\n', start) + 3
                 resets.append(gpon[start:end])
             optical = (ETH / 'luna_hg1_optics.inc').read_text()
-            start = optical.index('static int hg1_optics_stop_locked(')
-            resets.append(optical[start:optical.index('\n}\n', start) + 3])
+            for signature in ('static bool hg1_admin_retire_allowed(',
+                              'static int hg1_optics_stop_mode_locked(',
+                              'static int hg1_optics_stop_locked('):
+                start = optical.index(signature)
+                resets.append(optical[start:optical.index('\n}\n', start) + 3])
             (tmp / 'offload_reset.inc').write_text('\n'.join(resets))
             identity = (GPON / 'gpon_omci_me.h').read_text()
             identity = identity[identity.index('struct omci_identity {'):
