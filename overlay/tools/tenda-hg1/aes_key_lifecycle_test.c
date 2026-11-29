@@ -37,6 +37,7 @@ static int pending_word;
 static unsigned pending_delay, completion_delay;
 static bool delayed_index_wrong, delayed_park_invalid;
 static bool observing_registers, advance_sample_frame;
+static bool luna_hg1, non_echo_key_port;
 #ifndef __mips__
 static unsigned aes_lock_depth, optical_lock_depth;
 static bool proc_sampling, luna_stopping;
@@ -101,6 +102,9 @@ static u32 gpon_rd(u32 off)
     if (off == 0x50c0) return regs[off / 4] | (busy ? 1 : 0) |
         (!tx_budget ? BIT(4) : 0);
     u32 value=regs[off/4];
+    /* The staging latch accepts writes even when the CPU sees unrelated data. */
+    if (off == 0x3024 && non_echo_key_port)
+        return (value & 0xffff0000u) | 0x5aa5u;
     if(off==0x3014 && misread_arm) {misread_arm=false;return value^1;}
     if(advance_sample_frame && off==0x1048)
         regs[off/4]=(value&0xc0000000)|((value+1)&0x3fffffff);
@@ -240,6 +244,7 @@ static void reset(void)
     pending_word=-1;pending_delay=0;
     completion_delay=1000;delayed_index_wrong=delayed_park_invalid=false;
     observing_registers=advance_sample_frame=false;
+    luna_hg1 = non_echo_key_port = false;
 #ifndef __mips__
     aes_lock_depth=optical_lock_depth=0;proc_sampling=luna_stopping=false;
 #endif
@@ -274,6 +279,44 @@ static void wire_key(void)
     CHECK((regs[0x3024 / 4] >> 16) == 0xa5a5);
     CHECK(luna_gpon_data_ready());
 }
+static void hg1_key_port(void)
+{
+    static const int faults[] = { WORD_TIMEOUT, INDEX_WRONG, BANK_WRONG };
+
+    /* Echo checking remains mandatory on the other boards. */
+    reset();
+    non_echo_key_port = true;
+    CHECK(!request() && key_words == 0 && key_messages == 0);
+    CHECK(onu.key_pending && !onu.key_staged && !luna_gpon_data_ready());
+    CHECK(luna_aes_faults & LUNA_AES_LOAD_FAULT);
+
+    reset();
+    luna_hg1 = non_echo_key_port = true;
+    CHECK(request() == 6 && key_words == 8 && !luna_aes_faults);
+    wire_key();
+
+    /* The ONU must finish all eight indexed writes before publishing either
+     * fragment. On retry it completes the same generation and reports it. */
+    for (unsigned fault = 0; fault < ARRAY_SIZE(faults); fault++) {
+        for (int word = 0; word < 8; word++) {
+            reset();
+            luna_hg1 = non_echo_key_port = true;
+            fault_enabled = 1;
+            fault_kind = faults[fault];
+            bad_word = word;
+            CHECK(!request() && key_messages == 0 && onu.key_report_pos == 0);
+            CHECK(onu.key_pending && !onu.key_staged && !luna_gpon_data_ready());
+            CHECK(luna_aes_faults & LUNA_AES_LOAD_FAULT);
+            CHECK(key_words == (fault_kind == BANK_WRONG ? 0u : (unsigned)word + 1));
+            fault_enabled = 0;
+            CHECK(gpon_ploam_poll_keys(&onu) == 6 && rng_calls == 1);
+            wire_key();
+            if (fault_kind == BANK_WRONG)
+                break; /* The bank role is checked once before the first word. */
+        }
+    }
+}
+
 static void generations(void)
 {
     /* Index wraps are valid. The same frame belongs to a new generation and
@@ -790,6 +833,7 @@ static void recovery_supersession(void)
 
 int main(void)
 {
+    hg1_key_port();
     recovery_supersession();uncertain_bank_recovery();distinct_schedules();
     same_generation_recovery();
     independent_gate();

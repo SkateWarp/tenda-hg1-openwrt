@@ -138,7 +138,10 @@ static int gpon_aes_stage_key(const u8 *key)
 
 		/* The stock SDK writes the low sixteen bits, preserving the rest. */
 		gpon_field(0x3024, 15, 0, word);
-		if ((gpon_rd(0x3024) & 0xffff) != word)
+		/* On the HG1 the data port does not echo the value written.
+		 * The indexed command below reports completion for each word.
+		 */
+		if (!luna_hg1 && (gpon_rd(0x3024) & 0xffff) != word)
 			return -EIO;
 		gpon_wr(0x3020, idx);
 		gpon_wr(0x3020, idx | BIT(15));
