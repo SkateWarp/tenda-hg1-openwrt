@@ -1,0 +1,39 @@
+{
+  "mode": "Linux raw tty, alternating blocks checked in both directions",
+  "physical": {
+    "matched_blocks": 64,
+    "bytes_each_direction": 65536,
+    "block_size": 1024,
+    "sha256": "1fcd95a59018e685856bcef218ffa112e5421369898f438bdbd253121ee0edb4",
+    "elapsed_seconds": 14.887,
+    "probe_elf_sha256": "88bfb5ff9341fc01d646289f1a355f7d9afd4ee86cf42a6712098c4d493e527b"
+  },
+  "host_pty": {
+    "complete": {
+      "matched_blocks": 64,
+      "bytes_each_direction": 65536,
+      "block_size": 1024,
+      "sha256": "1fcd95a59018e685856bcef218ffa112e5421369898f438bdbd253121ee0edb4",
+      "elapsed_seconds": 0.013
+    },
+    "deliberate_mismatch": {
+      "matched_blocks": 3,
+      "bytes_each_direction": 3072,
+      "block_size": 1024,
+      "sha256": null,
+      "elapsed_seconds": 0.001
+    }
+  },
+  "fixture": {
+    "bytes_per_block": 1024,
+    "blocks": 64,
+    "distinct_octets_in_every_block": 256,
+    "control_byte_tail_hex": "000d0affff11131a0418",
+    "probe_source_sha256": "9db5badb7eefe35fd5680da08db2c28e03fffbd4e9d690ac14ce5f81cd426768"
+  },
+  "independent_pty_replay": {
+    "clean_blocks": 64,
+    "matches_before_bad_fourth_return": 3,
+    "tty_restored_after_both": true
+  }
+}
