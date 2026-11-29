@@ -1296,10 +1296,10 @@
       "sha256": "70470e84901523d7b3e2787f44701fb774ff355dfb22deb470ccb4a5ddc4642e"
     },
     {
-      "bytes": 3419,
+      "bytes": 3526,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts",
-      "sha256": "2b85a780246759faf8fd184f5f1124341f8d5ca95870c954c123e2556195c50a",
+      "sha256": "413279e95f03a358c6f48f899e3bed740fbee74624e2f582d62fd117b9a2752f",
       "source": "overlay/target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts"
     },
     {
@@ -1469,6 +1469,13 @@
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
       "sha256": "19c7585cc093ee4d3f163a125dc33e2be0d2c23acaa024ef7923c67012f00777"
+    },
+    {
+      "bytes": 19569,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c",
+      "sha256": "21092485e6a6eda1388806ae01c428cec60d39d20e0472f12409474b6c0eec76"
     },
     {
       "bytes": 50768,
@@ -3107,9 +3114,9 @@
       ]
     },
     {
-      "bytes": 428917,
+      "bytes": 430408,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "0a6b79c193006246a7dbacf66a96924f629cd8b87ee03f00aca979427c391316",
+      "sha256": "ac149d7f24d86c2294b7e0e732f8029445654295025ddff4c5ae5cbba384acde",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile",
@@ -3136,6 +3143,7 @@
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_regs.h",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_flow.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",

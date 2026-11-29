@@ -3906,6 +3906,40 @@ index fc5386e81ebb233a3bdad06113c28ec05fa4a789..fb9d567ba274005e22b67bc32d65750f
  			       luna_eth_uni_admin_set);
  	if (ret)
  		return ret;
+diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c
+index f0d44c06cb7151e139e4f734a2d9f0242970a229..5145331ae996b1f524ce8acbcc481929c9e112a8 100644
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_mib.c
+@@ -11,6 +11,7 @@
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+ #include <linux/netdevice.h>
++#include <linux/property.h>
+ #include <linux/string.h>
+ 
+ #include "luna_eth_regs.h"
+@@ -532,6 +533,7 @@ int luna_mib_attach(struct net_device *ndev, void __iomem *sw,
+ 	struct luna_mib_state *s = &luna_mib;
+ 	const struct ethtool_ops *previous_ops;
+ 	unsigned int i;
++	u32 port;
+ 	int ret;
+ 
+ 	if (!ndev || !ndev->dev.parent || !sw || !map || !map->n_mib_ports ||
+@@ -550,6 +552,13 @@ int luna_mib_attach(struct net_device *ndev, void __iomem *sw,
+ 	s->sw = sw;
+ 	s->map = map;
+ 	s->phy = phy;
++	/* Set the socket shown at attach; ethtool phyad can select another. */
++	if (!device_property_read_u32(ndev->dev.parent, "realtek,default-copper-port", &port)) {
++		if (port < map->n_copper)
++			s->port = port;
++		else
++			netdev_warn(ndev, "default copper port %u is out of range\n", port);
++	}
+ 	for (i = 0; i < map->n_copper; i++)
+ 		luna_link_default(&s->mode[i]);
+ 	/* Attach before netdev registration: devres detaches after ndo_stop. */
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_regs.h b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_regs.h
 index bd15aab3d9855a2efe8609e04c3fc03f07f08d0d..2c2ab5232d63e726d35292172733b1e004619c33 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth_regs.h
