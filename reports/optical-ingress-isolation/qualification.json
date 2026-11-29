@@ -1,0 +1,54 @@
+{
+  "scope": "Locally generated fixtures only. No hardware observations.",
+  "unit_test_groups": 6,
+  "cli_cases": {
+    "matched-matrix": {
+      "exit": 0,
+      "status": "observed",
+      "scope": "generated-fixture",
+      "reason": "Both excluded slots trapped without a translation indication between successful routed controls",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "aaf45c387f8f81958dee7066942dfcc4656ffb852ae5f57f1f01056c7a3b5a1a"
+    },
+    "foreign-translated": {
+      "exit": 1,
+      "status": "counterexample",
+      "scope": "generated-fixture",
+      "reason": "Excluded service translated or reached the copper port: guarded/foreign",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "d2f9f59901ce86d83844526602476b9dd1884eb555e99b7d11fda74f9ceedb6d"
+    },
+    "cpu-only": {
+      "exit": 2,
+      "status": "inconclusive",
+      "scope": "generated-fixture",
+      "reason": "guarded/foreign: missing switch observations",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "a5d03b98a02c3f69237425a728683d5d45553689bed66510aa7797dff36f5519"
+    },
+    "late-sample": {
+      "exit": 2,
+      "status": "inconclusive",
+      "scope": "generated-fixture",
+      "reason": "guarded/unassigned: observations belong to different captures",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "25c54fba3a79e85172dd43c567409e27a9c5987b1bf34a97dcf3b430ff918320"
+    },
+    "unassigned-no-trap": {
+      "exit": 2,
+      "status": "inconclusive",
+      "scope": "generated-fixture",
+      "reason": "guarded/unassigned: absent translation lacks the expected ingress trap evidence",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "8d493702e2b22879acbfba8dbf237c0533eeac5b01e960d1b2ba5fb39e0fe880"
+    },
+    "absent-final-control": {
+      "exit": 2,
+      "status": "inconclusive",
+      "scope": "generated-fixture",
+      "reason": "Missing, reordered or unbracketed control",
+      "physical_gpon_ingress_qualified": false,
+      "input_sha256": "b410c2c4473de6538741eb9f5a724f3fab2b971cfc5b6a8789e8c35f7d1b27d5"
+    }
+  }
+}
