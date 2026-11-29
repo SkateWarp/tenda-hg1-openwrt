@@ -1,0 +1,155 @@
+{
+  "baseline": "342d0d946ad953d739a1c92d087e87bce382e688",
+  "package": {
+    "candidate": {
+      "apk": "kmod-hg1-gpon-6.18.63-r22.apk",
+      "apk_bytes": 183651,
+      "apk_sha256": "1c096bb74534540a7f434da157b8323ee97405810675c539317d04e41b19420d",
+      "module_bytes": 402348,
+      "module_sha256": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a",
+      "kernel_dependency": "6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1"
+    },
+    "matched_r21_control_module_sha256": "537262cf64b7e5664d975f8410ad762e8919b64b482b926b0f7d2a32d53243f1",
+    "two_fresh_kbuild_modules_match": true,
+    "equal_undefined_symbol_count": 177,
+    "native_apk_verified": true,
+    "offline_upgrade": {
+      "rootfs_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+      "packages": 126,
+      "changed_packages": [
+        "kmod-hg1-gpon"
+      ],
+      "installed_file_sha256": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a",
+      "scripts_executed": false
+    }
+  },
+  "fixtures": [
+    {
+      "case": "control",
+      "cycles": 20,
+      "fast": 300,
+      "poll_ns": 121200000,
+      "max_gap_ns": 10100000,
+      "deferred": 0,
+      "errno": 0
+    },
+    {
+      "case": "late TX settle",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8110100000,
+      "max_gap_ns": 8110100000,
+      "deferred": 1,
+      "errno": 0
+    },
+    {
+      "case": "slow successful reads",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 500000000,
+      "max_gap_ns": 500000000,
+      "deferred": 1,
+      "errno": 0
+    },
+    {
+      "case": "finish deadline",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8510100000,
+      "max_gap_ns": 8510100000,
+      "deferred": 0,
+      "errno": -110
+    },
+    {
+      "case": "restoration readback",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8110100000,
+      "max_gap_ns": 8110100000,
+      "deferred": 0,
+      "errno": -5
+    },
+    {
+      "case": "bus timeout",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8110100000,
+      "max_gap_ns": 8110100000,
+      "deferred": 0,
+      "errno": -110
+    },
+    {
+      "case": "shutdown during settle",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8110100000,
+      "max_gap_ns": 0,
+      "deferred": 0,
+      "errno": -108
+    },
+    {
+      "case": "partial publication",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8201000000,
+      "max_gap_ns": 8100000000,
+      "deferred": 0,
+      "errno": -110
+    },
+    {
+      "case": "vendor control sequence",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8110100000,
+      "max_gap_ns": 8110100000,
+      "deferred": 0,
+      "errno": -110
+    },
+    {
+      "case": "late supply settle",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 8121200000,
+      "max_gap_ns": 8010100000,
+      "deferred": 1,
+      "errno": 0
+    },
+    {
+      "case": "accumulated short delays",
+      "cycles": 19,
+      "fast": 300,
+      "poll_ns": 7021000000,
+      "max_gap_ns": 40000000,
+      "deferred": 1,
+      "errno": 0
+    }
+  ],
+  "runtime": {
+    "native_asan_ubsan": true,
+    "big_endian_mips": true,
+    "io_injections": 4199,
+    "modeled_recovery_scenarios": 4284,
+    "bounded_finish_checks": 64,
+    "safety_checks": [
+      "shutdown",
+      "durable disable",
+      "loss fault",
+      "strict initialization",
+      "deadline and count exhaustion",
+      "failed restoration",
+      "partial publication",
+      "vendor control sequence"
+    ]
+  },
+  "calibration_reference_passed": true,
+  "synthetic_backend_passed": true,
+  "synthetic_backend_faults": 3848,
+  "external_review": {
+    "provider": "opencode-go",
+    "model": "glm-5.3",
+    "variant": "max",
+    "final_event": "stop",
+    "scope": "Sanitized algorithm review only. No project sources, live settings, subscriber identifiers or keys."
+  },
+  "physical_candidate_tested": false
+}

@@ -121,7 +121,18 @@ static enum recovery_fault {
 static struct { bool hold; } luna_ploam_cfg_live;
 static unsigned capture[66],capture_writes,omci_publications;
 static u64 ktime_get_ns(void) { return bus.elapsed*1000; }
+/* Isolated mock boundaries; elapsed time can advance with no I2C errno. */
+static unsigned inject_wakeup, inject_read, injected_wakes, injected_reads;
+enum ddmi_injection { DDMI_NO_FAULT, DDMI_REF_STUCK, DDMI_BUS_TIMEOUT, DDMI_PUBLISH_GAP, DDMI_SHUTDOWN, DDMI_SUPPLY_GAP };
+static enum ddmi_injection ddmi_injection;
 static void usleep_range(unsigned low,unsigned high) {
+ if (inject_wakeup && low == 10000) {
+  bus.elapsed+=inject_wakeup;
+  inject_wakeup=0;
+  injected_wakes++;
+  if (ddmi_injection==DDMI_SHUTDOWN) luna_stopping=true;
+ }
+
  trace('D',low,high);
  if (!disable_level && gate_last_busy) {
   assert(low==10000 && high==10200);
@@ -136,8 +147,15 @@ static void usleep_range(unsigned low,unsigned high) {
 }
 static int bosa_read_reg(unsigned reg) {
  u8 v; int r=memory_read(&bus,reg,&v);
+ if (inject_read) {
+  bus.elapsed+=inject_read;
+  jiffies=(unsigned long)(bus.elapsed/1000);
+  injected_reads++;
+ }
  account_rx_bus_delay();
  if (r) return injected_error;
+ if (injected_wakes && ddmi_injection==DDMI_REF_STUCK && reg==0x24a) v &= ~2u;
+ if (injected_wakes && ddmi_injection==DDMI_BUS_TIMEOUT) return -ETIMEDOUT;
  if (rx_bus_delay_us && reg >= 0x30e && reg <= 0x310) {
   unsigned select = bus.registers[0x212] & ~8u;
   unsigned code = select == 0x82 ? 0x21000 : select == 0xc2 ? 0x23000 : 0x25000;
@@ -204,6 +222,12 @@ static int bosa_i2c_read_hg1_temperature(unsigned reg)
 #endif
 
 static int bosa_write_reg(unsigned reg,u8 value) {
+ if (ddmi_injection==DDMI_SUPPLY_GAP && reg==0x225) inject_wakeup=8000000;
+ if (ddmi_injection==DDMI_PUBLISH_GAP && reg>=0x160 && reg<0x16a) {
+  bus.elapsed+=8100000;
+  jiffies=(unsigned long)(bus.elapsed/1000);
+  ddmi_injection=DDMI_NO_FAULT;
+ }
  account_rx_bus_delay();
  trace('W',reg,value);
  if (!disable_level) {
@@ -1156,6 +1180,122 @@ static void dis_cold_recovery(void)
  assert(luna_dis_inhibit && luna_dis_pin_pending && disable_level && !power_level);
  assert(!activation_calls && !tx_process && !tx_gate);
 }
+#ifdef HG1_TEST_DDMI_GUARD
+static void ddmi_finish_limits(void)
+{
+	struct hg1_ddmi_guard guard = { .late = hg1_optics_ddmi_late, .unit = HG1_DDMI_ADC };
+
+	reset(0);
+	hg1_opt.ddmi_polling = true;
+	hg1_opt.sequence.ddmi_guard = &guard;
+	bus.elapsed = 8000001;
+	hg1_opt.deadline = 8000000000ULL;
+	hg1_opt.ddmi_last_check_ns = ktime_get_ns();
+	for (unsigned n = 0; n < HG1_DDMI_FINISH_CHECKS; n++)
+		assert(!hg1_optics_budget());
+	assert(hg1_optics_budget() == -ETIMEDOUT);
+	assert(hg1_opt.timeout_source == HG1_TIMEOUT_OPERATION);
+	hg1_opt.ddmi_finish_checks = 0;
+	luna_dis_inhibit = true;
+	assert(hg1_optics_budget() == -ETIMEDOUT);
+	luna_dis_inhibit = false;
+	luna_loss_fault = true;
+	assert(hg1_optics_budget() == -ETIMEDOUT);
+	luna_loss_fault = false;
+	hg1_opt.initial_power_deadline = ktime_get_ns() + NSEC_PER_MSEC;
+	assert(hg1_optics_budget() == -ETIMEDOUT);
+	hg1_opt.initial_power_deadline = 0;
+	hg1_opt.ddmi_polling = false;
+	assert(hg1_optics_budget() == -ETIMEDOUT);
+	hg1_opt.sequence.ddmi_guard = NULL;
+}
+
+static void post_soak_wall_time(void)
+{
+	const struct {
+		const char *name;
+		unsigned sleep_us, read_us;
+		enum ddmi_injection fault;
+		bool vendor_patch, defer;
+		int error;
+		enum hg1_optics_timeout_source source;
+	} cases[] = {
+		{ "control" },
+		{ "late TX settle", 8100000, 0, DDMI_NO_FAULT, false, true },
+		{ "slow successful reads", 0, 500000, DDMI_NO_FAULT, false, true },
+		{ "finish deadline", 8500000, 0, DDMI_NO_FAULT, false, false,
+		  -ETIMEDOUT, HG1_TIMEOUT_OPERATION },
+		{ "restoration readback", 8100000, 0, DDMI_REF_STUCK, false, false, -EIO },
+		{ "bus timeout", 8100000, 0, DDMI_BUS_TIMEOUT, false, false,
+		  -ETIMEDOUT, HG1_TIMEOUT_I2C_READ },
+		{ "shutdown during settle", 8100000, 0, DDMI_SHUTDOWN, false, false, -ESHUTDOWN },
+		{ "partial publication", 0, 0, DDMI_PUBLISH_GAP, false, false,
+		  -ETIMEDOUT, HG1_TIMEOUT_OPERATION },
+		{ "vendor control sequence", 8100000, 0, DDMI_NO_FAULT, true, false,
+		  -ETIMEDOUT, HG1_TIMEOUT_OPERATION },
+		{ "late supply settle", 0, 0, DDMI_SUPPLY_GAP, false, true },
+		{ "accumulated short delays", 0, 40000, DDMI_NO_FAULT, false, true },
+	};
+
+	for (unsigned i = 0; i < ARRAY_SIZE(cases); i++) {
+		unsigned long sampled[HG1_OPTICS_CHANNELS];
+		reset(0);
+		ddmi_injection = DDMI_NO_FAULT;
+		inject_wakeup = inject_read = injected_wakes = injected_reads = 0;
+		hg1_ddmi_fast_reads = true;
+		hg1_ddmi_i2c_khz = 1008;
+		assert(!hg1_optics_start_locked());
+		bus.registers[0x383] = bus.registers[0x25e] = 0; /* No optical signal. */
+		for (unsigned cycle = 1; cycle <= 19; cycle++) {
+			assert(hg1_optics_service_locked() && hg1_opt.ddm_cycles == cycle);
+			bus.elapsed += 4000000;
+			jiffies = (unsigned long)(bus.elapsed / 1000);
+		}
+		assert(hg1_opt.ddmi_fast_reads == 300 && hg1_opt.sequence.ddmi_phase == 1);
+		memcpy(sampled, hg1_opt.sampled, sizeof(sampled));
+		hg1_opt.next_event = hg1_opt.next_bandwidth = hg1_opt.next_fsu = jiffies + 20000;
+		hg1_opt.parameters[1500] = cases[i].vendor_patch;
+		inject_wakeup = cases[i].sleep_us;
+		inject_read = cases[i].read_us;
+		ddmi_injection = cases[i].fault;
+
+		bool healthy = hg1_optics_service_locked();
+#ifndef HG1_RUNTIME_MIPS
+		printf("DDMI [%s] cycles=%u fast=%llu poll_ns=%llu max_gap_ns=%llu deferred=%u errno=%d\n",
+		       cases[i].name, hg1_opt.ddm_cycles, (unsigned long long)hg1_opt.ddmi_fast_reads,
+		       (unsigned long long)hg1_opt.ddmi_poll_ns, (unsigned long long)hg1_opt.ddmi_max_gap_ns,
+		       hg1_opt.ddmi_deferred, hg1_opt.error);
+#endif
+		assert(!hg1_ddmi_fast_failed && !hg1_opt.sequence.ddmi_guard && !hg1_opt.ddmi_polling);
+		assert(hg1_opt.error == cases[i].error && hg1_opt.timeout_source == cases[i].source);
+		if (cases[i].error) {
+			assert(!healthy && !hg1_opt.running && !hg1_opt.ddmi_deferred && power_level && disable_level);
+			continue;
+		}
+		assert(healthy && hg1_opt.running && !hg1_opt.sequence.error && !hg1_opt.map.error);
+		assert(!hg1_recovery.pending && !hg1_recovery.attempts);
+		if (!cases[i].defer) {
+			assert(hg1_opt.ddm_cycles == 20 && !hg1_opt.ddmi_deferred);
+			continue;
+		}
+		assert(hg1_opt.ddm_cycles == 19 && hg1_opt.ddmi_deferred == 1 && !hg1_opt.ddmi.active);
+		assert(hg1_opt.ddmi_last_deferred_ns == hg1_opt.ddmi_poll_ns && hg1_opt.sequence.ddmi_phase == 1);
+		assert(!memcmp(sampled, hg1_opt.sampled, sizeof(sampled)));
+		if (injected_wakes)
+			assert(!(bus.registers[0x212] & 8) && (bus.registers[0x24a] & 2));
+		if (cases[i].read_us == 500000)
+			assert(injected_reads == 1);
+		if (cases[i].read_us == 40000)
+			assert(injected_reads > 1 && hg1_opt.ddmi_max_gap_ns < HG1_DDMI_LATE_GAP_NS);
+		inject_wakeup = inject_read = 0;
+		ddmi_injection = DDMI_NO_FAULT;
+		assert(hg1_optics_service_locked() && hg1_opt.ddm_cycles == 19);
+		bus.elapsed += 4000000;
+		jiffies = (unsigned long)(bus.elapsed / 1000);
+		assert(hg1_optics_service_locked() && hg1_opt.ddm_cycles == 20 && !hg1_opt.sequence.ddmi_phase);
+	}
+}
+#endif
 int main(void) {
 #ifdef HG1_TEST_DDMI_RATES
  assert(hg1_ddmi_clock_khz() == 1008);
@@ -1163,6 +1303,11 @@ int main(void) {
 #ifdef HG1_OPTICS_TRACE_ONLY
  reset(0);assert(!hg1_optics_start_locked());return 0;
 #else
+#ifdef HG1_TEST_DDMI_GUARD
+ ddmi_finish_limits();
+ post_soak_wall_time();
+ ddmi_injection=DDMI_NO_FAULT; inject_wakeup=inject_read=injected_wakes=injected_reads=0;
+#endif
  unsigned cold_calls,service_calls,faults=0;
  dis_cold_recovery();
  reset(0);assert(!hg1_optics_start_locked());cold_calls=bus.calls;

@@ -16,6 +16,14 @@ static void hg1_optics_recovery_started_locked(void);
 
 #define HG1_DDMI_RX_PER_POLL 4
 #define HG1_DDMI_WINDOW_MS 20000
+/* A half-second gap is already far beyond the longest DDMI settle request
+ * (10 ms). Stop admitting new measurements at the next clean boundary.
+ * Only an in-flight passive read or unpatched ADC unit may finish after
+ * the normal deadline. Both caps are absolute for the entire owner poll. */
+#define HG1_DDMI_LATE_GAP_NS (500ULL * NSEC_PER_MSEC)
+#define HG1_DDMI_ADMISSION_NS (1000ULL * NSEC_PER_MSEC)
+#define HG1_DDMI_FINISH_NS (250ULL * NSEC_PER_MSEC)
+#define HG1_DDMI_FINISH_CHECKS 64
 
 static bool hg1_ddmi_fast_reads = true;
 module_param(hg1_ddmi_fast_reads, bool, 0644);
@@ -71,7 +79,9 @@ static struct {
 	unsigned long next_fsu, next_ddm, next_event, next_bandwidth, o5_since;
 	u64 deadline;
 	u64 ddmi_temperature_ns, ddmi_temperature_reads, ddmi_fast_reads;
-	u64 ddmi_poll_ns;
+	u64 ddmi_poll_ns, ddmi_last_check_ns, ddmi_max_gap_ns, ddmi_last_deferred_ns;
+	u32 ddmi_deferred;
+	unsigned int ddmi_finish_checks;
 	bool attempted, running, ddmi_polling;
 	int error, retry_error;
 	u64 initial_power_deadline;
@@ -160,6 +170,14 @@ static void hg1_optics_report_timeout(const char *stage, int error)
 		       stage, source);
 }
 
+static bool hg1_optics_ddmi_late(void)
+{
+	u64 now = ktime_get_ns();
+
+	return hg1_opt.ddmi_max_gap_ns >= HG1_DDMI_LATE_GAP_NS ||
+	       now >= hg1_opt.deadline || hg1_opt.deadline - now <= HG1_DDMI_ADMISSION_NS;
+}
+
 static int hg1_optics_budget(void)
 {
 	u64 now = ktime_get_ns();
@@ -169,8 +187,25 @@ static int hg1_optics_budget(void)
 	lockdep_assert_held(&bosa_lock);
 	if (luna_stopping)
 		return -ESHUTDOWN;
-	if (now >= hg1_opt.deadline)
-		return hg1_optics_timeout(HG1_TIMEOUT_OPERATION, 0);
+	if (hg1_opt.ddmi_polling) {
+		u64 gap = now - hg1_opt.ddmi_last_check_ns;
+
+		if (gap > hg1_opt.ddmi_max_gap_ns)
+			hg1_opt.ddmi_max_gap_ns = gap;
+		hg1_opt.ddmi_last_check_ns = now;
+	}
+	if (now >= hg1_opt.deadline) {
+		struct hg1_ddmi_guard *guard = hg1_opt.sequence.ddmi_guard;
+
+		if (!hg1_opt.ddmi_polling || !guard || guard->unit == HG1_DDMI_STRICT ||
+		    deadline || READ_ONCE(luna_loss_fault) || READ_ONCE(luna_dis_inhibit) ||
+		    READ_ONCE(luna_dis_pin_pending) ||
+		    READ_ONCE(luna_nic_reset_pending) ||
+		    now - hg1_opt.deadline >= HG1_DDMI_FINISH_NS ||
+		    hg1_opt.ddmi_finish_checks >= HG1_DDMI_FINISH_CHECKS)
+			return hg1_optics_timeout(HG1_TIMEOUT_OPERATION, 0);
+		hg1_opt.ddmi_finish_checks++;
+	}
 	if (!deadline)
 		return 0;
 	if (now >= deadline)
@@ -748,6 +783,7 @@ static bool hg1_optics_service_locked(void)
 	/* Stock starts its DDMI worker while FSU is still pending. The cycle
 	 * keeps its own busy/ERC checks; a sample does not complete FSU. */
 	if (time_after_eq(jiffies, hg1_opt.next_ddm)) {
+		struct hg1_ddmi_guard guard = { .late = hg1_optics_ddmi_late };
 		u64 started;
 
 		/* Keep the existing per-poll deadline. A full RX measurement
@@ -760,17 +796,27 @@ static bool hg1_optics_service_locked(void)
 		stage = "runtime supervision (DDMI)";
 		hg1_opt.ddmi_polling = true;
 		started = ktime_get_ns();
+		hg1_opt.ddmi_last_check_ns = started;
+		hg1_opt.ddmi_max_gap_ns = 0;
+		hg1_opt.ddmi_finish_checks = 0;
+		hg1_opt.sequence.ddmi_guard = &guard;
 		ret = hg1_seq_ddmi_step(&hg1_opt.sequence, hg1_opt.parameters,
 					sizeof(hg1_opt.parameters), &hg1_opt.ddmi,
 					HG1_DDMI_RX_PER_POLL, &sample);
+		hg1_opt.sequence.ddmi_guard = NULL;
 		hg1_opt.ddmi_polling = false;
 		hg1_opt.ddmi_poll_ns = ktime_get_ns() - started;
 		if (hg1_opt.sequence.error) {
 			ret = hg1_opt.sequence.error;
 			goto fail;
 		}
-		if (ret && ret != -EAGAIN && ret != -EINPROGRESS)
+		if (ret == -ESTALE) {
+			memset(&hg1_opt.ddmi, 0, sizeof(hg1_opt.ddmi));
+			hg1_opt.ddmi_last_deferred_ns = hg1_opt.ddmi_poll_ns;
+			hg1_opt.ddmi_deferred++;
+		} else if (ret && ret != -EAGAIN && ret != -EINPROGRESS) {
 			goto fail;
+		}
 		if (!ret && time_before(jiffies, hg1_opt.ddmi_expires))
 			hg1_optics_cache(&sample);
 		if (ret != -EINPROGRESS)
@@ -817,10 +863,11 @@ static int hg1_optics_show(struct seq_file *s, void *unused)
 	}
 	seq_printf(s, "],\"ddmi_i2c\":{\"fast_enabled\":%u,\"fast_failed\":%u,"
 		   "\"profile_khz\":%u,\"temperature_reads\":%llu,\"fast_reads\":%llu,"
-		   "\"temperature_ns\":%llu,\"poll_ns\":%llu},",
+		   "\"temperature_ns\":%llu,\"poll_ns\":%llu,\"max_gap_ns\":%llu,\"deferred\":%u,\"last_deferred_ns\":%llu},",
 		   clock != 50, hg1_ddmi_fast_failed, clock, hg1_opt.ddmi_temperature_reads,
 		   hg1_opt.ddmi_fast_reads, hg1_opt.ddmi_temperature_ns,
-		   hg1_opt.ddmi_poll_ns);
+		   hg1_opt.ddmi_poll_ns, hg1_opt.ddmi_max_gap_ns, hg1_opt.ddmi_deferred,
+		   hg1_opt.ddmi_last_deferred_ns);
 	hg1_optics_recovery_show_locked(s);
 	seq_puts(s, "}\n");
 	mutex_unlock(&bosa_lock);

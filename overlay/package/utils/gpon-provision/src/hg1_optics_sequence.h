@@ -31,6 +31,18 @@ struct hg1_seq_startup_fault {
  * permanently poisons this attempt.
  * Neither rearming nor recovery by replay is provided here.
  */
+/* Only runtime DDMI supplies a guard. Other hardware users keep strict deadlines. */
+enum hg1_ddmi_unit {
+	HG1_DDMI_STRICT,
+	HG1_DDMI_PASSIVE,
+	HG1_DDMI_ADC,
+};
+
+struct hg1_ddmi_guard {
+	bool (*late)(void);
+	enum hg1_ddmi_unit unit;
+};
+
 struct hg1_seq_startup {
 	struct hg1_optics_map *map;
 	/* Optional board check after reset settling, before the parameter table. */
@@ -52,6 +64,9 @@ struct hg1_seq_startup {
 	u8 fsu_interval_stock_ticks; /* Valid after post-cold setup; not milliseconds. */
 	u8 ddmi_phase; /* Initially zero; alternates only after a complete cycle. */
 	struct hg1_seq_startup_fault fault; /* Valid only when fault_sampled is set. */
+#if defined(__KERNEL__) || defined(HG1_TEST_DDMI_GUARD)
+	struct hg1_ddmi_guard *ddmi_guard;
+#endif
 };
 
 /* Only the implemented startup phases are validated by this helper. */
