@@ -1,15 +1,32 @@
 diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 --- a/package/base-files/Makefile
 +++ b/package/base-files/Makefile
-@@ -46,7 +46,7 @@
+@@ -14,6 +14,7 @@
+ PKG_NAME:=base-files
+ PKG_FLAGS:=nonshared
+ PKG_RELEASE:=$(COMMITCOUNT)
++HG1_PROFILE:=$(filter y,$(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1) $(CONFIG_TARGET_realtek_luna_taroko_DEVICE_tenda_hg1))
+ 
+ PKG_FILE_DEPENDS:=$(PLATFORM_DIR)/ $(GENERIC_PLATFORM_DIR)/base-files/
+ PKG_BUILD_DEPENDS:=usign/host ucert/host
+@@ -46,7 +47,7 @@
  	+SELINUX:busybox-selinux +!SELINUX:busybox
    TITLE:=Base filesystem for OpenWrt
    URL:=https://openwrt.org/
 -  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))
-+  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))$(if $(filter y,$(CONFIG_TARGET_DEVICE_realtek_luna_taroko_DEVICE_tenda_hg1) $(CONFIG_TARGET_realtek_luna_taroko_DEVICE_tenda_hg1)),-r2)
++  VERSION:=$(PKG_RELEASE)~$(lastword $(subst -, ,$(REVISION)))$(if $(HG1_PROFILE),-r3)
  endef
  
  define Package/base-files/conffiles
+@@ -232,6 +233,8 @@
+ 
+ 	$(call ImageConfigOptions,$(1))
+ 	$(call Package/base-files/install-target,$(1))
++	# On the HG1 /rom is the mounted read-only lower filesystem during package upgrades.
++	$(if $(HG1_PROFILE),$(RM) $(1)/rom/note)
+ 	for conffile in $(1)/etc/config/*; do \
+ 		if [ -f "$$$$conffile" ]; then \
+ 			grep "$$$${conffile##$(1)}" $(1)/CONTROL/conffiles || \
 diff --git a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
 --- a/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
 +++ b/target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr
