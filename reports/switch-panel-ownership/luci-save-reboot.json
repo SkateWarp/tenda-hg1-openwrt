@@ -1,0 +1,128 @@
+{
+  "status": "PASS",
+  "firmware_rootfs": {
+    "bytes": 3702084,
+    "sha256": "642f8d1deb80774fde2a9e82c2c0941a2c1ecc83aec28b2406701b4d0417f709"
+  },
+  "control_kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "vm": "QEMU Malta 4Kc, 32 MiB RAM (28 MiB visible to Linux), read-only SquashFS and VirtIO Ethernet",
+  "initial_jffs2": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "integration_source": "8597a167712863968fe5387ec3af472ba785135d",
+  "led_driver_source": "ec5a53afe2a4eebba5d072ff7721116694e36e28",
+  "luci_source": "326145c2399c4c07db47ea4dda41f763621ec016",
+  "software": {
+    "standalone_ui": "luci-ledtrig-switch-panel-1",
+    "optional_luci_app_installed": false,
+    "optical_module_installed": false
+  },
+  "physical_switch_emulated": false,
+  "led_fixture": "Synthetic /sys/class/leds with LAN, power, PON and LOS. The normal luci.getLEDs RPC and all LuCI code ran in the IPv4-isolated guest.",
+  "http": {
+    "first_page": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 2914,
+      "login_form": true,
+      "title": "OpenWrt | LED Configuration"
+    },
+    "login_redirect": 302,
+    "authenticated_page": 200,
+    "luci_trigger_plugins_http_200": [
+      "switch-link",
+      "gpon-registration",
+      "gpon-loss"
+    ]
+  },
+  "browser_checks": [
+    {
+      "name": "Real LED RPC finds both fixture devices",
+      "pass": true
+    },
+    {
+      "name": "Only the LAN device advertises the switch trigger",
+      "pass": true
+    },
+    {
+      "name": "Standard form saves LAN automatic switch mode",
+      "pass": true
+    },
+    {
+      "name": "Standard form saves the power LED trigger",
+      "pass": true
+    }
+  ],
+  "uci_after_save": {
+    "lan": "switch-link",
+    "green:power": "default-on"
+  },
+  "uci_after_orderly_reboot": {
+    "lan": "switch-link",
+    "green:power": "default-on"
+  },
+  "native_package_present_after_reboot": true,
+  "control_on_frozen_ethernet_rootfs": {
+    "rootfs": {
+      "bytes": 3701536,
+      "sha256": "9ef75b51f777ef39c0601f83f9abb0cdf7d128953b1949e40371bdce5b8dc3a6"
+    },
+    "before_install": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 5965,
+      "login_form": true,
+      "title": "OpenWrt | System"
+    },
+    "after_install": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 5965,
+      "login_form": true,
+      "title": "OpenWrt | System"
+    },
+    "login_accepted_by_guest": true,
+    "browser_form_appeared": false
+  },
+  "physical_led_tested": false,
+  "menu_cache_control": {
+    "rootfs_sha256": "642f8d1deb80774fde2a9e82c2c0941a2c1ecc83aec28b2406701b4d0417f709",
+    "empty_led_class": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 5965,
+      "login_form": true,
+      "title": "OpenWrt | System"
+    },
+    "same_class_after_leds_appeared": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 5965,
+      "login_form": true,
+      "title": "OpenWrt | System"
+    },
+    "same_devices_after_disposable_menu_cache_rebuild": {
+      "status": "403",
+      "curl_rc": 0,
+      "bytes": 2914,
+      "login_form": true,
+      "title": "OpenWrt | LED Configuration"
+    },
+    "cached_led_route_eligible_in_order": [
+      false,
+      false,
+      true
+    ],
+    "package_and_credentials_unchanged": true
+  },
+  "incidental_browser_request": {
+    "optional_resource": "/luci-static/resources/protocol/pppoe_half.js",
+    "http": 404,
+    "led_form_and_reboot_checks": "passed",
+    "half_bridge_protocol_form_tested": false
+  }
+}
