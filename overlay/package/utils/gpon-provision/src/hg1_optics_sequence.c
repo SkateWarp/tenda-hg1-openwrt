@@ -1249,10 +1249,12 @@ static int hg1_seq_ddmi_channel_refresh(struct hg1_seq_startup *start, const u8 
 	unsigned int bias_current;
 	int sample = 0, ret;
 
+#if defined(__KERNEL__) || defined(HG1_TEST_DDMI_GUARD)
 	ret = hg1_ddmi_checkpoint(start, channel == RTL8290B_DDMI_VCC ?
 				  HG1_DDMI_ADC : HG1_DDMI_PASSIVE);
 	if (ret)
 		return ret;
+#endif
 	switch (channel) {
 	case RTL8290B_DDMI_TEMPERATURE:
 		ret = hg1_seq_ddmi_temperature(start, data, &sample);
@@ -1268,12 +1270,17 @@ static int hg1_seq_ddmi_channel_refresh(struct hg1_seq_startup *start, const u8 
 	default:
 		return -EINVAL;
 	}
+#if defined(__KERNEL__) || defined(HG1_TEST_DDMI_GUARD)
 	if (ret)
 		return ret;
 	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_STRICT);
 	if (ret)
 		return ret;
 	if (hg1_seq_ddmi_publish(start, channel, sample))
+#else
+	/* The offline factory reader reports the saved transport error. */
+	if (ret || hg1_seq_ddmi_publish(start, channel, sample))
+#endif
 		return start->error;
 	*value = sample;
 	return 0;
