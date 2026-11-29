@@ -28,7 +28,7 @@ Plan validity describes parsed factory data. Digital staging describes driver-co
 
 Optical measurements come only from `/proc/hg1_optics`, whose I/O is owned by the kernel worker. Temperature, voltage, bias and transmit/receive power are returned only for valid channels no more than 15 seconds old. Missing, malformed, expired or faulted samples remain null. The backend does not read the heavy `/proc/gpon` dump, which performs optical I2C and consumes hardware counters. The legacy `--opticald` mode does not run another polling worker.
 
-The current image provides a dedicated 1 MiB JFFS2 overlay. The UI checks that `/dev/mtdblock6` is mounted at `/overlay` as writable JFFS2 before reporting persistent storage. RAM fallback remains temporary. This replaces the earlier qualification image's RAM-only behavior; it does not establish physical NOR reliability.
+On the HG1, the storage indicator checks where OpenWrt writes its configuration. The normal root overlay uses the writable JFFS2 partition. When OpenWrt falls back to RAM, configuration changes last until reboot even if the flash partition is still mounted.
 
 ## Unsupported operations and verification
 

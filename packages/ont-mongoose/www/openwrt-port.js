@@ -4,7 +4,7 @@
   const allowed = new Set(['status-device', 'svc-telemetry', 'diag', 'about-zeravla']);
   window.ONT_PAGES = window.ONT_PAGES.filter(p => allowed.has(p.id));
   const status = ONT_PAGES.find(p => p.id === 'status-device');
-  status.desc = 'Experimental OpenWrt HG1 build. Optical startup uses this unit’s factory calibration. Measurements appear after successful sampling. Settings use persistent storage. This build still requires testing on the HG1.';
+  status.desc = 'Experimental OpenWrt HG1 build. Optical startup uses this unit’s factory calibration. Measurements appear after successful sampling. Configuration storage status is available under Status.';
   ONT_PAGES.push({id:'openwrt-calibration',cat:'status',title:'HG1 optical adaptation',role:'user',poll:5000,
     desc:'Shows this unit’s calibration, optical startup and current measurements. If supervision detects a fault, activation stops. Hardware testing is still pending.',
     sections:[{kind:'status',title:'Factory calibration and runtime',group:'calibration',fields:[
@@ -26,7 +26,7 @@
       {label:'Cached LOS',path:'los',fmt:'bool'}]}]});
   ONT_PAGES.push({id:'openwrt-storage',cat:'status',title:'Configuration storage',role:'user',poll:5000,
     sections:[{kind:'status',title:'Saved settings',group:'system',fields:[
-      {label:'Persistent storage mounted and writable',path:'configuration_persistent',fmt:'bool'}]}]});
+      {label:'Configuration writes go to flash',path:'configuration_persistent',fmt:'bool'}]}]});
   ONT_PAGES.push({id:'openwrt-network', cat:'lan', title:'OpenWrt network', role:'admin',
     desc:'Settings are saved in persistent storage when it is available. Changing the LAN address may interrupt this session.',
     sections:[{kind:'form', title:'LAN', save:true, fields:[

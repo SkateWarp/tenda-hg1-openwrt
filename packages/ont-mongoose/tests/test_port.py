@@ -127,11 +127,24 @@ with tempfile.TemporaryDirectory(prefix='ont-mongoose-') as tmp:
                   'malformed GPON health remains unknown: '+repr(bad_health[:24]))
         (root/'proc/gpon_health').write_text(health)
         mounts=root/'proc/mounts'
-        mounts.write_text('/dev/mtdblock6 /overlay jffs2 rw,noatime 0 0\n')
-        check(req('/api/status/system')[1]['configuration_persistent'] is True,'writable JFFS2 persistence is reported')
-        for line in ['/dev/mtdblock6 /overlay jffs2 ro 0 0\n','tmpfs /overlay tmpfs rw 0 0\n','']:
-            mounts.write_text(line)
-            check(req('/api/status/system')[1]['configuration_persistent'] is False,'fallback or read-only storage is not persistent')
+        flash = '/dev/mtdblock6 /overlay jffs2 rw,noatime 0 0\n'
+        active = 'overlayfs:/overlay / overlay rw,lowerdir=/,upperdir=/overlay/upper,workdir=/overlay/work 0 0\n'
+        fallback = (flash +
+                    'overlayfs:/overlay /rom overlay ro,lowerdir=/,upperdir=/overlay/upper 0 0\n'
+                    'tmpfs /tmp/root tmpfs rw,mode=755 0 0\n'
+                    'overlayfs:/tmp/root / overlay rw,lowerdir=/,upperdir=/tmp/root/upper 0 0\n')
+        for table, expected in [
+            (flash + active, True),
+            (fallback, False),
+            (active + flash.replace('rw,', 'ro,'), False),
+            (flash + active.replace('/overlay/upper,', '/overlay/upper-old,'), False),
+            (flash + active + 'tmpfs /etc/config/gpon tmpfs rw 0 0\n', False),
+            (flash + active + 'tmpfs /tmp tmpfs rw 0 0\n', True),
+            (fallback + '/dev/mtdblock6 /etc/config jffs2 rw 0 0\n', True),
+        ]:
+            mounts.write_text(table)
+            check(req('/api/status/system')[1]['configuration_persistent'] is expected,
+                  'configuration writes follow the active mount')
         mounts.unlink()
         check(req('/api/status/system')[1]['configuration_persistent'] is None,'missing storage status remains unknown')
         status_file=root/'var/run/hg1-optics-status.json'

@@ -74,6 +74,30 @@ function bounded_int(value, max) {
     return type(value) == 'int' && value >= 0 && value <= max;
 }
 
+// The flash partition can stay mounted when fstools puts a RAM upper on /.
+function configuration_persistent() {
+    let mounts = textfile('/proc/mounts', 32768);
+    if (mounts == null) return null;
+    let upper = false, paths = {};
+    for (let line in split(mounts, '\n')) {
+        let entry = split(line, ' '), path = entry[1];
+        if (length(entry) < 4) continue;
+        let options = split(entry[3], ','), rw = index(options, 'rw') >= 0;
+        let flash = entry[0] == '/dev/mtdblock6' && entry[2] == 'jffs2' && rw;
+        if (path == '/overlay') upper = flash;
+        if (path == '/' || path == '/etc' || path == '/etc/config' || index(path, '/etc/config/') == 0) {
+            paths[path] = flash ? 'flash' : rw && entry[2] == 'overlay' &&
+                index(options, 'upperdir=/overlay/upper') >= 0 ? 'upper' : 'other';
+        }
+    }
+    let config = paths['/etc/config'] ?? paths['/etc'] ?? paths['/'];
+    if (config != 'flash' && !(config == 'upper' && upper)) return false;
+    for (let path, storage in paths)
+        if (index(path, '/etc/config/') == 0 && storage != 'flash' && !(storage == 'upper' && upper))
+            return false;
+    return true;
+}
+
 function status() {
     let c = cursor(), health = {}, runtime = jsonfile('/proc/hg1_optics', 4096);
     for (let line in split(textfile('/proc/gpon_health', 16384) || '', '\n')) {
@@ -105,7 +129,7 @@ function status() {
     let optical_pending = textfile('/tmp/hg1-optics-reboot-required', 64);
     return {
         board: trim(textfile('/tmp/sysinfo/board_name', 128) || 'unknown'),
-        persistent: match(textfile('/proc/mounts', 32768) || '', /\S+ \/overlay jffs2 rw[, ]/) != null,
+        persistent: configuration_persistent(),
         mode: network_mode(c),
         acceleration_requested: c.get('hg1', 'main', 'acceleration'),
         hardware_qualified: false,
