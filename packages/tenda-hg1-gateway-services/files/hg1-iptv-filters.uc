@@ -6,9 +6,15 @@ import { popen, readfile, writefile, rename, unlink } from 'fs';
 // Call under the IPTV filter lock. Cookies distinguish new filters at the same
 // preference from rules belonging to another service. The earlier package left
 // a device/ifindex receipt and used the same classifier and actions untagged.
-const receipt = '/var/run/hg1-iptv-filter';
+// Split profiles accept IGMP on the membership link and streams on the data
+// link. Separate receipts allow the same VLAN to change roles during reload.
+const guard = (ARGV[0] == 'membership' || ARGV[0] == 'data-control') ? shift(ARGV) : null;
+const receipt = '/var/run/hg1-iptv-filter' + (guard ? '-' + guard : '');
 const control = 'br-hg1-iptv';
-const rules = [
+const rules = guard ? [{
+    hook: 'ingress', pref: guard == 'membership' ? 26098 : 26099, proto: 'ip', kind: 'flower',
+    cookie: guard == 'membership' ? '4950545604' : '4950545605'
+}] : [
     { hook: 'egress', pref: 26101, proto: 'all', kind: 'matchall', cookie: '4950545601' },
     { hook: 'ingress', pref: 26101, proto: 'all', kind: 'matchall', cookie: '4950545602' },
     { hook: 'ingress', pref: 26100, proto: 'ip', kind: 'flower', cookie: '4950545603' }
@@ -54,9 +60,16 @@ function filter_state(rule, rows, claim, legacy) {
         let a = o.actions?.[0];
         if (!claim || found || o.handle != 1 || !o.skip_hw || o.skip_sw ||
             o.classid != null || length(o.actions) != 1 || a?.order != 1 ||
-            (a.cookie != rule.cookie && !(legacy && a.cookie == null)))
+            (a.cookie != rule.cookie && !(!guard && legacy && a.cookie == null)))
             return 'foreign';
-        if (rule.kind == 'matchall') {
+        if (guard) {
+            let k = o.keys || {};
+            let membership = guard == 'membership';
+            if (k.eth_type != 'ipv4' || k.ip_proto != (membership ? 'udp' : '0x02') ||
+                length(keys(k)) != (membership ? 3 : 2) ||
+                (membership && k.dst_ip != '224.0.0.0/4')) return 'foreign';
+        }
+        if (guard || rule.kind == 'matchall') {
             if (a.kind != 'gact' || a.control_action?.type != 'drop' ||
                 (a.prob != null && a.prob.random_type != 'none')) return 'foreign';
         } else {
@@ -146,9 +159,13 @@ for (let i = 0; i < length(rules); i++) {
     if (states[i] == 'owned') continue;
     if (index_of(dev) != index) fail('Data VLAN changed during setup');
     let rule = rules[i];
-    let action = rule.kind == 'flower' ?
-        ' skip_hw dst_ip 224.0.0.0/4 action mirred ingress redirect dev ' + control :
-        ' skip_hw action drop';
+    let action = ' skip_hw action drop';
+    if (guard == 'membership')
+        action = ' skip_hw ip_proto udp dst_ip 224.0.0.0/4 action drop';
+    else if (guard == 'data-control')
+        action = ' skip_hw ip_proto 0x02 action drop';
+    else if (rule.kind == 'flower')
+        action = ' skip_hw dst_ip 224.0.0.0/4 action mirred ingress redirect dev ' + control;
     // Exclusive add cannot displace another writer. Keep installed guards if
     // a later operation fails; a subsequent apply can complete the same set.
     tc('filter add ' + spec(dev, rule) + action + ' cookie ' + rule.cookie);

@@ -29,6 +29,20 @@ DIAGNOSTICS = ('uci -q show network.hg1_iptv; uci -q show network.hg1_iptv_data;
                'logread | grep -E "hg1-iptv|hg1-omcproxy|hg1-network|procd:" | tail -35')
 
 
+def ethernet_digest(feed):
+    return (feed.get('minimal_rootfs') or feed['rootfs'])['sha256']
+
+
+def package_version(feed, name):
+    if name in feed.get('optional_packages', {}):
+        return feed['optional_packages'][name]
+    prefix = name + '-'
+    matches = [f[len(prefix):-4] for f in feed['files'] if f.startswith(prefix) and f.endswith('.apk')]
+    if len(matches) != 1:
+        raise ValueError('Expected exactly one matching package for ' + name)
+    return matches[0]
+
+
 def settled(condition, attempts=40):
     # netifd can send successive interface events during one apply. Check
     # twice with a short interval and retry if the service is still restarting.
@@ -123,8 +137,8 @@ if (multicast.protocol != 'ip' || multicast.kind != 'flower' ||
 def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
     image, overlay, report = inputs(kernel, output, rootfs, overlay_kib * 1024)
     index = json.loads((feed / 'package-feed.json').read_text())
-    assert index['rootfs']['sha256'] == report['rootfs']['sha256']
-    versions = index['optional_packages']
+    assert ethernet_digest(index) == report['rootfs']['sha256']
+    versions = {name: package_version(index, name) for name in (GATEWAY, IPTV)}
     report['scope'] += ('; the guest substitutes only the board name, optical sysfs parameters and '
                         'Ethernet devices. Package scripts, netifd, firewall4, tc and the proxy are real.')
     report['checks'] = []
@@ -139,7 +153,7 @@ def test(kernel, rootfs, feed, predecessor, output, overlay_kib=1024):
         paths = []
         with tarfile.open(Path(temp) / 'iptv-apks.tar', 'w', dereference=True) as bundle:
             for directory, package_index, name in packages:
-                filename = f"{name}-{package_index['optional_packages'][name]}.apk"
+                filename = f"{name}-{package_version(package_index, name)}.apk"
                 path = directory / filename
                 assert record(path) == package_index['files'][filename]
                 bundle.add(path, arcname=filename)
