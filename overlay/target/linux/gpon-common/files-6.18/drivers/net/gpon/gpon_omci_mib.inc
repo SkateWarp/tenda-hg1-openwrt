@@ -256,44 +256,119 @@ static void mib_upload_header(u8 *out, u16 cls, u16 inst, u16 mask)
 	omci_put_be16(out + 4, mask);
 }
 
-u16 omci_mib_upload_local(struct omci_onu *o, const struct gpon_mib_profile *profile,
-			  u16 seq, u8 *out)
+/* The caller holds the ONU lock throughout capture. Each 1 KiB slab block
+ * holds 32 Upload Next payloads. A cold ONU has no snapshot allocation. */
+#ifdef __KERNEL__
+#include <linux/slab.h>
+#define mib_alloc(n) kzalloc((n), GFP_ATOMIC | __GFP_NOWARN)
+#define mib_free(p) kfree(p)
+#else
+#include <stdlib.h>
+static void *mib_alloc(size_t size)
 {
-	u16 raw_count = o->nrows + omci_store_upload_count(o);
-	u16 i, seen = 0;
+	void *p = malloc(size);
 
-	for (i = 0; i < raw_count; i++) {
-		u16 cls, inst, mask, served = 0, known;
+	if (p)
+		memset(p, 0, size);
+	return p;
+}
+#define mib_free(p) free(p)
+#endif
 
-		if (i < o->nrows) {
-			const struct omci_mib_row *row = &o->rows[i];
+static void mib_upload_free(struct omci_upload *upload)
+{
+	unsigned int i;
 
-			cls = row->class_id;
-			inst = row->inst;
-			mask = row->mask;
-		} else {
-			const struct omci_me_inst *entry;
+	if (!upload)
+		return;
+	for (i = 0; i < OMCI_UPLOAD_BLOCKS && upload->blocks[i]; i++)
+		mib_free(upload->blocks[i]);
+	mib_free(upload);
+}
 
-			entry = omci_store_upload_row(o, i - o->nrows, &mask);
-			if (!entry)
-				break;
-			cls = entry->class_id;
-			inst = entry->inst;
-			if (!omci_me_dense_len(cls))
-				mask = 0;
-		}
-		if (!mib_visible(profile, cls, inst))
-			continue;
-		if (seen++ != seq || !out)
-			continue;
-		mask = mib_unmodified_mask(profile, cls, inst, mask);
-		if (mask)
-			omci_me_fill(o, cls, inst, mask, false, out + 6, out + 32,
-				     &served, &known);
-		mib_upload_header(out, cls, inst, served);
-		return seen;
+void omci_mib_upload_clear(struct omci_onu *o)
+{
+	mib_upload_free(o->upload);
+	o->upload = NULL;
+	o->mib_upload_started = false;
+}
+
+static u8 *mib_upload_append(struct omci_upload *upload)
+{
+	unsigned int row = upload->count;
+	struct omci_upload_block **block;
+
+	if (row >= OMCI_UPLOAD_MAX_ROWS)
+		return NULL;
+	block = &upload->blocks[row / OMCI_UPLOAD_BLOCK_ROWS];
+	if (!*block) {
+		*block = mib_alloc(sizeof(**block));
+		if (!*block)
+			return NULL;
 	}
+	upload->count++;
+	return (*block)->rows[row % OMCI_UPLOAD_BLOCK_ROWS];
+}
 
+bool omci_mib_upload_read(const struct omci_onu *o, u16 seq, u8 *out)
+{
+	const struct omci_upload_block *block;
+
+	if (!o->mib_upload_started || seq >= o->upload->count)
+		return false;
+	block = o->upload->blocks[seq / OMCI_UPLOAD_BLOCK_ROWS];
+	memcpy(out, block->rows[seq % OMCI_UPLOAD_BLOCK_ROWS], OMCI_UPLOAD_ROW_BYTES);
+	return true;
+}
+
+static bool mib_capture_native(struct omci_onu *o, struct omci_upload *upload,
+			       u16 cls, u16 inst, u16 mask)
+{
+	const struct gpon_mib_profile *profile = o->mib_profile;
+	u16 served = 0, known;
+	u8 *out;
+
+	if (!mib_visible(profile, cls, inst))
+		return true;
+	out = mib_upload_append(upload);
+	if (!out)
+		return false;
+	if (profile)
+		mask = mib_unmodified_mask(profile, cls, inst, mask);
+	if (mask)
+		omci_me_fill(o, cls, inst, mask, false, out + 6, out + OMCI_UPLOAD_ROW_BYTES,
+			     &served, &known);
+	mib_upload_header(out, cls, inst, served);
+	return true;
+}
+
+static bool mib_capture_rows(struct omci_onu *o, struct omci_upload *upload)
+{
+	const struct gpon_mib_profile *profile = o->mib_profile;
+	unsigned int i;
+	u8 *out;
+
+	for (i = 0; i < o->nrows; i++) {
+		const struct omci_mib_row *r = &o->rows[i];
+		if (!mib_capture_native(o, upload, r->class_id, r->inst, r->mask))
+			return false;
+	}
+	for (i = 0; i < OMCI_STORE_MAX; i++) {
+		const struct omci_me_inst *e = &o->store[i];
+		unsigned int part;
+
+		if (!e->used)
+			continue;
+		for (part = 0; part < omci_store_upload_parts(e->class_id); part++) {
+			u16 mask = omci_store_upload_mask(e->class_id, part);
+			if (!omci_me_dense_len(e->class_id))
+				mask = 0;
+			if (!mib_capture_native(o, upload, e->class_id, e->inst, mask))
+				return false;
+		}
+	}
+	if (!profile)
+		return true;
 	for (i = 0; i < profile->count; i++) {
 		const struct gpon_mib_rule *rule = &profile->rules[i];
 		u16 cls = rule->class_id, inst = rule->instance;
@@ -313,23 +388,42 @@ u16 omci_mib_upload_local(struct omci_onu *o, const struct gpon_mib_profile *pro
 			if (j < profile->count && profile->rules[j].class_id == cls &&
 			    profile->rules[j].instance == inst)
 				continue;
-			if (seen++ == seq && out) {
-				mib_upload_header(out, cls, inst, 0);
-				return seen;
-			}
+			out = mib_upload_append(upload);
+			if (!out)
+				return false;
+			mib_upload_header(out, cls, inst, 0);
 		} else if (rule->action == GPON_MIB_VALUE && mib_visible(profile, cls, inst)) {
 			const struct gpon_mib_rule *entity = mib_find(profile, cls, inst, 0);
 
 			if ((!entity || entity->attribute) && !mib_base_instance(o, cls, inst))
 				continue;
-			if (seen++ == seq && out) {
-				mib_upload_header(out, cls, inst, OMCI_ATTR_BIT(rule->attribute));
-				memcpy(out + 6, profile->data + rule->offset, rule->length);
-				return seen;
-			}
+			out = mib_upload_append(upload);
+			if (!out)
+				return false;
+			mib_upload_header(out, cls, inst, OMCI_ATTR_BIT(rule->attribute));
+			memcpy(out + 6, profile->data + rule->offset, rule->length);
 		}
 	}
-	return seen;
+	return true;
+}
+
+bool omci_mib_upload_start(struct omci_onu *o)
+{
+	struct omci_upload *next = mib_alloc(sizeof(*next));
+
+	if (!next)
+		return false;
+	if (!mib_capture_rows(o, next)) {
+		mib_upload_free(next);
+		return false;
+	}
+	/* A failed replacement leaves the previously acknowledged upload
+	 * available. The caller serializes this publication with profile/ME
+	 * changes, session teardown and the two request priority channels. */
+	mib_upload_free(o->upload);
+	o->upload = next;
+	o->mib_upload_started = true;
+	return true;
 }
 
 void omci_mib_query(struct omci_onu *o, struct gpon_mib_query *query)

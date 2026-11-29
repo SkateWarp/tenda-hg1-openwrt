@@ -44,6 +44,7 @@ static void reset(void)
 {
     const u16 uni[] = {0x101, 0x102};
     const u8 types[] = {3, 3}, caps[] = {1, 1};
+    omci_mib_upload_clear(&onu);
     omci_onu_init(&onu, (const u8 *)"TEST0000", 0);
     CHECK(omci_onu_declare_unis(&onu, uni, types, 2, uni, caps, 2));
     CHECK(omci_inst_exists(&onu, OMCI_ME_VEIP, OMCI_VEIP_INST));
@@ -269,8 +270,11 @@ static void local_mib_edits(void)
     message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
     exchange();
     CHECK(be16(response + 8) == count + 2);
-    /* A CLI writer takes effect for Get while the upload walks its pinned profile. */
+    /* Let the writer reuse the previous profile immediately. */
+    u8 previous_version[14];
+    memcpy(previous_version, profile->data, sizeof(previous_version));
     onu.mib_profile = NULL;
+    memset(profile->data, 0xa5, sizeof(previous_version));
     for (row = 0; row < count + 2; row++) {
         message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
         omci_put_be16(request + 8, row);
@@ -283,11 +287,12 @@ static void local_mib_edits(void)
         }
         if (be16(response + 8) == 7 && (be16(response + 12) & version)) {
             CHECK(be16(response + 12) == version);
-            CHECK(!memcmp(response + 14, profile->data, 14));
+            CHECK(!memcmp(response + 14, previous_version, sizeof(previous_version)));
             replaced++;
         }
     }
     CHECK(custom == 1 && replaced == 1);
+    memcpy(profile->data, previous_version, sizeof(previous_version));
     message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
     exchange();
     CHECK(be16(response + 8) == count);

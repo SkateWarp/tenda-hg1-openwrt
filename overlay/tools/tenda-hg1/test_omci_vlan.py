@@ -58,7 +58,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
 ''')
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-sign-compare',
-                     '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                     '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-Wl,--wrap=malloc',
                      '-I' + str(tmp), '-I' + str(GPON), '-I' + str(kernel / 'include'),
                      '-include', 'linux/kernel.h']
             sources = [str(ROOT / 'tools/tenda-hg1/omci_vlan_test.c'),

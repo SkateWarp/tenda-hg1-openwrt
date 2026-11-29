@@ -24,8 +24,9 @@ u8 omci_mib_fill_local(struct omci_onu *o, u16 class_id, u16 inst, u16 mask,
 		       u8 *out, unsigned int size, u16 *served, u16 *known);
 u8 omci_mib_table_local(struct omci_onu *o, u16 class_id, u16 inst,
 			u16 mask, u16 seq, u8 *out);
-u16 omci_mib_upload_local(struct omci_onu *o, const struct gpon_mib_profile *profile,
-			  u16 seq, u8 *out);
+void omci_mib_upload_clear(struct omci_onu *o);
+bool omci_mib_upload_start(struct omci_onu *o);
+bool omci_mib_upload_read(const struct omci_onu *o, u16 seq, u8 *out);
 void omci_mib_query(struct omci_onu *o, struct gpon_mib_query *query);
 
 /* Read-only enumeration of the effective MIB: instance and attribute

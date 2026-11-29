@@ -6,14 +6,10 @@ static_assert(sizeof(struct gpon_mib_query) == 272);
 
 #include "luna_omci_dump.inc"
 
-/* An in-progress MIB upload may still reference the preceding profile. */
-static struct gpon_mib_profile *luna_mib_retired;
-
 static ssize_t luna_mib_write(struct file *file, const char __user *buf,
 			      size_t len, loff_t *pos)
 {
-	struct gpon_mib_profile *profile, *old, *expired = NULL;
-	const struct gpon_mib_profile *upload;
+	struct gpon_mib_profile *profile, *old;
 	unsigned long flags;
 	int ret = 0;
 
@@ -33,16 +29,7 @@ static ssize_t luna_mib_write(struct file *file, const char __user *buf,
 		goto free;
 	}
 	spin_lock_irqsave(&luna_omci_lock, flags);
-	upload = luna_omci.onu ? luna_omci.onu->mib_upload_profile : NULL;
 	old = luna_mib_profile;
-	if (luna_mib_retired != upload) {
-		expired = luna_mib_retired;
-		luna_mib_retired = NULL;
-	}
-	if (old && old == upload) {
-		luna_mib_retired = old;
-		old = NULL;
-	}
 	luna_mib_profile = profile;
 	if (luna_omci.onu) {
 		luna_omci.onu->mib_profile = profile;
@@ -52,7 +39,6 @@ static ssize_t luna_mib_write(struct file *file, const char __user *buf,
 	profile = old;
 free:
 	kvfree(profile);
-	kvfree(expired);
 	return ret ? ret : (ssize_t)len;
 }
 
@@ -137,7 +123,7 @@ static void __init luna_mib_init(void)
 
 static void luna_mib_exit(void)
 {
-	struct gpon_mib_profile *profile, *retired;
+	struct gpon_mib_profile *profile;
 	unsigned long flags;
 
 	if (luna_mib_registered) {
@@ -146,14 +132,11 @@ static void luna_mib_exit(void)
 	}
 	spin_lock_irqsave(&luna_omci_lock, flags);
 	profile = luna_mib_profile;
-	retired = luna_mib_retired;
 	luna_mib_profile = NULL;
-	luna_mib_retired = NULL;
 	if (luna_omci.onu) {
 		luna_omci.onu->mib_profile = NULL;
-		luna_omci.onu->mib_upload_profile = NULL;
+		omci_mib_upload_clear(luna_omci.onu);
 	}
 	spin_unlock_irqrestore(&luna_omci_lock, flags);
 	kvfree(profile);
-	kvfree(retired);
 }

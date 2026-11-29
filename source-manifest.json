@@ -1086,11 +1086,11 @@
       "sha256": "591be3eb1c76ff262ba6a11ce27eee54dc73fab9acae6ff9a4ee85552f5137c6"
     },
     {
-      "bytes": 27028,
+      "bytes": 25643,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_core.c",
-      "sha256": "d875488114e6beac99e57cd0484bc2ec3ee00be74ae23ea347d57fc2966f786d"
+      "sha256": "e7b0abbc7dc27e328950ab8ddbadc915ba966fdd043df6d726f89edd6fa7146f"
     },
     {
       "bytes": 9059,
@@ -1128,31 +1128,31 @@
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_legacy.inc"
     },
     {
-      "bytes": 135095,
+      "bytes": 134635,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
-      "sha256": "ca3d0eb378e03d91e11caad93c9f9eb924149418df9f6d855ca07c95a3b04bc5"
+      "sha256": "d2db598677cc6863210eec0e9dd2a17d59ddf4fdd5a29a21a8715a51eb9fc28f"
     },
     {
-      "bytes": 44649,
+      "bytes": 45122,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
-      "sha256": "392ee32edf41519b0f0f809ebe09e87ea1cbe82b0c2e2b37500d17732ea51d8c"
+      "sha256": "aee2156d125e7d34630afd9f1bab098a2006525c755bbe7e9c23b71de0f41b5c"
     },
     {
-      "bytes": 1680,
+      "bytes": 1737,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib.h",
-      "sha256": "2c56b90bea8ef213ad3b6ab3a294b982bd5d2a3a889c27a4118b0ed191eb353c",
+      "sha256": "41130840a27811561e58f9702342e41ba6048e832e65ca2e1f9fa36469284a8f",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib.h"
     },
     {
-      "bytes": 11993,
+      "bytes": 14476,
       "mode": 420,
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib.inc",
-      "sha256": "f5052bfae5f917fd781044e86ac3eb02dabab905735f821b361587d46c905302",
+      "sha256": "c3af823b5a3171ac93c2cf5cff49e5296052bc3688a82a27277636b9ec9c4aa8",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_mib.inc"
     },
     {
@@ -1252,6 +1252,13 @@
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
       "sha256": "ed8e44382e8a7f735717ff9e62c7dd5f171bfc902627fdd2e1860a5048d84f44"
+    },
+    {
+      "bytes": 149422,
+      "mode": 420,
+      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "path": "target/linux/realtek-elnath/files-6.18/drivers/net/ethernet/cortina/cortina-gpon.c",
+      "sha256": "880c685ca7ef696fead844dc15d7880bfd79e92c095183f1723c544ee26ea37c"
     },
     {
       "bytes": 7149,
@@ -1478,11 +1485,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 471559,
+      "bytes": 471555,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "b56dde3d962b2782a63e7f28416cdef0dfca900af3a4d233d6486c45b667d175"
+      "sha256": "19b77de440f3b06efd370977fce0e4f2d1508ba531f3d6c7ca5c11135dd1f341"
     },
     {
       "bytes": 188,
@@ -1583,10 +1590,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_dump.inc"
     },
     {
-      "bytes": 4271,
+      "bytes": 3748,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc",
-      "sha256": "1ef1424915ce575b47ad9873f1193cf27c0078098757db852d342b3defbc6135",
+      "sha256": "816e73951b95d01abd055151aa5ea9b1d8cd98ae4f9dc65b782844f893a7e0e1",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc"
     },
     {
@@ -2220,10 +2227,10 @@
       "source": "overlay/tools/tenda-hg1/mib_device_test.c"
     },
     {
-      "bytes": 2510,
+      "bytes": 3266,
       "mode": 420,
       "path": "tools/tenda-hg1/mips_test_runtime.c",
-      "sha256": "231594f8fbef1ef080d0c048e378dc70e1aecc278695165ecd271e99be757ce5",
+      "sha256": "656ae649df119b4cfc85a5d209c431f94533ccb12bffd445588771c5eba1b329",
       "source": "overlay/tools/tenda-hg1/mips_test_runtime.c"
     },
     {
@@ -2339,10 +2346,10 @@
       "source": "overlay/tools/tenda-hg1/omci_queue_test.c"
     },
     {
-      "bytes": 37272,
+      "bytes": 37538,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_service_test.c",
-      "sha256": "82ade932fb24ba822ac9c3299e4a4606e19963b27bec3e3fa32a9088d7c984e9",
+      "sha256": "66c08d6bab8871a0a86b9db667fed86645e5142635727c7231130ab576087e00",
       "source": "overlay/tools/tenda-hg1/omci_service_test.c"
     },
     {
@@ -2353,10 +2360,10 @@
       "source": "overlay/tools/tenda-hg1/omci_uni_qos_test.c"
     },
     {
-      "bytes": 19184,
+      "bytes": 23053,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_vlan_test.c",
-      "sha256": "6d1175dd4a848b05cdb80fa881a86500123ad1c9fc2298d92c54fd21f72c19f8",
+      "sha256": "f36fe2c5cb753847494b07a8a20034ab3f5feabdafc4f0300ee0acf435d2c8d1",
       "source": "overlay/tools/tenda-hg1/omci_vlan_test.c"
     },
     {
@@ -2892,10 +2899,10 @@
       "source": "overlay/tools/tenda-hg1/test_omci_services.py"
     },
     {
-      "bytes": 4275,
+      "bytes": 4296,
       "mode": 420,
       "path": "tools/tenda-hg1/test_omci_vlan.py",
-      "sha256": "c5569eb6dc5e72884cf79b68afef98f73b18cd904998183c9d033f0d8e381681",
+      "sha256": "808c32071d6deb472b3bc8041b6ba31dc3fd8095999fc59beff71a54ef82317a",
       "source": "overlay/tools/tenda-hg1/test_omci_vlan.py"
     },
     {
@@ -3100,9 +3107,9 @@
       ]
     },
     {
-      "bytes": 420706,
+      "bytes": 422316,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "f6b754ace50cd17814deb3f52e193ebbe3df36c540fbe416c8c16c0225751bae",
+      "sha256": "6f109f8f25b5ea5add77409dbd8a6f368d4941dd6a9373246f4ee61756b53916",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile",
@@ -3125,6 +3132,7 @@
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.c",
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_ploam.h",
         "target/linux/gpon-common/files-6.18/drivers/net/ponvirt/ponvirt.c",
+        "target/linux/realtek-elnath/files-6.18/drivers/net/ethernet/cortina/cortina-gpon.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Makefile",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_eth.c",

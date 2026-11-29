@@ -55,6 +55,37 @@ int memcmp(const void *a, const void *b, size_t n)
     return 0;
 }
 
+/* A small reusable heap for freestanding tests. The kernel allocates upload
+ * blocks from the slab; these tests only request blocks up to 1 KiB. */
+static union { long long align; unsigned char bytes[1024]; } heap[80];
+static unsigned char used[sizeof(heap) / sizeof(heap[0])];
+
+void *malloc(size_t size)
+{
+    if (size > sizeof(heap[0]))
+        return NULL;
+    for (size_t i = 0; i < sizeof(used); i++) {
+        if (!used[i]) {
+            used[i] = 1;
+            return heap[i].bytes;
+        }
+    }
+    return NULL;
+}
+
+void free(void *ptr)
+{
+    if (!ptr)
+        return;
+    for (size_t i = 0; i < sizeof(used); i++) {
+        if (ptr == heap[i].bytes && used[i]) {
+            used[i] = 0;
+            return;
+        }
+    }
+    finish(3);
+}
+
 int abs(int value) { return value < 0 ? -value : value; }
 size_t strlen(const char *s) { size_t n=0; while(s[n]) n++; return n; }
 int strcmp(const char *a, const char *b) { while(*a && *a==*b){a++;b++;} return (unsigned char)*a-(unsigned char)*b; }

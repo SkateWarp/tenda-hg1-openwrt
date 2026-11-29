@@ -1,0 +1,17 @@
+# Baseline OMCI MIB Upload
+
+ITU-T G.984.4 section 9.1.3 defines a MIB Upload as a snapshot of the ONU inventory. Each subsequent Upload Next returns attributes from that snapshot. The same rule appears in [ITU-T G.988 section 9.1.3](https://www.itu.int/rec/T-REC-G.988-202211-I/en). Both the 48-octet baseline frame and its 32-octet Upload Next message content keep their existing wire layouts.
+
+The previous responder generated the row when the OLT requested its sequence number. A synthetic OLT created a class 171 VLAN configuration with input TPID 0x8100 and started an upload. After a Set changed the TPID to 0x88a8, Upload Next returned 0x88a8 for the ongoing transaction. The corrected responder returns 0x8100. A subsequent upload sees 0x88a8.
+
+The common OMCI core now encodes the rows at Upload time under the same controller lock that serializes managed-entity and local profile changes. The active snapshot is published after every row has been encoded. Upload Next then copies one recorded payload. A local profile can be replaced and freed as soon as its writer releases the controller lock. MIB Reset, ONU reinitialization and device teardown release the snapshot. Duplicate requests use the existing per-priority transaction cache.
+
+Baseline Upload has a row-count field without a result code. When memory allocation fails, the responder releases the incomplete snapshot, keeps the preceding acknowledged one and lets the OLT retry the request. Before the first successful upload, or after reset, there is no frozen inventory. An out-of-range sequence retains the existing zero-row response.
+
+On the HG1 MIPS build the snapshot uses a 148-byte index and one 1,024-byte block per 32 rows. The tested 65-row inventory requests 3,220 bytes from the allocator. The configured upper bound of 1,152 rows uses 37,012 bytes before allocator rounding. Replacing a full snapshot with another can temporarily require twice that amount. The ONU model remains 16,104 bytes. No snapshot memory is allocated at cold initialization.
+
+The regression exchanges production baseline requests and validates their transaction identifiers, response lengths and MICs. It covers a Set in the other priority channel, a duplicate Upload, out-of-order Upload Next, ME deletion, a replacement upload, MIB Reset, reinitialization, and failure at both the index allocation and a later row block. A second test overwrites the original profile buffer while the OLT reads the frozen inventory.
+
+The native address- and undefined-behavior-sanitized tests and the big-endian QEMU 4Kc tests passed. The VLAN fixture performed 15,083 checks across 173 exchanges on each architecture. The service graph, packet path, queue, local MIB dump, Huawei and meter tests also passed. Activation and persistent emergency-stop reconstruction passed on both architectures. The host storage tests covered stale completions, ordering, failure, corruption and concurrency.
+
+Replaying the HG1 Linux 6.18.63 MIPS kernel build reproduced the existing 390,920-byte module. The corrected stripped module was 390,852 bytes and retained the same 170 imports. Compiling the Ethernet driver and comparing target layout probes confirmed the unchanged model size and sampled member offsets. These results cover the common responder and the HG1 target build. Optical operation and latency during a fully populated upload still require hardware qualification. The candidate was neither released nor installed on the ONT.

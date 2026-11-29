@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gpon_omci_me.h"
+#include "gpon_omci_mib.h"
 
 static struct omci_onu onu;
 static struct gpon_vlan_model before_vlan;
@@ -49,6 +50,7 @@ static void exchange(void)
 
 static void reset(void)
 {
+    omci_mib_upload_clear(&onu);
     omci_onu_init(&onu, (const u8 *)"TEST0000", 0);
     CHECK(onu.store_n == 0);
 }
@@ -417,6 +419,103 @@ static void dscp_and_upload(void)
     for (i = 0; i < 3; i++) CHECK(!memcmp(gpon_ext_vlan_raw(&onu.vlan, 1, i), defaults[i], 16));
 }
 
+/* Run through normal request parsing, CRC and replay for both priorities.
+ * The linker wraps only this executable's allocator to exercise exhaustion. */
+static int allocations_before_failure = -1;
+void *__real_malloc(size_t size);
+
+void *__wrap_malloc(size_t size)
+{
+    if (allocations_before_failure == 0)
+        return NULL;
+    if (allocations_before_failure > 0)
+        allocations_before_failure--;
+    return __real_malloc(size);
+}
+
+static void read_upload_row(u16 seq)
+{
+    message(OMCI_MT_MIB_UPLOAD_NX, OMCI_ME_ONU_DATA, 0);
+    omci_put_be16(request + 8, seq);
+    exchange();
+}
+
+static void upload_snapshot(void)
+{
+    const u8 old_tpid[] = {0x81, 0x00}, new_tpid[] = {0x88, 0xa8};
+    u8 original[32], upload_request[OMCI_LEN], saved_reply[OMCI_LEN];
+    u16 row, total;
+    reset();
+    create(0x1234, 2, 0x101, OMCI_RC_OK);
+    set(0x1234, OMCI_ATTR_BIT(3), old_tpid, 2, OMCI_RC_OK);
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    total = be16(response + 8);
+    row = onu.nrows;
+    CHECK(total == row + 2);
+    memcpy(upload_request, request, OMCI_LEN);
+    memcpy(saved_reply, response, OMCI_LEN);
+
+    /* A Set in the other priority channel cannot change the snapshot or
+     * cause a repeated Upload to capture a second time. */
+    tid |= 0x8000;
+    set(0x1234, OMCI_ATTR_BIT(3), new_tpid, 2, OMCI_RC_OK);
+    tid &= 0x7fff;
+    memcpy(request, upload_request, OMCI_LEN);
+    exchange();
+    CHECK(!memcmp(saved_reply, response, OMCI_LEN));
+    read_upload_row(row);
+    CHECK(be16(response + 8) == 171 && be16(response + 10) == 0x1234);
+    CHECK(be16(response + 12) == 0xfa00 && be16(response + 17) == 0x8100);
+    memcpy(original, response + 8, sizeof(original));
+    read_upload_row(total);
+    for (unsigned int j = 8; j < 40; j++) CHECK(response[j] == 0);
+    read_upload_row(row);
+    CHECK(!memcmp(original, response + 8, sizeof(original)));
+    u32 epoch = onu.mib_epoch, generation = onu.mib_value_gen;
+    allocations_before_failure = 2;
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    omci_finalize(request);
+    CHECK(!omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted));
+    CHECK(onu.mib_epoch == epoch && onu.mib_value_gen == generation);
+    read_upload_row(row);
+    CHECK(!memcmp(original, response + 8, sizeof(original)));
+    allocations_before_failure = -1;
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    read_upload_row(row);
+    CHECK(be16(response + 17) == 0x88a8);
+    message(OMCI_MT_DELETE, OMCI_ME_EXT_VLAN, 0x1234);
+    exchange();
+    read_upload_row(row);
+    CHECK(be16(response + 8) == 171);
+    message(OMCI_MT_MIB_RESET, OMCI_ME_ONU_DATA, 0);
+    exchange();
+    read_upload_row(row);
+    for (unsigned int j = 8; j < 40; j++) CHECK(response[j] == 0);
+
+    /* Fail both the root allocation and an intermediate block, then
+     * resend the exact TCI and bytes. No partial row or count may escape. */
+    CHECK(onu.nrows > OMCI_UPLOAD_BLOCK_ROWS * 2);
+    allocations_before_failure = 0;
+    message(OMCI_MT_MIB_UPLOAD, OMCI_ME_ONU_DATA, 0);
+    omci_finalize(request);
+    CHECK(!omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted));
+    CHECK(!onu.mib_upload_started && !onu.upload);
+    CHECK(!omci_mib_upload_read(&onu, 0, original));
+    allocations_before_failure = 2;
+    CHECK(!omci_onu_input_ex(&onu, request, OMCI_LEN, response, &accepted));
+    CHECK(!onu.mib_upload_started && !onu.upload);
+    allocations_before_failure = -1;
+    exchange();
+    total = be16(response + 8);
+    CHECK(total == onu.nrows + onu.store_n && onu.upload->blocks[1]);
+    read_upload_row(total - 1);
+    CHECK(be16(response + 8) != 0);
+    omci_onu_reinit(&onu, (const u8 *)"TEST0000", 0);
+    CHECK(!onu.mib_upload_started && !onu.upload);
+}
+
 static void number(unsigned int n)
 {
     char s[16]; unsigned int i = sizeof(s) - 1;
@@ -427,6 +526,7 @@ static void number(unsigned int n)
 
 int main(void)
 {
+    upload_snapshot();
     model_semantics();
     defaults_create_and_capacity();
     table_transactions();
