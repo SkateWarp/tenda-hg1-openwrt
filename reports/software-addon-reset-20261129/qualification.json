@@ -1,0 +1,42 @@
+{
+  "checks": [
+    "Booted the signed Ethernet rootfs and reopened the 115-package database",
+    "LuCI Software refreshed the signed release repository and listed the device add-ons",
+    "All full-profile packages plus the optional SIP proxy and NAT module installed through ordinary hooks",
+    "Configured three synthetic settings and requested a production factory reset",
+    "Reboot restored three defaults, preserved the GPON ELF, service RPC and all installed package versions"
+  ],
+  "apks_requested": [
+    "luci-app-hg1",
+    "tenda-hg1-iptv",
+    "tenda-hg1-sip-proxy",
+    "kmod-hg1-sip-nat",
+    "ont-mongoose",
+    "omci-mib"
+  ],
+  "profile": "Ethernet base",
+  "rootfs": {
+    "bytes": 3701536,
+    "sha256": "9ef75b51f777ef39c0601f83f9abb0cdf7d128953b1949e40371bdce5b8dc3a6"
+  },
+  "feed_sha256": "4379cfd4cd2e6e654fa92dc0e1fac110eb718dc188ead92e3a68182ffaba8f36",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "overlay_kib": 1664,
+  "backend": "/usr/libexec/package-manager-call",
+  "factory_reset": "/libexec/hg1-factory-reset -y",
+  "overlay_kib_before": 1516,
+  "additional_versions": {
+    "kmod-hg1-sip-nat": "6.18.63-r1",
+    "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r5",
+    "libpthread": "1.2.5-r5"
+  },
+  "overlay_kib_installed": 620,
+  "installed_packages": 127,
+  "overlay_kib_reset": 620,
+  "status": "PASS",
+  "orderly_reboots": 2,
+  "qualification_scope": "Release SquashFS and normal APK signatures and hooks on MIPS Malta. Board module loading requires RTL9602C hardware."
+}
