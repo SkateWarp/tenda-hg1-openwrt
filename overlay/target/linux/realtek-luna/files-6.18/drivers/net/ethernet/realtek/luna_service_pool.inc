@@ -114,7 +114,9 @@ static void luna_svc_unpublish(unsigned int i)
 	luna_ds_port_retiring(luna_svc_flow(i));
 	for (k = 0; k < LUNA_SVC_VIDS; k++)
 		if ((READ_ONCE(luna_svc_vid_flow[k]) & 0xff) == luna_svc_flow(i))
-			WRITE_ONCE(luna_svc_vid_flow[k], 0);
+			/* Flow zero and a VID outside the 12-bit wire range.
+			 * Keep later mappings reachable until the next publication. */
+			WRITE_ONCE(luna_svc_vid_flow[k], BIT(31));
 }
 
 static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
@@ -130,8 +132,10 @@ static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n
 			    luna_idle_alloc[a] == svc[k].alloc_id && luna_svc_gem[i] == svc[k].gem_port)
 				WRITE_ONCE(luna_svc_vid_flow[m++], (u32)svc[k].vid << 8 | luna_svc_flow(i));
 		}
-	while (m < LUNA_SVC_VIDS)
-		WRITE_ONCE(luna_svc_vid_flow[m++], 0);
+	/* Grow from the front and shrink from the back. Zero marks the end;
+	 * an individually withdrawn mapping remains a nonzero hole. */
+	for (k = LUNA_SVC_VIDS; k > m; k--)
+		WRITE_ONCE(luna_svc_vid_flow[k - 1], 0);
 }
 
 static int luna_svc_teardown(unsigned int i)

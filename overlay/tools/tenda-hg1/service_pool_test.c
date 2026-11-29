@@ -15,7 +15,8 @@ typedef uint64_t u64;
 #define BIT(n) (1u << (n))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define READ_ONCE(a) (a)
-#define WRITE_ONCE(a,b) ((a)=(b))
+static void check_lookup_after_store(void);
+#define WRITE_ONCE(a,b) ((a)=(b), check_lookup_after_store())
 #define __ffs(a) __builtin_ctz(a)
 #define luna_log(...) ((void)0)
 #define pr_err(...) ((void)0)
@@ -252,6 +253,8 @@ static void luna_nic_retire_completed(u8 flow) { assert(flow < 128); }
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "luna_downstream_pool.inc"
+static bool control_flow_ready;
+static bool luna_gpon_ctrl_flow_ready(void) { return control_flow_ready; }
 #include "driver_functions.inc"
 
 static void reset(unsigned family)
@@ -383,6 +386,77 @@ static void install_setup(unsigned family)
     reset(family); assigned(0); assert(!luna_idle_install(0,0));
     assert(!luna_svc_install(1,8,3001)); primary(0,3002);
 }
+/* Model a lockless reader between individual writer stores. Compare the
+ * fast path with an exhaustive search, including duplicate VIDs. */
+static bool check_lookup_stores;
+static void check_lookup_after_store(void)
+{
+    if (!check_lookup_stores)
+        return;
+    for (int vid = 200; vid <= 264; vid++) {
+        u8 flow = 0;
+        for (unsigned i = 0; i < LUNA_SVC_VIDS; i++) {
+            u32 entry = luna_svc_vid_flow[i];
+            if (entry >> 8 == (u32)vid) {
+                flow = entry & 0xff;
+                break;
+            }
+        }
+        assert(luna_gpon_svc_flow(vid) == flow);
+    }
+}
+
+static void service_vid_lookup(unsigned family)
+{
+    struct omci_vlan_service entries[LUNA_SVC_VIDS];
+    install_setup(family);
+    assert(!luna_svc_install(0, 8, 0));
+    assert(!luna_gpon_svc_flow(100));
+    /* A VLAN 100 PPPoE IPv4 data frame, then LCP and discovery. */
+    u8 frame[26] = { [12] = 0x81, [15] = 100, [16] = 0x88,
+                     [17] = 0x64, [18] = 0x11, [25] = 0x21 };
+    control_flow_ready = true;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == GPON_DATA_FLOW);
+    frame[24] = 0xc0;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == GPON_CTRL_FLOW);
+    assert(luna_wan_tx_flow(frame, sizeof(frame), false) == GPON_DATA_FLOW);
+    frame[17] = 0x63;
+    control_flow_ready = false;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == GPON_DATA_FLOW);
+    control_flow_ready = true;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == GPON_CTRL_FLOW);
+    for (unsigned i = 0; i < ARRAY_SIZE(entries); i++)
+        entries[i] = service(0, i & 1 ? 3001 : 0, 200 + i);
+    /* Two owners of the same VID retain the existing first-match order. */
+    entries[0].vid = entries[1].vid;
+    check_lookup_stores = true;
+    luna_svc_publish(entries, ARRAY_SIZE(entries));
+    assert(luna_gpon_svc_flow(201) == luna_svc_flow(0));
+    frame[15] = 201;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == luna_svc_flow(0));
+    /* With a stacked VLAN the outer TPID and VID select the wire service. */
+    frame[12] = 0x88; frame[13] = 0xa8; frame[16] = 0x81; frame[17] = 0;
+    frame[19] = 100; frame[20] = 0x88; frame[21] = 0x64;
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == luna_svc_flow(0));
+    assert(luna_gpon_svc_flow(263) == luna_svc_flow(1));
+    assert(!luna_gpon_svc_flow(100));
+    luna_svc_unpublish(0);
+    assert(luna_wan_tx_flow(frame, sizeof(frame), true) == luna_svc_flow(1));
+    for (unsigned i = 1; i < ARRAY_SIZE(entries); i++)
+        assert(luna_gpon_svc_flow(200 + i) == (i & 1 ? luna_svc_flow(1) : 0));
+    assert(!luna_gpon_svc_flow(0) && !luna_gpon_svc_flow(-1));
+    /* Republish a smaller inventory with the surviving owner, then clear it. */
+    luna_svc_publish(entries, 4);
+    assert(luna_gpon_svc_flow(201) == luna_svc_flow(1));
+    assert(luna_gpon_svc_flow(203) == luna_svc_flow(1));
+    assert(!luna_gpon_svc_flow(263));
+    luna_svc_publish(entries, 0);
+    assert(!luna_gpon_svc_flow(201) && !luna_gpon_svc_flow(203));
+    check_lookup_stores = false;
+    all_clear();
+    cases++;
+}
+
 static void gem_install_faults(unsigned family)
 {
     struct omci_vlan_service svc[2]={service(0,0,500),service(0,3001,400)};
@@ -438,7 +512,7 @@ static void allocation_retire_faults(unsigned family)
         int rc=luna_idle_release(0); fail_at=0;
         if(rc) assert(luna_idle_owned[0]);
         assert(!luna_idle_ready[0] && !luna_svc_ready[0] && !luna_svc_ready[1]);
-        assert(!luna_svc_vid_flow[0] && !luna_svc_vid_flow[1]);
+        assert(!luna_gpon_svc_flow(500) && !luna_gpon_svc_flow(400));
         assert(!luna_data_admitted); all_clear(); cases++;
     }
 }
@@ -590,7 +664,7 @@ static void allocation_reconciliation(unsigned family)
     luna_idle_tconts_sync();
     assert_empty(0);
     assert_idle(1, 1024);
-    assert(!luna_svc_vid_flow[0]);
+    assert(!luna_gpon_svc_flow(500) && !luna_gpon_svc_flow(400));
 
     /* Fill the ledger, retain identities at exhaustion, then reuse a slot. */
     for (unsigned a = 1025; a <= 1032; a++)
@@ -1289,6 +1363,7 @@ int main(void)
         downstream_resources(family); allocation_faults(family); gem_install_faults(family); gem_retire_faults(family);
         allocation_retire_faults(family); primary_bind_faults(family); primary_retire_faults(family);
         shared_and_capacity(family); pending_and_foreign(family);
+        service_vid_lookup(family);
         allocation_reconciliation(family); foreign_bindings(family); omci_only_grant_retained(family);
         encrypted_services(family);
         pages_pending(family); omcc_shared_pages(family); retirement_geometry(family);

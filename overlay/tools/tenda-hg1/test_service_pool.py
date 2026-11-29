@@ -30,6 +30,7 @@ class ServicePoolTests(unittest.TestCase):
                 'static bool luna_data_dirty(void)',
                 'bool luna_gpon_data_ready(void)',
                 'bool luna_gpon_receive_ready(void)',
+                'u8 luna_gpon_svc_flow(int vid)',
                 'static void luna_data_suspend(void)',
                 'static int luna_data_retire(void)',
                 'static int gpon_alloc_cam_clear_others(u8 keep)',
@@ -39,6 +40,16 @@ class ServicePoolTests(unittest.TestCase):
                 start = source.index(signature + '\n{')
                 end = source.index('\n}\n', start) + 3
                 functions.append(source[start:end])
+            packet = ROOT / 'target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_vlan.h'
+            for filename, signature in [
+                (packet, 'static inline int gpon_vlan_frame_vid('),
+                (ETH / 'luna_gpon_nic.h', 'static inline bool luna_wan_control_frame('),
+                (ETH / 'luna_wan_vlan.h', 'static inline u8 luna_wan_tx_flow('),
+            ]:
+                header = filename.read_text()
+                start = header.index(signature)
+                end = header.index('\n}\n', start) + 3
+                functions.append(header[start:end])
             (tmp / 'driver_functions.inc').write_text('\n'.join(functions))
             flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra',
                      '-Wno-unused-parameter', '-Wno-unused-variable',
