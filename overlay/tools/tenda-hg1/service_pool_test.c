@@ -104,10 +104,16 @@ static struct {
     struct omci_onu *onu;
     bool offload_retry, offload_vid_hold;
 } luna_omci;
-static int offload_status;
+static int offload_status, stage_wait_error;
 static unsigned offload_queries, offload_resumes;
 static int offload_quiesce(void *cookie, bool wait)
-{ (void)cookie; assert(!wait); offload_queries++; return offload_status; }
+{
+    (void)cookie;
+    if (wait)
+        return stage_wait_error;
+    offload_queries++;
+    return offload_status;
+}
 static void offload_resume(void *cookie) { (void)cookie; offload_resumes++; }
 static const struct luna_offload_ops offload_ops = { offload_quiesce, offload_resume };
 static int luna_data_offload_quiesce(bool wait);
@@ -252,6 +258,31 @@ static void luna_nic_retire_completed(u8 flow) { assert(flow < 128); }
 #include "luna_ds_crypto.inc"
 #include "luna_service_pool.inc"
 #include "luna_downstream_pool.inc"
+/* Sysfs staging uses the production ownership and retirement functions below.
+ * Only serial validation, publication and device lifecycle edges are modeled. */
+struct kernel_param { int unused; };
+static bool luna_hg1 = true, luna_driver_ready = true, luna_hg1_optics_ready;
+static bool luna_hg1_identity_staged, luna_stopping, gpon_sn_changed;
+static u8 gpon_sn_bytes[8];
+static int bosa_lock, stage_inhibit_error, stage_qos_error, stage_store_error;
+static unsigned stage_begin_calls, stage_qos_calls, stage_publications;
+static void mutex_lock(int *lock) { assert(!*lock); *lock = 1; }
+static void mutex_unlock(int *lock) { assert(*lock); *lock = 0; }
+static int gpon_sn_parse(const char *s, u8 parsed[8])
+{
+    memset(parsed, 0, 8);
+    return strlen(s) == 12 ? 0 : -EINVAL;
+}
+static bool gpon_sn_is_set(const u8 parsed[8]) { (void)parsed; return true; }
+static bool gpon_sn_differs(const char *s) { return strcmp(s, "TEST00000001") != 0; }
+static void hg1_optics_config_changed_locked(void) { luna_hg1_identity_staged = false; }
+static int luna_quiesce_begin_locked(void) { stage_begin_calls++; return stage_inhibit_error; }
+static int hg1_huawei_quiesce(void) { stage_qos_calls++; return stage_qos_error; }
+static int param_set_charp(const char *s, const struct kernel_param *kp) { return stage_store_error; }
+static void luna_publish_ploam_sn(const u8 *bytes) { stage_publications++; }
+static void luna_omci_identity_reset(const u8 *bytes) {}
+static int luna_activate_locked(bool changed) { return 0; }
+static void luna_resume_poll(void) {}
 #include "driver_functions.inc"
 
 static void reset(unsigned family)
@@ -382,6 +413,104 @@ static void install_setup(unsigned family)
 {
     reset(family); assigned(0); assert(!luna_idle_install(0,0));
     assert(!luna_svc_install(1,8,3001)); primary(0,3002);
+}
+/* Each row drives the normal stopped, unchanged-serial sysfs setter. Named
+ * operations correspond to the synthetic CAM and register boundary above. */
+static void warm_identity_stages(unsigned family)
+{
+    enum edge { HARDWARE, INHIBIT, OFFLOAD_WAIT, QOS, GEOMETRY, OFFLOAD,
+                NO_IDLE, DATA_BUSY, CTRL_BUSY, STORE };
+    static const struct {
+        const char *phase;
+        enum edge edge;
+        unsigned step, mode;
+        int error;
+        u8 dirty;
+    } failures[] = {
+        { "optical-inhibit", INHIBIT, 0, 0, -EIO, 31 },
+        { "quiesce-offload", OFFLOAD_WAIT, 0, 0, -ETIMEDOUT, 31 },
+        { "quiesce-qos", QOS, 0, 0, -ETIMEDOUT, 31 },
+        { "queue-geometry", GEOMETRY, 0, 0, -EINVAL, 31 },
+        { "retire-offload", OFFLOAD, 0, 0, -EAGAIN, 31 },
+        { "tx-idle-unavailable", NO_IDLE, 0, 0, -ENODEV, 31 },
+        { "tx-idle-data", DATA_BUSY, 0, 0, -EAGAIN, 31 },
+        { "tx-idle-control", CTRL_BUSY, 0, 0, -EAGAIN, 31 },
+        { "sid-disable", HARDWARE, 1, 1, -EIO, 31 },
+        { "queue-drain-data", HARDWARE, 3, 1, -ETIMEDOUT, 23 },
+        { "queue-drain-control", HARDWARE, 4, 1, -ETIMEDOUT, 23 },
+        { "sid-pages-data", HARDWARE, 5, 1, -ETIMEDOUT, 23 },
+        { "sid-pages-control", HARDWARE, 6, 1, -ETIMEDOUT, 23 },
+        { "queue-map", HARDWARE, 7, 1, -EIO, 23 },
+        { "stamp-clear", HARDWARE, 8, 1, -ENODEV, 23 },
+        { "stamp-readback", HARDWARE, 8, 3, -EIO, 23 },
+        { "downstream-cam", HARDWARE, 10, 1, -ETIMEDOUT, 7 },
+        { "store-serial", STORE, 0, 0, -ENOMEM, 0 },
+    };
+
+    memset(&luna_stage_first, 0, sizeof(luna_stage_first));
+    assert(!luna_stage_first.phase && !luna_stage_first.recovered);
+    for (unsigned i = 0; i < ARRAY_SIZE(failures); i++) {
+        const char *serial = "TEST00000001";
+        unsigned pubs = stage_publications;
+        unsigned qos = stage_qos_calls;
+
+        install_setup(family);
+        unsigned qid = luna_data_qid;
+        steps = 0;
+        switch (failures[i].edge) {
+        case INHIBIT:
+            /* All cleanup runs even if earlier phases have already failed. */
+            stage_inhibit_error = -EIO;
+            stage_wait_error = stage_qos_error = -ETIMEDOUT;
+            break;
+        case OFFLOAD_WAIT: stage_wait_error = -ETIMEDOUT; stage_qos_error = -EIO; break;
+        case QOS: stage_qos_error = -ETIMEDOUT; break;
+        case GEOMETRY: luna_data_qid = chip.omcc_phys_qid; break;
+        case OFFLOAD: offload_status = -EAGAIN; break;
+        case NO_IDLE: luna_omci.tx_idle = NULL; break;
+        case DATA_BUSY: pending_flow = GPON_DATA_FLOW; break;
+        case CTRL_BUSY: pending_flow = GPON_CTRL_FLOW; break;
+        case STORE: stage_store_error = -ENOMEM; break;
+        case HARDWARE: fail_at = failures[i].step; fail_mode = failures[i].mode; break;
+        }
+        assert(onu_sn_set(serial, NULL) == failures[i].error);
+        assert(!luna_hg1_identity_staged && stage_publications == pubs);
+        assert(stage_qos_calls == qos + 1);
+        assert(luna_stage_first.phase && !strcmp(luna_stage_first.phase, failures[i].phase));
+        assert(luna_stage_first.error == failures[i].error);
+        assert(luna_stage_first.dirty == failures[i].dirty && !luna_stage_first.recovered);
+        assert_service(1, 3001);
+
+        fail_at = 0;
+        pending_flow = -1;
+        luna_data_qid = qid;
+        luna_omci.tx_idle = tx_idle;
+        offload_status = stage_wait_error = stage_qos_error = stage_store_error = 0;
+        stage_inhibit_error = -ENODEV;
+        assert(onu_sn_set(serial, NULL) == -ENODEV);
+        assert(!strcmp(luna_stage_first.phase, failures[i].phase));
+        assert(luna_stage_first.error == failures[i].error && !luna_stage_first.recovered);
+        stage_inhibit_error = 0;
+        assert(!onu_sn_set(serial, NULL));
+        assert(luna_hg1_identity_staged && stage_publications == pubs + 1);
+        assert(!luna_data_dirty() && luna_stage_first.recovered);
+        assert(!strcmp(luna_stage_first.phase, failures[i].phase));
+        assert(luna_stage_first.error == failures[i].error && luna_stage_first.dirty == failures[i].dirty);
+        assert_service(1, 3001);
+        all_clear();
+    }
+
+    unsigned begins = stage_begin_calls, pubs = stage_publications;
+    luna_hg1_optics_ready = true;
+    assert(!onu_sn_set("TEST00000001", NULL));
+    assert(onu_sn_set("TEST00000002", NULL) == -EBUSY);
+    assert(onu_sn_set("invalid", NULL) == -EINVAL);
+    luna_hg1_optics_ready = false;
+    luna_stopping = true;
+    assert(onu_sn_set("TEST00000001", NULL) == -ESHUTDOWN);
+    luna_stopping = false;
+    assert(stage_begin_calls == begins && stage_publications == pubs);
+    assert(!strcmp(luna_stage_first.phase, "store-serial") && luna_stage_first.recovered);
 }
 static void gem_install_faults(unsigned family)
 {
@@ -1282,6 +1411,7 @@ static void uncertain_cam_history(unsigned family)
 int main(void)
 {
     for(unsigned family=0;family<3;family++) {
+        warm_identity_stages(family);
         auxiliary_sid_history(family);
         uncertain_cam_history(family);
         receive_only_admission(family);
@@ -1295,6 +1425,7 @@ int main(void)
         offload_retirement(family);
         packet_policy_resources(family);
     }
+    puts("Warm identity staging: 18 first-failure and retry paths across three queue geometries passed");
     full_flow_pool(); invalid_geometry();
 #ifndef HG1_SERVICE_MIPS
     printf("GPON shared allocation ownership: %u fault and recovery cases passed\n",cases);

@@ -153,6 +153,7 @@ static void unregister_reboot_notifier(struct notifier_block *n);
 static void gpon_led_sysfs_exit(void) {}
 static void luna_mib_exit(void) {}
 static void luna_mon_unregister(void) {}
+static void luna_dis_unregister(void) { CHECK(!bosa_lock.held); }
 static void iounmap(void *p)
 {
     CHECK(p);for (unsigned i=0;i<node_next;i++) CHECK(!nodes[i].owned);
