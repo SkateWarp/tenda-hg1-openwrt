@@ -1,0 +1,74 @@
+{
+  "profile": "full",
+  "board": "tenda,hg1",
+  "medium": "NOR",
+  "fiber_connected": false,
+  "release": "OpenWrt SNAPSHOT r0-17e9e83",
+  "kernel": "6.18.63",
+  "packages": [
+    "kmod-hg1-gpon-6.18.63-r21",
+    "luci-app-hg1-40",
+    "tenda-hg1-port-policy-24"
+  ],
+  "installed_package_count": 126,
+  "image": {
+    "bytes": 5396735,
+    "sha256": "8f3acf8326346b220bf33dbb4444a5f0d889baa25fb63241acd97a6390fe582e",
+    "verified_segments": 14
+  },
+  "sysupgrade_test": true,
+  "kernel_readback_sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d",
+  "rootfs_readback_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+  "protected_partitions_matching": 4,
+  "saved_uci_files_matching": 15,
+  "settings_archive": {
+    "count": 36,
+    "unchanged": 35,
+    "changed": [
+      "/etc/uci-defaults/10_disable_services"
+    ]
+  },
+  "optical_disable_record_matches": true,
+  "jffs2_available_kib_after_boot": 1408,
+  "ethernet": {
+    "link_mbps": 1000,
+    "duplex": "full"
+  },
+  "authenticated_luci_over_https": true,
+  "first_ddmi_timeout": {
+    "error": -145,
+    "ddm_cycles": 19,
+    "ddmi_i2c": {
+      "fast_enabled": 1,
+      "fast_failed": 0,
+      "profile_khz": 1008,
+      "temperature_reads": 300,
+      "fast_reads": 300,
+      "temperature_ns": 405440000,
+      "poll_ns": 8149082240
+    },
+    "recovery": {
+      "policy": "automatic",
+      "state": "failed",
+      "allowed": 1,
+      "pending": 0,
+      "first_error": -145,
+      "last_error": -145,
+      "last_result": 0,
+      "stop_error": 0,
+      "attempts": 0,
+      "successes": 0,
+      "automatic_attempts": 0,
+      "auto_remaining": 2,
+      "wait_ms": 0
+    }
+  },
+  "guarded_recovery": {
+    "clock_khz": 1008,
+    "first_observation_seconds": 188.7,
+    "cycles_after_first_observation": 57,
+    "cycles_after_repeated_readback": 113,
+    "running_after_repeated_readback": true,
+    "error_after_repeated_readback": 0
+  }
+}
