@@ -1,0 +1,80 @@
+{
+  "source": "ec5a53afe2a4eebba5d072ff7721116694e36e28",
+  "private_source_signature": "GitHub Verified/valid",
+  "source_reconstruction": {
+    "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290",
+    "all_manifest_checks": true
+  },
+  "suites": {
+    "test_switch_led.py": true,
+    "test_panel_owner.py": true,
+    "test_kernel_shutdown.py": true,
+    "test_modular_gpon.py": true
+  },
+  "target_link": {
+    "control_kernel_elf_sha256": "4ec347d2d7623c728c454cf91af88f2ad86aafa21dbe56391ca446288cacb4e9",
+    "frozen_copper_control_reproduced": true,
+    "opt_in_scratch_kernel_elf_sha256": "a416197e95e2b5240fdedb3a3be615dfef6240b5dd4e4759f8df30e36a3ed524",
+    "opt_in_scratch_optical_ko_sha256": "3430e4fe0f863999f2116ab8fdffc4297de3283632b89b7986598ed1937e6005",
+    "resolved_exported_module_imports": 177,
+    "compiled_dtb_sha256": "7393d0f351c233dea298309d8412cb83fc25db068272f1b377cb6bed1660611e",
+    "config_for_compile": "CONFIG_RTL9602C_SWITCH_PANEL=1 passed to the production MIPS compile command; package ABI qualification runs on the integration branch"
+  },
+  "package_transition": {
+    "ethernet-base": {
+      "before": 115,
+      "after": 116,
+      "all_three_files_owned_by": "luci-ledtrig-switch-panel-1"
+    },
+    "full": {
+      "before": 124,
+      "after": 125,
+      "all_three_files_owned_by": "luci-ledtrig-switch-panel-1"
+    }
+  },
+  "installed_selector_logic": {
+    "standard_selector_checks": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "base": [
+      "default-on",
+      "none",
+      "switch-link"
+    ],
+    "full": [
+      "default-on",
+      "gpon-loss",
+      "gpon-registration",
+      "none",
+      "switch-link"
+    ]
+  },
+  "signed_packages": {
+    "luci-ledtrig-switch-panel-1.apk": {
+      "sha256": "54c4c0eed41f4734f559a04982566d92de6fa7561df7784c60535adec51d593f",
+      "bytes": 1035
+    },
+    "luci-app-hg1-38.apk": {
+      "sha256": "82ac8a074504e318f8c5dfaabe2571d4481aeef85d2f3836eb3b585be4f1d7e8",
+      "bytes": 25952
+    }
+  },
+  "guest_install": {
+    "machine": "QEMU Malta, big-endian MIPS",
+    "rootfs": "frozen Ethernet base plus signed standalone UI package in guest overlay",
+    "sha256_checked_in_guest": true,
+    "native_apk_installed": true
+  },
+  "physical_hardware_checked": false,
+  "browser_form": {
+    "standard_page": "/cgi-bin/luci/admin/system/leds",
+    "first_attempt": "deadline before the first inventory or form assertion",
+    "second_attempt": "TLS endpoint returned HTTP 403. Chromium committed the navigation; neither the login nor the form appeared within 90 seconds.",
+    "form_save_verified": false,
+    "browser_reboot_persistence_verified": false
+  }
+}
