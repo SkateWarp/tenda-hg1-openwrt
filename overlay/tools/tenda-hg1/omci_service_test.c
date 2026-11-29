@@ -453,6 +453,13 @@ static void luna_packet_route_snapshot(const struct omci_service_policy *p, u8 i
 {
     memset(installed, diagnostic_live_mask, OMCI_POLICY_ROUTES);
 }
+/* Exercise the real publisher and formatter under the test lock above. */
+#define DEFINE_SPINLOCK(name) int name
+#define EXPORT_SYMBOL(name)
+static bool diagnostic_receive_ready;
+static bool luna_gpon_receive_ready(void) { return diagnostic_receive_ready; }
+#include "luna_rx_binding.h"
+#include "luna_rx_binding.inc"
 #include "luna_service_policy.inc"
 static const char *render_diagnostic(void)
 {
@@ -655,6 +662,9 @@ static void policy_packets(void)
     policy_build();CHECK(policy.routes==1 && policy.programs==1 && policy.filters==1 && !policy.mappers);
     CHECK(!policy.route[0].blocked);
 #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
+    diagnostic_receive_ready = true;
+    luna_rx_binding_set(77, 261, true);
+    luna_rx_binding_set(5, 389, true);
     luna_omci.onu=&onu;diagnostic();
     diagnostic_live_mask = 3;
     const char *snapshot = render_diagnostic();
@@ -793,7 +803,10 @@ static void policy_mapper_and_capacity(void)
     for(unsigned i=0;i<8;i++){ctp(i,500+i,0x8001,3);iw(266,i,i,1,1);port(i,1,5,i);}
     CHECK(omci_service_policy_build(&onu,&policy)==-ENOSPC);CHECK(!policy.ready && policy.routes==64);
 #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
-    diagnostic();luna_omci.onu=NULL;diagnostic();
+    luna_rx_binding_set(31, 261, true);
+    diagnostic();
+    diagnostic_receive_ready = false;
+    luna_omci.onu=NULL;diagnostic();
 #endif
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_INVALID);
     CHECK(omci_service_policy_build(NULL,&policy)==-EINVAL);

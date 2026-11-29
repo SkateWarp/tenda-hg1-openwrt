@@ -1,0 +1,63 @@
+{
+  "asic_match_before_nat": "unverified",
+  "gpon_hardware_nat_guard_changed": false,
+  "kbuild": {
+    "candidate": {
+      "bytes": 471108,
+      "sha256": "93e9890cd0f919615b07cd68094bd07e8aa71e9753bd937add0c5b2e4c2fb7a1"
+    },
+    "candidate_reproducible_twice": true,
+    "control": {
+      "bytes": 469892,
+      "sha256": "3c3e22ada9241c7b41b623944b58b672fb909beb02a0fced7784fc426265e075"
+    },
+    "control_byte_identical_to_input_module": true,
+    "kind": "unstripped Kbuild module; rebuild of main object and both link stages against paired kernel"
+  },
+  "kernel": "6.18.63",
+  "local_odi_reference_sha256": {
+    "odi_hwnat.c": "2325f7808c6b717467dd038db4d63d74102dfae9d34f88d858172a7e993d424e",
+    "odi_switch_acl_probe.c": "2b2e1e763c29f5c6518432ffa22511c5f28d193b0c06ea162f0f1bb634895d41",
+    "odi_switch_ds_gem.c": "2f034a6668a977b99781afb0581722992f991c3d0daf59746f4e0b92d65e1f14"
+  },
+  "parent_source": "16e2525ddaf6c7d40040664a5f074dd3b11f3fd8",
+  "physical_device_access": false,
+  "qualification": {
+    "actual_proc_json_and_host_resolver": "pass",
+    "cam_view_lifecycle": "pass on both architectures",
+    "comparison": {
+      "downstream_cam": 5,
+      "gem": 389,
+      "result": "unchanged frame"
+    },
+    "ds_observation": "native and MIPS pass",
+    "existing_rx_ingress": "native and MIPS pass, including native 20000 publication and 20000 lookup stress",
+    "host": "Linux amd64 (RX runs with ASan/UBSan)",
+    "packet_cases_per_arch": 8,
+    "packet_headers": "identical Ethernet, 802.1Q VID 500, PPPoE session, IPv4, UDP",
+    "previous_rx_cases_per_arch": 20,
+    "receive_modes": [
+      "poll",
+      "napi"
+    ],
+    "target": "big-endian MIPS32 user execution under QEMU 4Kc; synthetic DMA and packet sink",
+    "translated": {
+      "downstream_cam": 77,
+      "gem": 261,
+      "result": "VID 500 -> 100, all other bytes preserved"
+    },
+    "uni_classes": [
+      11,
+      329
+    ],
+    "upstream_classifier_owner": "host pass; unchanged"
+  },
+  "sdk_sha256": {
+    "rtk/l34.h": "56713f0bffca4fe04abaa1ed6d77235fedea7dcf597ea109f833995c75afe714",
+    "rtl9602c/dal_rtl9602c_acl.c": "547143a2fe375abe024a9c4ec7c012dc8fdc9336e0e4ac72d35fd746b6295d0d",
+    "rtl9602c/dal_rtl9602c_classify.c": "53d86af38a6dfdd54183ccdc9cbe617f2414572f564c7879334edf033f03c76e",
+    "rtl9602c/dal_rtl9602c_gpon.c": "309fba267bb4e77963ede632c469b594a7e76fa107fabc3ab9b53afd067027cd"
+  },
+  "source_manifest_verified_files": 445,
+  "upstream_commit": "17e9e8348e529798e09430a290796ec37ebb1290"
+}

@@ -1,6 +1,25 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Read-only service-policy snapshot. No MMIO, calibration, credentials or
  * packet-policy publication occurs while rendering this diagnostic. */
+static void luna_service_cam_show(struct seq_file *s)
+{
+	struct luna_rx_cam_view view;
+	unsigned int i;
+	bool first = true;
+
+	luna_rx_cam_snapshot(&view);
+	seq_printf(s, "{\"ready\":%s,\"epoch\":\"%016llx\",\"bindings\":[",
+		   view.ready ? "true" : "false", (unsigned long long)view.epoch);
+	for (i = 0; i < LUNA_RX_BINDING_FLOWS; i++) {
+		if (view.gem[i] == 0xffff)
+			continue;
+		seq_printf(s, "%s{\"flow\":%u,\"gem\":%u}", first ? "" : ",",
+			   i, view.gem[i]);
+		first = false;
+	}
+	seq_puts(s, "]}");
+}
+
 static int luna_service_policy_show(struct seq_file *s, void *unused)
 {
 	struct omci_service_policy *p;
@@ -115,7 +134,9 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 			seq_printf(s, "%s%u", j ? "," : "", f->filter.tci[j]);
 		seq_puts(s, "]}");
 	}
-	seq_puts(s, "]}\n");
+	seq_puts(s, "],\"downstream_cam\":");
+	luna_service_cam_show(s);
+	seq_puts(s, "}\n");
 	kfree(p);
 	return 0;
 }

@@ -149,6 +149,14 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 self.assertEqual(len(records[1]['routes']), 64)
                 self.assertFalse(records[2]['available'])
                 self.assertEqual(records[2]['error'], -19)
+                cam = [record['downstream_cam'] for record in records]
+                self.assertEqual(cam[0], dict(ready=True, epoch='0000000000000002',
+                    bindings=[dict(flow=5, gem=389), dict(flow=77, gem=261)]))
+                self.assertEqual(cam[1], dict(ready=True, epoch='0000000000000003',
+                    bindings=[dict(flow=5, gem=389), dict(flow=31, gem=261),
+                              dict(flow=77, gem=261)]))
+                self.assertEqual(cam[2], dict(ready=False, epoch=cam[1]['epoch'],
+                                              bindings=[]))
                 if os.environ.get('HG1_SERVICE_FIXTURE'):
                     # A synthetic MIB run through the actual proc formatter.
                     # This is browser test data, never an OLT observation.

@@ -73,3 +73,25 @@ bool luna_gpon_rx_validate(const struct luna_rx_binding *binding)
 	return valid;
 }
 EXPORT_SYMBOL(luna_gpon_rx_validate);
+
+/* One publication epoch for all slots, including duplicate GEM assignments
+ * during reconfiguration. This samples cached Ethernet CAM readbacks only. */
+struct luna_rx_cam_view {
+	u64 epoch;
+	u16 gem[LUNA_RX_BINDING_FLOWS];
+	bool ready;
+};
+
+static inline void luna_rx_cam_snapshot(struct luna_rx_cam_view *view)
+{
+	unsigned long flags;
+	unsigned int i;
+
+	spin_lock_irqsave(&luna_rx_binding_lock, flags);
+	view->epoch = luna_rx_epoch;
+	view->ready = luna_rx_epoch != ~(u64)0 && luna_gpon_receive_ready();
+	for (i = 0; i < LUNA_RX_BINDING_FLOWS; i++)
+		view->gem[i] = view->ready && luna_rx_valid[i] ?
+			luna_rx_gem[i] : 0xffff;
+	spin_unlock_irqrestore(&luna_rx_binding_lock, flags);
+}
