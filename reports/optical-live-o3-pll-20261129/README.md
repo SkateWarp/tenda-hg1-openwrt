@@ -18,9 +18,9 @@ The local management monitor records a generated reply before the NIC transmit c
 
 ## Downstream encryption key exchange
 
-On each of the six registrations, a directed Request_Key matched the ONU address used for the password exchange. The firmware marked the key request pending, recorded a staging fault and kept its key-fragment count at zero. In 23 samples during staging, the inactive-role selector read zero and the word-write completion bit read one. These samples capture register state between attempts. The failing check within the transaction remains undetermined. The observer retained zero key payloads.
+On each of the six registrations, a directed Request_Key matched the ONU address used for the password exchange. The firmware marked the key request pending, recorded a staging fault and kept its key-fragment count at zero. In 23 samples during staging, the inactive-role selector read zero and the word-write completion bit read one. These samples capture register state between attempts. A subsequent RAM diagnostic located the failure at the first word's data-port readback. The observer retained zero key payloads.
 
-The OLT deactivated the ONU after these exchanges. Sustained O5 and bidirectional subscriber VLAN traffic remain unverified on this line.
+The OLT deactivated the ONU after these r16 exchanges. The corrected r18 driver subsequently held O5 on the same HG1. [Encryption key staging and the r18 field test](key-staging.md)
 
 ## Package change
 
