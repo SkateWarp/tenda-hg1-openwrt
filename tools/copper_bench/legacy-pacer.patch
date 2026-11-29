@@ -1,0 +1,40 @@
+--- a/src/paced.py
++++ b/src/paced.py
+@@ -1,5 +1,7 @@
+ """Account for the common wall clock of all hardware forwarding probes."""
+ import json
++import os
++from uuid import UUID
+ from pathlib import Path
+ import re
+ import subprocess as sp
+@@ -7,11 +9,19 @@
+ import time
+ D=Path(__file__).resolve().parents[1]
+ L=D/'logs'
+-EXE='/mnt/c/Users/Anyel/.codex/tmp/hg1-pppoe-speed-20261118/NativePaced.exe'
++EXE = os.environ.get('HG1_BENCH_EXE', str(D / 'bin' / 'NativePaced.exe'))
++
++def bench_nic():
++    value = os.environ.get('HG1_BENCH_NIC')
++    if not value:
++        raise ValueError("Set HG1_BENCH_NIC to an Ethernet GUID from NativePaced --list")
++    return str(UUID(value))
++
+ def paced(direction,n,rate,kind,sid,batch=128,trial=1):
++    adapter = bench_nic()
+     label=f'paced-{kind}-{direction}-{n}x{rate}-b{batch}-{trial}'
+     gate=int(time.time()*1000)+2200
+-    ps=[sp.Popen([EXE,direction,str(rate),str(sid),str(lane),str(gate),kind,str(batch)],stdout=sp.PIPE,stderr=sp.PIPE) for lane in range(n)]
++    ps=[sp.Popen([EXE,'--send','--nic',adapter,direction,str(rate),str(sid),str(lane),str(gate),kind,str(batch)],stdout=sp.PIPE,stderr=sp.PIPE) for lane in range(n)]
+     rows=[]
+     for j,p in enumerate(ps):
+         out,err=p.communicate(timeout=24)
+@@ -31,5 +41,7 @@
+     print(label,r['offered_mbps'],r['received_mbps'],sent-rcvd,r['capture_drops_by_handle'],flush=True)
+     return r
+ if __name__=='__main__':
++    if sys.argv[1:] != ['--send']:
++        raise SystemExit("To run the unused-VLAN calibration explicitly, pass --send.")
+     for n,rate in [(1,930),(2,465),(4,232)]:
+         paced('up',n,rate,'unused',1)
