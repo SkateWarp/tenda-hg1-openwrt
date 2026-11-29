@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the half-bridge source check with fresh Ethernet neighbors on Linux."""
+import json
 import os
 from pathlib import Path
 import select
@@ -111,6 +112,25 @@ def test():
             ip(router, "neigh", "add", LEASE, "lladdr", mac, "nud", "permanent", "dev", LAN)
             ip(router, "route", "add", LEASE + "/32", "dev", LAN, "scope", "link", "proto", "66")
             ip(router, "route", "del", "table", "local", "local", LEASE + "/32", "dev", "pppoe-wan", "proto", "kernel")
+            # Load the two actual forwarding rules emitted by the package. The
+            # final counter records packets which failed those admission rules.
+            fw = helper.read_text().split('cat > "$run/forward.new" <<EOF\n', 1)[1].split("\nEOF", 1)[0]
+            for var, value in (("li", ns(router, "cat", "/sys/class/net/" + LAN + "/ifindex").stdout.strip()),
+                               ("wi", ns(router, "cat", "/sys/class/net/pppoe-wan/ifindex").stdout.strip()),
+                               ("owner", mac), ("ip", LEASE)):
+                fw = fw.replace("$" + var, value)
+            nftfile = Path(temp, "filter.nft")
+            nftfile.write_text("table inet fixture {\nchain forward {\n"
+                               "type filter hook forward priority 0; policy drop;\n"
+                               + fw + "\ncounter drop\n}\n}\n")
+            ns(router, "nft", "-f", nftfile)
+
+            def forwarding_counts():
+                listing = json.loads(ns(router, "nft", "-j", "list", "chain", "inet",
+                                        "fixture", "forward").stdout)["nftables"]
+                return [expr["counter"]["packets"] for entry in listing if "rule" in entry
+                        for expr in entry["rule"]["expr"] if "counter" in expr]
+
             ip(client, "addr", "add", LEASE + "/32", "dev", CLIENT)
             ip(client, "route", "add", GATEWAY + "/32", "dev", CLIENT)
             ip(client, "route", "add", "default", "via", GATEWAY)
@@ -129,7 +149,15 @@ def test():
             ip(router, "route", "add", asymmetric + "/32", "dev", "pppoe-wan")
             assert reply(asymmetric, GATEWAY)
             assert ping(GATEWAY) and ping(PEER)
-            print("Active: ACD control, gateway discovery, PPP peer forwarding and local-source rejection passed")
+            authorized = forwarding_counts()
+            assert authorized[0] and authorized[1] and not authorized[2]
+            ns(client, "ip", "link", "set", CLIENT, "address", "02:11:22:33:44:55")
+            assert not ping(PEER)
+            rejected = forwarding_counts()
+            assert rejected[:2] == authorized[:2] and rejected[2] > authorized[2]
+            ns(client, "ip", "link", "set", CLIENT, "address", mac)
+            assert ping(PEER)
+            print("Active: gateway discovery, ACD, two-way forwarding and wrong-MAC drop counters passed")
 
             rpf("enable")
             rpf("restore")
