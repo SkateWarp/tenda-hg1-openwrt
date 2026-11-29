@@ -1,0 +1,23 @@
+{
+  "checks": [
+    "PPPoE 100, dedicated voice route on 200, IPTV membership on 300 and multicast data redirect on 400 coexist",
+    "Upstream IGMP report appears on membership VLAN 300 and stays off data VLAN 400",
+    "Multicast from data VLAN 400 is routed to the subscribed untagged LAN client",
+    "Independent custom VLAN 500 passes traffic alongside PPPoE on 100, voice on 200 and split IPTV on 300/400"
+  ],
+  "provider": {
+    "pppoe_wan_vlan": 100,
+    "voice_route_vlan": 200,
+    "igmp_membership_vlan": 300,
+    "multicast_data_vlan": 400,
+    "independent_routed_vlan": 500,
+    "group": "239.42.1.22"
+  },
+  "receiver_log": [
+    "joined",
+    "198.18.40.1:iptv-vlan-400"
+  ],
+  "membership_observed_on_300": true,
+  "membership_observed_on_400": false,
+  "source_bound_ipv4_addresses": "synthetic benchmark networks"
+}

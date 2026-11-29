@@ -1,0 +1,28 @@
+{
+  "double_tagged": {
+    "tpids": [
+      "0x8100",
+      "0x8100"
+    ],
+    "vids": [
+      400,
+      77
+    ],
+    "provider_requests": 4,
+    "provider_replies": 4
+  },
+  "production_software": "port-policy 24, gateway-services and IPTV 2026.03.07~3abb601a-r14, LuCI 39",
+  "initial_capture_limitation": "The ICMP BPF on the stacked VLAN capture device missed the early pair. A second unfiltered capture on the private raw provider port decoded both 802.1Q headers and both directions.",
+  "single_vlan400_provider": {
+    "requests": 2,
+    "replies": 2
+  },
+  "checks": [
+    "Native APK installed the signed service packages and a separate apk process reopened the database",
+    "outer provider endpoint observed both numbered ICMP requests and both replies",
+    "Provider on 400/77 received an ICMP request from the dedicated client address and returned an echo reply",
+    "Real tagged ICMP succeeds both on the named outer voice device and the separate double-tagged custom interface",
+    "PPPoE on VLAN 100 also carries traffic while the named outer 400 and inner 77 are active"
+  ],
+  "scope": "Isolated real MIPS userspace through netifd, with synthetic VirtIO interfaces on Linux Malta."
+}
