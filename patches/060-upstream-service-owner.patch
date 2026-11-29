@@ -1,0 +1,69 @@
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c
+@@ -3489,6 +3489,8 @@
+ 	return true;
+ }
+ 
++#include "gpon_omci_upstream_owner.inc"
++
+ /* The ME 280 the 2-octet pointer at @off of this ME 268 names -> false on 0 or a dangling pointer. */
+ static bool omci_ctp_td(const struct omci_onu *o, const struct omci_me_inst *ctp, unsigned int off,
+ 			struct gpon_gem_td *td)
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h
+@@ -907,6 +907,13 @@
+ 
+ /* Every (VID, data GEM) pair ME 84 -> ME 47 -> ME 266 -> ME 268 resolves to, at most @max, in store
+  * order. Caller holds the store's serialization. -> the count written. */
++struct omci_upstream_binding {
++	u16 ctp, gem, alloc;
++};
++
++bool omci_explicit_upstream(const struct omci_onu *o, u16 vid, u16 omcc,
++			    u16 mcast, struct omci_upstream_binding *result);
++
+ unsigned int omci_vlan_services(const struct omci_onu *o, u16 omcc_gem, u16 mcast_gem,
+ 				struct omci_vlan_service *svc, unsigned int max);
+ 
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -8718,6 +8718,8 @@
+ 		 "vlan_service: refused = this family was ASKED and said no (no Luna rule encoding is measured for these shapes); undecided = the CORE could not represent the row\n");
+ }
+ 
++#include "luna_upstream_owner.inc"
++#include "luna_upstream_query.inc"
+ #include "luna_service_policy.inc"
+ 
+ /* Both proc readers hold bosa_lock, so optical stop/reset cannot power down
+@@ -11172,6 +11174,8 @@
+ 		pr_err("luna-gpon: the OMCI core refused the meter table, ME 280 is not applied\n");
+ 	luna_status_create("gpon_vlan", 0444, gpon_vlan_proc_show);
+ 	luna_status_create("gpon_services", 0444, luna_service_policy_show);
++	if (luna_hg1)
++		luna_owner_query_create();
+ 	luna_status_create("gpon_acs", 0400, gpon_acs_proc_show);
+ 	/* Small, non-secret key metadata remains available without full dumps. */
+ 	luna_status_create("gpon_aes", 0400, luna_aes_proc_show);
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
+@@ -22,6 +22,7 @@
+ #include <linux/iopoll.h>
+ #include "rtl9602c_l34_logic.h"	/* hoisted logic */
+ #include <linux/errno.h>
++#include <linux/of.h>
+ #include <linux/proc_fs.h>
+ #include <linux/seq_file.h>
+ #include <linux/string.h>
+@@ -736,6 +737,11 @@
+ 		return -EINVAL;
+ 	if (mtu < 576 || mtu > 1500 || vlan > 4094)
+ 		return -EINVAL;
++	/* The HG1 owner query is a snapshot. Until ownership can be leased
++	 * and downstream isolation is qualified, no PON setup caller may
++	 * install a first-service fallback. Copper benches are independent. */
++	if (wan_port == GMAC_PON_PORT && of_machine_is_compatible("tenda,hg1"))
++		return -EOPNOTSUPP;
+ 
+ 	mutex_lock(&l->lock);
+ 	if (rtl9602c_l34_programming_blocked(l)) {

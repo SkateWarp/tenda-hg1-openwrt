@@ -1142,18 +1142,18 @@
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_legacy.inc"
     },
     {
-      "bytes": 134635,
+      "bytes": 134676,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/060-upstream-service-owner.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
-      "sha256": "d2db598677cc6863210eec0e9dd2a17d59ddf4fdd5a29a21a8715a51eb9fc28f"
+      "sha256": "9185d018fb20fdef33efad147923bc77256cd36d7acaf32f79b599b86126fe09"
     },
     {
-      "bytes": 45122,
+      "bytes": 45310,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/060-upstream-service-owner.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
-      "sha256": "aee2156d125e7d34630afd9f1bab098a2006525c755bbe7e9c23b71de0f41b5c"
+      "sha256": "9b1e1d5229cba059ae758a93c941bd1951ca7252418d355cdfd2ad42b9608684"
     },
     {
       "bytes": 1737,
@@ -1231,6 +1231,13 @@
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc",
       "sha256": "d55f57e66537826a9559beaf41734166f17e59275d75196f152d6554111d28c6",
       "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_service.inc"
+    },
+    {
+      "bytes": 1843,
+      "mode": 420,
+      "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_upstream_owner.inc",
+      "sha256": "7ac853b90fbd2ba5804befc427738782e79a744f573655fc9a9c64206b2cf5e2",
+      "source": "overlay/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_upstream_owner.inc"
     },
     {
       "bytes": 48981,
@@ -1513,11 +1520,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 477203,
+      "bytes": 477317,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/060-upstream-service-owner.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "7edf350078220cbe087235afbc21c630e4ed70ca293d59224573fc557f2a35f7"
+      "sha256": "93ec8383a53522c1a6ec68a094e741868bf23b1faffbb58c1a79c8f324de6df2"
     },
     {
       "bytes": 188,
@@ -1667,10 +1674,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
-      "bytes": 5207,
+      "bytes": 5509,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc",
-      "sha256": "0d553d1101cd40d08ccad6c23d0f5849d0af7fce13a2a5c5309c3480aeccd6ae",
+      "sha256": "c02348a51d123081f15de8575ef4044c0407cdb58b8d81fc6e5d4bc32c0bc867",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_shutdown.inc"
     },
     {
@@ -1679,6 +1686,20 @@
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc",
       "sha256": "22a7123cfdef28bb06888ec6a50228cc06aa46745f26153f448fffec4517f8f6",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc"
+    },
+    {
+      "bytes": 2465,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_owner.inc",
+      "sha256": "33e03be6c17c32a3d21186b76c189a5c3ce632c02ff14fed02a64d9e7a09b4d9",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_owner.inc"
+    },
+    {
+      "bytes": 2190,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_query.inc",
+      "sha256": "e0c54f7c709995b3f869289588e1ba70700b1ed46e2bfa0f821ec9e24454c368",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_query.inc"
     },
     {
       "bytes": 150093,
@@ -1695,11 +1716,11 @@
       "sha256": "828d3158fbcfab0054c62fb52c55c914d078c7518d7e8ea93d847a0da8c256c6"
     },
     {
-      "bytes": 51426,
+      "bytes": 51752,
       "mode": 420,
-      "patch": "patches/050-routed-classifier-ownership.patch",
+      "patch": "patches/060-upstream-service-owner.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
-      "sha256": "737146dcd8b70737bf6ea7c9129a3298edc19405d0a439fa99bd67df283bb5a4"
+      "sha256": "bf44bd5c2b3ddb438f60da28f37b3618c2bda2cb2595d97df947d7fb8f28d343"
     },
     {
       "bytes": 17304,
@@ -2185,10 +2206,10 @@
       "source": "overlay/tools/tenda-hg1/gem_encryption_test.c"
     },
     {
-      "bytes": 12768,
+      "bytes": 13225,
       "mode": 420,
       "path": "tools/tenda-hg1/gpon_shutdown_test.c",
-      "sha256": "de998a2114153023b9c06b6204e4b4ab8032a2944d90ef0f113fac673114d1df",
+      "sha256": "e8959938255ec820a52fe4da29aaccd5086f75d221dc69ffa335796d3c6063b2",
       "source": "overlay/tools/tenda-hg1/gpon_shutdown_test.c"
     },
     {
@@ -3242,6 +3263,17 @@
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h"
+      ]
+    },
+    {
+      "bytes": 3087,
+      "path": "patches/060-upstream-service-owner.patch",
+      "sha256": "324bf83b1042056b49c99e32519bc7a192a5e06a6b483c09cbb8adbc06842c43",
+      "targets": [
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.c",
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c"
       ]
     }
   ],

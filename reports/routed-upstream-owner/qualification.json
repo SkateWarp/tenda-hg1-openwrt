@@ -1,0 +1,29 @@
+{
+  "base_source": "35b3351f72dcc69ede6a8f149ca23eeb5e55ee09",
+  "build_outputs": {
+    "luna_gpon.ko": {
+      "bytes": 406264,
+      "sha256": "d2c170d41b41965225efe71d90e85fe689de3ffc9f94d04f66c00c4916fc8379"
+    },
+    "rtl9602c_eth.o": {
+      "bytes": 170496,
+      "sha256": "bb9d424a67cbea98224bbb8e1a0d7d67e5d08e65d5d903f30dc0afec22e78209"
+    }
+  },
+  "hardware_nat": false,
+  "kernel": "6.18.63",
+  "normal_prepare_offline": true,
+  "physical_test": false,
+  "regressions": [
+    "native ASan/UBSan upstream resolver",
+    "big-endian MIPS 4Kc upstream resolver with freestanding runtime",
+    "Linux forwarding namespaces with synthetic netifd status",
+    "classifier ownership",
+    "downstream GEM lookup (4 cases)",
+    "native and big-endian MIPS GPON, GMAC and loop shutdown",
+    "native and big-endian MIPS shared GPON service pool"
+  ],
+  "release": false,
+  "source_manifest_entries": 448,
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290"
+}

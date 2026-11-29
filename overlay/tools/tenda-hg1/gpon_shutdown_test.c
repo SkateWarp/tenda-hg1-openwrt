@@ -88,6 +88,13 @@ static struct proc_dir_entry *proc_create_single(const char *n,umode_t m,void *p
     CHECK(node_next<ARRAY_SIZE(nodes));
     nodes[node_next].owned=true;return &nodes[node_next++];
 }
+static const struct proc_ops { unsigned int unused; } luna_owner_ops;
+static struct proc_dir_entry *proc_create(const char *name, umode_t mode, void *parent,
+                                          const struct proc_ops *ops)
+{
+    CHECK(mode == 0600 && !parent && ops == &luna_owner_ops);
+    return proc_create_single(name, mode, parent, NULL);
+}
 static void proc_remove(struct proc_dir_entry *p)
 {
     if (!p) return;
@@ -280,10 +287,12 @@ int main(void)
     CHECK(luna_shutdown_notify(NULL,SYS_HALT,NULL)==NOTIFY_DONE && luna_stopping);
     CHECK(luna_shutdown_notify(NULL,SYS_POWER_OFF,NULL)==NOTIFY_DONE && irq_frees==1);
     reset_case();create_fail=2;
+    luna_owner_query_create();
+    luna_owner_query_create(); /* injected partial registration failure */
     for (unsigned i=0;i<20;i++) luna_status_create("test",0400,NULL);
-    CHECK(luna_status_node_count==16 && node_next==16 && node_attempts==17);
-    luna_status_remove();CHECK(node_removed==16 && !luna_status_node_count);
-    luna_status_remove();CHECK(node_removed==16);
+    CHECK(luna_status_node_count==17 && node_next==17 && node_attempts==18);
+    luna_status_remove();CHECK(node_removed==17 && !luna_status_node_count);
+    luna_status_remove();CHECK(node_removed==17);
 #ifndef HG1_SHUTDOWN_MIPS
     reset_case();constructor_stage=4;CHECK(!rtl9602c_gpon_init());concurrent=true;
     pthread_t threads[8];CHECK(!pthread_barrier_init(&start_barrier,NULL,8));

@@ -7,7 +7,7 @@ static bool luna_shutdown_done;
 static int luna_shutdown_error;
 
 /* Keep only nodes actually created by this owner, including partial init. */
-static struct proc_dir_entry *luna_status_nodes[16];
+static struct proc_dir_entry *luna_status_nodes[17];
 static unsigned int luna_status_node_count;
 
 static void luna_status_create(const char *name, umode_t mode,
@@ -18,6 +18,17 @@ static void luna_status_create(const char *name, umode_t mode,
 	if (WARN_ON_ONCE(luna_status_node_count == ARRAY_SIZE(luna_status_nodes)))
 		return;
 	node = proc_create_single(name, mode, NULL, show);
+	if (node)
+		luna_status_nodes[luna_status_node_count++] = node;
+}
+
+static void luna_owner_query_create(void)
+{
+	struct proc_dir_entry *node;
+
+	if (WARN_ON_ONCE(luna_status_node_count == ARRAY_SIZE(luna_status_nodes)))
+		return;
+	node = proc_create("gpon_upstream_owner", 0600, NULL, &luna_owner_ops);
 	if (node)
 		luna_status_nodes[luna_status_node_count++] = node;
 }
