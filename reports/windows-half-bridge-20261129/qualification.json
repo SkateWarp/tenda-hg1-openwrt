@@ -1,0 +1,80 @@
+{
+  "windows_mips": {
+    "windows": "Windows 11 PE 24H2 amd64 26100.1742",
+    "guest_nic": "e1000",
+    "openwrt_kernel": "MIPS Malta 6.18.63",
+    "apk_sha256": "26ce14e60b9d0648548c6f7394a18ef4a04fa74c1f275f14376e12cf40122a31",
+    "ipv4_prefix_length": 32,
+    "automatic_gateway_host_route": true,
+    "automatic_default_route": true,
+    "gateway_neighbor_usable_after_flush": false,
+    "gateway_neighbor_reachable_after_ping": true,
+    "gateway_ping_replies_of_3": 3,
+    "wan_ping_replies_of_3": 3,
+    "source_bound_http_status": 200,
+    "source_bound_https_status": 200,
+    "tls_peer_verified": true,
+    "tls_payload_bytes": 1048576,
+    "tls_payload_sha256": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83",
+    "original_transcript_sha256": "a493344ac5f1a3574f7933a37e8a070976dac0f012113677fabd120eb5551ec4",
+    "lab_only": true
+  },
+  "arp": {
+    "snaplen_bytes": 42,
+    "observed": {
+      "windows_dad_delegated": 3,
+      "other_delegated_claim": 0,
+      "other_competing_probe": 0,
+      "windows_announcement": 2,
+      "windows_gateway_request": 3,
+      "gateway_reply_to_windows": 3
+    },
+    "network_filter": "Ethernet ARP only, AF_PACKET on the MIPS-side TAP. Source/target IP and hardware roles classified in memory. No frame samples retained."
+  },
+  "windows_linux_router_arms": [
+    {
+      "arm": "a",
+      "lan_rp_filter": 0,
+      "prefix": 32,
+      "gateway_and_default_routes": true,
+      "gateway_echo_replies_of_3": 0,
+      "wan_echo_replies_of_3": 0,
+      "http_200": false,
+      "gateway_neighbor_reachable": false,
+      "endpoint": "isolated Linux host IP routing surrogate",
+      "windows_transcript_sha256": "2cae1e267a5348db30db0ea8058dbd3ff5d8db59c610773d2e250ad77ffd2bd7",
+      "ping_count_definition": "Echo replies from the requested address with payload and TTL"
+    },
+    {
+      "arm": "b",
+      "lan_rp_filter": 2,
+      "prefix": 32,
+      "gateway_and_default_routes": true,
+      "gateway_echo_replies_of_3": 3,
+      "wan_echo_replies_of_3": 3,
+      "http_200": true,
+      "gateway_neighbor_reachable": true,
+      "endpoint": "isolated Linux host IP routing surrogate",
+      "windows_transcript_sha256": "2e7f9997c4a5d1f8ce613cd363b8f6352bd3dbf2f4cea032906f3868bc47f940",
+      "ping_count_definition": "Echo replies from the requested address with payload and TTL"
+    },
+    {
+      "arm": "a2",
+      "lan_rp_filter": 0,
+      "prefix": 32,
+      "gateway_and_default_routes": true,
+      "gateway_echo_replies_of_3": 0,
+      "wan_echo_replies_of_3": 0,
+      "http_200": false,
+      "gateway_neighbor_reachable": false,
+      "endpoint": "isolated Linux host IP routing surrogate",
+      "windows_transcript_sha256": "1d9b2188580a45432fa58965a4af1dcaddc615526763baeb53895d9854c22e5b",
+      "ping_count_definition": "Echo replies from the requested address with payload and TTL"
+    }
+  ],
+  "wire_receipts_sha256": {
+    "signed_mips_windows": "dfab3ac1e3d1db6b4a8a6b48d83180a9b5af7ae361a04c3ec2c0b0a41bf44512",
+    "linux_aba": "bec6b3e33e578f97d222773723939fbfa94b109fbea8a51f17639f896c14ebfc"
+  },
+  "synthetic_pcap_sha256": "16673278211246c7ed6562ef90fbaa5eb1a8c54b00b402d9e420d810b438704d"
+}
