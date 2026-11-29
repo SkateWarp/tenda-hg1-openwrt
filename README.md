@@ -1,6 +1,14 @@
 # OpenWrt for the Tenda HG1
 
-## Current firmware candidate
+## November 29 panel candidate
+
+The r21 candidate pairs the built-in switch LED driver with a matching optical module and signed package repository. The full and Ethernet-base images select the physical RJ45 jack for link reporting. The Ethernet base supports LAN activity and power controls in the standard LuCI LED page before any GPON software is installed. Chromium saved both settings on the exact Ethernet SquashFS and the settings survived reboot on MIPS with simulated lamps. The next physical check is a RAM boot of the matching kernel, device tree and modules to observe the lamps and copper link transitions. [Signed image hashes and qualification](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/c38fbe59dde185db4552dd37c79834a54f39a527/reports/r21-switch-panel-candidate-20261129/README.md) and [LuCI save and reboot](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/fa6f59289db18c27ba6d728f71ecd5991ae74f51/reports/switch-panel-ownership/luci-save-reboot.json)
+
+A separate signed add-on feed protects VLANs already assigned to custom network interfaces or bridge ports when configuring voice and IPTV. It works with the r20 and r21 package repositories. The add-ons can be updated independently of the kernel. [Service VLAN ownership and installation](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/d59b06a511984cc76ed9228726f46db7ced748f8/reports/routed-service-vlan-ownership-20261129/README.md)
+
+The archived ISP session contains five provisioned unicast VLAN-to-GEM associations. VLAN 100 completed a live Internet test. The other four still need a per-service test on the operator's line. The early and later OMCI profiles used different bridge topologies. [Field mappings and MIPS replay](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/fdc7cc14e2b4c78bc90be151d75a48f00837ee7a/reports/r20-field-service-topology/README.md)
+
+## Preceding r20 candidate
 
 The signed November 29 candidate uses the OpenXpon snapshot `r0-17e9e83` with Linux 6.18.63. It has two images for the Tenda HG1. The full image includes GPON driver r20, OMCI, LuCI, gateway policy r23 and IPTV r13. The smaller image starts with Ethernet and LuCI and accepts additional services from the matching signed APK feed. Both profiles read speed and duplex from switch port 1, which is wired to the HG1's RJ45 jack. The production upgrade layout preserves the original U-Boot and the factory data. [Candidate source, image hashes and qualification](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/657b3eea1b10629503841aa150fdcd54d898c245/reports/r20-copper-candidate-20261129/README.md)
 
