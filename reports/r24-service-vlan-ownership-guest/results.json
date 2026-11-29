@@ -1,0 +1,27 @@
+{
+  "guest": "same frozen full SquashFS with policy 24, gateway r14, IPTV r14 and LuCI 39 installed by target apk",
+  "signed_apks": {
+    "luci-app-hg1-39.apk": "96d4ec20e0e1529aff4cc304fd067b596ea062391bd6674d4be67b030bfa2118",
+    "luci-ledtrig-switch-panel-1.apk": "54c4c0eed41f4734f559a04982566d92de6fa7561df7784c60535adec51d593f",
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r14.apk": "bd32fee974342ee7508feaf8c1edff910aa9e7605af4fb87bc93d0154ba061fb",
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r14.apk": "3bdcbd7d699ea031fe1d400f92c07552834f25c3aad51182f4ab5b2690426e74",
+    "tenda-hg1-port-policy-24.apk": "34850ea4db13a621f9b7303bc46388ae09506774bc787a820ca75b9467aa2313"
+  },
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "rootfs": {
+    "bytes": 4032102,
+    "sha256": "b3d26e407c609baaef2f605ffef088135d1223ad3466e1fc3911bf0112a19457"
+  },
+  "two_nic_runtime": "private QEMU Malta, stock netifd, synthetic PPPoE, separate VLAN DHCP and real pings",
+  "completed_two_nic_checks": [
+    "Native APK installed the signed service packages and a separate apk process reopened the database",
+    "Custom DHCP interface on optical VLAN 400 and independent PPPoE on VLAN 100 exchange real packets",
+    "Voice on an owned VLAN is rejected before any batch is applied and the pre-existing DHCP interface still carries packets",
+    "An inactive IPTV request colliding on data VLAN 400 remains dormant across actual netifd reload and the user interface still passes tagged traffic",
+    "The direct bridge cannot redirect the custom routed outer VLAN and its traffic survives"
+  ],
+  "scope": "Five completed guest checks. Simultaneous split IPTV and the named double-tagged case are outside this receipt."
+}
