@@ -204,6 +204,29 @@ esac
         r=self.run_shell('restore')
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual((upper/'etc/next-boot').read_text(),'post-upgrade')
+    def test_restore_marks_only_archived_settings_for_first_boot(self):
+        self.build_config((
+            ('etc/config/network', b"config interface 'lan'\n"),
+            ('etc/config/system', 'custom-system'),
+            ('etc/uci-defaults/99-hg1-kept-firewall', b'echo obsolete'),
+        ))
+        result = self.run_shell('hg1_upgrade_write', UPGRADE_BACKUP=str(self.archive))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_shell('restore')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        defaults = self.path / 'volume/upper/etc/uci-defaults'
+        self.assertEqual(sorted(p.name for p in defaults.iterdir()),
+                         ['99-hg1-kept-network', '99-hg1-kept-system'])
+        self.assertTrue(all(p.read_bytes() == b'' for p in defaults.iterdir()))
+
+    def test_restore_rejects_redirected_defaults_before_writing(self):
+        for path in ('etc/uci-defaults', 'etc/uci-defaults/99-hg1-kept-network/child'):
+            with self.subTest(path=path):
+                self.build_config(((path, 'outside'), ('etc/config/network', b'fixture')))
+                result = self.run_shell('hg1_upgrade_write', UPGRADE_BACKUP=str(self.archive))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.path / 'calls').exists())
+
     def test_clean_upgrade_honours_device_local_optical_state(self):
         volume = self.path / 'volume'
         record = volume / '.gpon-dis-state'

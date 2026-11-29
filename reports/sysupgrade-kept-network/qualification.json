@@ -1,0 +1,54 @@
+{
+  "baseline_full_rootfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "baseline_source": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "candidate_source_files": {
+    "09-luna-lan-addr": {
+      "bytes": 7205,
+      "sha256": "6a2beb1311d69cface7c92b5859e7aab2e430d4aa377fad67c986a729c2c9bb3"
+    },
+    "10-hg1-validation": {
+      "bytes": 2102,
+      "sha256": "f54407a4c91f4ba4878e2bc65758f27f463d2f07804d2bca1a81a932e9114fab"
+    },
+    "hg1-config.sh": {
+      "bytes": 7523,
+      "sha256": "17f860ceebfce4796cdb8e60792a28f745869c8b344ebddf629375f92698b399"
+    }
+  },
+  "mips_clean_reboot": true,
+  "mips_full_defaults_results": [
+    "PASS saved-hg1_bridge-auto-1",
+    "PASS saved-user_bridge-auto-0",
+    "PASS partial-network-only",
+    "PASS clean-upgrade"
+  ],
+  "mips_guest_fixture_sha256": "56b7426a28fac28cf94600fa3ab51b20f94954602d0caf46f7f8509b2d1b2b1e",
+  "mips_readonly_padded_rootfs": {
+    "bytes": 4038656,
+    "sha256": "1a69f0c455c9a71036d4862cd37dfdd74080d5b08c24a9fd850a3fa942e79767"
+  },
+  "mips_substitute_kernel": {
+    "bytes": 9256088,
+    "sha256": "47cb575a5ae50259063d82a21527be5a8f3b9d9507f975d13487ddd170f1d2d9"
+  },
+  "native_result": {
+    "failed": 0,
+    "passed": 80
+  },
+  "native_suites": [
+    "test_hg1_upgrade",
+    "test_network_policy",
+    "test_package_defaults"
+  ],
+  "old_r21_journal_reader_compatibility": {
+    "old_producer_to_corrected_consumer": [
+      "retain",
+      "clean"
+    ],
+    "result": "pass"
+  },
+  "physical_sysupgrade_tested": false
+}

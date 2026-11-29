@@ -9,35 +9,43 @@
 # This named bridge also exists in the first released HG1 images. Treat it as
 # an existing installation, including upgrades from before package support.
 # Re-running uci-defaults must not reset an operator's LAN, WAN or firewall.
-uci -q get network.hg1_bridge >/dev/null && exit 0
+if [ ! -f /etc/uci-defaults/99-hg1-kept-network ] && uci -q get network.hg1_bridge >/dev/null; then
+	exit 0
+fi
 
-# taroko/base-files/etc/config/network supplies br-lan with eth0 as its port.
-# Do not inherit another model's management address or automatic WAN startup.
-uci -q set network.lan.proto='static'
-uci -q set network.lan.device='br-lan'
-uci -q set network.lan.ipaddr='192.168.1.1'
-uci -q set network.lan.netmask='255.255.255.0'
-uci -q delete network.lan.ip6class
-# The profile supplies one bridge. Give it a stable name for mode changes.
-uci -q rename 'network.@device[0]=hg1_bridge'
-uci -q set network.wan.proto='none'
-uci -q delete network.wan.auto
-uci -q set network.wan.device='gpon0'
-uci -q set network.wan.mtu='1492'
-uci -q set network.wan.keepalive='6 20'
-uci -q set network.wan.persist='1'
-uci -q set network.wan.holdoff='5'
-uci -q set network.wan.ipv6='auto'
-uci -q set network.wan6.auto='0'
-uci -q commit network
+if [ ! -f /etc/uci-defaults/99-hg1-kept-network ]; then
+	# taroko/base-files/etc/config/network supplies br-lan with eth0 as its port.
+	# Do not inherit another model's management address or automatic WAN startup.
+	uci -q set network.lan.proto='static'
+	uci -q set network.lan.device='br-lan'
+	uci -q set network.lan.ipaddr='192.168.1.1'
+	uci -q set network.lan.netmask='255.255.255.0'
+	uci -q delete network.lan.ip6class
+	# The profile supplies one bridge. Give it a stable name for mode changes.
+	uci -q rename 'network.@device[0]=hg1_bridge'
+	uci -q set network.wan.proto='none'
+	uci -q delete network.wan.auto
+	uci -q set network.wan.device='gpon0'
+	uci -q set network.wan.mtu='1492'
+	uci -q set network.wan.keepalive='6 20'
+	uci -q set network.wan.persist='1'
+	uci -q set network.wan.holdoff='5'
+	uci -q set network.wan.ipv6='auto'
+	uci -q set network.wan6.auto='0'
+	uci -q commit network
+fi
 
-# Hardware forwarding is not yet qualified on HG1. The normal firewall may
-# still protect management traffic while the optical datapath is held off.
-uci -q set 'firewall.@defaults[0].flow_offloading=0'
-uci -q set 'firewall.@defaults[0].flow_offloading_hw=0'
-uci -q commit firewall
+if [ ! -f /etc/uci-defaults/99-hg1-kept-firewall ]; then
+	# Hardware forwarding is not yet qualified on HG1. The normal firewall may
+	# still protect management traffic while the optical datapath is held off.
+	uci -q set 'firewall.@defaults[0].flow_offloading=0'
+	uci -q set 'firewall.@defaults[0].flow_offloading_hw=0'
+	uci -q commit firewall
+fi
 
-# Preserve the normal console login path rather than the fork's bench shell.
-uci -q set 'system.@system[0].ttylogin=1'
-uci -q commit system
+if [ ! -f /etc/uci-defaults/99-hg1-kept-system ]; then
+	# Preserve the normal console login path rather than the fork's bench shell.
+	uci -q set 'system.@system[0].ttylogin=1'
+	uci -q commit system
+fi
 exit 0
