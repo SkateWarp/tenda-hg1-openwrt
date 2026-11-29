@@ -15,10 +15,10 @@
       "source": "overlay/configs/tenda-hg1-kernel.config"
     },
     {
-      "bytes": 4114,
+      "bytes": 4157,
       "mode": 420,
       "path": "configs/tenda-hg1.config",
-      "sha256": "3fe43ba777f09ae9df581c110897a096bb92deaa9062e64a32123bee8e568126",
+      "sha256": "c2b9d6bf29271e1285cc62cbfbb33b223a6036b75f7b92bb25e7006ee4eca0ab",
       "source": "overlay/configs/tenda-hg1.config"
     },
     {
@@ -512,10 +512,10 @@
       "sha256": "1bfc0dad37d4b4e85bac4051d941dc8a16e6aa2aff68b8ecf7d328a7bec0fd90"
     },
     {
-      "bytes": 1838,
+      "bytes": 2172,
       "mode": 420,
       "path": "package/utils/luci-app-hg1/Makefile",
-      "sha256": "f8e18b7baa5604d7ad675950346e0976e744a89d5f84f77ea09b667751dbdc8c",
+      "sha256": "64b2c5ea3e17e66a2597e6c3c8d591a05d18d732bccdadfb18f39dfcedaec414",
       "source": "packages/luci-app-hg1/Makefile"
     },
     {
@@ -594,6 +594,20 @@
       "path": "package/utils/luci-app-hg1/root/hg1.uc",
       "sha256": "e5f7359b3bcd54532f1a64b4f76567c045dc5595125e1f1e3d93c25148d56e0d",
       "source": "packages/luci-app-hg1/root/hg1.uc"
+    },
+    {
+      "bytes": 217,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/root/led-trigger/gpon-loss.js",
+      "sha256": "1c0aabb6f7d629fc28af5991948b82ec357548a89cb16b20c8025e6c34db257f",
+      "source": "packages/luci-app-hg1/root/led-trigger/gpon-loss.js"
+    },
+    {
+      "bytes": 240,
+      "mode": 420,
+      "path": "package/utils/luci-app-hg1/root/led-trigger/gpon-registration.js",
+      "sha256": "5fcd85199494de9e1204a5f9a36720e7d969232510ca5832072831d18479620f",
+      "source": "packages/luci-app-hg1/root/led-trigger/gpon-registration.js"
     },
     {
       "bytes": 299,
@@ -1296,10 +1310,10 @@
       "sha256": "70470e84901523d7b3e2787f44701fb774ff355dfb22deb470ccb4a5ddc4642e"
     },
     {
-      "bytes": 3526,
+      "bytes": 3607,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts",
-      "sha256": "413279e95f03a358c6f48f899e3bed740fbee74624e2f582d62fd117b9a2752f",
+      "sha256": "1d638abe9952a6a2909fec20b901e4c0c8c091886d00ec81ef5e60f471ec1b3d",
       "source": "overlay/target/linux/realtek-luna/files-6.18/arch/mips/boot/dts/realtek-luna/rtl9602c_tenda-hg1.dts"
     },
     {
@@ -1492,11 +1506,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 476284,
+      "bytes": 477203,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "55114f8335df150e07afc2d44e48f25473d50ab0df984ca96561607d326b0aca"
+      "sha256": "7edf350078220cbe087235afbc21c630e4ed70ca293d59224573fc557f2a35f7"
     },
     {
       "bytes": 188,
@@ -1611,6 +1625,13 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc"
     },
     {
+      "bytes": 3336,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_panel_events.inc",
+      "sha256": "b48ee916a0d99389d874d0b5af2902673a3c096ef52f78ffb3451462e4d39415",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_panel_events.inc"
+    },
+    {
       "bytes": 778,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_rx_binding.h",
@@ -1653,11 +1674,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc"
     },
     {
-      "bytes": 149407,
+      "bytes": 149550,
       "mode": 420,
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "41c625fb7d8549076b652ef78bd8045eb765ad1fbec4bd131d693bb30fd5bf55"
+      "sha256": "c66a3713d615b53d59323f40803c81808a39d62b373cbc6c03c80b3d4abd632f"
     },
     {
       "bytes": 14181,
@@ -1686,6 +1707,20 @@
       "patch": "patches/030-gpon-and-network-drivers.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34_tc.c",
       "sha256": "8a721dd67a3634592b41aede382aff42ec03ec9380cef265f391cc00da0e3f53"
+    },
+    {
+      "bytes": 7234,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_panel.inc",
+      "sha256": "7bb2e3d86a6484ba9097c0ce8f2f8d51a466393e95cd7aad9fb4f2629883ddc2",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_panel.inc"
+    },
+    {
+      "bytes": 2281,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_panel_binding.h",
+      "sha256": "74fd7b800890709cb5d025fb22da0c565d8ee4870959358ed556849ee40a8591",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_panel_binding.h"
     },
     {
       "bytes": 1908,
@@ -2073,10 +2108,10 @@
       "source": "overlay/tools/tenda-hg1/audit_stock_restoration.py"
     },
     {
-      "bytes": 22040,
+      "bytes": 22107,
       "mode": 420,
       "path": "tools/tenda-hg1/build.py",
-      "sha256": "b3a17ebc2509b2988c09b9c99dfcb73d8d228d4d8ad846818d2794d163cb7d11",
+      "sha256": "21937cb1eec0c90a11bea349ad7c63c56f3ca6fb89c2bf1a4daedc49e74a77c2",
       "source": "overlay/tools/tenda-hg1/build.py"
     },
     {
@@ -2407,6 +2442,13 @@
       "path": "tools/tenda-hg1/packet_policy_test_boundary.h",
       "sha256": "b9d353bb061ed84ee9e9e268a7b4b61b4c69540fa842bd144e09c0ba309469d9",
       "source": "overlay/tools/tenda-hg1/packet_policy_test_boundary.h"
+    },
+    {
+      "bytes": 12450,
+      "mode": 420,
+      "path": "tools/tenda-hg1/panel_owner_test.c",
+      "sha256": "5e667814cb4c79a7fa977c16815c665f3778f56650b5a8a611cefa0f202cbaa5",
+      "source": "overlay/tools/tenda-hg1/panel_owner_test.c"
     },
     {
       "bytes": 7140,
@@ -2948,6 +2990,13 @@
       "source": "overlay/tools/tenda-hg1/test_package_defaults.py"
     },
     {
+      "bytes": 3110,
+      "mode": 420,
+      "path": "tools/tenda-hg1/test_panel_owner.py",
+      "sha256": "0349cbcedbf7be21b5eef6ba6d3619acbd4e6a8a0f020ebe5cc029d03d123cd7",
+      "source": "overlay/tools/tenda-hg1/test_panel_owner.py"
+    },
+    {
       "bytes": 4740,
       "mode": 420,
       "path": "tools/tenda-hg1/test_preinit.py",
@@ -3114,9 +3163,9 @@
       ]
     },
     {
-      "bytes": 431000,
+      "bytes": 432559,
       "path": "patches/030-gpon-and-network-drivers.patch",
-      "sha256": "ee1413461f58226c5af8afde8c72dda6ca20ae5e94a89b7433ac6c8e4aaf1e61",
+      "sha256": "881256d93bc846816e39b209ad3314c3c63d969b157c485bf9a484394fc174cc",
       "targets": [
         "target/linux/gpon-common/base-files/etc/uci-defaults/26_wan_zone_pppoe",
         "target/linux/gpon-common/files-6.18/drivers/net/flowcore/Makefile",
