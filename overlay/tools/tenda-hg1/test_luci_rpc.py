@@ -66,6 +66,28 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
+    def test_writable_configuration_mount(self):
+        mounts = self.root / 'proc/mounts'
+        self.assertIsNone(self.call('status')['persistent'])
+        flash = '/dev/mtdblock6 /overlay jffs2 rw,noatime 0 0\n'
+        active = 'overlayfs:/overlay / overlay rw,lowerdir=/,upperdir=/overlay/upper,workdir=/overlay/work 0 0\n'
+        fallback = (flash +
+                    'overlayfs:/overlay /rom overlay ro,lowerdir=/,upperdir=/overlay/upper 0 0\n'
+                    'tmpfs /tmp/root tmpfs rw,mode=755 0 0\n'
+                    'overlayfs:/tmp/root / overlay rw,lowerdir=/,upperdir=/tmp/root/upper 0 0\n')
+        for table, expected in [
+            (flash + active, True),
+            (fallback, False),
+            (active + flash.replace('rw,', 'ro,'), False),
+            (flash + active.replace('/overlay/upper,', '/overlay/upper-old,'), False),
+            (flash + active + 'tmpfs /etc/config/gpon tmpfs rw 0 0\n', False),
+            (flash + active + 'tmpfs /tmp tmpfs rw 0 0\n', True),
+            (fallback + '/dev/mtdblock6 /etc/config jffs2 rw 0 0\n', True),
+        ]:
+            mounts.write_text(table)
+            with self.subTest(table=table):
+                self.assertIs(self.call('status')['persistent'], expected)
+
     def test_bridge_ownership_uses_staged_topology(self):
         rows = [
             {'.type': 'interface', '.name': 'wan', 'device': 'internet', 'proto': 'pppoe'},

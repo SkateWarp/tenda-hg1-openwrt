@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <mntent.h>
 #include <pwd.h>
 #include <shadow.h>
 #include <signal.h>
@@ -335,17 +336,46 @@ static const char *active_bank(void) {
   }
   return "unknown";
 }
-static int configuration_persistent(void){
-  FILE *file=fopen(ONT_ROOT "/proc/mounts","r");char line[512],device[96],mountpoint[96],fs[32],options[192];
-  int persistent=0;
-  if(!file)return -1;
-  while(fgets(line,sizeof line,file)){
-    if(sscanf(line,"%95s %95s %31s %191s",device,mountpoint,fs,options)!=4)continue;
-    if(strcmp(device,"/dev/mtdblock6")||strcmp(mountpoint,"/overlay")||strcmp(fs,"jffs2"))continue;
-    char *save,*opt=strtok_r(options,",",&save);
-    while(opt){if(!strcmp(opt,"rw"))persistent=1;opt=strtok_r(NULL,",",&save);}
+static int configuration_persistent(void) {
+  FILE *file = setmntent(ONT_ROOT "/proc/mounts", "r");
+  if (!file) return -1;
+
+  enum { OTHER, FLASH, UPPER } storage, config = OTHER;
+  int depth = -1, flash_upper = 0, child_other = 0, child_upper = 0;
+  struct mntent *entry;
+  while ((entry = getmntent(file)) != NULL) {
+    const char *path = entry->mnt_dir;
+    int rw = hasmntopt(entry, "rw") != NULL;
+    int flash = rw && !strcmp(entry->mnt_fsname, "/dev/mtdblock6") &&
+                !strcmp(entry->mnt_type, "jffs2");
+    if (!strcmp(path, "/overlay")) flash_upper = flash;
+
+    int rank = !strcmp(path, "/") ? 0 : !strcmp(path, "/etc") ? 1 :
+               !strcmp(path, "/etc/config") ? 2 : -1;
+    int child = !strncmp(path, "/etc/config/", sizeof("/etc/config/") - 1);
+    if (rank < 0 && !child) continue;
+
+    storage = OTHER;
+    if (flash) {
+      storage = FLASH;
+    } else if (rw && !strcmp(entry->mnt_type, "overlay")) {
+      char *save, *opt = strtok_r(entry->mnt_opts, ",", &save);
+      for (; opt; opt = strtok_r(NULL, ",", &save))
+        if (!strcmp(opt, "upperdir=/overlay/upper")) storage = UPPER;
+    }
+    if (child) {
+      child_other |= storage == OTHER;
+      child_upper |= storage == UPPER;
+    } else if (rank >= depth) {
+      config = storage;
+      depth = rank;
+    }
   }
-  fclose(file);return persistent;
+  int failed = ferror(file);
+  endmntent(file);
+  if (failed) return -1;
+  return !child_other && (!child_upper || flash_upper) &&
+         (config == FLASH || (config == UPPER && flash_upper));
 }
 static int system_json(char*out,size_t n){
   char host[128]="",version[96]="",upstr[64]="",ip[64]="",mask[64]="",mac[32]="",carrier[16]="";

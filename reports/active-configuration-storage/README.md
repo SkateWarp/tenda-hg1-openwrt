@@ -1,0 +1,7 @@
+# Configuration storage on the HG1
+
+A nearly full user partition exposed a misleading status report. OpenWrt had kept JFFS2 mounted at `/overlay`, placed the old overlay at `/rom` and mounted a new writable overlay backed by `/tmp/root/upper` at `/`. Both administration interfaces continued to report persistent storage. A setting edited on that root could disappear at the next boot.
+
+LuCI release 41 and the optional Mongoose administration package release 4 check the filesystem that receives writes to `/etc/config`. In the normal NOR layout its upper directory is `/overlay/upper` on writable JFFS2. A temporary root, a read-only configuration mount, or a configuration file redirected to RAM no longer yields an affirmative result. LuCI displays a warning when persistence cannot be confirmed.
+
+The LuCI RPC suite passed 27 tests and the Mongoose HTTP suite passed 122 checks. On the physical HG1, we ran the updated LuCI storage function and the cross-compiled Mongoose storage function from temporary files. Both returned true for the board's live NOR mount table. Both returned false for the mount layout recorded before the upgrade and for a fixture with the GPON configuration file mounted on tmpfs. These probes read mount descriptions and made no changes to the running configuration. [Deployment that exposed the fallback](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/51094e3f7eebf45ef630d0c7b0644f72fcafb88f/reports/r21-nor-deployment-20261129/README.md)

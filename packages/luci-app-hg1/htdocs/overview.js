@@ -215,7 +215,9 @@ function snapshot(data) {
     var opticalRestartAvailable = runtime.restart_allowed === 1 ||
         (runtime.restart_allowed === 0 && runtime.running === 1 && runtime.error === 0);
     var storageWarning = st.persistent === false ? E('p', { 'class': 'alert-message warning', role: 'alert' },
-        _('Changes are stored in RAM and will be lost on restart.')) : '';
+        _('Configuration changes may be lost on restart. Check configuration storage before saving.')) :
+        st.persistent === null ? E('p', { 'class': 'alert-message warning', role: 'alert' },
+            _('Configuration storage status is unavailable.')) : '';
     return E('div', {}, [storageWarning, cards, E('section', { 'class': 'hg1-panel' }, [E('h3', {}, _('Connection')), topology,
         E('p', { 'class': 'hg1-muted' }, policyText), E('p', { 'class': 'hg1-muted' }, _('GPON registration and a WAN session are separate states. Internet reachability is not tested here.'))]), services, servicePanel(st.services), census,
         st.optical_pending ? E('p', { 'class': 'alert-message warning' },
