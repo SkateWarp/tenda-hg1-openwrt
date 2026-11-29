@@ -1,0 +1,28 @@
+{
+  "stage": "authenticated-interfaces",
+  "scope": "The matched Ethernet SquashFS on MIPS Malta, native signed installation including package hooks. Chromium selector observation pending.",
+  "base_sha256": "642f8d1deb80774fde2a9e82c2c0941a2c1ecc83aec28b2406701b4d0417f709",
+  "apk_sha256": "dfb8db4af1dffed400dde1a04ab386711bb71a92f751b54645fa42709d2457a8",
+  "guest_return_code_success": true,
+  "reported_package_count": 117,
+  "www_owner": "luci-proto-pppoe-half-1",
+  "absent_before_and_after": [
+    "kmod-hg1-gpon",
+    "luci-app-hg1"
+  ],
+  "interfaces_returns_login_form": true,
+  "independent_browser_fixture": {
+    "login_post": 302,
+    "authenticated_interfaces_get": 200
+  },
+  "served_protocol_bytes": 2102,
+  "served_protocol_status": 200,
+  "browser": {
+    "status": "inconclusive",
+    "route": "admin/network/network",
+    "title": "OpenWrt | Interfaces",
+    "wan_edit_timeout_seconds": 90,
+    "protocol_selector_observed": false
+  },
+  "vm_closed": true
+}
