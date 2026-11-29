@@ -256,6 +256,8 @@ def inspect(tree, config, overlay_source, optical_module=False):
           and 'retain-state-shutdown' in tree.get('/leds/power', {})
           and config.get('LEDS_GPIO') == 'm')
     check('nic_256_entry_ring', cells(prop('/ethernet@18012000', 'realtek,rx-ring-entries')) == [256])
+    check('ethtool_uses_physical_ge_port',
+          cells(prop('/ethernet@18012000', 'realtek,default-copper-port')) == [1])
     expected = {k: 'y' for k in REQUIRED}
     if optical_module:
         expected.update(LUNA_GPON='m', MODULES='y', MODULE_UNLOAD='n')
