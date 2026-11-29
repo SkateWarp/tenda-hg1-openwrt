@@ -1,0 +1,77 @@
+{
+  "release_source": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "native_port_policy": 24,
+  "rootfs_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+  "rootfs_bytes": 4035622,
+  "substitute_malta_kernel_sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef",
+  "image": "signed full r21/policy24/UI40",
+  "scope": "Isolated QEMU Malta, real firmware SquashFS and netifd, tc software forwarding, synthetic Ethernet peers in private namespaces.",
+  "configs": {
+    "routed_wan_vid": 100,
+    "bridge_vids": [
+      401,
+      402
+    ],
+    "service_tpid": "0x88a8",
+    "service_vid": 801,
+    "upstream_service_pcp": 5,
+    "upstream_service_dei": 0,
+    "inner_tpid": "0x8100",
+    "downstream": "pop_outer for either exact inner VID",
+    "upstream": "push_outer for either single inner VID"
+  },
+  "checks": [
+    {
+      "name": "Routed PPPoE on VLAN 100 carries provider echo traffic with both selected customer services active",
+      "passed": true
+    },
+    {
+      "name": "down checks both customer tags, all inner PCP/DEI combinations and late isolation controls",
+      "passed": true,
+      "sent": 37,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "unexpected_or_duplicate": 0,
+      "quiet_seconds": 2,
+      "negative_controls": 5
+    },
+    {
+      "name": "up checks both customer tags, all inner PCP/DEI combinations and late isolation controls",
+      "passed": true,
+      "sent": 37,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "unexpected_or_duplicate": 0,
+      "quiet_seconds": 2,
+      "negative_controls": 5
+    },
+    {
+      "name": "PPPoE still delivers provider replies after both frame bursts",
+      "passed": true
+    }
+  ],
+  "frames": {
+    "down": {
+      "sent": 37,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "unexpected_or_duplicate": 0,
+      "quiet_seconds": 2,
+      "negative_controls": 5
+    },
+    "up": {
+      "sent": 37,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "unexpected_or_duplicate": 0,
+      "quiet_seconds": 2,
+      "negative_controls": 5
+    }
+  },
+  "oracle_sha256": "59149372f5dbbcc95ec4f640867fe38c49e6edd8ed37e561ecf2bd70a60e6ee3",
+  "completed": true
+}
