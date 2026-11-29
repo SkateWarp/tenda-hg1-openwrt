@@ -150,7 +150,9 @@ class OffloadRetirementTests(unittest.TestCase):
                               'void luna_gpon_nic_reset_end(',
                               'static bool luna_upstream_closed(',
                               'static void luna_close_upstream(',
+                              'static int luna_stage_error(',
                               'static int luna_quiesce_begin_locked(',
+                              'static int luna_quiesce_finish_stage(',
                               'static int luna_quiesce_finish_locked(',
                               'static int luna_quiesce_locked(',
                               'static int luna_activate_locked('):

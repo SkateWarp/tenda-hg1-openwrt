@@ -130,7 +130,12 @@ static int laser_tx_pwr = 8, bosa_laser_up, bosa_cal_error, luna_optical_init_er
 static bool gpon_hold, luna_hg1, luna_hg1_optics_ready, laser_off, skip_bosa;
 static bool optics_self_managed, force_laser, datapath_rearm;
 static struct { bool hold; } luna_ploam_cfg_live;
-static struct { bool running; int error; uint64_t initial_power_deadline; u32 sample[2]; } hg1_opt;
+static struct {
+    bool running;
+    int error;
+    uint64_t initial_power_deadline;
+    u32 sample[2], ddmi;
+} hg1_opt;
 static u32 luna_optic_last[2];
 static u8 gpon_sn_bytes[8];
 static int gpio_error;
@@ -581,12 +586,14 @@ static void optical_stop(void)
         if (failure & 2) power_error = -EACCES;
         if (failure & 4) fail_flush = 1;
         if (failure == 9) hg1_opt.error = -ENOSPC;
+        hg1_opt.ddmi = 1;
         int cause = failure == 8 ? -ERANGE : 0;
         int expected = failure == 9 ? -ENOSPC : cause ? cause :
             gpio_error ? gpio_error : power_error ? power_error : fail_flush ? -ETIMEDOUT : 0;
         gpon_optical_work.pending = true;
         mutex_lock(&bosa_lock);
         hg1_optics_stop_locked(cause);
+        assert(!hg1_opt.ddmi);
         assert(!gpon_optical_work.pending);
         assert(!hg1_opt.running && !luna_hg1_optics_ready && !bosa_laser_up);
         assert(gpon_hold && laser_off && skip_bosa && luna_ploam_cfg_live.hold);

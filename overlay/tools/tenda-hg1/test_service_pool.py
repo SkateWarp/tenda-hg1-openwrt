@@ -31,10 +31,18 @@ class ServicePoolTests(unittest.TestCase):
                 'bool luna_gpon_data_ready(void)',
                 'bool luna_gpon_receive_ready(void)',
                 'static void luna_data_suspend(void)',
+                'static int luna_stage_error(const char **phase, const char *where, int error)',
+                'static void luna_stage_record(const char *phase, int error, u8 dirty)',
+                'static u8 luna_data_dirty_mask(void)',
+                'static int luna_data_retire_stage(const char **phase)',
                 'static int luna_data_retire(void)',
+                'static int luna_quiesce_finish_stage(int prior_error, const char **phase)',
+                'static int onu_sn_set(const char *val, const struct kernel_param *kp)',
                 'static int gpon_alloc_cam_clear_others(u8 keep)',
             ]
-            functions = []
+            start = source.index('static struct luna_stage_failure {')
+            end = source.index('} luna_stage_first;', start) + len('} luna_stage_first;')
+            functions = [source[start:end]]
             for signature in signatures:
                 start = source.index(signature + '\n{')
                 end = source.index('\n}\n', start) + 3
