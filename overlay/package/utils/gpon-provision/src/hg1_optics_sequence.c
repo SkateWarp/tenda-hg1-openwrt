@@ -340,6 +340,44 @@ static int hg1_seq_read_value(struct hg1_seq_startup *start,
 	return start->error;
 }
 
+/* Return ESTALE only from a completed, interruptible diagnostic unit. The
+ * owner discards the whole sample and waits for its ordinary polling period.
+ * Some empty ADC readings leave the sample latch asserted in the stock path.
+ * Before releasing the owner, clear it and verify both converter controls.
+ * Any transport or restoration error stays sticky and reaches fail-stop. */
+static int hg1_ddmi_checkpoint(struct hg1_seq_startup *start,
+			       enum hg1_ddmi_unit next)
+{
+#if defined(__KERNEL__) || defined(HG1_TEST_DDMI_GUARD)
+	struct hg1_ddmi_guard *guard = start->ddmi_guard;
+	unsigned int latch, reference;
+
+	if (!guard)
+		return 0;
+	if (start->error)
+		return start->error;
+	if (guard->late()) {
+		if (guard->unit == HG1_DDMI_ADC) {
+			if (hg1_seq_startup_bits(start, 0x212, 0x08, 0) ||
+			    hg1_seq_read_value(start, 0x212, &latch) ||
+			    hg1_seq_read_value(start, 0x24a, &reference))
+				return start->error;
+			if ((latch & 0x08) || !(reference & 0x02)) {
+				start->error = -EIO;
+				return start->error;
+			}
+		}
+		guard->unit = HG1_DDMI_STRICT;
+		return -ESTALE;
+	}
+	guard->unit = next;
+#else
+	(void)start;
+	(void)next;
+#endif
+	return 0;
+}
+
 static void hg1_seq_settle(struct hg1_seq_startup *start)
 {
 	if (!start->error)
@@ -1211,6 +1249,10 @@ static int hg1_seq_ddmi_channel_refresh(struct hg1_seq_startup *start, const u8 
 	unsigned int bias_current;
 	int sample = 0, ret;
 
+	ret = hg1_ddmi_checkpoint(start, channel == RTL8290B_DDMI_VCC ?
+				  HG1_DDMI_ADC : HG1_DDMI_PASSIVE);
+	if (ret)
+		return ret;
 	switch (channel) {
 	case RTL8290B_DDMI_TEMPERATURE:
 		ret = hg1_seq_ddmi_temperature(start, data, &sample);
@@ -1226,7 +1268,12 @@ static int hg1_seq_ddmi_channel_refresh(struct hg1_seq_startup *start, const u8 
 	default:
 		return -EINVAL;
 	}
-	if (ret || hg1_seq_ddmi_publish(start, channel, sample))
+	if (ret)
+		return ret;
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_STRICT);
+	if (ret)
+		return ret;
+	if (hg1_seq_ddmi_publish(start, channel, sample))
 		return start->error;
 	*value = sample;
 	return 0;
@@ -1432,10 +1479,24 @@ static int hg1_seq_tx_power_update(struct hg1_seq_startup *start,
 			return ret;
 	}
 	for (i = 0; i < 10; i++) {
+		if (!patch) {
+			ret = hg1_ddmi_checkpoint(start, HG1_DDMI_ADC);
+			if (ret)
+				return ret;
+		}
 		if (hg1_seq_tx_power_sample(start, patch, &sample))
 			return start->error;
 		sum += sample;
 	}
+	/* The guarded stock patch stays strict through all ten samples.
+	 * Verify the ADC if the completed series is now too old to use. */
+#if defined(__KERNEL__) || defined(HG1_TEST_DDMI_GUARD)
+	if (patch && start->ddmi_guard)
+		start->ddmi_guard->unit = HG1_DDMI_ADC;
+#endif
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_PASSIVE);
+	if (ret)
+		return ret;
 	power = div_u64(sum, 10);
 	if (hg1_seq_tx_compensate(start, data, &power))
 		return start->error;
@@ -1445,6 +1506,9 @@ static int hg1_seq_tx_power_update(struct hg1_seq_startup *start,
 	signed_offset = hg1_seq_signed_dword(offset);
 	signed_offset = signed_offset < 0 ? -1 - ((-1 - signed_offset) / 32) : signed_offset / 32;
 	power = (power >> 8) + (u32)signed_offset;
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_STRICT);
+	if (ret)
+		return ret;
 	if (hg1_seq_ddmi_publish(start, RTL8290B_DDMI_TX_POWER, power))
 		return start->error;
 	*value = power;
@@ -1677,8 +1741,14 @@ int hg1_seq_ddmi_step(struct hg1_seq_startup *start, const u8 *data, size_t size
 	    !start->vmpd_calibrated || !result || start->ddmi_phase > 1 || data[1500] > 1 ||
 	    !work || !rx_budget || work->rx.count > HG1_SEQ_RX_SAMPLES)
 		return -EINVAL;
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_PASSIVE);
+	if (ret)
+		return ret;
 	if (hg1_seq_read_value(start, 0x253, &gate))
 		return start->error;
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_PASSIVE);
+	if (ret)
+		return ret;
 	if (gate & 0x10) {
 		memset(work, 0, sizeof(*work));
 		return -EAGAIN;
@@ -1687,7 +1757,13 @@ int hg1_seq_ddmi_step(struct hg1_seq_startup *start, const u8 *data, size_t size
 		/* Stock reads this nibble once for logging. */
 		if (hg1_seq_read_value(start, 0x268, &logging))
 			return start->error;
+		ret = hg1_ddmi_checkpoint(start, HG1_DDMI_STRICT);
+		if (ret)
+			return ret;
 		ret = hg1_seq_tx_power_update(start, data, &work->tx_power);
+		if (ret)
+			return ret;
+		ret = hg1_ddmi_checkpoint(start, HG1_DDMI_PASSIVE);
 		if (ret)
 			return ret;
 		hg1_delay(start, 10000, 10000);
@@ -1695,6 +1771,9 @@ int hg1_seq_ddmi_step(struct hg1_seq_startup *start, const u8 *data, size_t size
 			return start->error;
 		work->active = true;
 	}
+	ret = hg1_ddmi_checkpoint(start, HG1_DDMI_STRICT);
+	if (ret)
+		return ret;
 	ret = hg1_seq_rx_power_step(start, data, &work->rx, rx_budget, &next.rx_power);
 	if (ret == -EINPROGRESS)
 		return ret;
