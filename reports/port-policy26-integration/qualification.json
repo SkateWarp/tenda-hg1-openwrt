@@ -1,0 +1,63 @@
+{
+  "first_boot": {
+    "cases": [
+      "PASS saved-hg1_bridge-auto-1",
+      "PASS saved-user_bridge-auto-0",
+      "PASS partial-network-only",
+      "PASS clean-upgrade"
+    ],
+    "clean_reboot": true,
+    "platform": "32 MiB MIPS Malta, temporary overlay, synthetic identity and credentials",
+    "rootfs": {
+      "bytes": 4035622,
+      "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+    },
+    "test_fixture_sha256": "75c125f94afc00141eaf6e5ba7cedc2afef7b0a39254e4841ec440fd8439eb81"
+  },
+  "flowtable_parent": "9460f93d73afa5798f658004a0b5d0476eda6cc3",
+  "host_tests": {
+    "failed": 0,
+    "passed": 82
+  },
+  "mips_packet_test": {
+    "flowtable_owner": "Linux software",
+    "guest_shutdown": "orderly",
+    "receipt": "pppoe-packets.json",
+    "sha256": "807120cfe6cfe3cec3985e1f7f15866151a9a5c87061e90f326f0d2020476618",
+    "traffic_trials": 6
+  },
+  "preservation_parent": "c1d1c1d7692332a3b34be5a50dcc55cd07bac634",
+  "qualified_flowtable_r25_apk_sha256": "2d9052e90c71fbff5bcf684d5a97f52a71adab3ca2ac5a049d128b0cd2096a27",
+  "r26_artifact": "source only",
+  "runtime_sources": {
+    "overlay/target/linux/realtek-luna/base-files/lib/upgrade/hg1-config.sh": {
+      "bytes": 7523,
+      "sha256": "17f860ceebfce4796cdb8e60792a28f745869c8b344ebddf629375f92698b399"
+    },
+    "packages/tenda-hg1-port-policy/files/10-hg1-validation": {
+      "bytes": 2102,
+      "sha256": "f54407a4c91f4ba4878e2bc65758f27f463d2f07804d2bca1a81a932e9114fab"
+    },
+    "packages/tenda-hg1-port-policy/files/hg1-network": {
+      "bytes": 22757,
+      "sha256": "1304c7dfb5e1b7c02f161bca616e3f9c4e64a368c9eee1eef5395e00afb97ff1"
+    },
+    "packages/tenda-hg1-port-policy/files/pppoe-software-flowtable.sh": {
+      "bytes": 1242,
+      "sha256": "c0ef8c471a21ee954958f0b4c1a8b2622e4808dbd0f8df6c573289478a4fae3d"
+    }
+  },
+  "sealed_physical_candidate": {
+    "bytes": 5396735,
+    "file": "hg1-sysupgrade.bin",
+    "optical_driver": 21,
+    "port_policy": 24,
+    "sha256": "8f3acf8326346b220bf33dbb4444a5f0d889baa25fb63241acd97a6390fe582e"
+  },
+  "source_package_version": 26,
+  "source_replay": {
+    "file_count": 445,
+    "patch_count": 4,
+    "result": "pass"
+  }
+}

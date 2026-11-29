@@ -1,0 +1,147 @@
+{
+  "status": "PASS",
+  "control": "Unmodified signed r21 / port-policy 24 full SquashFS, MIPS Malta, no physical ONT. Only the two named r26 runtime files were copied to a disposable guest overlay and verified inside the guest. No new package was installed.",
+  "rootfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "r26_guest_sha256": {
+    "/usr/sbin/hg1-network": "1304c7dfb5e1b7c02f161bca616e3f9c4e64a368c9eee1eef5395e00afb97ff1",
+    "/usr/share/hg1/pppoe-software-flowtable.sh": "c0ef8c471a21ee954958f0b4c1a8b2622e4808dbd0f8df6c573289478a4fae3d"
+  },
+  "network": "IPv4 PPPoE on VLAN 100, IPv4 WAN zone without WAN6; independent test client and access concentrator in isolated namespaces. Both endpoints verified every block. Provider verified translated client address.",
+  "single_run_warmup_echoes": 12,
+  "measured_echoes": 256,
+  "bytes_per_echo_each_way": 768,
+  "count_definition": "Ordinary Linux forwarding packets and IP bytes at priority -10 after warm-up. Each array is [packets, bytes].",
+  "additional_checks": [
+    {
+      "name": "Excluding WAN from all firewall zones leaves the PPP software hook absent",
+      "passed": true
+    }
+  ],
+  "flows": [
+    {
+      "label": "r24-without-wan6",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\""
+      ]
+    },
+    {
+      "label": "r26-normal-software",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r26-firewall-reload",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r26-software-fallback",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r26-after-redial-hotplug",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r26-disabled",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": false,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          258,
+          210024
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": []
+    }
+  ]
+}

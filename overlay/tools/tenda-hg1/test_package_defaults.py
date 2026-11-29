@@ -28,6 +28,47 @@ class PackageDefaults(unittest.TestCase):
     def test_network_upgrade_preserves_removed_or_renamed_bridge(self):
         self.unchanged_on_upgrade('package/utils/tenda-hg1-port-policy/files/10-hg1-validation')
 
+    def test_first_boot_writes_only_unsaved_settings(self):
+        scripts = (
+            ROOT / 'target/linux/realtek-luna/base-files/etc/uci-defaults/09-luna-lan-addr',
+            ROOT / 'package/utils/tenda-hg1-port-policy/files/10-hg1-validation',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            sandbox = Path(temp)
+            defaults = sandbox / 'uci-defaults'
+            defaults.mkdir()
+            board = sandbox / 'board_name'
+            board.write_text('tenda,hg1\n')
+            commands = sandbox / 'commands'
+            uci = sandbox / 'uci'
+            uci.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+                           '[ "$*" != "-q get network.hg1_bridge" ]\n')
+            uci.chmod(0o755)
+            logger = sandbox / 'logger'
+            logger.write_text('#!/bin/sh\nexit 0\n')
+            logger.chmod(0o755)
+            env = dict(os.environ, CALLS=str(commands), PATH=f'{sandbox}:/usr/bin:/bin', PKG_UPGRADE='0')
+            copies = []
+            for script in scripts:
+                copy = sandbox / script.name
+                copy.write_text(script.read_text().replace('/tmp/sysinfo/board_name', str(board))
+                                .replace('/etc/uci-defaults/', str(defaults) + '/')
+                                .replace('. /lib/functions.sh', 'board_name() { echo tenda,hg1; }'))
+                copies.append(copy)
+            domains = ('network', 'firewall', 'system')
+            for preserved in ((), ('network',), ('firewall', 'system'), domains):
+                with self.subTest(preserved=preserved):
+                    for marker in defaults.iterdir():
+                        marker.unlink()
+                    for name in preserved:
+                        (defaults / ('99-hg1-kept-' + name)).touch()
+                    commands.write_text('')
+                    for script in copies:
+                        subprocess.run(['/bin/sh', str(script)], env=env, check=True)
+                    calls = commands.read_text()
+                    for name in domains:
+                        self.assertEqual(f'-q set {name}.' in calls, name not in preserved, calls)
+
     def test_luci_upgrade_preserves_deleted_optical_section(self):
         self.unchanged_on_upgrade('package/utils/luci-app-hg1/root/95-hg1-luci')
 

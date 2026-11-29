@@ -32,7 +32,10 @@ hg1_config_archive_check() (
 				exit 1
 			if (path ~ /^(lib\/(apk|modules)|usr\/lib\/opkg|etc\/apk\/world|sysupgrade\.tgz|tmp\/sysupgrade\.tar)(\/|$)/)
 				exit 1
-			if (path ~ /^(lib|usr|usr\/lib|etc|etc\/(apk|backup)|tmp)$/ && kind != "d")
+			if (path ~ /^(lib|usr|usr\/lib|etc|etc\/(apk|backup|uci-defaults)|tmp)$/ && kind != "d")
+				exit 1
+			if (path ~ /^etc\/uci-defaults\/99-hg1-kept-(network|firewall|system)\// ||
+			    (path ~ /^etc\/uci-defaults\/99-hg1-kept-(network|firewall|system)$/ && kind != "-"))
 				exit 1
 			if (kind == "-" && entry == raw) {
 				types[path] = "-"
@@ -157,6 +160,16 @@ hg1_config_restore_at() (
 	# the upper during removal, restore and any reboot that interrupts them.
 	rm -rf "$upper" "$volume/work" && mkdir -m 0755 "$upper" || return 1
 	tar -xzf "$journal/config.tgz" -C "$upper" || return 1
+	# The new image runs uci-defaults after mounting this upper. Mark which
+	# settings came from the backup so board defaults only fill unsaved ones.
+	# OpenWrt removes these empty defaults after committing the entire batch.
+	for name in network firewall system; do
+		rm -f "$upper/etc/uci-defaults/99-hg1-kept-$name" || return 1
+		[ -L "$upper/etc/config" ] || [ -L "$upper/etc/config/$name" ] ||
+			[ -f "$upper/etc/config/$name" ] || continue
+		mkdir -p "$upper/etc/uci-defaults" &&
+			: > "$upper/etc/uci-defaults/99-hg1-kept-$name" || return 1
+	done
 	# Restore old accounts and append system accounts introduced by the image.
 	for name in passwd group shadow; do
 		[ -f "$upper/etc/$name" ] && [ ! -L "$upper/etc/$name" ] || continue
