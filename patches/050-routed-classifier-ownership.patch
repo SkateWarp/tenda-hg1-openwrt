@@ -1,0 +1,122 @@
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c
+@@ -697,31 +697,24 @@
+ 	return l2_busy_wait(l);
+ }
+ 
+-static int l34_cf_wan_setup(struct rtl9602c_l34 *l, u8 idx)
+-{
+-	u32 rule[2], mask[2], action[3], zero[2] = { 0 };
+-	u32 cfg = l34_rd(l, L34_CF_CFG);
+-	int ret;
+-
+-	if (idx >= L2_CF_RULE_BASE - ((cfg >> L34_CF_P1_COUNT_SH) & 255))
+-		return -ENOSPC;
+-	l34_cf_wan_encode(rule, mask, action, idx, GPON_DATA_FLOW);
+-	/* Publish validity last; a failed write cannot expose a partial action. */
+-	ret = l34_cf_write(l, L2_CF_MATCH_TYPE, L2_CF_RULE_BASE + idx, zero, 2);
++static int l34_cf_read(struct rtl9602c_l34 *l, u8 type, u16 addr,
++		       u32 *w, unsigned int n)
++{
++	unsigned int i;
++	int ret = l2_busy_wait(l);
++
+ 	if (ret)
+ 		return ret;
+-	ret = l34_cf_write(l, L2_CF_MATCH_TYPE, idx, mask, 2);
+-	if (ret)
+-		return ret;
+-	ret = l34_cf_write(l, L2_CF_ACTION_TYPE, idx, action, 3);
+-	if (ret)
+-		return ret;
+-	l34_wr(l, L34_CF_ACTION_CTRL + 4 * idx, L34_CF_SID_ENABLE);
+-	/* Unrouted L2 traffic must not inherit WAN netif 0. Slot 15 is unused. */
+-	cfg |= 15u << L34_CF_L2_WAN_SH;
+-	l34_wr(l, L34_CF_CFG, cfg);
+-	return l34_cf_write(l, L2_CF_MATCH_TYPE, L2_CF_RULE_BASE + idx, rule, 2);
+-}
++	l34_wr(l, L2_CMD, (addr << L2_CMD_ADDR_SH) |
++		(L2_METHOD_ADDR << L2_CMD_METHOD_SH) | type);
++	ret = l2_busy_wait(l);
++	if (!ret)
++		for (i = 0; i < n; i++)
++			w[i] = l34_rd(l, L2_RDATA + 4 * i);
++	return ret;
++}
++
++#include "hg1_l34_cf_owner.inc"
+ 
+ int rtl9602c_l34_wan_setup(struct rtl9602c_l34 *l, u8 idx, u32 wan_ip,
+ 			   const u8 *wan_mac, u32 gw_ip, const u8 *gw_mac,
+@@ -756,7 +749,7 @@
+ 		goto out;
+ 	}
+ 	if (wan_port == GMAC_PON_PORT) {
+-		ret = l34_cf_wan_setup(l, idx);
++		ret = l34_cf_wan_claim(l, idx, GPON_DATA_FLOW);
+ 		if (ret) {
+ 			pr_err("rtl9602c-l34: WAN classifier setup failed (%d)\n", ret);
+ 			goto out;
+@@ -997,6 +990,7 @@
+ 		ret = -EBUSY;
+ 		goto out;
+ 	}
++	ret = l34_cf_wan_release(l);
+ 	for (i = 0; i < ARRAY_SIZE(rows) && !ret; i++)
+ 		ret = l34_tbl_write(l, rows[i].tbl, rows[i].idx, zero, rows[i].words);
+ 	if (!ret)
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h
+@@ -246,6 +246,8 @@
+ 	bool retiring;  /* the previous WAN configuration still needs cleanup */
+ 	void __iomem	*sw;		/* switch-core MMIO base (offsets above are relative) */
+ 	struct mutex	lock;		/* serialises table ops */
++	bool cf_owned;
++	u8 cf_idx, cf_sid, cf_saved_wan;
+ 	raw_spinlock_t	lookup_lock;	/* master bit and GPON inhibit */
+ 	bool		ready;		/* table-access plumbing usable */
+ 	bool		engine_on;	/* last master-bit readback, under lookup_lock */
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c
+@@ -775,11 +775,24 @@
+ static int rtl9602c_vlan_write(struct rtl9602c_eth *ep, u16 vid, u32 mbr, u32 untag, u32 ext)
+ {
+ 	struct hwio io = luna_sw_io(ep->sw);
++	bool serialized = READ_ONCE(ep->l34.ready);
++	int ret;
++
++	if (serialized)
++		mutex_lock(&ep->l34.lock);
++	ret = gpon_ind_poll(&io, reg_make(SW_TBL_STS), SW_TBL_BUSY, SW_TBL_TRIES,
++			    rtl9602c_sw_tbl_pause);
++	if (ret < 0)
++		goto out;
+ 
+ 	iowrite32((ext << 11) | (untag << 4) | mbr, ep->sw + SW_TBL_WRDATA);
+ 	iowrite32(SW_TBL_VLAN_WR(vid), ep->sw + SW_TBL_CTRL);
+-	return gpon_ind_poll(&io, reg_make(SW_TBL_STS), SW_TBL_BUSY, SW_TBL_TRIES,
++	ret = gpon_ind_poll(&io, reg_make(SW_TBL_STS), SW_TBL_BUSY, SW_TBL_TRIES,
+ 			     rtl9602c_sw_tbl_pause);
++out:
++	if (serialized)
++		mutex_unlock(&ep->l34.lock);
++	return ret;
+ }
+ 
+ /* The WAN is VLAN-transparent: every VID reaches the CPU from the PON, tagged, since an OLT never
+@@ -2656,7 +2669,14 @@
+ 			goto fail;
+ 		/* Faithful full stock-equivalent datapath init, in stock ...
+ 		 * dev/MEASURED-rtl9602c_eth.c.md sec 135. */
+-		rtl9602c_pon_notify(rtl9602c_datapath_tables_init);
++		/* This initialization also uses the shared switch indirect table port. */
++		if (READ_ONCE(ep->l34.ready)) {
++			mutex_lock(&ep->l34.lock);
++			rtl9602c_pon_notify(rtl9602c_datapath_tables_init);
++			mutex_unlock(&ep->l34.lock);
++		} else {
++			rtl9602c_pon_notify(rtl9602c_datapath_tables_init);
++		}
+ 		dma_exposed = true;
+ 		rtl9602c_hw_program(ep);
+ 		rtl9602c_tx_align(ep);	/* fresh engine: CDO=0 -> rot 0 */

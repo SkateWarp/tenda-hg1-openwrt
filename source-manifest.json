@@ -1415,6 +1415,13 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_datapath.h"
     },
     {
+      "bytes": 4647,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_l34_cf_owner.inc",
+      "sha256": "f0ebb06329bb998691d1a7c7361bd0510bbf78ed2e736ef3205550e73af9ea7c",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_l34_cf_owner.inc"
+    },
+    {
       "bytes": 4562,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/hg1_offload_retire.inc",
@@ -1674,11 +1681,11 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc"
     },
     {
-      "bytes": 149550,
+      "bytes": 150093,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/050-routed-classifier-ownership.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
-      "sha256": "c66a3713d615b53d59323f40803c81808a39d62b373cbc6c03c80b3d4abd632f"
+      "sha256": "2f587738ed3fe048906ab6c652cb1fdae096551fb03206149a603ab95dab5d2c"
     },
     {
       "bytes": 14181,
@@ -1688,18 +1695,18 @@
       "sha256": "828d3158fbcfab0054c62fb52c55c914d078c7518d7e8ea93d847a0da8c256c6"
     },
     {
-      "bytes": 51885,
+      "bytes": 51426,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/050-routed-classifier-ownership.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
-      "sha256": "9571d747924196e2779baa857a6f1d3be6cc5e26d168bed9f0c7dd07ac83c4ff"
+      "sha256": "737146dcd8b70737bf6ea7c9129a3298edc19405d0a439fa99bd67df283bb5a4"
     },
     {
-      "bytes": 17254,
+      "bytes": 17304,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/050-routed-classifier-ownership.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h",
-      "sha256": "a401350a93869da131f9610faad6fe7138c7eb52044459919dcaeb5abdbcb77d"
+      "sha256": "3464ecc4ab0e5e1fd2c3572f4a7dfd0188123cb4ca9056aa7d2fcc704d0eaf14"
     },
     {
       "bytes": 21493,
@@ -3225,6 +3232,16 @@
         "package/utils/gpon-provision/Makefile",
         "package/utils/gpon-provision/files/gpon_provision.init",
         "package/utils/gpon-provision/src/rtk_factory.c"
+      ]
+    },
+    {
+      "bytes": 4502,
+      "path": "patches/050-routed-classifier-ownership.patch",
+      "sha256": "d1dbc80e332c7bf65c51019b4dd6e55a0c0fbbd4a0553cbe4327049876f4b72b",
+      "targets": [
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_eth.c",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c",
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.h"
       ]
     }
   ],
