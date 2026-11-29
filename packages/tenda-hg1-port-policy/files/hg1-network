@@ -69,7 +69,14 @@ fi
 want=0; [ "$mode" != passthrough ] && [ "$vlan_count" = 0 ] && [ "$policy" = auto ] || want=1
 sw=0; hw=0
 driver_mode=managed
-[ "$want" = 0 ] || driver_mode=passthrough
+if [ "$want" = 1 ]; then
+    driver_mode=passthrough
+    # A local WAN needs the original tags but no copper trunk membership.
+    if [ "$mode" != passthrough ] && [ "$bridge_count" = 0 ] && [ "$vlan_count" = 0 ] &&
+       [ "$(/usr/libexec/hg1-wan-device.uc access)" = 1 ]; then
+        driver_mode=manual
+    fi
+fi
 mode_param=/sys/module/rtl9602c_eth/parameters/hg1_datapath_mode
 isolation_param=/sys/module/rtl9602c_eth/parameters/hg1_l34_ingress_isolated
 hw_fallback=
@@ -92,7 +99,6 @@ if [ "$accel" = hardware ]; then
     elif [ ! -w "$mode_param" ]; then
         hw_fallback=driver
     elif [ -r "$isolation_param" ] && [ "$(cat "$isolation_param")" = Y ]; then
-        driver_mode=manual
         hw=1
     else
         hw_fallback=gem

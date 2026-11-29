@@ -19,7 +19,12 @@ function ifname(name) {
 if (!path && index(device, 'gpon0.') == 0)
     die('Invalid GPON WAN VLAN device\n');
 
+const access = device == 'gpon0' || (optical && path.depth == 1 && path.outer_type == '8021q' && path.outer_vid > 0);
+
 switch (ARGV[0]) {
+case 'access':
+    print(access ? '1\n' : '0\n');
+    break;
 case 'vid':
     print((optical ? path.outer_vid : 0) + '\n');
     break;
@@ -27,8 +32,7 @@ case 'l34':
     // The kernel checks the live netdevices, VLAN QoS and GEM ownership.
     // Avoid requesting hardware for tag stacks its NETIF cannot produce.
     let proto = config.get('network', 'wan', 'proto');
-    let eligible = index(['pppoe', 'dhcp', 'static'], proto) >= 0 &&
-        (device == 'gpon0' || (optical && path.depth == 1 && path.outer_type == '8021q' && path.outer_vid > 0));
+    let eligible = access && index(['pppoe', 'dhcp', 'static'], proto) >= 0;
     print(eligible ? '1\n' : '0\n');
     break;
 case 'retire':
@@ -67,5 +71,5 @@ case 'pppoe-mtu':
         set_mtu('hg1_pppoe_parent', 'gpon0');
     break;
 default:
-    die('Use vid, l34, retire or pppoe-mtu\n');
+    die('Use access, vid, l34, retire or pppoe-mtu\n');
 }

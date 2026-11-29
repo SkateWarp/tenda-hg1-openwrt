@@ -62,7 +62,9 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
     children = []
     handles = []
     ipv6 = pppoe_ipv6 or ipoe_ipv6
-    wan_device = 'gpon0.20' if ipoe_ipv6 else 'pppoe-wan'
+    access_vid = 100 if half_bridge else 20
+    access_device = f'ac0.{access_vid}'
+    wan_device = f'gpon0.{access_vid}' if ipoe_ipv6 else 'pppoe-wan'
     wan_mtu = 1500 if ipoe_ipv6 else 1492
     wan6_interface = 'wan6' if ipoe_ipv6 else 'wan_6'
 
@@ -115,12 +117,12 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             ns(ac, 'ip', 'link', 'add', 'link', 'ac0', 'name', carrier, 'type', 'vlan',
                'protocol', '802.1ad', 'id', '400')
             ns(ac, 'ip', 'link', 'set', carrier, 'up')
-        ns(ac, 'ip', 'link', 'add', 'link', carrier, 'name', 'ac0.20', 'type', 'vlan', 'id', '20')
-        ns(ac, 'ip', 'link', 'set', 'ac0.20', 'up')
+        ns(ac, 'ip', 'link', 'add', 'link', carrier, 'name', access_device, 'type', 'vlan', 'id', str(access_vid))
+        ns(ac, 'ip', 'link', 'set', access_device, 'up')
         options = output/'ac-options'
 
         def server(address):
-            return spawn(nsargs(ac, 'pppoe-server', '-F', '-I', 'ac0.20', '-L', '198.51.100.1',
+            return spawn(nsargs(ac, 'pppoe-server', '-F', '-I', access_device, '-L', '198.51.100.1',
                                 '-R', address, '-k', '-N', '1', '-O', str(options),
                                 '-q', '/usr/sbin/pppd', '-Q', '/usr/sbin/pppoe'), 'ac-'+address)
 
@@ -136,7 +138,7 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             return process
 
         if ipoe_ipv6:
-            ns(ac, 'ip', 'addr', 'add', '198.51.100.1/24', 'dev', 'ac0.20')
+            ns(ac, 'ip', 'addr', 'add', '198.51.100.1/24', 'dev', access_device)
             ac_server = dhcp_server(20, '198.51.100.42', '198.51.100.1')
         else:
             # A lost PADT during a VLAN/link change must not occupy the lab's
@@ -218,7 +220,7 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
 
         vm.run('ip link set eth1 down; ip link set eth1 name gpon0')
         config = ["rename network.@device[0]=hg1_bridge", 'set network.lan.ipaddr=192.0.2.1',
-                  'set network.lan.netmask=255.255.255.0', 'set network.wan.device=gpon0.20',
+                  'set network.lan.netmask=255.255.255.0', f'set network.wan.device=gpon0.{access_vid}',
                   'set network.wan.mtu=' + str(wan_mtu),
                   'set hg1.main.mode=router', 'set hg1.main.acceleration=off',
                   'set hg1.main.ipv6=' + ('auto' if ipv6 else '0'),
@@ -238,6 +240,8 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
             config += ['set network.wan.proto=pppoe', 'set network.wan.username=hg1lab',
                        'set network.wan.password=synthetic-lab-only',
                        'set network.wan.keepalive=3,2', 'set network.wan.holdoff=1']
+        if half_bridge:
+            config.extend(['set hg1.main.omci_policy=manual', 'set network.wan.ipv6=0'])
         if pppoe_ipv6_bridge:
             config.append('add_list hg1.main.bridge_vlan=400')
         config += ['commit network', 'commit hg1', 'commit dhcp']
@@ -286,7 +290,7 @@ def lab(kernel, output, parent_net, parent_mnt, *, half_bridge=False, gateway_se
         def start_ipv6_provider(prefix, label):
             # Configure the upstream return route. The guest learns its
             # prefix through DHCPv6 and the LAN host obtains its address by RA.
-            provider_link = 'ac0.20' if ipoe_ipv6 else 'ppp0'
+            provider_link = access_device if ipoe_ipv6 else 'ppp0'
             wait_for(lambda: 'fe80::' in ns(ac, 'ip', '-o', '-6', 'addr', 'show',
                                            'dev', provider_link, 'scope', 'link'), seconds=30)
             ns(ac, 'ip', '-6', 'addr', 'replace', '2001:db8:ffff::a/64', 'dev', provider_link, 'nodad')
@@ -435,7 +439,7 @@ with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as sock:
             check('Target netifd obtains an IPv4 lease on routed VLAN 20', True)
             report['ipv6_scope'] = 'Tagged IPoE DHCPv4 and DHCPv6 PD with direct bridging on VLAN 400'
         else:
-            check('Target netifd and pppd establish PPPoE over VLAN 20', True)
+            check(f'Target netifd and pppd establish PPPoE over VLAN {access_vid}', True)
         if ipv6:
             if pppoe_ipv6:
                 report['ipv6_scope'] = 'PPP IPv6CP, DHCPv6 PD, LAN SLAAC and routed IPv6 across redial'
@@ -535,7 +539,7 @@ peer,echo=data.split(b'\\n',1);assert echo==payload;print(peer.decode(),len(echo
                 if process.poll() is None:
                     process.terminate()
                     process.wait(timeout=5)
-            ns(ac, 'ip', '-6', 'route', 'del', str(initial_prefix), 'dev', 'ac0.20')
+            ns(ac, 'ip', '-6', 'route', 'del', str(initial_prefix), 'dev', access_device)
             dhcp_server(20, '198.51.100.43', '198.51.100.1')
             vm.run('ifup wan')
             wait_wan('198.51.100.43')
@@ -835,7 +839,7 @@ case "$1" in
     ip -4 route replace "$3" via "$4" dev "$interface"
     printf '%s %s %s\\n' "$ip" "$subnet" "$staticroutes" > """ + shlex.quote(str(lease_path)) + '\n    ;;\nesac\n')
             half_hook.chmod(0o700)
-            lease_client = spawn(nsargs(client, 'busybox', 'udhcpc', '-f', '-B', '-i', 'client0',
+            lease_client = spawn(nsargs(client, 'busybox', 'udhcpc', '-f', '-i', 'client0',
                                         '-t', '8', '-T', '2', '-O', '121', '-s', str(half_hook)),
                                  'half-lease-client')
 
@@ -845,6 +849,8 @@ case "$1" in
 
             wait_for(lambda: lease_is('198.51.100.43'), seconds=32)
             check('Client receives PPP IPv4 and classless routes from the installed DHCP service', True)
+            vm.run(f'ip -4 neigh show to 198.51.100.43 dev br-lan | grep -Fq "lladdr {mac} PERMANENT"')
+            check('The DHCP reply preserves the permanent neighbor for the selected client', True)
             check('Selected MAC exchanges traffic using the negotiated IPv4 address',
                   ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
             client_server = udp_server.replace('203.0.113.8', '0.0.0.0').replace('9999', '9950')

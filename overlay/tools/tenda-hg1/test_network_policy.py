@@ -401,7 +401,26 @@ class PolicyTransaction(unittest.TestCase):
                 policy = json.loads((self.root/'var/run/hg1-network-status.json').read_text())
                 self.assertEqual((policy['software_offload'], policy['hardware_offload'],
                                   policy['hardware_fallback']), (1, 0, 'gem'))
-                self.assertEqual(mode.read_text().strip(), 'passthrough')
+                self.assertEqual(mode.read_text().strip(), 'manual')
+
+    def test_manual_vlan_100_uses_routing_masks_for_pppoe_and_half_bridge(self):
+        mode = self.param.with_name('hg1_datapath_mode')
+        mode.write_text('managed\n')
+        vid = self.endpoint_parameter().with_name('onu_wan_vlan')
+        vid.write_text('0\n')
+        self.state['uci'].update({'hg1.main.mode': 'router', 'hg1.main.omci_policy': 'manual',
+                                  'network.wan.device': 'gpon0.100', 'network.wan.ipv6': '0',
+                                  'network.wan.half_bridge_mac': '02:00:00:00:00:12'})
+        for proto in ('pppoe', 'pppoe_half'):
+            for acceleration in ('off', 'software'):
+                with self.subTest(proto=proto, acceleration=acceleration):
+                    self.state['uci'].update({'network.wan.proto': proto, 'hg1.main.acceleration': acceleration})
+                    result = self.run_policy()
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(mode.read_text().strip(), 'manual')
+                    self.assertEqual(vid.read_text().strip(), '100')
+                    self.assertEqual(self.state['uci']['firewall.@defaults[0].flow_offloading_hw'], '0')
+                    self.assertNotIn('add_list network.hg1_bridge.ports=gpon0', self.state['policy'])
 
     def test_failed_change_restores_exact_raw_routing_mode(self):
         mode = self.param.with_name('hg1_datapath_mode')
