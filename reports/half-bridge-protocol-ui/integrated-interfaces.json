@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "rootfs": {
+    "bytes": 3703260,
+    "sha256": "b94ee254cb8121e6af0a58d04f9bc456542decd8e6fac692a1fa039c0b4a2a58"
+  },
+  "substitute_kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "profile": "Ethernet base with port-policy 24 and luci-proto-pppoe-half 1 in ROM",
+  "absent": [
+    "kmod-hg1-gpon",
+    "luci-app-hg1"
+  ],
+  "wan_configured_before": "dhcp",
+  "windows_chrome_version": "158.0.8127.37",
+  "first_browser": {
+    "login": 302,
+    "interfaces_http": 200,
+    "wan_edit_clicked": true,
+    "wan_options": [
+      {
+        "value": "pppoe",
+        "text": "PPPoE"
+      },
+      {
+        "value": "pppoe_half",
+        "text": "PPPoE half bridge"
+      }
+    ],
+    "http_requests": 45,
+    "failed_requests": 0,
+    "javascript_errors": [],
+    "modules": {
+      "/luci-static/resources/view/network/interfaces.js": 200,
+      "/luci-static/resources/protocol/pppoe_half.js": 200,
+      "ubus_http_status": [
+        200
+      ]
+    },
+    "rpc_calls": [
+      "network.interface.dump",
+      "network.get_proto_handlers",
+      "luci-rpc.getNetworkDevices",
+      "luci-rpc.getBoardJSON"
+    ]
+  },
+  "second_browser": {
+    "login": 302,
+    "interfaces_http": 200,
+    "wan_edit_clicked": true,
+    "wan_options": [
+      {
+        "value": "pppoe",
+        "text": "PPPoE"
+      },
+      {
+        "value": "pppoe_half",
+        "text": "PPPoE half bridge"
+      }
+    ],
+    "http_requests": 45,
+    "failed_requests": 0,
+    "javascript_errors": [],
+    "modules": {
+      "/luci-static/resources/view/network/interfaces.js": 200,
+      "/luci-static/resources/protocol/pppoe_half.js": 200,
+      "ubus_http_status": [
+        200
+      ]
+    },
+    "rpc_calls": [
+      "network.interface.dump",
+      "network.get_proto_handlers",
+      "luci-rpc.getNetworkDevices",
+      "luci-rpc.getBoardJSON"
+    ]
+  },
+  "unsaved_selection": {
+    "value": "pppoe_half",
+    "label": "PPPoE half bridge",
+    "switchButton": true
+  },
+  "wan_configured_after": "dhcp",
+  "wsl_control": {
+    "browser_version": "151.0.7922.76",
+    "authenticated_http": 200,
+    "observed": "The renderer stopped answering even a trivial JavaScript expression during bootstrap. The guest independently served the required JS and answered the ubus list request. The page did not reach the interface editor in this control. Browser version and host both differed."
+  },
+  "hardware_tested": false
+}
