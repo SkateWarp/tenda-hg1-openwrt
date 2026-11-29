@@ -4,7 +4,23 @@ On 29 November 2026, an HG1 running the r16 optical driver repeatedly lost synch
 
 With the fibre connected and the same driver running, changing only `serdes_txpll_relock` from `Y` to `N` let the OLT assign an ONU-ID and complete ranging. The HG1 reached O5 twelve times in 76.275 seconds. Each visit lasted between 1.104 and 1.214 seconds before a direct transition to O2. The optical loss-of-signal indicator stayed clear in the samples.
 
-A separate 18-second capture on the local management monitor recorded 30 baseline Get requests and 30 corresponding Get responses. The transaction IDs and managed entity classes matched, and the responses carried a success result. The trace also contained directed downstream Deactivate_ONU-ID messages. The driver exposes the upstream response to the monitor before calling the NIC transmit function. These observations confirm local generation of the replies. Hardware transmission on the management GEM port, OLT reception, the reason for deactivation, and subscriber VLAN forwarding still require independent evidence.
+A separate 18-second capture on the local management monitor recorded 30 baseline Get requests and 30 corresponding Get responses. The transaction IDs and managed entity classes matched, and the responses carried a success result. The trace also contained directed downstream Deactivate_ONU-ID messages.
+
+## OMCI profiles
+
+In separate fibre runs, the generic and Huawei profiles each generated 30 successful Get responses with matching transaction IDs and managed entity classes. With the generic profile, six responses returned an empty attribute mask. The missing attributes were requested through vendor classes 350 and 373. With the Huawei profile, all 30 responses contained the requested mask. Both runs still received directed Deactivate_ONU-ID messages. Each captured two-octet reason was zero, which leaves the OLT's reason unspecified.
+
+The Huawei profile was applied temporarily. When the generic profile was restored, optical initialisation returned `-EIO` and the driver inhibited further restarts. The subsequent reboot restored activation readiness with `init_error=0` and the receiver in O2. The saved configuration files matched their pre-test contents.
+
+## Management traffic on the ASIC
+
+The local management monitor records a generated reply before the NIC transmit call. Two later captures included independent reads of the RTL9602C switch upstream OMCI counters, the management flow's GEM port mapping and its byte count. Across six reply bursts the switch counters advanced by ten packets and 480 bytes per burst. In each burst the management flow was mapped to the OLT-assigned OMCC GEM port and its byte counter showed 530 bytes before deactivation. Subsequent reads of that flow returned zero. The per-burst readings establish that the ASIC accounted for management traffic on the assigned upstream flow. Optical transmission and reception of particular transactions at the OLT remain unverified because the captures came from the HG1. The test had neither an optical tap nor an OLT receive trace.
+
+## Downstream encryption key exchange
+
+On each of the six registrations, a directed Request_Key matched the ONU address used for the password exchange. The firmware marked the key request pending, recorded a staging fault and kept its key-fragment count at zero. In 23 samples during staging, the inactive-role selector read zero and the word-write completion bit read one. These samples capture register state between attempts. The failing check within the transaction remains undetermined. The observer retained zero key payloads.
+
+The OLT deactivated the ONU after these exchanges. Sustained O5 and bidirectional subscriber VLAN traffic remain unverified on this line.
 
 ## Package change
 
