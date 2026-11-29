@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "firmware_profile": "integrated r21 Ethernet base with policy 24 and standalone LuCI protocol in ROM",
+  "rootfs": {
+    "bytes": 3703260,
+    "sha256": "b94ee254cb8121e6af0a58d04f9bc456542decd8e6fac692a1fa039c0b4a2a58"
+  },
+  "control_kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "browser": "Windows Google Chrome 158.0.8127.37",
+  "emulated_machine": "Malta MIPS32 4Kc, one isolated Ethernet adapter and temporary JFFS2 overlay",
+  "absent": [
+    "kmod-hg1-gpon",
+    "luci-app-hg1"
+  ],
+  "account_data_entered": false,
+  "optical_or_ppp_session_tested": false,
+  "browser_sequence": "Network \u2192 Interfaces \u2192 WAN \u2192 Edit \u2192 choose protocol \u2192 Switch protocol \u2192 Save \u2192 Save & Apply. Reopen the Interfaces page, reload the WAN editor, then read UCI independently through the guest console.",
+  "before": "dhcp",
+  "after_half_bridge": {
+    "mode": "half",
+    "original": "dhcp",
+    "requested": "pppoe_half",
+    "reloaded": "pppoe_half",
+    "reloaded_client_mac": "02:00:5e:10:20:30",
+    "uci": {
+      "protocol": "pppoe_half",
+      "mac": "02:00:5e:10:20:30",
+      "staged": "0"
+    }
+  },
+  "after_regular_pppoe": {
+    "mode": "full",
+    "original": "pppoe_half",
+    "requested": "pppoe",
+    "reloaded": "pppoe",
+    "uci": {
+      "protocol": "pppoe",
+      "mac": "02:00:5e:10:20:30",
+      "staged": "0"
+    }
+  },
+  "client_mac_is_synthetic": true,
+  "javascript_errors": [],
+  "cleanup": "The isolated guest was closed after checking both committed configurations.",
+  "harness_observation": "LuCI reuses the modal container. Waiting for the previously selected protocol control to be replaced before pressing Save avoids a race during the full-mode form change."
+}

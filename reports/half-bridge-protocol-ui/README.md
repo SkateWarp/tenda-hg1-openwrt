@@ -11,3 +11,7 @@ A JavaScript fixture executed the transferred module and checked WAN eligibility
 ## Integrated Ethernet image
 
 On the integrated Ethernet image two independent Windows Chrome sessions opened the WAN editor under Network → Interfaces. Both the standard PPPoE and PPPoE half bridge were present. Selecting the half-bridge entry displayed the protocol switch control. The guest retained DHCP throughout this read and select trial. The GPON kernel module and its LuCI application were absent. The [integrated browser receipt](integrated-interfaces.json) records the image, substitute MIPS kernel, browser versions, protocol modules and network RPC methods.
+
+## Saving and applying the WAN protocol
+
+The Ethernet base also passed a complete edit on a fresh guest. Starting with DHCP, the browser selected PPPoE half bridge, entered a synthetic Ethernet client MAC, and saved and applied the form. After a page reload, the editor retained the half-bridge protocol and client MAC. The guest console independently confirmed both committed UCI values. Switching the same WAN back to ordinary PPPoE also persisted after reloading the page. The change preserved the stored handoff MAC for the next use of half bridge. Both checks found zero pending UCI changes. The [save and apply receipt](integrated-save-apply.json) records the configuration transitions and independent readbacks. PPP session negotiation and traffic were outside this test.
