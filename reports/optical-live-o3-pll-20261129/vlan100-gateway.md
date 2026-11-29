@@ -49,3 +49,9 @@ The Windows test ran again with the same RAM profile. The HG1 sampled its aggreg
 The forwarder exhausted the available CPU on this workload. Software interrupts account for most of that time. These aggregate Linux counters do not locate the cost within the Ethernet driver, the optical driver, PPP or netfilter. This run used the routed software path. It did not qualify hardware NAT on fibre. The PPP rates count interface bytes, while the user's speed-test application reports payload throughput.
 
 Each recorded row contains the board uptime, eight cumulative CPU counters from /proc/stat and the cumulative PPP receive and transmit bytes. The analysis uses the time between actual samples. It includes download or upload intervals above 16 Mb/s when that direction carried more than twice the rate of the other direction. Idle intervals required both directions below 0.5 Mb/s. Busy time excludes idle and I/O wait. The rates and CPU percentages above are medians across the corresponding intervals. [Time series](vlan100-cpu-samples.csv)
+
+## Software flow offload
+
+A separate MIPS Malta test booted the full r21 HG1 root filesystem with 32 MiB of RAM. The virtual LAN client used a tagged PPPoE WAN and IPv4 NAT. With software acceleration selected, firewall4 installed a software flowtable. An established TCP connection carried a checked payload in each direction, and its conntrack entry showed the software offload flag. The emulated interfaces did not exercise the HG1 ASIC or the optical line.
+
+The physical HG1 has the matching software flowtable modules. Its running kernel accepted a syntax and capability check for a temporary software flowtable scoped to the test client. The check did not install the table. The physical speed measurements above used ordinary software NAT. An on-fibre comparison with active software flow offload is still open.
