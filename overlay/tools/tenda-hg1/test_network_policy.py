@@ -134,6 +134,22 @@ class PolicyTransaction(unittest.TestCase):
         self.assertNotIn('add_list network.hg1_bridge.ports=gpon0',r.stdout)
         r=self.run_policy();self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual(self.param.read_text().strip(),'1')
+    def test_pppoe_software_flowtable_include_follows_routing_policy(self):
+        self.state['uci'].update({'hg1.main.mode': 'router', 'network.wan.proto': 'pppoe',
+                                  'hg1.main.acceleration': 'software'})
+        include = 'firewall.hg1_pppoe_flowtable'
+        plan = self.run_policy('plan')
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertIn(f'set {include}.type=script', plan.stdout)
+        self.state['uci'][include] = 'include'
+        for proto, acceleration in [('dhcp', 'software'), ('pppoe', 'off')]:
+            with self.subTest(proto=proto, acceleration=acceleration):
+                self.state['uci'].update({'network.wan.proto': proto,
+                                          'hg1.main.acceleration': acceleration})
+                plan = self.run_policy('plan')
+                self.assertEqual(plan.returncode, 0, plan.stderr)
+                self.assertIn('delete ' + include, plan.stdout)
+
     def test_direct_bridging_keeps_automatic_treatment_and_excludes_hardware_offload(self):
         self.state['uci'].update({'hg1.main.mode':'router','hg1.main.acceleration':'hardware',
                                   'hg1.main.omci_policy':'manual'})
@@ -941,5 +957,47 @@ proto_pppoe_half_setup "$2" gpon0.20
         self.assertNotEqual(self.run_policy().returncode,0)
         self.assertFalse(any(x.startswith('network:') for x in self.state['events']))
         self.assert_restored()
+
+
+class PPPoESoftwareFlowtable(unittest.TestCase):
+    def test_add_only_the_live_ppp_device_on_an_existing_software_carrier(self):
+        source = SOURCE.with_name('pppoe-software-flowtable.sh').read_text()
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            net = work / 'net'
+            (net / 'pppoe1').mkdir(parents=True)
+            (net / 'pppoe1/type').write_text('512\n')
+            script = work / 'include.sh'
+            script.write_text(source.replace('/sys/class/net/', str(net) + '/'))
+            wrapper = """
+nft() {
+    if [ "$1" = list ]; then printf '%s\\n' "$TABLE"; else printf '%s\\n' "$*" >> "$CHANGES"; fi
+}
+ubus() { echo fixture; }
+jsonfilter() {
+    case "$4" in '@.up') echo "$UP";; '@.proto') echo "$PROTO";;
+        '@.device') echo 'gpon0.100';; '@.l3_device') echo "$PPP";; esac
+}
+. "$1"
+"""
+            table = 'devices = { "br-lan", "gpon0.100" }'
+            changes = work / 'changes'
+            baseline = dict(TABLE=table, CHANGES=str(changes), UP='true', PROTO='pppoe', PPP='pppoe1')
+            for overrides, expected in (
+                    ({}, True), ({'TABLE': table + '\nflags offload;'}, False),
+                    ({'TABLE': table + ' "pppoe1"'}, False),
+                    ({'TABLE': 'devices = { "br-lan", "gpon0.1000" }'}, False),
+                    ({'UP': 'false'}, False), ({'PROTO': 'dhcp'}, False),
+                    ({'PPP': 'other'}, False), ({'PPP': '../pppoe1'}, False)):
+                with self.subTest(overrides=overrides):
+                    changes.write_text('')
+                    proc = subprocess.run(['sh', '-c', wrapper, 'test', str(script)],
+                                          env={**os.environ, **baseline, **overrides},
+                                          text=True, capture_output=True)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    lines = changes.read_text().splitlines()
+                    self.assertEqual(len(lines), int(expected))
+                    if expected:
+                        self.assertIn('devices = { "pppoe1" }', lines[0])
 
 if __name__=='__main__':unittest.main(verbosity=2)

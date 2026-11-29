@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tenda-hg1-port-policy
-PKG_RELEASE:=24
+PKG_RELEASE:=25
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -49,6 +49,7 @@ define Package/tenda-hg1-port-policy/install
 	$(INSTALL_DATA) ./files/hg1-network.sh $(1)/lib/functions/
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface $(1)/usr/share/hg1
 	$(INSTALL_DATA) ./files/98-hg1-half-bridge $(1)/etc/hotplug.d/iface/
+	$(INSTALL_DATA) ./files/pppoe-software-flowtable.sh $(1)/usr/share/hg1/
 	$(INSTALL_DATA) ./files/half-bridge-*.nft $(1)/usr/share/hg1/
 	$(INSTALL_BIN) ./files/hg1-vlan $(1)/usr/sbin/hg1-vlan
 	$(INSTALL_DIR) $(1)/usr/share/ucode

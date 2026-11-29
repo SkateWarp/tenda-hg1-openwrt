@@ -1,0 +1,341 @@
+{
+  "release_source": "342d0d946ad953d739a1c92d087e87bce382e688",
+  "image_rootfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "malta_control_kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "software_upgrade": {
+    "name": "tenda-hg1-port-policy",
+    "version": 25,
+    "package": "tenda-hg1-port-policy-25.apk",
+    "sha256": "2d9052e90c71fbff5bcf684d5a97f52a71adab3ca2ac5a049d128b0cd2096a27",
+    "bytes": 21252,
+    "previous_sha256": "34850ea4db13a621f9b7303bc46388ae09506774bc787a820ca75b9467aa2313",
+    "native_signature_verified": true,
+    "public_key_sha256": "b4b5f46cd311b6ce36b293228247825a4f25f06942155f38ac760c0ef8092d49",
+    "unchanged_lifecycle_scripts": true,
+    "unchanged_dependencies": true,
+    "changed_payload": [
+      "usr/sbin/hg1-network",
+      "usr/share/hg1/pppoe-software-flowtable.sh"
+    ],
+    "repeat_signed_artifact_sha256": "3a9d4b8bee5f8709233cc660a3a64258d31949b14b9d0e76db3db27ec96e2c78",
+    "repeat_decoded_adb_metadata_and_payload_hashes_identical": true
+  },
+  "round_trips": 256,
+  "echo_application_bytes_per_direction": 196608,
+  "observe": "Slow-path inet forward hook at priority -10, matching only the established TCP test between the designated addresses and port. [OFFLOAD] is sampled after warm-up.",
+  "accepted_server_source": "198.51.100.42",
+  "initial_wan_vlan": 100,
+  "physical_hardware_exercised": false,
+  "hardware_acceleration_confirmed": false,
+  "production_config_controls": [
+    {
+      "label": "disabled",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": false,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          258,
+          210024
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": []
+    },
+    {
+      "label": "shipped-software",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "software-plus-lower-hooks",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"eth0\", \"gpon0\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "shipped-hardware-fallback",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    }
+  ],
+  "zone_and_native_editor_controls": [
+    {
+      "label": "normal",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "wan-zone-without-wan6",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": false,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          1,
+          820
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\""
+      ]
+    },
+    {
+      "label": "wan-only-plus-lower",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"eth0\", \"gpon0\", \"gpon0.100\""
+      ]
+    },
+    {
+      "label": "native-firewall-selection",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\""
+      ]
+    },
+    {
+      "label": "after-router-policy-reconcile",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": false,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          258,
+          210024
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": []
+    }
+  ],
+  "before_and_after_native_software_upgrade": [
+    {
+      "label": "r24-without-wan6",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\""
+      ]
+    },
+    {
+      "label": "r25-normal-software",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r25-firewall-reload",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r25-software-fallback",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r25-after-redial-hotplug",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": true,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          0,
+          0
+        ],
+        "download": [
+          0,
+          0
+        ]
+      },
+      "hooks": [
+        "\"br-lan\", \"gpon0.100\", \"pppoe-wan\""
+      ]
+    },
+    {
+      "label": "r25-disabled",
+      "receiver_bytes_each_direction": 196608,
+      "nat": true,
+      "offload": false,
+      "hw_offload": false,
+      "forward_delta": {
+        "upload": [
+          258,
+          210024
+        ],
+        "download": [
+          256,
+          209920
+        ]
+      },
+      "hooks": []
+    }
+  ],
+  "additional_checks": {
+    "wan_not_in_any_zone_keeps_ppp_hook_absent": true,
+    "disabled_policy_removes_managed_include_and_flowtable": true,
+    "routing_policy_tests": 59
+  }
+}

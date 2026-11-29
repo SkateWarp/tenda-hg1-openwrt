@@ -195,6 +195,15 @@ plan() {
         printf '%s\n' 'delete hg1.main.applied_half_bridge_mac'
     fi
     half_bridge_firewall
+    if [ "$sw" = 1 ] && [ "$(uci -q get network.wan.proto)" = pppoe ]; then
+        cat <<'EOF'
+set firewall.hg1_pppoe_flowtable=include
+set firewall.hg1_pppoe_flowtable.type=script
+set firewall.hg1_pppoe_flowtable.path=/usr/share/hg1/pppoe-software-flowtable.sh
+EOF
+    elif uci -q get firewall.hg1_pppoe_flowtable >/dev/null; then
+        printf '%s\n' 'delete firewall.hg1_pppoe_flowtable'
+    fi
     # netifd applies interface MTU to an implicitly configured Ethernet device.
     # PPPoE needs 1500 below PPP for a 1492-byte IP packet. Explicit device
     # sections separate those MTUs without changing the PPP protocol handler.
