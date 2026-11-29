@@ -1,0 +1,29 @@
+{
+  "scope": "Exact r19 module loaded in RAM on a physical HG1; the candidate NOR image was not flashed or booted.",
+  "module_sha256": "b5af85073bd5920db2d78d1a6039eaa39579e7709f9f1fe3aeeda48ca865c1bc",
+  "omcc_version": "0x86",
+  "o5_registrations": 2,
+  "vlan_100_pppoe_sessions": 2,
+  "higher_programmed_queue_profile_observed": true,
+  "ordinary_optical_stop_restart": {
+    "stage": "queue-drain-data",
+    "result": -145,
+    "mips_errno": "ETIMEDOUT",
+    "dirty_mask": 23,
+    "samples_after_timeout": {
+      "busy": 1,
+      "queue_id": 32
+    }
+  },
+  "recovery": {
+    "method": "Full Linux reboot and reload of the same module",
+    "o5_and_pppoe_restored": true,
+    "healthy_sample": {
+      "busy": 0,
+      "last_selector": 33
+    },
+    "wired_windows_https_status": 200
+  },
+  "ordinary_warm_restart_qualified": false,
+  "source": "https://github.com/SkateWarp/tenda-hg1-openwrt/blob/3e3909c951e40c3c2c090d25046f3b6e3100aa46/reports/optical-live-o3-pll-20261129/r19-warm-restart.md"
+}
