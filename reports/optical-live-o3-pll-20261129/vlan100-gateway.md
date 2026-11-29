@@ -15,3 +15,9 @@ The PPP session completed IPCP, the PPP interface came up, and the HG1 installed
 On the physical Ethernet LAN, the Windows PC obtained a lease by DHCP and received four echo replies from the HG1's LAN gateway. On the HG1, the forward rules counted 26 packets from Ethernet to PPP and 28 packets of established or related traffic from PPP back to Ethernet. Seven packets matched the software masquerade rule. These measurements establish that the running HG1 translated outbound LAN traffic and forwarded replies to Ethernet.
 
 The Windows PC then bound its Internet tests to its leased Ethernet address. All four Internet echo requests received replies in 33 to 35 ms, averaging 34 ms. An HTTPS HEAD request bound to the same address returned HTTP 200. Both tests traversed the HG1's IPv4 software NAT gateway. Hardware NAT, IPv6 and PPPoE half-bridge operation each require a separate physical test.
+
+## Upstream rate
+
+On the same VLAN 100 session, the user measured approximately 80 Mb/s downstream and 10 Mb/s upstream. The upstream GEM port referenced an OLT-provisioned ME 280 traffic descriptor with both the committed information rate (CIR) and peak information rate (PIR) set to 1,342,177 bytes/s. Two independent reads of the corresponding physical transmit queue returned 1342 for both rate fields. For this value the RTL9602C encoding is `(1342 + 1) × 8 kbit/s`, giving a local peak of **10.744 Mb/s**. The ONU stayed in O5 with LOS clear and zero recorded O5 losses.
+
+This queue setting accounts for an upload result near 10 Mb/s. The OLT also schedules upstream grants, and this test did not measure a separate limit there. The historical vendor-firmware workaround changed several ME 280 instances together. Its records contain no isolated before-and-after speed test. The r18 observation links the active service to its provisioned descriptor and confirms the resulting rate on its hardware queue.
