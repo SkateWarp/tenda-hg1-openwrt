@@ -1,0 +1,745 @@
+{
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "architecture": "x86_64",
+  "nat": "Linux nftables MASQUERADE",
+  "ip_family": "IPv4",
+  "transport": "TCP",
+  "receivers": [
+    "192.0.2.2",
+    "203.0.113.2"
+  ],
+  "iperf_target_bits_per_second": 0,
+  "packet_loss": null,
+  "series": [
+    {
+      "series": "repeated",
+      "version": "iperf 3.22 (cJSON 1.7.15)",
+      "measured_seconds": 15,
+      "warmup_seconds_excluded": 3,
+      "medians_mbps": [
+        {
+          "mode": "upload",
+          "streams": 1,
+          "upload": 2865.5280382158617
+        },
+        {
+          "mode": "upload",
+          "streams": 4,
+          "upload": 10406.157352292119
+        },
+        {
+          "mode": "download",
+          "streams": 1,
+          "download": 2337.1356264395413
+        },
+        {
+          "mode": "download",
+          "streams": 4,
+          "download": 8757.425192402277
+        },
+        {
+          "mode": "bidir",
+          "streams": 1,
+          "upload": 2990.9989135090245,
+          "download": 2336.7267073768503
+        },
+        {
+          "mode": "bidir",
+          "streams": 4,
+          "upload": 9203.46047776692,
+          "download": 7586.623115044578
+        }
+      ],
+      "path": {
+        "same_kernel_pppoe_channel_throughout": true,
+        "router_qdiscs": {
+          "lo": "noqueue",
+          "lan": "noqueue",
+          "access": "noqueue",
+          "access.100": "noqueue",
+          "ppp0": "noqueue"
+        },
+        "nft_counter_deltas": {
+          "forward_upload": {
+            "packets": 8161200,
+            "bytes": 171072490084
+          },
+          "forward_download": {
+            "packets": 104640461,
+            "bytes": 148275949787
+          },
+          "masquerade_new_bindings": {
+            "packets": 78,
+            "bytes": 4680
+          }
+        },
+        "router_device_deltas": {
+          "lan": {
+            "mtu": 1500,
+            "rx": {
+              "packets": 8161208,
+              "bytes": 171186761916,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 104640469,
+              "bytes": 149740917841,
+              "errors": 0,
+              "dropped": 0
+            }
+          },
+          "access.100": {
+            "mtu": 1500,
+            "rx": {
+              "packets": 104640467,
+              "bytes": 149113073811,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 123498456,
+              "bytes": 179786624764,
+              "errors": 0,
+              "dropped": 256
+            }
+          },
+          "ppp0": {
+            "mtu": 1492,
+            "rx": {
+              "packets": 104640461,
+              "bytes": 148275949787,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 123498706,
+              "bytes": 177070040396,
+              "errors": 0,
+              "dropped": 0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5373034496,
+              "receiver_seconds": 15.000473,
+              "receiver_mbps": 2865.5280382158617,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1432.6655919553148,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1448,
+          "id": "upload-p1-1",
+          "raw_sha256": "83d2b9d07cd8a0415489694a4363aace83c395d562cb28356e89d8d3529f0c84"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5341052928,
+              "receiver_seconds": 15.000655,
+              "receiver_mbps": 2848.4371798431466,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1448.9320151112029,
+              "sender_retransmits": 118
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "upload-p1-2",
+          "raw_sha256": "49f08d43f831d8835b12183a60dfa293c95dd1a5ef8eeae2ffbc221f2ae30288"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5419302912,
+              "receiver_seconds": 15.000605,
+              "receiver_mbps": 2890.1783158745934,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 2831.5308736027055,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "upload-p1-3",
+          "raw_sha256": "8eadb0bfb2d691ca37a2e15618ebd5d02917bf16bc7dc3ae7bbd47f087acecdb"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 19219742720,
+              "receiver_seconds": 15.001418,
+              "receiver_mbps": 10249.560525544985,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 9845.91150103872,
+              "sender_retransmits": 603
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "upload-p4-1",
+          "raw_sha256": "1c9c86ffe437d38afa3ab2dff90118e249d26258dcaa028b0e77430b93003e94"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 19559350272,
+              "receiver_seconds": 15.001602,
+              "receiver_mbps": 10430.539496781745,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 5194.625233808342,
+              "sender_retransmits": 592
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "upload-p4-2",
+          "raw_sha256": "87882621ee135ca734029592646bf3a96869f13acffd6c3434e2762a7e6127fe"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 19513344000,
+              "receiver_seconds": 15.001383,
+              "receiver_mbps": 10406.157352292119,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 10015.938252355836,
+              "sender_retransmits": 184
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "upload-p4-3",
+          "raw_sha256": "0354ac1e7ba0170556e845e17843c96e76551110aab9d86fb670e67e3d14ac18"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 4377411584,
+              "receiver_seconds": 15.00001,
+              "receiver_mbps": 2334.6179550546967,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1181.1321004465904,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p1-1",
+          "raw_sha256": "341bf917e16ab37369b7d6de220e322379969dada75381dca01ee7a704a037f6"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 4382130176,
+              "receiver_seconds": 15.000003,
+              "receiver_mbps": 2337.1356264395413,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1169.5978951974917,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p1-2",
+          "raw_sha256": "e2f0243e3933dc3e8df478bcdd53644088ac8adb5fc989a171885f8f0e123eba"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 4388552704,
+              "receiver_seconds": 14.999968,
+              "receiver_mbps": 2340.5664353417287,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 2313.1492805380003,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 1,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p1-3",
+          "raw_sha256": "57f2d6b08e6658fc4181e8812f48fb5c914e469e350b703d619e08872e07464e"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 16698572800,
+              "receiver_seconds": 15.00002,
+              "receiver_mbps": 8905.89361880851,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4489.2296989986,
+              "sender_retransmits": 1453
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p4-1",
+          "raw_sha256": "c009051d47903072321539a702ccffbe03ed9c400f90ccd5ba8d3364f6004ff8"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 16198795264,
+              "receiver_seconds": 15.000008,
+              "receiver_mbps": 8639.35286647847,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4497.710020501296,
+              "sender_retransmits": 689
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p4-2",
+          "raw_sha256": "a1ba38a338f879993c27b2e71b9c21fb4ff1a1456b8c1afb8d0668962ad76f04"
+        },
+        {
+          "directions": {
+            "download": {
+              "receiver_bytes": 16420831232,
+              "receiver_seconds": 15.000602,
+              "receiver_mbps": 8757.425192402277,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4561.380303800453,
+              "sender_retransmits": 587
+            }
+          },
+          "connections": 4,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": null,
+          "client_tcp_mss": 1440,
+          "id": "download-p4-3",
+          "raw_sha256": "76122b3642433376804d125687ce72ac63645d908732c3cb6a4ce11883c94c31"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5607653376,
+              "receiver_seconds": 14.998744,
+              "receiver_mbps": 2990.9989135090245,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 2816.6915559272056,
+              "sender_retransmits": 0
+            },
+            "download": {
+              "receiver_bytes": 4489347072,
+              "receiver_seconds": 14.998744,
+              "receiver_mbps": 2394.51893945253,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1138.6948078190578,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 2,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p1-1",
+          "raw_sha256": "02135c564060952ad9c8f16d9658f872e3e0c5bb26c29667f251121a62f1e5a4"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5388763136,
+              "receiver_seconds": 15.000334,
+              "receiver_mbps": 2873.9430127355827,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1454.6641278992456,
+              "sender_retransmits": 0
+            },
+            "download": {
+              "receiver_bytes": 4343988224,
+              "receiver_seconds": 15.000334,
+              "receiver_mbps": 2316.7421333418306,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1161.2323591142033,
+              "sender_retransmits": 0
+            }
+          },
+          "connections": 2,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p1-2",
+          "raw_sha256": "5c6564f7930159a7b06b305b955723ed76c78f29df480bfb84b73f18039d3ae3"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 5634916352,
+              "receiver_seconds": 15.000833,
+              "receiver_mbps": 3005.1218366340054,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1454.6693274878812,
+              "sender_retransmits": 0
+            },
+            "download": {
+              "receiver_bytes": 4381605888,
+              "receiver_seconds": 15.000833,
+              "receiver_mbps": 2336.7267073768503,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 1191.6047540300765,
+              "sender_retransmits": 46
+            }
+          },
+          "connections": 2,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p1-3",
+          "raw_sha256": "08e8bb259d4e125d9f81349ea7702b31b847cafe16aa5cabc3165b92b0280574"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 17257201664,
+              "receiver_seconds": 15.00062,
+              "receiver_mbps": 9203.46047776692,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4753.723973643323,
+              "sender_retransmits": 373
+            },
+            "download": {
+              "receiver_bytes": 14225506304,
+              "receiver_seconds": 15.00062,
+              "receiver_mbps": 7586.623115044578,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 6980.70537838381,
+              "sender_retransmits": 848
+            }
+          },
+          "connections": 8,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p4-1",
+          "raw_sha256": "500e2dd43691cc9aa601bece9a82f9aac60a5de7a00e306667be9f7b17aa69db"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 16449011712,
+              "receiver_seconds": 15.006942,
+              "receiver_mbps": 8768.7480697933,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4579.877062735698,
+              "sender_retransmits": 1735
+            },
+            "download": {
+              "receiver_bytes": 13752074240,
+              "receiver_seconds": 15.006942,
+              "receiver_mbps": 7331.046786214007,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 3685.481926096344,
+              "sender_retransmits": 1984
+            }
+          },
+          "connections": 8,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p4-2",
+          "raw_sha256": "b56b57415ae865e15de008833b98f21955ac78529f2d8677b4a9c291f63f110d"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 17266769920,
+              "receiver_seconds": 15.00417,
+              "receiver_mbps": 9206.38458241942,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 4882.406144568387,
+              "sender_retransmits": 926
+            },
+            "download": {
+              "receiver_bytes": 15136980992,
+              "receiver_seconds": 15.00417,
+              "receiver_mbps": 8070.812843096286,
+              "receiver_full_intervals": 15,
+              "minimum_interval_receiver_mbps": 3934.3361564740567,
+              "sender_retransmits": 377
+            }
+          },
+          "connections": 8,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 15,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p4-3",
+          "raw_sha256": "9a5f4f3725bafcf8ccd83402a0d6e232295227f90951ce1b86ef7f389dd3b286"
+        }
+      ]
+    },
+    {
+      "series": "minute",
+      "version": "iperf 3.22 (cJSON 1.7.15)",
+      "measured_seconds": 60,
+      "warmup_seconds_excluded": 3,
+      "medians_mbps": [
+        {
+          "mode": "bidir",
+          "streams": 4,
+          "upload": 8776.953144861156,
+          "download": 7422.005815411375
+        },
+        {
+          "mode": "bidir",
+          "streams": 8,
+          "upload": 11009.303143041414,
+          "download": 10387.404617085283
+        }
+      ],
+      "path": {
+        "same_kernel_pppoe_channel_throughout": true,
+        "router_qdiscs": {
+          "lo": "noqueue",
+          "lan": "noqueue",
+          "access": "noqueue",
+          "access.100": "noqueue",
+          "ppp0": "noqueue"
+        },
+        "nft_counter_deltas": {
+          "forward_upload": {
+            "packets": 7464771,
+            "bytes": 156458410153
+          },
+          "forward_download": {
+            "packets": 103075263,
+            "bytes": 145950474200
+          },
+          "masquerade_new_bindings": {
+            "packets": 26,
+            "bytes": 1560
+          }
+        },
+        "router_device_deltas": {
+          "lan": {
+            "mtu": 1500,
+            "rx": {
+              "packets": 7464783,
+              "bytes": 156562975675,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 103075276,
+              "bytes": 147393532952,
+              "errors": 0,
+              "dropped": 0
+            }
+          },
+          "access.100": {
+            "mtu": 1500,
+            "rx": {
+              "packets": 103075268,
+              "bytes": 146775076584,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 112874092,
+              "bytes": 164422040689,
+              "errors": 0,
+              "dropped": 614
+            }
+          },
+          "ppp0": {
+            "mtu": 1492,
+            "rx": {
+              "packets": 103075263,
+              "bytes": 145950474200,
+              "errors": 0,
+              "dropped": 0
+            },
+            "tx": {
+              "packets": 112874701,
+              "bytes": 161939726513,
+              "errors": 0,
+              "dropped": 0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 65834188800,
+              "receiver_seconds": 60.006417,
+              "receiver_mbps": 8776.953144861156,
+              "receiver_full_intervals": 60,
+              "minimum_interval_receiver_mbps": 4791.911332562436,
+              "sender_retransmits": 2136
+            },
+            "download": {
+              "receiver_bytes": 55670996992,
+              "receiver_seconds": 60.006417,
+              "receiver_mbps": 7422.005815411375,
+              "receiver_full_intervals": 60,
+              "minimum_interval_receiver_mbps": 3585.4017393521167,
+              "sender_retransmits": 5394
+            }
+          },
+          "connections": 8,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 60,
+          "client_tcp_mss": 1448,
+          "id": "bidir-p4-1",
+          "raw_sha256": "3c4635e4ef61bdeb845e607a88a4e8845a88e9d737d56c99a7d064fcd4064c23"
+        },
+        {
+          "directions": {
+            "upload": {
+              "receiver_bytes": 82543509504,
+              "receiver_seconds": 59.980915,
+              "receiver_mbps": 11009.303143041414,
+              "receiver_full_intervals": 60,
+              "minimum_interval_receiver_mbps": 10025.615603123517,
+              "sender_retransmits": 10271
+            },
+            "download": {
+              "receiver_bytes": 77880754176,
+              "receiver_seconds": 59.980915,
+              "receiver_mbps": 10387.404617085283,
+              "receiver_full_intervals": 60,
+              "minimum_interval_receiver_mbps": 5377.170517499515,
+              "sender_retransmits": 6294
+            }
+          },
+          "connections": 16,
+          "client_bound_addresses": [
+            "192.0.2.2"
+          ],
+          "server_observed_addresses": [
+            "198.51.100.2"
+          ],
+          "overlapping_active_intervals": 60,
+          "client_tcp_mss": 1440,
+          "id": "bidir-p8-1",
+          "raw_sha256": "a9ea3a14ec57a3ad2950823cc4d9ca89d7a80a599b10c39d5c72dcb064950f93"
+        }
+      ]
+    }
+  ]
+}
