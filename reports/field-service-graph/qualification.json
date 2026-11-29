@@ -1,0 +1,41 @@
+{
+  "source_base": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "probe_sha256": "9b3529fe6d20f05abb20524628b791c4b2d02f8d8f3481b269d697508d49c060",
+  "probe_bytes": 6296,
+  "gzip_sha256": "7d39b21897ce71e9f7f83c876a68c9ac87222239478829e6639069b5f707481b",
+  "gzip_bytes": 2569,
+  "test_groups": 5,
+  "covered_classes": [
+    47,
+    84,
+    130,
+    171,
+    266,
+    268,
+    281,
+    280,
+    262
+  ],
+  "original_cli_src_sha256": "9d878b39fde67add75dae04a064047a6d49cd9ba351c010c36505ed8b7d30c5c",
+  "original_dump_formatter_sha256": "4cb29ba80f58233fca2441ec8539d344ca8d90db3e302fded8a75ed2b593fe8b",
+  "production_cli_native_test": "actual CLI and device model; 12 T-CONT instances and three ME 171 rows; injected query reset rejected",
+  "guest": {
+    "checks": [
+      "MIPS sealed BusyBox and ash replay",
+      "MIPS sealed BusyBox and ash typed",
+      "all mapper branches, uint32, privacy filter",
+      "sealed target CLI without physical misc device returns incomplete"
+    ],
+    "kernel": {
+      "bytes": 7572448,
+      "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+    },
+    "rootfs": {
+      "bytes": 4035622,
+      "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+    },
+    "hardware_access": false
+  },
+  "physical_test_performed_by_author": false,
+  "device_configuration_mutations": 0
+}
