@@ -165,7 +165,7 @@ def configure():
         raise RuntimeError('This configuration must select only the HG1 device')
     for required in ('CONFIG_PACKAGE_ont-mongoose=m', 'CONFIG_PACKAGE_kmod-hg1-network=y',
                      'CONFIG_PACKAGE_luci-light=y', 'CONFIG_PACKAGE_luci-app-hg1=m',
-                     'CONFIG_PACKAGE_luci-ledtrig-switch-panel=y',
+                     'CONFIG_PACKAGE_luci-ledtrig-switch-panel=y', 'CONFIG_PACKAGE_luci-proto-pppoe-half=y',
                      'CONFIG_PACKAGE_kmod-hg1-gpon=m', 'CONFIG_PACKAGE_gpon-provision=m',
                      'CONFIG_PACKAGE_gpon-factory-data=y', 'CONFIG_PACKAGE_omci-mib=m',
                      'CONFIG_PACKAGE_uhttpd-mod-ubus=y', 'CONFIG_PACKAGE_rpcd=y',
