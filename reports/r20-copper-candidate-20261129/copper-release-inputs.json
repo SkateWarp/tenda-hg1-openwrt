@@ -1,0 +1,43 @@
+{
+  "candidate_kernel_uimage": {
+    "bytes": 1348485,
+    "sha256": "48796d54187494ba3d33e72ca99d0e623491c6dca2d2a9245ae8952bdbcd93af"
+  },
+  "double_linked_kernel_and_uimage_equal": true,
+  "field_programming": false,
+  "independently_reproduced_rootfs": {
+    "ethernet-base": {
+      "bytes": 3701536,
+      "sha256": "9ef75b51f777ef39c0601f83f9abb0cdf7d128953b1949e40371bdce5b8dc3a6"
+    },
+    "full": {
+      "bytes": 4030594,
+      "sha256": "998385a5fcf723f9cbf8a8c65252a474c1b3d3101a0f76c52f4e51d5bd5d64d0"
+    }
+  },
+  "input_kernel_uimage": {
+    "bytes": 1348286,
+    "sha256": "3f986b7a237036d3bdf7c06002b7e52a378cd890419f2887172683e94d2b9c2b"
+  },
+  "input_manifest": "2c206d45cf1047bb89d6f00d615ad580a9d5d980c7e23ad67e563db5f084ed96",
+  "inputs_without_a_bit_change": [
+    "full/unsigned-rootfs.bin",
+    "ethernet-base/unsigned-rootfs.bin",
+    "hg1-matching-apk-feed.tar.gz"
+  ],
+  "package_feed": {
+    "bytes": 5493001,
+    "sha256": "4379cfd4cd2e6e654fa92dc0e1fac110eb718dc188ead92e3a68182ffaba8f36"
+  },
+  "separately_wrapped_packages_equal": {
+    "ethernet-base/hg1-ethernet-base-sysupgrade.bin": true,
+    "ethernet-base/unsigned-rootfs.bin": true,
+    "full/hg1-stock-migration.bin": true,
+    "full/hg1-sysupgrade.bin": true,
+    "full/unsigned-kernel.bin": true,
+    "full/unsigned-rootfs.bin": true
+  },
+  "status": "PASS",
+  "verified_feed_packages": 127,
+  "verified_native_index": true
+}

@@ -1,0 +1,82 @@
+{
+  "accepted_candidate_dtb": true,
+  "board_verification_commit": "8257f403b4b2bb49b2a92ee27cfc48b54528f317",
+  "both_target_image_checks": true,
+  "candidate_dtb": {
+    "bytes": 4209,
+    "sha256": "d970a977a480c0c0ccc754181e863d298a66fe520238684c5e0a5968a6186bd6"
+  },
+  "candidate_kernel": {
+    "bytes": 1348485,
+    "sha256": "48796d54187494ba3d33e72ca99d0e623491c6dca2d2a9245ae8952bdbcd93af"
+  },
+  "candidate_mib_object": {
+    "bytes": 18176,
+    "sha256": "3aba7d962a814c0c0ccc8c85ed8d2d3a91321f4c8795623b83b571eb34959f84"
+  },
+  "candidate_unstripped_vmlinux": {
+    "bytes": 6016608,
+    "sha256": "50f2a77e9584e172cf988ea05e210fa671ee48b20c060947a500333f0ab154d1"
+  },
+  "candidate_vmlinux": {
+    "bytes": 6016032,
+    "sha256": "4ec347d2d7623c728c454cf91af88f2ad86aafa21dbe56391ca446288cacb4e9"
+  },
+  "config_sha256": "15c4ed26cffc6636ddb916a1f108527cf602367610e67c10d4aeb62fa54cbe26",
+  "incorrect_predecessor_dtb_rejected_by": "ethtool_uses_physical_ge_port",
+  "independent_candidate_link_repeated": true,
+  "input_reference_mib_object": {
+    "bytes": 17856,
+    "sha256": "a03a4903651b804446855e775813fc2ac8319566c5317f69552d97eec357b4d9"
+  },
+  "kernel_components_per_link": 834,
+  "mips_module_abi": {
+    "config_modversions": false,
+    "export_sets_match": true,
+    "full_profile_module_count": 65,
+    "full_profile_modules": 65,
+    "full_profile_new_missing_symbols": 0,
+    "full_profile_unique_undefined": 1356,
+    "full_profile_unresolved_against_kernel_and_packaged_modules": 0,
+    "kernel_exports": 5501,
+    "optical_missing": 0,
+    "optical_undefined": 170
+  },
+  "original_elf_matches_frozen_build": true,
+  "production_copper_callbacks_exercised": [
+    "luna_mib_attach",
+    "luna_mib_detach",
+    "luna_link_get",
+    "luna_link_set",
+    "luna_link_same"
+  ],
+  "reference_dtb": {
+    "bytes": 4165,
+    "sha256": "cabd5e94cdea302b2a9d582a60708143a91822f337ec13a12f3446ee1b0ef03e"
+  },
+  "reference_kernel": {
+    "bytes": 1348286,
+    "sha256": "3f986b7a237036d3bdf7c06002b7e52a378cd890419f2887172683e94d2b9c2b"
+  },
+  "reference_uimage_reproduced": true,
+  "scope": "Offline target linking and board verification. Hardware readback and cold boot pending.",
+  "source_integration": "52952f9310340cbd8dc282a8d58bf2a84b5574ae",
+  "source_manifest_sha256": "c336983732db08431dba2535b46ee4af227f3969adeb789862a2251d52637483",
+  "source_overlay_delta": "One HG1 NIC property and one optional attach-time copper-port selection in the switch MIB driver.",
+  "status": "PASS",
+  "target_copper_fixture": {
+    "copper_link_modes": [
+      "down",
+      "100",
+      "1000"
+    ],
+    "includes_duplex_selection": true,
+    "mips_4kc_freestanding": true,
+    "native_sanitized": true,
+    "phy_programming_in_fixture": false,
+    "source_property_cases": 6
+  },
+  "verified_patches": 4,
+  "verified_removals": 12,
+  "verified_source_files": 437
+}

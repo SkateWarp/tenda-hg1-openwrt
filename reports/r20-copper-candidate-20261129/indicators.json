@@ -1,0 +1,61 @@
+{
+  "candidate_physical_copper_speed_readback": false,
+  "candidate_physical_led_tests": false,
+  "ethernet_base": {
+    "los_control": false,
+    "luci_standard_leds": true,
+    "luci_switch_link_plugin": false,
+    "pon_control": false,
+    "power": true,
+    "switch_lan_control": false
+  },
+  "full": {
+    "los": true,
+    "luci_standard_leds": true,
+    "luci_switch_link_plugin": true,
+    "pon": true,
+    "power": true,
+    "switch_lan": true
+  },
+  "lan": {
+    "automatic_readback": "copper link indication; activity pulse timing unobserved",
+    "default_trigger": "switch-link",
+    "led_channel": 1,
+    "linux_name": "lan",
+    "owner": "luna_gpon",
+    "physical_copper_port": 1,
+    "source_encoding": 2
+  },
+  "los": {
+    "alarm": "blinks on detected loss",
+    "led_channel": 15,
+    "linux_name": "red:los",
+    "owner": "luna_gpon"
+  },
+  "pon": {
+    "led_channel": 6,
+    "linux_name": "green:pon",
+    "manual_selection": "An optical state transition can change the forced setting.",
+    "owner": "luna_gpon",
+    "registration_blink_states": [
+      2,
+      3,
+      4
+    ],
+    "steady_state": 5
+  },
+  "power": {
+    "default_trigger": "default-on",
+    "gpio_active_low": true,
+    "gpio_bank": 1,
+    "gpio_line": 9,
+    "linux_name": "green:power",
+    "owner": "gpio-leds"
+  },
+  "prior_physical_observations": {
+    "forced_pon_los_visible": true,
+    "lan_visible_on_link": true
+  },
+  "scope": "Owners and DTB properties checked against these exact SquashFS profiles and board components. No physical changes.",
+  "status": "offline-verified"
+}
