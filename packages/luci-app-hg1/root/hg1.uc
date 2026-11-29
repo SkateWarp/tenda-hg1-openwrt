@@ -5,7 +5,7 @@
 import { open, rename, unlink, chmod, popen, access } from 'fs';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
-import { network_mode, vlan_device_resolver, interface_vlan_owners, wan_service_vlans } from 'hg1_network';
+import { network_mode, vlan_device_resolver, wan_service_vlans, service_vlan_owners } from 'hg1_network';
 
 function textfile(path, limit) {
     let f = open(path, 'r');
@@ -62,8 +62,10 @@ function vlan_ownership(request) {
         get_all: (pkg, name) => name == 'wan' ? wan : null
     };
     let resolve = vlan_device_resolver(config);
+    let owners = service_vlan_owners(config, resolve);
     return {
-        outer: keys(interface_vlan_owners(config, resolve)),
+        service_owners: { voice: owners.voice, iptv: owners.iptv },
+        outer: keys(owners.direct),
         wan_service_vlans: wan_service_vlans(config, resolve)
     };
 }

@@ -81,6 +81,18 @@ export function cursor() { let data = json(readfile('uci.json')); return {
         self.assertEqual(self.call('vlan_ownership', {'sections': rows})['wan_service_vlans'],
                          {'voice': 700, 'iptv': 700})
 
+    def test_service_owners_match_custom_interfaces_and_native_bridge_ports(self):
+        rows = [
+            {'.type': 'interface', '.name': 'office', 'device': 'office-br', 'proto': 'static'},
+            {'.type': 'device', 'name': 'office-br', 'type': 'bridge', 'ports': ['gpon0.400', 'eth0.80']},
+            {'.type': 'interface', '.name': 'stack', 'device': 'gpon0.300.77', 'proto': 'dhcp'},
+            {'.type': 'interface', '.name': 'idle', 'device': 'gpon0.200', 'proto': 'dhcp', 'disabled': '1'},
+        ]
+        result = self.call('vlan_ownership', {'sections': rows})
+        self.assertEqual(result['service_owners'], {'voice': {'400': 'office'},
+                         'iptv': {'400': 'office', '300': 'stack'}})
+        self.assertEqual(set(result['outer']), {'80', '400', '300'})
+
     def test_identity_defaults_accept_only_bounded_nonsecret_fields(self):
         (self.root/'identity-defaults-output').write_text(json.dumps({
             'schema':1, 'available':True, 'values':{'sn':'TEST01234567',

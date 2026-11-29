@@ -69,15 +69,51 @@ export function wan_service_vlans(config, resolve) {
     return { voice: path?.depth == 1 ? vid : null, iptv: vid };
 }
 
-export function interface_vlan_owners(config, resolve) {
+// A routed interface owns the device even when its link is temporarily down.
+// IPTV takes the outer device, whereas untagged voice IP can share a parent
+// with services that terminate on an inner tag.
+export function service_vlan_owners(config, resolve) {
     resolve ??= vlan_device_resolver(config);
-    let routed = {};
+    let owners = { direct: {}, voice: {}, iptv: {}, parents: {} }, bridges = {};
+    config.foreach('network', 'device', d => {
+        if (d.type == 'bridge' && d.name && d.ports)
+            bridges[d.name] = type(d.ports) == 'array' ? d.ports : [d.ports];
+    });
+
+    function reserve(name, iface) {
+        if (!iface?.device || (iface.proto == 'none' && !bridges[iface.device]))
+            return;
+        let pending = [iface.device], seen = {};
+        while (length(pending)) {
+            let device = pop(pending);
+            if (type(device) != 'string' || seen[device]) continue;
+            seen[device] = true;
+            if (bridges[device]) {
+                for (let port in bridges[device]) push(pending, port);
+                continue;
+            }
+            let path = resolve(device);
+            if (!path?.outer_vid) continue;
+            let tag = path.outer_vid;
+            // Direct TC rules match the outer VID on both ports and TPIDs.
+            owners.direct[tag] = name;
+            if (path.root != 'gpon0' || path.outer_type != '8021q') continue;
+            owners.iptv[tag] = name;
+            owners.parents[tag] = path.tags[0].name;
+            if (path.depth == 1) owners.voice[tag] = name;
+        }
+    }
+
+    reserve('wan', config.get_all('network', 'wan'));
     config.foreach('network', 'interface', i => {
         let name = i['.name'];
-        if (index(['hg1_voice', 'hg1_iptv', 'hg1_iptv_data', 'hg1_direct'], name) >= 0 ||
-            (name != 'wan' && i.disabled == '1') || i.proto == 'none') return;
-        let path = resolve(i.device);
-        if (path?.outer_vid) routed[path.outer_vid] = name;
+        if (i.disabled != '1' && index(['wan', 'hg1_voice', 'hg1_iptv',
+                                        'hg1_iptv_data', 'hg1_direct'], name) < 0)
+            reserve(name, i);
     });
-    return routed;
+    return owners;
+}
+
+export function interface_vlan_owners(config, resolve) {
+    return service_vlan_owners(config, resolve).direct;
 }

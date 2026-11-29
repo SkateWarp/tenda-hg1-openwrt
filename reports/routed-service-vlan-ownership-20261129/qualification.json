@@ -1,0 +1,102 @@
+{
+  "scope": "Offline UCI, LuCI RPC and native APK with substitute filesystem roots",
+  "before": {
+    "voice": {
+      "rc": 0,
+      "conflict": [
+        "set network.hg1_voice.device=gpon0.400"
+      ]
+    },
+    "iptv": {
+      "rc": 0,
+      "conflict": [
+        "set network.hg1_iptv_data.device=gpon0.400"
+      ]
+    }
+  },
+  "tests": {
+    "test_gateway_services.py": 14,
+    "test_luci_rpc.py": 26,
+    "test_vlan_translation.py": 16,
+    "test_network_policy.py": 57
+  },
+  "native_install": {
+    "r20": {
+      "ethernet-base": {
+        "before": 115,
+        "after": 117,
+        "updated": {
+          "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-iptv": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-port-policy": "24"
+        },
+        "same_kernel": true,
+        "gp_module": null
+      },
+      "full": {
+        "before": 124,
+        "after": 125,
+        "updated": {
+          "luci-app-hg1": "39",
+          "luci-ledtrig-switch-panel": "1",
+          "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-iptv": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-port-policy": "24"
+        },
+        "same_kernel": true,
+        "gp_module": "6.18.63-r20"
+      }
+    },
+    "r21": {
+      "ethernet-base": {
+        "before": 116,
+        "after": 118,
+        "updated": {
+          "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-iptv": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-port-policy": "24"
+        },
+        "same_kernel": true,
+        "gp_module": null
+      },
+      "full": {
+        "before": 125,
+        "after": 125,
+        "updated": {
+          "luci-app-hg1": "39",
+          "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-iptv": "2026.03.07~3abb601a-r14",
+          "tenda-hg1-port-policy": "24"
+        },
+        "same_kernel": true,
+        "gp_module": "6.18.63-r21"
+      }
+    }
+  },
+  "files": {
+    "luci-app-hg1-39.apk": {
+      "sha256": "96d4ec20e0e1529aff4cc304fd067b596ea062391bd6674d4be67b030bfa2118",
+      "bytes": 26060
+    },
+    "luci-ledtrig-switch-panel-1.apk": {
+      "sha256": "54c4c0eed41f4734f559a04982566d92de6fa7561df7784c60535adec51d593f",
+      "bytes": 1035
+    },
+    "packages.adb": {
+      "sha256": "500ea8bcd09145c870c0573b6b58747e9c285e012dae2f522fd7db198313db14",
+      "bytes": 1531
+    },
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r14.apk": {
+      "sha256": "bd32fee974342ee7508feaf8c1edff910aa9e7605af4fb87bc93d0154ba061fb",
+      "bytes": 4795
+    },
+    "tenda-hg1-iptv-2026.03.07~3abb601a-r14.apk": {
+      "sha256": "3bdcbd7d699ea031fe1d400f92c07552834f25c3aad51182f4ab5b2690426e74",
+      "bytes": 21270
+    },
+    "tenda-hg1-port-policy-24.apk": {
+      "sha256": "34850ea4db13a621f9b7303bc46388ae09506774bc787a820ca75b9467aa2313",
+      "bytes": 20664
+    }
+  }
+}

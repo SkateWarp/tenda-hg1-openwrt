@@ -32,7 +32,10 @@ return view.extend({
             option.datatype = 'range(1,4094)';
             option.validate = function(section, value) {
                 var direct = L.toArray(uci.get('hg1', 'main', 'bridge_vlan')).map(Number);
-                if (value && data[3].wan_service_vlans[section] === Number(value))
+                var owner = data[3].service_owners?.[section]?.[Number(value)];
+                if (value && owner)
+                    return _('This VLAN is assigned to network interface %s.').format(owner);
+                if (!data[3].service_owners && value && data[3].wan_service_vlans[section] === Number(value))
                     return _('This VLAN is assigned to the Internet interface.');
                 return !direct.includes(Number(value)) || _('This VLAN is listed under Direct bridge VLANs.');
             };

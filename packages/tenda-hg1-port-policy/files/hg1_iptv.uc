@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 'use strict';
 import { access } from 'fs';
-import { network_mode, vlan_device_resolver, interface_vlan_owners, wan_service_vlans } from 'hg1_network';
+import { network_mode, vlan_device_resolver, interface_vlan_owners, service_vlan_owners } from 'hg1_network';
 
 function vid(value) {
     if (type(value) != 'string' || match(value, /^[0-9]{1,4}$/)?.[0] != value)
@@ -23,10 +23,10 @@ export function iptv_configuration(config, resolve) {
         let assigned = type(bridged) == 'array' ? map(bridged, vid) : [];
         let voice = config.get_all('hg1_services', 'voice');
         if (voice?.enabled == '1') push(assigned, vid(voice.vid));
-        push(assigned, wan_service_vlans(config, resolve).iptv);
+        let existing = service_vlan_owners(config, resolve).iptv;
 
         for (let vlan in [vid(profile.membership_vid), vid(profile.data_vid || profile.membership_vid)]) {
-            if (vlan && index(assigned, vlan) >= 0) {
+            if (vlan && (existing[vlan] != null || index(assigned, vlan) >= 0)) {
                 conflict = vlan;
                 break;
             }

@@ -18,6 +18,8 @@ return baseclass.extend({
                         if (typeof section[field] === 'string')
                             row[field] = section[field];
                     });
+                    if (type === 'device' && section.type === 'bridge')
+                        row.ports = L.toArray(section.ports);
                     rows.push(row);
                 });
             }

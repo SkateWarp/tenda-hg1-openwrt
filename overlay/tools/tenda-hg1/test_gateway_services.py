@@ -213,6 +213,58 @@ class GatewayServicePlan(unittest.TestCase):
         self.assertIn('distinct interfaces', result.stderr)
         self.assertEqual(result.stdout, '')
 
+    def test_custom_interface_and_bridge_own_their_optical_vlan(self):
+        voice = dict(enabled='1', vid='400', proto='dhcp', route=['198.18.0.0/24'])
+        iptv = dict(enabled='1', membership_vid='300', data_vid='400', proto='dhcp')
+        access = {'.type': 'device', 'name': 'access', 'type': '8021q',
+                  'ifname': 'gpon0', 'vid': '400'}
+        for section, extra in [
+            ({'device': 'access', 'proto': 'dhcp'}, {}),
+            ({'device': 'customer-br', 'proto': 'none'},
+             {'customer': {'.type': 'device', 'name': 'customer-br',
+                           'type': 'bridge', 'ports': ['eth0.80', 'access']}}),
+        ]:
+            network = {'wan': {'.type': 'interface', 'device': 'gpon0.100', 'proto': 'pppoe'},
+                       'access': access, 'work': {'.type': 'interface', **section}, **extra}
+            with self.subTest(section=section):
+                result = self.render(voice=voice, network=network)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, '')
+                result = self.render(iptv=iptv, network=network)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn('set network.hg1_iptv', result.stdout)
+                active = dict(network, hg1_iptv={'.type': 'interface'})
+                result = self.render(iptv=iptv, network=active)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, '')
+
+        network = {'access': access, 'work': {'.type': 'interface',
+                   'device': 'access.77', 'proto': 'static'}}
+        result = self.render(voice=voice, network=network)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('set network.hg1_voice.device=access\n', result.stdout)
+        result = self.render(iptv=iptv, network=network)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('set network.hg1_iptv', result.stdout)
+
+    def test_independent_service_vlans_and_existing_managed_sections(self):
+        iptv = dict(enabled='1', membership_vid='300', data_vid='400', proto='dhcp')
+        voice = dict(enabled='1', vid='200', proto='dhcp', route=['198.18.0.0/24'])
+        network = {
+            'wan': {'.type': 'interface', 'device': 'gpon0.100', 'proto': 'pppoe'},
+            'unused': {'.type': 'interface', 'disabled': '1', 'device': 'gpon0.400', 'proto': 'dhcp'},
+            'lan_service': {'.type': 'interface', 'device': 'eth0.300', 'proto': 'dhcp'},
+            'stag': {'.type': 'device', 'type': '8021ad', 'name': 'outer', 'ifname': 'gpon0', 'vid': '200'},
+            'business': {'.type': 'interface', 'device': 'outer.55', 'proto': 'static'},
+            'hg1_voice': {'.type': 'interface', 'device': 'gpon0.200', 'proto': 'dhcp'},
+            'hg1_iptv_data': {'.type': 'interface', 'device': 'gpon0.400', 'proto': 'none'},
+        }
+        result = self.render(voice=voice, iptv=iptv, network=network)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for expected in ['network.hg1_voice.device=gpon0.200', 'network.hg1_iptv_link.ports=gpon0.300',
+                         'network.hg1_iptv_data.device=gpon0.400']:
+            self.assertIn('set ' + expected + '\n', result.stdout)
+
     def test_non_router_retires_only_its_managed_sections(self):
         for mode in ('passthrough', 'half_bridge'):
             result = self.render(mode=mode,

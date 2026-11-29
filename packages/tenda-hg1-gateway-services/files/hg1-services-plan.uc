@@ -3,7 +3,7 @@
 'use strict';
 import { cursor } from 'uci';
 import { iptv_configuration } from 'hg1_iptv';
-import { vlan_device_resolver, wan_service_vlans } from 'hg1_network';
+import { vlan_device_resolver, service_vlan_owners } from 'hg1_network';
 import { ipv4, voice_sip } from 'hg1_sip';
 
 const config = cursor();
@@ -156,7 +156,7 @@ if (ARGV[0] == 'router') {
     let voice = config.get_all('hg1_services', 'voice') ?? {};
     let resolve = vlan_device_resolver(config);
     let iptv = iptv_configuration(config, resolve).profile;
-    let reserved = wan_service_vlans(config, resolve);
+    let reserved = service_vlan_owners(config, resolve);
     let voice_dev, membership, data;
     if (flag(voice.enabled ?? '0', 'voice enable') == '1')
         voice_dev = vlan(voice.vid, 'voice VLAN');
@@ -164,14 +164,13 @@ if (ARGV[0] == 'router') {
         membership = vlan(iptv.membership_vid, 'IGMP membership VLAN');
         data = vlan(iptv.data_vid || iptv.membership_vid, 'multicast data VLAN');
     }
-    if ((voice_dev && int(voice.vid) == reserved.voice) ||
-        (membership && (int(iptv.membership_vid) == reserved.iptv || int(iptv.data_vid || iptv.membership_vid) == reserved.iptv)) ||
+    if ((voice_dev && reserved.voice[int(voice.vid)] != null) ||
+        (membership && (reserved.iptv[int(iptv.membership_vid)] != null || reserved.iptv[int(iptv.data_vid || iptv.membership_vid)] != null)) ||
         (voice_dev && (voice_dev == membership || voice_dev == data)))
-        die('Voice and IPTV VLANs must use distinct interfaces from the Internet WAN\n');
-    if (voice_dev && int(voice.vid) == reserved.iptv) {
-        // The WAN uses an inner VLAN. Its existing 802.1Q parent can also
-        // receive unstacked voice traffic. A duplicate VLAN netdev cannot.
-        let outer = resolve(config.get('network', 'wan', 'device')).tags[0].name;
+        die('Voice, IPTV and existing network services must use distinct interfaces\n');
+    if (voice_dev && reserved.parents[int(voice.vid)]) {
+        // Use the real outer device when another service owns an inner tag.
+        let outer = reserved.parents[int(voice.vid)];
         if (match(outer, /^[A-Za-z0-9_.-]{1,15}$/)?.[0] != outer || outer == '.' || outer == '..')
             die('Invalid WAN VLAN device name\n');
         voice_dev = outer;
