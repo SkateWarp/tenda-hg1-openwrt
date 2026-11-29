@@ -1,6 +1,10 @@
 # OpenWrt for the Tenda HG1
 
-## November 29 panel candidate
+## Current modular firmware
+
+The current November 29 candidate ships the PPPoE half-bridge editor and port policy 24 in both images. The 117-package Ethernet base starts with LuCI before any optical driver is installed. The full profile has 126 packages, including the r21 optical driver, LuCI app 40, gateway services r14 and IPTV r14. Both release filesystems reproduced byte for byte and passed boot, HTTPS management and factory-reset tests in MIPS emulation. The signed package feed contains 129 packages. The candidate awaits physical RAM and fiber qualification. [Source, image hashes and verification](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/342d0d946ad953d739a1c92d087e87bce382e688/reports/r21-modular-services-20261129/README.md)
+
+## Preceding r21 panel candidate
 
 The r21 candidate pairs the built-in switch LED driver with a matching optical module and signed package repository. The full and Ethernet-base images select the physical RJ45 jack for link reporting. The Ethernet base supports LAN activity and power controls in the standard LuCI LED page before any GPON software is installed. Chromium saved both settings on the exact Ethernet SquashFS and the settings survived reboot on MIPS with simulated lamps. The next physical check is a RAM boot of the matching kernel, device tree and modules to observe the lamps and copper link transitions. [Signed image hashes and qualification](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/c38fbe59dde185db4552dd37c79834a54f39a527/reports/r21-switch-panel-candidate-20261129/README.md) and [LuCI save and reboot](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/fa6f59289db18c27ba6d728f71ecd5991ae74f51/reports/switch-panel-ownership/luci-save-reboot.json)
 
