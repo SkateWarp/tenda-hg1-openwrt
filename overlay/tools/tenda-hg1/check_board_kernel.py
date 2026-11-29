@@ -225,13 +225,28 @@ def inspect(tree, config, overlay_source, optical_module=False):
     check('optical_hold_and_ro_bootargs', required_args.issubset(args))
     check('optical_dt_inhibit_and_shared_gpon_enabled', 'realtek,laser-off' in tree.get('/gpon', {})
           and strings(prop('/gpon', 'status')) == ['okay'])
-    check('board_panel_led_map', cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
-          and cells(prop('/gpon', 'realtek,port-led-ports')) == [1]
-          and strings(prop('/gpon', 'realtek,port-led-names')) == ['lan']
-          and config.get('LEDS_TRIGGERS') == 'y'
-          and cells(prop('/gpon', 'realtek,pon-led')) == [6]
-          and cells(prop('/gpon', 'realtek,los-led')) == [15]
-          and 'realtek,pon-led-registration-only' in tree.get('/gpon', {})
+    nic = '/ethernet@18012000'
+    panel = nic + '/switch-leds'
+    gpon = tree.get('/gpon', {})
+    legacy_keys = ('realtek,port-leds', 'realtek,port-led-ports',
+                   'realtek,port-led-names', 'realtek,pon-led', 'realtek,los-led')
+    if config.get('RTL9602C_SWITCH_PANEL') == 'y':
+        controller = cells(prop('/gpon', 'realtek,panel-controller'))
+        panel_map = (len(controller) == 1 and phandles.get(controller[0]) == panel
+                     and strings(prop(panel, 'compatible')) == ['realtek,rtl9602c-switch-panel']
+                     and strings(prop(panel, 'status')) in ([], ['okay'], ['ok'])
+                     and cells(prop(panel, 'realtek,port-led')) == [1, 2, 1]
+                     and cells(prop(panel, 'realtek,optical-leds')) == [6, 15]
+                     and not any(key in gpon for key in legacy_keys))
+    else:
+        panel_map = (panel not in tree and 'realtek,panel-controller' not in gpon
+                     and cells(prop('/gpon', 'realtek,port-leds')) == [1, 2]
+                     and cells(prop('/gpon', 'realtek,port-led-ports')) == [1]
+                     and strings(prop('/gpon', 'realtek,port-led-names')) == ['lan']
+                     and cells(prop('/gpon', 'realtek,pon-led')) == [6]
+                     and cells(prop('/gpon', 'realtek,los-led')) == [15])
+    check('board_panel_led_map', panel_map and config.get('LEDS_TRIGGERS') == 'y'
+          and 'realtek,pon-led-registration-only' in gpon
           and not any(arg.startswith('luna_gpon.gpon_leds=') for arg in args))
     disable = cells(prop('/pon-optics', 'tx-disable-gpios'))
     power = cells(prop('/pon-optics', 'tx-power-gpios'))
