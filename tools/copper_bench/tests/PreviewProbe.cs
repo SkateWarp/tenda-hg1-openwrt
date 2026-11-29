@@ -8,9 +8,9 @@ internal static class PreviewProbe {
         if (args.Length < 2)
             return 2;
         Assembly program = Assembly.LoadFrom(args[1]);
-        Type type = program.GetType("NativeForward", true);
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
         if (args[0] == "legacy" && args.Length == 5) {
+            Type type = program.GetType("NativeForward", true);
             bool down = args[2] == "down";
             int lane = int.Parse(args[3]);
             type.GetField("down", flags).SetValue(null, down);

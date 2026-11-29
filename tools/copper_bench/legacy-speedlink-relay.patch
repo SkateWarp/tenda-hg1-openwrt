@@ -1,0 +1,32 @@
+--- a/src/relay.c
++++ b/src/relay.c
+@@ -90,15 +90,18 @@
+     return n;
+ }
+ int main(int argc,char **argv) {
+-    if(argc!=2)return 2;
++    if(argc!=4){
++        fprintf(stderr, "usage: relay WINDOWS-EXE NIC-GUID WINDOWS-READY-PATH\n");
++        return 2;
++    }
+     signal(SIGPIPE,SIG_IGN);signal(SIGTERM,stop);signal(SIGINT,stop);
+     int tx[2],rx[2];if(pipe2(tx,O_CLOEXEC)||pipe2(rx,O_CLOEXEC))fail("pipe");
+     fcntl(tx[1],F_SETPIPE_SZ,1048576);fcntl(rx[0],F_SETPIPE_SZ,1048576);
++    ports[0]=ethernet("hs18lan");ports[1]=ethernet("hs18wan");
+     pid_t child=fork();
+     if(child<0)fail("fork");
+-    if(!child){dup2(tx[0],0);dup2(rx[1],1);execl(argv[1],argv[1],(char*)NULL);_exit(127);}
++    if(!child){dup2(tx[0],0);dup2(rx[1],1);execl(argv[1],argv[1],"--relay","--nic",argv[2],"--ready",argv[3],(char*)NULL);_exit(127);}
+     close(tx[0]);close(rx[1]);to_windows=tx[1];from_windows=rx[0];
+-    ports[0]=ethernet("hs18lan");ports[1]=ethernet("hs18wan");
+     pthread_t thread;if(pthread_create(&thread,NULL,receive_frames,NULL))fail("thread");
+     struct pollfd pollfds[2]={{ports[0],POLLIN,0},{ports[1],POLLIN,0}};
+     unsigned char batch[65536];
+@@ -120,6 +123,7 @@
+     }
+     close(to_windows);
+     pthread_join(thread,NULL);
++    close(from_windows);
+     for(int i=0;i<2;i++){
+         struct tpacket_stats st={0};socklen_t n=sizeof(st);
+         if(getsockopt(ports[i],SOL_PACKET,PACKET_STATISTICS,&st,&n)==0)packet_drops+=st.tp_drops;

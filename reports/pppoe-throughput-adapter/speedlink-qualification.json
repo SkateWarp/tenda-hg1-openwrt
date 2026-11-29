@@ -1,0 +1,63 @@
+{
+  "scope": "Windows x64 physical copper bench instruments, offline qualification",
+  "source_baseline": "e9a648b370321e8eb9e61c25d5f3befd06782bcc",
+  "archive": {
+    "SpeedLink.cs": "91044612cd932b092162af007e669ea9ad1ce2d1d163afd55bc2df3844b4c2ee",
+    "SpeedLink2.exe": "e214d9cee7142905777b210ca9f38c2ac9de6c08d1cab7af04ee553c4b521b46",
+    "relay.c": "603971c07d2fe57aa9f79911619f124746665c0f54bd1c5b10f02061c38dc7e9",
+    "host_link.py": "5bd6cdbf064fb6af5d6c7db5bfa35f92d844bd29ed54714ca127e7b94b004ae4"
+  },
+  "sources": {
+    "BenchAdapter.cs": "29aa6892fda0ac6a7397e0c7be744394948325561b1fb5c644222c7d3fcafb41",
+    "NativePaced.cs": "66fc018e8fde9f6e30575c69253c3bb871bb2fb17231c37490062c45469f1918",
+    "SpeedLink.cs": "13f6690b25d4abf92c4a56c630446c8d1d9ec6a13b34e8838dbf9a914c9f191e",
+    "host_link.py": "756368328f4bdc2b0eba95d0dfb89fe8fdc0988a45be41811b7068dc04d27eba",
+    "legacy-pacer.patch": "769cd0150db894cf0616d31a48c6af3d4ad0aef1b9d10c389e415477fd126315",
+    "legacy-speedlink-relay.patch": "79151557d23b10a0aed671b5d7335756436fe87b4c1b7bf900964110ee888ce6",
+    "tests/PreviewProbe.cs": "8122573130421f53836dfebbc6c33e61c4a9d318eeaded619068fffe6e1fc2f3",
+    "tests/SpeedLinkFrames.cs": "30827eb78451c6e6e073a4d629e5b169bceb2aedeeb778c7349447a7e077eb24",
+    "tests/verify_preview.py": "45992535c18c443ba61fad614e60362855fffcdc8a96681d03de7b2d76c702e3",
+    "tests/verify_speedlink.py": "ad0379ebc64747e1d603d6b13b00279e983f6366941ff4633daae69514c1c118",
+    "tests/verify_wsl.py": "fcac618cf0453717c5a04c8a04bf50d8cd5d5595745261f95294cb39fd0dee6a"
+  },
+  "artifacts": {
+    "NativePaced.exe": "9afae7a0699d669a4abc30f830c3e4b8a0e1413821e807ede036d7fc180a139e",
+    "SpeedLink.exe": "c9e8f47ba210acfe2c4ce9427f531dcaca71ec5c7f480c356b9e4369fc9bad3c",
+    "SpeedLinkFrames.exe": "37af86e3ec5844edeae0dbc05714d5cb48f5836f88133d50f3ca781813b4c2b8",
+    "PreviewProbe.exe": "bd03518f1ed3fff39d02aae8e8d13e943f436c15e0c25f3d9f313011d4410d6f"
+  },
+  "relay_windows": {
+    "relay_sha256": "c9e8f47ba210acfe2c4ce9427f531dcaca71ec5c7f480c356b9e4369fc9bad3c",
+    "ethernet_adapters_previewed": 2,
+    "usage_and_invalid_selector_checks": 3,
+    "frame_and_marker_checks": 13,
+    "blocked_pipe_checks": 4,
+    "capture_libs_loaded": false,
+    "transmitted_frames": 0
+  },
+  "numbered_generator_regression": {
+    "qualified": "read-only preview",
+    "list_succeeded": true,
+    "adapters_tested": 2,
+    "full_frame_digests": 160,
+    "independent_and_archived_templates_matched": true,
+    "capture_libraries_loaded": false,
+    "transmitted_frames": 0,
+    "unusable_input_checks": 5,
+    "original_executable_sha256": "532a9da5a359efe85ef0d85c8a0700ed5033b9ebab1684d0171ec234655937f8"
+  },
+  "pacer_previews": 32,
+  "wsl": {
+    "original_correct_patch_applied": true,
+    "production_native_compile": true,
+    "socket_free_fixture_exact_arguments_including_spaces": true,
+    "port_failure_before_child_launch": true,
+    "metadata_selected_by_guid_for_one_and_two_adapters": true,
+    "real_veth_sockets_opened": false
+  },
+  "notes": [
+    "The frame fixture exercised tagged and stripped receive, PPPoE session and discovery, ingress and egress admission, reference path in both directions, split reads, invalid or partial records and little-endian Npcap send-queue headers.",
+    "The blocked-pipe check kept the parent writer open while the Windows worker cancelled its read. A readiness marker survived concurrent claims and an existing marker kept its contents.",
+    "Real Npcap handle open, physical VLAN delivery and TCP throughput on the chosen PC remain untested."
+  ]
+}

@@ -97,18 +97,6 @@ unsafe class NativeForward {
             }
         }catch(Exception ex){readerError=ex.Message;ready.Set();}
     }
-    static bool IsEthernet(NetworkInterface adapter) {
-        switch (adapter.NetworkInterfaceType) {
-            case NetworkInterfaceType.Ethernet:
-            case NetworkInterfaceType.GigabitEthernet:
-            case NetworkInterfaceType.FastEthernetT:
-            case NetworkInterfaceType.FastEthernetFx:
-                return true;
-            default:
-                return false;
-        }
-    }
-
     static int Usage() {
         Console.Error.WriteLine("NativePaced --list");
         Console.Error.WriteLine("NativePaced --preview --nic GUID up|down RATE SID LANE test|unused BATCH");
@@ -154,14 +142,8 @@ unsafe class NativeForward {
 
     static int Main(string[] a) {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
-        if (a.Length == 1 && a[0] == "--list") {
-            foreach (NetworkInterface item in NetworkInterface.GetAllNetworkInterfaces()) {
-                Guid key;
-                if (IsEthernet(item) && Guid.TryParse(item.Id, out key))
-                    Console.WriteLine("{0:D}\t{1}\t{2}\t{3}", key, item.OperationalStatus, item.Name, item.Description);
-            }
-            return 0;
-        }
+        if (a.Length == 1 && a[0] == "--list")
+            return BenchAdapter.List();
         bool preview = a.Length == 9 && a[0] == "--preview";
         bool send = a.Length == 10 && a[0] == "--send";
         if ((!preview && !send) || a[1] != "--nic")
@@ -179,10 +161,7 @@ unsafe class NativeForward {
             !int.TryParse(a[kind + 1], out Batch) ||
             !(Batch == 32 || Batch == 128 || Batch == 256 || Batch == 512))
             return Usage();
-        NetworkInterface adapter = Array.Find(NetworkInterface.GetAllNetworkInterfaces(), candidate => {
-            Guid key;
-            return IsEthernet(candidate) && Guid.TryParse(candidate.Id, out key) && key == selected;
-        });
+        NetworkInterface adapter = BenchAdapter.Find(selected);
         if (adapter == null) {
             Console.Error.WriteLine("The requested Ethernet adapter was not found. Use --list to see the available GUIDs.");
             return 2;
@@ -201,7 +180,7 @@ unsafe class NativeForward {
             Console.Error.WriteLine("Select an active Ethernet adapter and a start time within the next 15 seconds.");
             return 2;
         }
-        Nic = @"\Device\NPF_" + selected.ToString("B").ToUpperInvariant();
+        Nic = BenchAdapter.DeviceName(selected);
         SetDllDirectory(@"C:\Windows\System32\Npcap");
         seen = new byte[total];
         rx=Open();tx=Open();pcap_setbuff(rx,8*1024*1024);pcap_setmintocopy(rx,1);
