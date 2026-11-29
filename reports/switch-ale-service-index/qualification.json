@@ -1,0 +1,60 @@
+{
+  "controls": [
+    "test_existing_capture_is_left_alone",
+    "test_failed_header_status_cannot_submit_old_words",
+    "test_fresh_hsa_for_wrong_session",
+    "test_fresh_hsa_for_wrong_sid",
+    "test_l34_only_descriptor_rejected_before_staging",
+    "test_latched_valid_cannot_prove_fresh_result",
+    "test_missing_submit_ack_even_with_credible_hsa",
+    "test_no_decision_is_inconclusive",
+    "test_old_matching_result_with_fresh_input_but_no_new_hsa",
+    "test_owned_index_without_matching_tuple_does_not_translate",
+    "test_restore_failure_prevents_pass",
+    "test_sibling_translated",
+    "test_stale_hsa_even_with_new_input_and_incremented_counter",
+    "test_switch_owned_sibling_owned_same_headers_and_restore",
+    "test_torn_header_never_submitted",
+    "test_unattributed_counter",
+    "test_unrestored_synthetic_header_prevents_pass",
+    "test_wrong_negative_reason"
+  ],
+  "controls_passed": 18,
+  "input_capture_disarmed": true,
+  "output_capture_disarmed": true,
+  "physical_asic_executed": false,
+  "physical_wire_gem_measured": false,
+  "programmed_state_restored": true,
+  "run": [
+    {
+      "allow_hits": 1,
+      "egress": "lan",
+      "reason": "forward",
+      "sid": 13,
+      "translated": true,
+      "trap_hits": 0
+    },
+    {
+      "allow_hits": 0,
+      "egress": "cpu",
+      "reason": "service-acl",
+      "sid": 27,
+      "translated": false,
+      "trap_hits": 1
+    },
+    {
+      "allow_hits": 1,
+      "egress": "lan",
+      "reason": "forward",
+      "sid": 13,
+      "translated": true,
+      "trap_hits": 0
+    }
+  ],
+  "scope": "host simulation with an in-memory register model",
+  "sha256": {
+    "tools/qualify_switch_ale.py": "5a01ed658689aa3367362d0c00730ba2df783c40add1b752c7b9b110a114f958",
+    "tools/test_switch_ale.py": "e40bd930dd4930d1377cbcd28278ed0f437548475d09c0de0dcb7b8e1898157a"
+  },
+  "status": "PASS"
+}
