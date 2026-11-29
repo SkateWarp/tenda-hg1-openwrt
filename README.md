@@ -6,6 +6,8 @@ The r21 candidate pairs the built-in switch LED driver with a matching optical m
 
 A separate signed add-on feed protects VLANs already assigned to custom network interfaces or bridge ports when configuring voice and IPTV. It works with the r20 and r21 package repositories. The add-ons can be updated independently of the kernel. [Service VLAN ownership and installation](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/d59b06a511984cc76ed9228726f46db7ced748f8/reports/routed-service-vlan-ownership-20261129/README.md)
 
+The Ethernet base includes the PPPoE half-bridge backend. To select that protocol in the standard LuCI interface editor on the signed r21 image, install the supplemental `luci-proto-pppoe-half` package. It adds the protocol form without installing GPON. On the full image, LuCI app 40 moves the same form to the standalone package. [Package ownership and qualification](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/c0a83072c3875b321baac28e6f45683aec57c699/reports/half-bridge-protocol-ui/README.md)
+
 The archived ISP session contains five provisioned unicast VLAN-to-GEM associations. VLAN 100 completed a live Internet test. The other four still need a per-service test on the operator's line. The early and later OMCI profiles used different bridge topologies. [Field mappings and MIPS replay](https://github.com/SkateWarp/tenda-hg1-openwrt/blob/fdc7cc14e2b4c78bc90be151d75a48f00837ee7a/reports/r20-field-service-topology/README.md)
 
 ## Preceding r20 candidate
