@@ -7,7 +7,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import subprocess
 import tarfile
 import tempfile
@@ -74,14 +73,12 @@ def reproduce(args):
         repositories = scratch / "repositories"
         repositories.write_text(str(index.resolve()) + "\n")
         cmd = [args.apk, "--keys-dir", key.parent, "--network=no", "--cache=no", "--no-logfile",
-               "--repositories-file", repositories, "--root", root, "--arch", "mips_mips32", "--no-scripts",
-               "add", "--upgrade", "tenda-hg1-port-policy"]
-        subprocess.run(cmd + (list(FULL_PACKAGES) if full else []), check=True)
-        observed = {}
-        for block in (root / "lib/apk/db/installed").read_text().split("\n\n"):
-            pair = dict(re.findall(r"(?m)^([PV]):(.*)$", block))
-            if pair:
-                observed[pair["P"]] = pair["V"]
+               "--repositories-file", repositories, "--root", root, "--arch", "mips_mips32"]
+        selected = list(FULL_PACKAGES) if full else []
+        subprocess.run(cmd + ["add", "--no-scripts", "--upgrade", "tenda-hg1-port-policy", *selected], check=True)
+        result = subprocess.check_output(cmd + ["query", "--installed", "--fields", "name,version",
+                                                "--format", "json", "*"])
+        observed = {item["name"]: item["version"] for item in json.loads(result)}
         versions = manifest["full_installed_packages" if full else "base_installed_packages"]
         if observed != versions:
             raise ValueError("Resolved package names or versions differ")
