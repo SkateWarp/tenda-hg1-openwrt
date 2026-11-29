@@ -75,6 +75,29 @@ esac
         self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
         self.assertEqual(self.writes(), [])
 
+    def test_split_vlan_guards_match_only_their_claimed_protocol_and_cookie(self):
+        for role, pref, proto, cookie in [
+            ('membership', 26098, 'udp', '4950545604'),
+            ('data-control', 26099, '0x02', '4950545605'),
+        ]:
+            with self.subTest(role=role):
+                receipt = self.root / ('receipt-' + role)
+                keys = dict(eth_type='ipv4', ip_proto=proto)
+                if role == 'membership':
+                    keys['dst_ip'] = '224.0.0.0/4'
+                drop = rule(pref, 'flower', dict(kind='gact', cookie=cookie,
+                            control_action={'type': 'drop'}), keys=keys)
+                receipt.write_text('gpon0.70 7 v2\n')
+                self.tables([drop], [])
+                self.assertEqual(self.invoke(role, 'apply', 'gpon0.70').returncode, 0)
+                self.assertEqual(self.writes(), [])
+                drop['options']['keys']['ip_proto'] = 'tcp'
+                self.tables([drop], [])
+                self.assertNotEqual(self.invoke(role, 'apply', 'gpon0.70').returncode, 0)
+                self.assertEqual(self.invoke(role, 'remove').returncode, 0)
+                self.assertEqual(self.writes(), [])
+                self.assertFalse(receipt.exists())
+
     def test_new_receipt_does_not_claim_an_untagged_filter_and_stop_leaves_it_intact(self):
         self.tables([self.drop], [self.drop])
         self.receipt.write_text('gpon0.70 7 v2\n')

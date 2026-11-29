@@ -8,10 +8,18 @@ filters() {
     flock -x /var/lock/hg1-iptv-filters.lock /usr/libexec/hg1-iptv-filters "$@"
 }
 
+remove_filters() {
+    local result=0
+    filters remove || result=1
+    filters data-control remove || result=1
+    filters membership remove || result=1
+    return "$result"
+}
+
 start_service() {
-    local upstream downstream data
+    local upstream downstream data member
     if [ "$(uci -q get network.hg1_iptv)" != interface ]; then
-        filters remove
+        remove_filters
         return $?
     fi
     . /lib/functions/network.sh
@@ -21,12 +29,18 @@ start_service() {
     if [ "$(uci -q get network.hg1_iptv_data)" = interface ]; then
         network_is_up hg1_iptv_data && network_get_device data hg1_iptv_data || return 0
         case "$data" in gpon0.[0-9]*) ;; *) return 1 ;; esac
-        filters apply "$data" || {
+        member=$(uci -q get network.hg1_iptv_link.ports) || return 1
+        case "$member" in gpon0.[0-9]*) ;; *) return 1 ;; esac
+        [ "$member" != "$data" ] &&
+            [ -e "/sys/class/net/$upstream/brif/$member" ] || return 1
+        filters membership apply "$member" &&
+            filters data-control apply "$data" &&
+            filters apply "$data" || {
             logger -t hg1-iptv 'Could not attach the multicast data VLAN'
             return 1
         }
     else
-        filters remove || return 1
+        remove_filters || return 1
     fi
     procd_open_instance
     # Include scoped IPTV groups while keeping IPv4 link-local groups in the LAN.
@@ -39,7 +53,7 @@ start_service() {
 stop_service() {
     # A restart reconciles the selected VLAN in start_service. Keep its
     # data guards in place while the multicast proxy is replaced.
-    [ "$action" = restart ] || filters remove
+    [ "$action" = restart ] || remove_filters
 }
 
 service_triggers() {

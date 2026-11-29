@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=omcproxy
-PKG_RELEASE:=12
+PKG_RELEASE:=13
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=$(PROJECT_GIT)/project/omcproxy.git
 PKG_SOURCE_DATE:=2026-03-07
@@ -27,7 +27,7 @@ define Package/tenda-hg1-iptv
   CATEGORY:=Network
   TITLE:=IPTV multicast and IGMP proxy
   DEPENDS:=@TARGET_realtek_luna_taroko +tenda-hg1-gateway-services +libubox +libubus
-  EXTRA_DEPENDS:=tenda-hg1-gateway-services (>=$(PKG_VERSION)-r$(PKG_RELEASE))
+  EXTRA_DEPENDS:=tenda-hg1-gateway-services (>=$(PKG_VERSION)-r12)
 endef
 
 define Package/tenda-hg1-gateway-services/conffiles

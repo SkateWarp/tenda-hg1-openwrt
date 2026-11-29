@@ -17,7 +17,7 @@ import threading
 import time
 
 from qemu_ethernet_base import VM, inputs, record, save
-from qemu_iptv_package import ACTIVE, GATEWAY, IPTV, attach_optical_fixture, settled
+from qemu_iptv_package import ACTIVE, GATEWAY, IPTV, attach_optical_fixture, ethernet_digest, package_version, settled
 
 LAN = '192.168.1.4'
 SOURCE = '198.18.60.10'
@@ -95,12 +95,12 @@ def group_report(frame):
     return None
 
 
-def action_packets(vm):
-    result = vm.run("tc -s filter show dev gpon0.70 ingress pref 26101 | "
+def action_packets(vm, pref=26101):
+    result = vm.run(f"tc -s filter show dev gpon0.70 ingress pref {pref} | "
                     r"sed -n 's/.*Sent [0-9]* bytes \([0-9]*\) pkt.*/TCCOUNT \1/p'")
     matches = re.findall(r'^TCCOUNT (\d+)\s*$', result, flags=re.M)
     if len(matches) != 1:
-        raise RuntimeError('missing single ingress drop counter')
+        raise RuntimeError(f'missing single ingress counter at preference {pref}')
     return int(matches[0])
 
 
@@ -181,6 +181,31 @@ def traffic(vm, result):
             wire.send(udp_frame(GROUP, payload))
             time.sleep(.03)
         wait_for(lambda: all(data in received for data in positives), 7)
+        # The membership netdev is the proxy's routed upstream. A stream on
+        # that same link must be rejected when a separate data VID was chosen.
+        wrong_vlans = {vid: [message(bytes([vid]), i) for i in range(COUNT)] for vid in (60, 71)}
+        for vid, payloads in wrong_vlans.items():
+            for payload in payloads:
+                frame = bytearray(udp_frame(GROUP, payload))
+                struct.pack_into('!H', frame, 14, vid)
+                wire.send(frame)
+                time.sleep(.03)
+        query_drops = action_packets(vm, 26099)
+        redirect_count = action_packets(vm, 26100)
+        for _ in range(COUNT):
+            frame = bytearray(query())
+            struct.pack_into('!H', frame, 14, 70)
+            wire.send(frame)
+            time.sleep(.03)
+        wait_for(lambda: False, 2)
+        ran['multicast_received_on_wrong_ingress'] = {
+            str(vid): sum(pkt in received for pkt in packets) for vid, packets in wrong_vlans.items()}
+        ran['wrong_vlan_igmp_sent'] = COUNT
+        ran['wrong_vlan_igmp_dropped'] = action_packets(vm, 26099) - query_drops
+        ran['wrong_vlan_igmp_redirected'] = action_packets(vm, 26100) - redirect_count
+        if (any(ran['multicast_received_on_wrong_ingress'].values()) or
+            ran['wrong_vlan_igmp_dropped'] != COUNT or ran['wrong_vlan_igmp_redirected']):
+            raise RuntimeError('split IPTV membership and data arrived on the wrong VLAN')
         before = action_packets(vm)
         for payload in negatives:
             wire.send(udp_frame(LAN, payload))
@@ -217,13 +242,13 @@ def lab(args):
     host('ip','link','set','lo','up')
     host('ip','addr','add',LAN+'/24','dev','tvlan')
     host('sysctl','-qw','net.ipv4.conf.all.rp_filter=0','net.ipv4.conf.tvlan.rp_filter=0')
-    image, overlay, report = inputs(args.kernel, args.output, args.rootfs)
+    image, overlay, report = inputs(args.kernel, args.output, args.rootfs, args.overlay_kib * 1024)
     feed = json.loads((args.feed/'package-feed.json').read_text())
-    if feed['rootfs']['sha256'] != report['rootfs']['sha256']:
+    if ethernet_digest(feed) != report['rootfs']['sha256']:
         raise RuntimeError('rootfs differs from signed package feed')
     apks = {}
     for name in (GATEWAY, IPTV):
-        fname = name+'-'+feed['optional_packages'][name]+'.apk'
+        fname = name+'-'+package_version(feed, name)+'.apk'
         if record(args.feed/fname) != feed['files'][fname]:
             raise RuntimeError('signed package digest mismatch')
         apks[fname] = feed['files'][fname]
@@ -277,6 +302,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('kernel','rootfs','feed','output'):
         p.add_argument('--'+key,type=Path,required=True)
+    p.add_argument('--overlay-kib', type=int, choices=(1024, 1664), default=1024)
     p.add_argument('--isolated',help=argparse.SUPPRESS)
     a=p.parse_args()
     if os.geteuid()!=0:
