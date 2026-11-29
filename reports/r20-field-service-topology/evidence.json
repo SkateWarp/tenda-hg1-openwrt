@@ -1,0 +1,50 @@
+{
+  "source_commit": "fea49e8eec0da4b1ea0049a380f28b161d7fca9b",
+  "physical_access_during_review": false,
+  "software_changed": false,
+  "archived_input_sha256": {
+    "r18-proof-services.txt": "3b66ec52aa6e35778f677f039c9e607ea4fe2623b06edcf294113dc410bf9364",
+    "r18-proof-vlans.txt": "f067e1e84b690cee7a70a055f46671c267c2608d41912fc995b82c9dabaacc6e",
+    "r18-field-mib-topology.txt": "bec1eb57922cc7067de02e6e399468753d049f3c473278c7b2fae158c9a531fe",
+    "r18-field-filter-evidence.txt": "ae36d34c6c0443094ab096bee0547dd03b72517c725e6a321293dab905e50b55",
+    "r18-field-profile86-topology.txt": "df3d5ea75eb41e7810cb6fb7973f01446014cb202814ae2a1251f3c18454d3fd",
+    "r18-field-profile86-mapper.txt": "80e08c6d52e14138ba675b34dd700adc931fb52dc1681a56e432398212802f12",
+    "r18-field-profile86-queue.txt": "0ea7034dda31bae8eb833b162ff9677cd5a6badc018814ecbf3ba31aa5595b3c",
+    "r19-field-service-followup.txt": "dc736b6bb5fbfb8d3b3ce0a67ad3a08373725574d2b9744f7327c18e184bf896",
+    "r18-field-manual-vlan100.txt": "262ef50a210bec557b23c640d7f9104c1d53e5e599842123b9eaf08ec2914b3a"
+  },
+  "replayed_source_sha256": {
+    "gpon_omci_service.inc": "d55f57e66537826a9559beaf41734166f17e59275d75196f152d6554111d28c6",
+    "gpon_omci_policy.c": "9eabbf5be28547126b22c119f45e806724e84e8f73f6054ea04e8255aafafbbe",
+    "gpon_omci_me.c": "d2db598677cc6863210eec0e9dd2a17d59ddf4fdd5a29a21a8715a51eb9fc28f",
+    "gpon_omci_core.c": "e7b0abbc7dc27e328950ab8ddbadc915ba966fdd043df6d726f89edd6fa7146f"
+  },
+  "tests": {
+    "native": "pass ASan/UBSan",
+    "mips": "pass qemu-mips -cpu 4Kc",
+    "early_shape": {
+      "routes": 0,
+      "unresolved": 6
+    },
+    "different_bridge_pptp": {
+      "routes": 0,
+      "unresolved": 6
+    },
+    "same_bridge_pptp": {
+      "routes": 5,
+      "unresolved": 1
+    },
+    "same_bridge_pptp_and_multicast": {
+      "routes": 6,
+      "unresolved": 0
+    },
+    "same_bridge_veip": {
+      "routes": 5,
+      "unresolved": 1
+    },
+    "withdraw": {
+      "routes": 0,
+      "unresolved": 6
+    }
+  }
+}
