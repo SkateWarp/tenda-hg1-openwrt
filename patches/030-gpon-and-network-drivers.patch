@@ -3644,7 +3644,7 @@ index c4cf5d4dec04cb6b2c9ff90be522e8a2808ed87b..124415a172fbb3f82978e78eafbdb1e6
  		dev_err(dev, "the OMCI core refused the meter table, ME 280 is not applied\n");
  
 diff --git a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig
-index 9d27f676e83bcc3604637d46f84c2b8e765a2512..b71b9ef3e6fce45c8350128cec861d7fcc23eb9a 100644
+index 9d27f676e83bcc3604637d46f84c2b8e765a2512..db4c1ea13660c4428c2c801d8c297b2b9d0b4686 100644
 --- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig
 +++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/Kconfig
 @@ -22,7 +22,8 @@
@@ -3657,7 +3657,23 @@ index 9d27f676e83bcc3604637d46f84c2b8e765a2512..b71b9ef3e6fce45c8350128cec861d7f
  #
  
  config NET_VENDOR_REALTEK
-@@ -138,6 +139,34 @@ config LUNA_DEBUG
+@@ -53,6 +54,15 @@ config RTL9602C_ETH
+ 	help
+ 	  Clean-room driver for the RTL9602C GMAC + on-chip switch core.
+ 
++config RTL9602C_SWITCH_PANEL
++	bool "RTL9602C shared front-panel LED controller"
++	depends on RTL9602C_ETH && LEDS_CLASS && LEDS_TRIGGERS
++	default n
++	help
++	  Let the Ethernet driver own the switch LED channels described in the
++	  device tree. The optional optical module publishes registration and
++	  loss-of-signal events to the Linux LED trigger subsystem.
++
+ config RTL9602C_FLOWOFFLOAD
+ 	bool "Realtek RTL9602C (Luna) hardware flow offload"
+ 	depends on RTL9602C_ETH
+@@ -138,6 +148,34 @@ config LUNA_DEBUG
  	  bytes of text, 333 -> 317 of data with it off -- about 1.9 KB; 2026-09-30
  	  (X111W): rtl9602c_eth.o 55875 -> 55283 bytes of text.
  
@@ -3692,7 +3708,7 @@ index 9d27f676e83bcc3604637d46f84c2b8e765a2512..b71b9ef3e6fce45c8350128cec861d7f
  if NET_VENDOR_REALTEK
  
  config ATP
-@@ -264,3 +293,8 @@ config RTASE
+@@ -264,3 +302,8 @@ config RTASE
  	  will be called rtase. This is recommended.
  
  endif # NET_VENDOR_REALTEK
