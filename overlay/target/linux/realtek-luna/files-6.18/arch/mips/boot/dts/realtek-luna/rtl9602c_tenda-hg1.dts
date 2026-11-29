@@ -73,6 +73,14 @@
 	/* Conservative allocation for 32 MiB, not a claim about stock ring
 	 * sizing. The fork's 1024-entry default consumes about 2.4 MiB. */
 	realtek,rx-ring-entries = <256>;
+
+	panel: switch-leds {
+		compatible = "realtek,rtl9602c-switch-panel";
+		/* LED index, switch LED type and copper port. */
+		realtek,port-led = <1 2 1>;
+		/* CPU-forced PON and LOS indices in the shared LED bank. */
+		realtek,optical-leds = <6 15>;
+	};
 };
 
 &spi_nor {
@@ -127,11 +135,6 @@
 	 * Only the checked per-unit optical owner can release this initial hold. */
 	memory-region = <&pbo_us>, <&pbo_ds>;
 	realtek,laser-off;
-	/* Panel outputs from V26. The Ethernet source is UTP1 (type 2). */
-	realtek,port-leds = <1 2>;
-	realtek,port-led-ports = <1>;
-	realtek,port-led-names = "lan";
-	realtek,pon-led = <6>;
-	realtek,los-led = <15>;
+	realtek,panel-controller = <&panel>;
 	realtek,pon-led-registration-only;
 };
