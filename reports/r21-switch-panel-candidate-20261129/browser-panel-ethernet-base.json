@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "rootfs": {
+    "bytes": 3702084,
+    "sha256": "642f8d1deb80774fde2a9e82c2c0941a2c1ecc83aec28b2406701b4d0417f709"
+  },
+  "vm_ram_mib": 32,
+  "kernel_ram_mib": 28,
+  "initial_overlay": {
+    "bytes": 1703936,
+    "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+  },
+  "full_hg1_firmware_boot_verified": false,
+  "hardware_tested": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "standalone_rom": {
+    "status": "403",
+    "curl_rc": 0,
+    "bytes": 2914,
+    "login_form": true,
+    "title": "OpenWrt | LED Configuration"
+  },
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "Real LED RPC finds both fixture devices",
+        "pass": true
+      },
+      {
+        "name": "Only the LAN device advertises the switch trigger",
+        "pass": true
+      },
+      {
+        "name": "Standard form saves LAN automatic switch mode",
+        "pass": true
+      },
+      {
+        "name": "Standard form saves the power LED trigger",
+        "pass": true
+      }
+    ],
+    "scope": "Actual installed LuCI and UCI, with synthetic LED class files in Malta."
+  },
+  "saved_in_guest": true,
+  "orderly_reboot_persisted": true
+}
