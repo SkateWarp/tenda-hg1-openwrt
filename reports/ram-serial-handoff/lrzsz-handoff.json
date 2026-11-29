@@ -1,0 +1,126 @@
+{
+  "status": "PASS",
+  "machine": "QEMU Malta 4Kc, 32 MiB RAM, Linux mem=28M, no disks. The restricted Ethernet adapter is used only for the final management request.",
+  "events": [
+    "Exact diagnostic shell ready and /tmp is empty",
+    "Compressed receiver and signed handoff delivered by serial printf and checked in RAM",
+    "YMODEM transfer completed and target SHA-256 matched signed padded root",
+    "OpenWrt and LuCI login form started on a read-only loop root",
+    "Clean reboot"
+  ],
+  "memory": {
+    "before_staging": {
+      "MemTotal": 21668,
+      "MemFree": 16080,
+      "MemAvailable": 15204,
+      "Shmem": 1524
+    },
+    "receiver_and_helper": {
+      "MemTotal": 21668,
+      "MemFree": 15960,
+      "MemAvailable": 15084,
+      "Shmem": 1640
+    },
+    "verified_payload": {
+      "MemTotal": 21668,
+      "MemFree": 12280,
+      "MemAvailable": 11404,
+      "Shmem": 5248
+    },
+    "management_ready": {
+      "MemTotal": 21668,
+      "MemFree": 2052,
+      "MemAvailable": 5088,
+      "Shmem": 3744
+    }
+  },
+  "tmpfs": {
+    "before_staging": {
+      "mount": "/tmp",
+      "capacity_kib": 8192,
+      "used_kib": 0,
+      "available_kib": 8192
+    },
+    "receiver_and_helper": {
+      "mount": "/tmp",
+      "capacity_kib": 8192,
+      "used_kib": 20,
+      "available_kib": 8172
+    },
+    "verified_payload": {
+      "mount": "/tmp",
+      "capacity_kib": 8192,
+      "used_kib": 3628,
+      "available_kib": 4564
+    },
+    "management_ready": {
+      "mount": "/overlay",
+      "capacity_kib": 4096,
+      "used_kib": 64,
+      "available_kib": 4032
+    }
+  },
+  "images": {
+    "hg1-panel-readonly-ram.uimg": {
+      "bytes": 1856856,
+      "sha256": "18f24b74a85a4af928ca49d5edfdf5d1cbfe96d54b00da017e13257d149b5f4e"
+    },
+    "malta-ram-handoff-test.elf": {
+      "bytes": 9256088,
+      "sha256": "47cb575a5ae50259063d82a21527be5a8f3b9d9507f975d13487ddd170f1d2d9"
+    },
+    "policy24-ethernet-base.squashfs": {
+      "bytes": 3706880,
+      "sha256": "82d17a378b118b670f560d783a55302cac55a19333db38b89592c23225494e88"
+    },
+    "handoff.sh": {
+      "bytes": 5110,
+      "sha256": "dfa877427120531b08d2f935150494197c8e97d572e5f3a07b6cb153ff38d7e4"
+    },
+    "receiver.mips": {
+      "bytes": 8928,
+      "sha256": "1ede857e8f4d63868a8f9b45c7e91e09429473b3da136fe3844d750d7871af7f"
+    },
+    "receiver.mips.gz": {
+      "bytes": 4382,
+      "sha256": "5f9eb16a5e9991368db0824beb92136cbec6fcfbea64418c6272d8af42049008"
+    },
+    "handoff.sh.gz": {
+      "bytes": 2253,
+      "sha256": "28861509167e26af95498af99f57b899dc1433364ab78bc09f330c90e05e8af9"
+    }
+  },
+  "physical_hg1": false,
+  "source_cpio_sha256": "f35a4a73bd041787c31aaa28c9a7cca5cc67565a8bdbaf42e3cb50443decb3a8",
+  "ymodem": {
+    "payload_bytes": 3706880,
+    "sender_wire_bytes": 3725247,
+    "receiver_wire_bytes": 3735,
+    "elapsed_seconds": 95.798,
+    "sender_exit": 0,
+    "receiver_exit": 0,
+    "sender": "lrzsz sb --ymodem -b -k"
+  },
+  "mounts": [
+    "overlay / overlay rw,",
+    "/dev/loop0 /rom squashfs ro,",
+    "tmpfs /overlay tmpfs rw,",
+    "tmpfs /mnt/ram-input tmpfs ro,"
+  ],
+  "management": {
+    "pid_1": "procd",
+    "services": [
+      "netifd",
+      "rpcd",
+      "uhttpd"
+    ],
+    "luci_http_status": 403,
+    "luci_login_form": true,
+    "body_bytes": 2800,
+    "kernel_modules_locked": true,
+    "optical_module_loaded": false
+  },
+  "clean_reboot": true,
+  "sender_sha256": "d3ec4c2dacce57eadc5dd0e4497b2f6b8acf702c46f053fc6be8d318edcd535a",
+  "control_history": "An earlier lrzsz trial was interrupted after it started sending data. This result is a separate run from a fresh QEMU guest and empty tmpfs."
+}
