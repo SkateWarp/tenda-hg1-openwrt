@@ -1,0 +1,47 @@
+{
+  "sealed_optical_source": "e76d2f4931e2756f816df141d8cf1e1d79c37fd7",
+  "sealed_kernel_package": "6.18.63~d4749ed303dfa4cc408c268969ab1f88-r1",
+  "configured_kernel_sha256": "dd1817af1958f49222149d96ae5cb041f32bbeedfffff472d7d52ec5a9a4ed0b",
+  "control": {
+    "bytes": 402348,
+    "sha256": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a"
+  },
+  "ram_companion": {
+    "bytes": 3696,
+    "sha256": "7fb9f12f876257743922100a602cd2c350940130753a1e68d2b6b41b76ab401e"
+  },
+  "diagnostic_provider": {
+    "bytes": 404564,
+    "sha256": "1ff73bd55604975eb85c0a3de9ea47d9e4b010662082afc2633525cec22316f1"
+  },
+  "companion_and_provider_two_isolated_matching_builds": true,
+  "unmodified_control_matches_sealed_package_payload": true,
+  "exact_r22_abi_header_sha256": "a25f0e73c06cea632e3d342d52f4ebb081ec3b5f74846829417a2ba01287f7f5",
+  "module_vermagic": "6.18.63 MIPS32_R1 32BIT",
+  "companion_linux_module_dependency": "luna_gpon",
+  "companion_optical_exports": [
+    "luna_gpon_rx_observe",
+    "luna_gpon_rx_snapshot",
+    "luna_gpon_rx_validate",
+    "luna_gpon_receive_ready"
+  ],
+  "companion_private_heap_request_bytes": 1288,
+  "companion_mips_proc_frame_bytes": 88,
+  "diagnostic_provider_mips_proc_frame_bytes": 296,
+  "diagnostic_provider_nested_cam_frame_bytes": 336,
+  "companion_register_reads_or_writes": 0,
+  "r22_policy_and_optical_paths_changed": false,
+  "real_cam_provider_and_reader_host_qemu_mips": "pass",
+  "real_companion_proc_positive_and_error_paths": "pass",
+  "host_positive_cam_join_cases": 6,
+  "real_diag_policy_adapter_and_service_graph_native_mips": "pass",
+  "r22_optical_runtime_and_recovery_native_mips": "pass",
+  "r22_synthetic_optical_backend": {
+    "fault_cases": 3848,
+    "short_inputs": 1566,
+    "passed": true
+  },
+  "fixture_proc_source_output_matches_verified_policy_join_fixture_sha256": "f2e1b445ac886e70deab3263b46b1c23cdf2f5e36ab879fa0068b94b4ebb90f5",
+  "physical_load_performed": false,
+  "full_or_minimal_image_updated": false
+}

@@ -1,0 +1,149 @@
+--- a/drivers/net/ethernet/realtek/luna_rx_binding.inc
++++ b/drivers/net/ethernet/realtek/luna_rx_binding.inc
+@@ -73,3 +73,25 @@
+ 	return valid;
+ }
+ EXPORT_SYMBOL(luna_gpon_rx_validate);
++
++/* One publication epoch for all slots, including duplicate GEM assignments
++ * during reconfiguration. This samples cached Ethernet CAM readbacks only. */
++struct luna_rx_cam_view {
++	u64 epoch;
++	u16 gem[LUNA_RX_BINDING_FLOWS];
++	bool ready;
++};
++
++static inline void luna_rx_cam_snapshot(struct luna_rx_cam_view *view)
++{
++	unsigned long flags;
++	unsigned int i;
++
++	spin_lock_irqsave(&luna_rx_binding_lock, flags);
++	view->epoch = luna_rx_epoch;
++	view->ready = luna_rx_epoch != ~(u64)0 && luna_gpon_receive_ready();
++	for (i = 0; i < LUNA_RX_BINDING_FLOWS; i++)
++		view->gem[i] = view->ready && luna_rx_valid[i] ?
++			luna_rx_gem[i] : 0xffff;
++	spin_unlock_irqrestore(&luna_rx_binding_lock, flags);
++}
+--- a/drivers/net/ethernet/realtek/luna_packet_policy.inc
++++ b/drivers/net/ethernet/realtek/luna_packet_policy.inc
+@@ -395,18 +395,30 @@
+ 
+ /* Snapshot direction masks together while the compiled and published policy
+  * still agree. A later withdrawal must not alter half of a rendered report. */
+-static void luna_packet_route_snapshot(const struct omci_service_policy *p,
+-				       u8 installed[OMCI_POLICY_ROUTES])
+-{
+-	unsigned long flags;
++static u64 luna_packet_route_snapshot(const struct omci_service_policy *p,
++				      u8 *installed, u8 *flow, u64 *instance)
++{
++	static u64 observer_instance;
++	unsigned long flags;
++	u64 generation = 0;
+ 
+ 	memset(installed, 0, OMCI_POLICY_ROUTES);
++	memset(flow, 0, OMCI_POLICY_ROUTES);
++	*instance = 0;
+ 	if (!p->ready || !p->routes || p->routes > OMCI_POLICY_ROUTES)
+-		return;
++		return 0;
+ 
+ 	spin_lock_irqsave(&luna_packet_lock, flags);
+ 	if (luna_packet_managed() && luna_gpon_data_ready() &&
+-	    !memcmp(p, &luna_packet_runtime.policy, sizeof(*p)))
++	    !memcmp(p, &luna_packet_runtime.policy, sizeof(*p))) {
++		/* A new module may publish the same numeric generations after a reload. */
++		if (!observer_instance && rng_is_initialized())
++			observer_instance = get_random_u64();
++		*instance = observer_instance;
++		generation = luna_packet_runtime.generation;
+ 		memcpy(installed, luna_packet_runtime.installed, p->routes);
+-	spin_unlock_irqrestore(&luna_packet_lock, flags);
+-}
++		memcpy(flow, luna_packet_runtime.flow, p->routes);
++	}
++	spin_unlock_irqrestore(&luna_packet_lock, flags);
++	return generation;
++}
+--- a/drivers/net/ethernet/realtek/luna_service_policy.inc
++++ b/drivers/net/ethernet/realtek/luna_service_policy.inc
+@@ -1,11 +1,31 @@
+ /* SPDX-License-Identifier: GPL-2.0-only */
+ /* Read-only service-policy snapshot. No MMIO, calibration, credentials or
+  * packet-policy publication occurs while rendering this diagnostic. */
++static void luna_service_cam_show(struct seq_file *s)
++{
++	struct luna_rx_cam_view view;
++	unsigned int i;
++	bool first = true;
++
++	luna_rx_cam_snapshot(&view);
++	seq_printf(s, "{\"ready\":%s,\"epoch\":\"%016llx\",\"bindings\":[",
++		   view.ready ? "true" : "false", (unsigned long long)view.epoch);
++	for (i = 0; i < LUNA_RX_BINDING_FLOWS; i++) {
++		if (view.gem[i] == 0xffff)
++			continue;
++		seq_printf(s, "%s{\"flow\":%u,\"gem\":%u}", first ? "" : ",",
++			   i, view.gem[i]);
++		first = false;
++	}
++	seq_puts(s, "]}");
++}
++
+ static int luna_service_policy_show(struct seq_file *s, void *unused)
+ {
+ 	struct omci_service_policy *p;
+ 	unsigned long flags;
+-	u8 installed[OMCI_POLICY_ROUTES];
++	u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
++	u64 generation, instance;
+ 	unsigned int i, j, k;
+ 	int rc;
+ 	bool available, active = false;
+@@ -22,13 +42,15 @@
+ 		kfree(p);
+ 		return -EOVERFLOW;
+ 	}
+-	luna_packet_route_snapshot(p, installed);
++	generation = luna_packet_route_snapshot(p, installed, flow, &instance);
+ 	for (i = 0; i < p->routes; i++)
+ 		active |= installed[i] != 0;
+ 	seq_printf(s, "{\"schema\":1,\"available\":%s,\"compiled\":%s,\"error\":%d,"
++		   "\"policy_generation\":\"%016llx\",\"driver_instance\":\"%016llx\","
+ 		   "\"packet_engine_active\":%s,\"graph\":{\"interworking_points\":%u,"
+ 		   "\"routes\":%u,\"unresolved\":%u,\"unsupported\":%u,\"conflicts\":%u,\"locked\":%u},\"routes\":[",
+ 		   available ? "true" : "false", p->ready ? "true" : "false", rc,
++		   (unsigned long long)generation, (unsigned long long)instance,
+ 		   active ? "true" : "false",
+ 		   p->graph.interworking_points, p->graph.routes, p->graph.unresolved,
+ 		   p->graph.unsupported, p->graph.conflicts, p->graph.locked);
+@@ -37,10 +59,15 @@
+ 		const struct omci_service_route *path = &r->path;
+ 
+ 		seq_printf(s, "%s{\"uni_class\":%u,\"uni\":%u,\"gem\":%u,\"ctp\":%u,"
+-			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"alloc\":",
++			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"installed_flow\":",
+ 			   i ? "," : "", path->uni_class, path->uni_inst, path->gem_port, path->ctp_inst,
+ 			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked,
+ 			   installed[i]);
++		if (installed[i])
++			seq_printf(s, "%u", flow[i]);
++		else
++			seq_puts(s, "null");
++		seq_puts(s, ",\"alloc\":");
+ 		if (path->flags & OMCI_SERVICE_ALLOC_KNOWN)
+ 			seq_printf(s, "%u", path->alloc_id);
+ 		else
+@@ -115,7 +142,9 @@
+ 			seq_printf(s, "%s%u", j ? "," : "", f->filter.tci[j]);
+ 		seq_puts(s, "]}");
+ 	}
+-	seq_puts(s, "]}\n");
++	seq_puts(s, "],\"downstream_cam\":");
++	luna_service_cam_show(s);
++	seq_puts(s, "}\n");
+ 	kfree(p);
+ 	return 0;
+ }

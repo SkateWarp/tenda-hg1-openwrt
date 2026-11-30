@@ -1,0 +1,176 @@
+--- a/tools/tenda-hg1/omci_service_test.c
++++ b/tools/tenda-hg1/omci_service_test.c
+@@ -449,10 +449,20 @@
+ }
+ static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
+ static void seq_putc(struct seq_file *s,int ch) {seq_printf(s,"%c",ch);}
+-static void luna_packet_route_snapshot(const struct omci_service_policy *p, u8 installed[OMCI_POLICY_ROUTES])
++static u64 luna_packet_route_snapshot(const struct omci_service_policy *p, u8 *installed, u8 *flow, u64 *instance)
+ {
+     memset(installed, diagnostic_live_mask, OMCI_POLICY_ROUTES);
+-}
++    memset(flow, 5, OMCI_POLICY_ROUTES);
++    *instance = 0x11223344;
++    return 11;
++}
++/* Exercise the real publisher and formatter under the test lock above. */
++#define DEFINE_SPINLOCK(name) int name
++#define EXPORT_SYMBOL(name)
++static bool diagnostic_receive_ready;
++static bool luna_gpon_receive_ready(void) { return diagnostic_receive_ready; }
++#include "luna_rx_binding.h"
++#include "luna_rx_binding.inc"
+ #include "luna_service_policy.inc"
+ static const char *render_diagnostic(void)
+ {
+@@ -655,11 +665,21 @@
+     policy_build();CHECK(policy.routes==1 && policy.programs==1 && policy.filters==1 && !policy.mappers);
+     CHECK(!policy.route[0].blocked);
+ #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
++    diagnostic_receive_ready = true;
++    luna_rx_binding_set(77, 261, true);
++    luna_rx_binding_set(5, 389, true);
+     luna_omci.onu=&onu;diagnostic();
+     diagnostic_live_mask = 3;
+     const char *snapshot = render_diagnostic();
+     CHECK(strstr(snapshot, "\"packet_engine_active\":true"));
+     CHECK(strstr(snapshot, "\"installed\":3"));
++    CHECK(strstr(snapshot, "\"policy_generation\":\"000000000000000b\""));
++    CHECK(strstr(snapshot, "\"installed_flow\":5"));
++    luna_rx_binding_set(5, 500, true);
++    diagnostic_live_mask = 3;
++    diagnostic();
++    luna_rx_binding_set(5, 389, true);
++
+ #endif
+     struct gpon_vlan_packet p=ethernet(3u<<13|100),input=p;
+     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);
+@@ -793,7 +813,10 @@
+     for(unsigned i=0;i<8;i++){ctp(i,500+i,0x8001,3);iw(266,i,i,1,1);port(i,1,5,i);}
+     CHECK(omci_service_policy_build(&onu,&policy)==-ENOSPC);CHECK(!policy.ready && policy.routes==64);
+ #if !defined(__mips__) && !defined(HG1_PACKET_ADAPTER_TEST)
+-    diagnostic();luna_omci.onu=NULL;diagnostic();
++    luna_rx_binding_set(31, 261, true);
++    diagnostic();
++    diagnostic_receive_ready = false;
++    luna_omci.onu=NULL;diagnostic();
+ #endif
+     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_INVALID);
+     CHECK(omci_service_policy_build(NULL,&policy)==-EINVAL);
+--- a/tools/tenda-hg1/packet_adapter_test.c
++++ b/tools/tenda-hg1/packet_adapter_test.c
+@@ -20,6 +20,9 @@
+ #define READ_ONCE(x) (x)
+ #define WRITE_ONCE(x,v) ((x)=(v))
+ static unsigned lock_depth, lock_acquisitions;
++static bool rng_ready = true;
++static bool rng_is_initialized(void) { return rng_ready; }
++static u64 get_random_u64(void) { return 0x12345678abcdef01ULL; }
+ #define spin_lock_irqsave(lock,flags) do {(void)(lock);(flags)=0;lock_acquisitions++;CHECK(!lock_depth++);} while(0)
+ #define spin_unlock_irqrestore(lock,flags) do {(void)(lock);(void)(flags);CHECK(lock_depth--==1);} while(0)
+ struct kernel_param {void *arg;};
+@@ -119,14 +122,17 @@
+ }
+ static u8 first_route_state(const struct omci_service_policy *p)
+ {
+-    u8 installed[OMCI_POLICY_ROUTES];
+-    luna_packet_route_snapshot(p, installed);
++    u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
++    u64 instance;
++    luna_packet_route_snapshot(p, installed, flow, &instance);
+     return installed[0];
+ }
+ 
+ static void direction_snapshot(void)
+ {
+     u8 installed[OMCI_POLICY_ROUTES], expected[OMCI_POLICY_ROUTES];
++    u8 flow[OMCI_POLICY_ROUTES];
++    u64 instance, generation;
+     unsigned i, before;
+ 
+     fresh(true);
+@@ -135,27 +141,36 @@
+     for (i = 0; i < OMCI_POLICY_ROUTES; i++) {
+         expected[i] = i % 4;
+         luna_packet_runtime.installed[i] = expected[i];
++        luna_packet_runtime.flow[i] = OMCI_POLICY_ROUTES - 1 - i;
+     }
++    luna_packet_runtime.generation = 37;
++    rng_ready = false;
++    CHECK(luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance) == 37);
++    CHECK(!instance);
++    rng_ready = true;
+     before = lock_acquisitions;
+-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
++    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
+     CHECK(lock_acquisitions == before + 1 && !lock_depth);
++    CHECK(generation == 37 && instance == 0x12345678abcdef01ULL);
++    for (i = 0; i < OMCI_POLICY_ROUTES; i++) CHECK(flow[i] == OMCI_POLICY_ROUTES - 1 - i);
+     memset(luna_packet_runtime.installed, 0, sizeof(installed));
+     CHECK(!memcmp(expected, installed, sizeof(installed)));
+ 
+     memset(expected, 0, sizeof(expected));
+     memset(luna_packet_runtime.installed, 3, sizeof(installed));
+     luna_packet_candidate.route[0].path.gem_port++;
+-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
++    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
+     CHECK(!memcmp(expected, installed, sizeof(installed)));
++    CHECK(!generation && !instance && !flow[0]);
+     luna_packet_candidate = luna_packet_runtime.policy;
+     data_ready = false;
+     memset(installed, 3, sizeof(installed));
+-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
++    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
+     CHECK(!memcmp(expected, installed, sizeof(installed)));
+     data_ready = true;
+     luna_packet_candidate.ready = false;
+     before = lock_acquisitions;
+-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
++    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
+     CHECK(lock_acquisitions == before && !memcmp(expected, installed, sizeof(installed)));
+     cases++;
+ }
+@@ -797,9 +812,9 @@
+ 
+ int main(void)
+ {
++    direction_snapshot();
+     manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();mixed_endpoint_routed();
+     filter_profile_lifetime();
+-    direction_snapshot();
+     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
+     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
+     number(checks);number(cases);return 0;
+--- a/tools/tenda-hg1/test_omci_services.py
++++ b/tools/tenda-hg1/test_omci_services.py
+@@ -138,7 +138,14 @@
+                 self.assertEqual(records[0]['legacy'], [dict(inst=42, tci=0xb1f4, upstream_mode=2, downstream_mode=1)])
+                 self.assertEqual(records[0]['routes'][0]['legacy'], [0,None,None,None,None])
+             if filename == 'omci_service_test.c' and not os.environ.get('HG1_SERVICE_MODELS_ONLY'):
+-                self.assertEqual(len(records), 3)
++                self.assertEqual(len(records), 4)
++                joined = records.pop(1)
++                self.assertEqual(joined['driver_instance'], '0000000011223344')
++                self.assertEqual(joined['policy_generation'], '000000000000000b')
++                self.assertEqual(joined['routes'][0]['installed_flow'], 5)
++                self.assertIn(dict(flow=5, gem=500), joined['downstream_cam']['bindings'])
++                if os.environ.get('HG1_SERVICE_JOIN_FIXTURE'):
++                    Path(os.environ['HG1_SERVICE_JOIN_FIXTURE']).write_text(json.dumps(joined) + '\n')
+                 self.assertTrue(records[0]['compiled'])
+                 self.assertFalse(records[0]['packet_engine_active'])
+                 self.assertEqual(records[0]['routes'][0]['gem'], 500)
+@@ -149,6 +156,14 @@
+                 self.assertEqual(len(records[1]['routes']), 64)
+                 self.assertFalse(records[2]['available'])
+                 self.assertEqual(records[2]['error'], -19)
++                cam = [record['downstream_cam'] for record in records]
++                self.assertEqual(cam[0], dict(ready=True, epoch='0000000000000002',
++                    bindings=[dict(flow=5, gem=389), dict(flow=77, gem=261)]))
++                self.assertEqual(cam[1], dict(ready=True, epoch='0000000000000005',
++                    bindings=[dict(flow=5, gem=389), dict(flow=31, gem=261),
++                              dict(flow=77, gem=261)]))
++                self.assertEqual(cam[2], dict(ready=False, epoch=cam[1]['epoch'],
++                                              bindings=[]))
+                 if os.environ.get('HG1_SERVICE_FIXTURE'):
+                     # A synthetic MIB run through the actual proc formatter.
+                     # This is browser test data, never an OLT observation.
