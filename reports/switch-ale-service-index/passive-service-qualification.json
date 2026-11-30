@@ -1,0 +1,28 @@
+{
+  "baseline": "27f73a39dfd40bd52d1a7431ce6d866546848258",
+  "platform": "HG1 paired Linux 6.18.63, external RAM-only diagnostic",
+  "source_sha256": "7a0607d26ed44c3d80b335632818ed7cb414190e9fcb7c25d099a8349c73ca06",
+  "fixture_sha256": "7c5fff9058122f2d0ef9629b5580932a27bcce71eac82e2cbff0e8133f1b9026",
+  "module_sha256": "1c8c264e1593c563568934978b33fd6690d00fed139ba24e025d5e65154ca79e",
+  "module_bytes": 3820,
+  "capture_fixture": {
+    "native_ubsan": "passed",
+    "big_endian_qemu_mips_4kc_freestanding": "passed",
+    "word_reads_per_proc_open_sample": 16,
+    "registers_read_per_observation": [
+      "0x28000",
+      "0x28040",
+      "0x280a8",
+      "0x280ac",
+      "0x2816c",
+      "0x28170",
+      "0x28158",
+      "0x28000"
+    ]
+  },
+  "existing_host_freshness_tests": 3,
+  "existing_model_tests": 18,
+  "hardware_register_writes": false,
+  "physical_capture_performed": false,
+  "downstream_hardware_nat_enabled": false
+}
