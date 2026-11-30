@@ -1,0 +1,103 @@
+{
+  "result": "PASS",
+  "backend_commit": "43697c81402ce408dc5986ef2c2e6f1c279f977b",
+  "baseline_source_commit": "94904393a3c739eda83cf3d1fc0bfe03d73af5df",
+  "signed_package": {
+    "name": "tenda-hg1-port-policy-27.apk",
+    "bytes": 23434,
+    "sha256": "d7abfb7b5820e30230d6ef9996a81f3f4e5705ba7889ff4fb2123dd81a0df4e7"
+  },
+  "kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "squashfs": {
+    "bytes": 4036862,
+    "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+  },
+  "vm_ram_mib": 32,
+  "host_policy_tests_passed": 60,
+  "isolated_mips_checks": {
+    "active_handoff": [
+      "Signed native port-policy 27 upgrade and fresh package database process",
+      "Installed half-bridge gave selected client its synthetic PPP address and working WAN routing",
+      "Ordinary private management address still reaches the gateway, but cannot reach the synthetic WAN while an authorized flow is active",
+      "Delayed firewall callback leaves a stopped half-bridge and its DHCP service shut",
+      "The PPP down event clears the earlier offload flag after ordinary shutdown",
+      "Owner change retires old private table before accepting new owner on reuse of same address",
+      "Disabling optional feature keeps the half-bridge active",
+      "The former client cannot renew a fresh DHCP handoff after the new MAC takes ownership",
+      "Replacement selected client gets the PPP /32 and reaches the WAN",
+      "Failure of the private nft creation leaves ordinary half-bridge routing usable",
+      "Real kernel support can be retried without redialing PPP",
+      "Updated netifd address can install new lease and fresh table on the same PPP interface",
+      "An active old /32 flow is retired as soon as same-interface ownership fails to validate; old application remains idle",
+      "Ownership-checked upload stayed on ordinary forwarding across all three phases; dedicated download-only table retired on the same live established connection"
+    ],
+    "hot_router_entry": [
+      "An admitted routed TCP connection carrying 98304 checked bytes is hot in the standard global flowtable before the transition",
+      "Entering half-bridge policy while keeping both interfaces and global offload enabled evicts the previous routed flow and places the half gates before global enrollment",
+      "Ordinary private LAN gateway management still works across the policy-only transition"
+    ],
+    "failed_retirement": [
+      "Signed native port-policy 27 upgrade and fresh package database process",
+      "Installed half-bridge gave selected client its synthetic PPP address and working WAN routing",
+      "Injected retirement failure leaves original session, DHCP process, owner route, forwarding permissions and cached connection unchanged",
+      "A hot former-owner flow loses [OFFLOAD] before the same PPP IPv4 and interface accept the replacement selected MAC",
+      "Late reload reconciliation cannot resurrect the stopped DHCP handoff"
+    ]
+  },
+  "same_socket_phases": [
+    {
+      "phase": "signed-default",
+      "received_bytes_each_direction": 98304,
+      "offloaded": false,
+      "ordinary_upload": 130,
+      "ordinary_download": 128,
+      "ppp_ingress_early": 128,
+      "ppp_ingress_late": 128
+    },
+    {
+      "phase": "download-only-ppp-ingress",
+      "received_bytes_each_direction": 98304,
+      "offloaded": true,
+      "ordinary_upload": 130,
+      "ordinary_download": 0,
+      "ppp_ingress_early": 128,
+      "ppp_ingress_late": 0
+    },
+    {
+      "phase": "same-connection-after-private-table-retirement",
+      "received_bytes_each_direction": 98304,
+      "offloaded": false,
+      "ordinary_upload": 130,
+      "ordinary_download": 128,
+      "ppp_ingress_early": 128,
+      "ppp_ingress_late": 128
+    },
+    {
+      "phase": "new-private-table-before-PPP-down",
+      "received_bytes_each_direction": 98304,
+      "offloaded": true,
+      "ordinary_upload": 130,
+      "ordinary_download": 0,
+      "ppp_ingress_early": 128,
+      "ppp_ingress_late": 0
+    }
+  ],
+  "idle_observations": {
+    "same_ifindex": true,
+    "flow_flag_after_helper_stop": false,
+    "flow_flag_after_same_interface_renumber": false,
+    "client_application_data_sent_after_retirement": 0,
+    "method": "End-to-end TCP stream deliberately held idle after the last verified block; inspect [OFFLOAD] without sending traffic under retired state."
+  },
+  "repeat_fixtures": {
+    "file": "mips-fixtures.tar.gz",
+    "sha256": "2103ba84da38752db06db96ff2ed4b195a8e82b62e7f63b8d6ae7f6ae0b63a67",
+    "bytes": 48783
+  },
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "hardware_tested": false,
+  "provider_traffic": false
+}
