@@ -705,10 +705,13 @@ for i in range(16):
             check('Voice withdrawal keeps those destinations off the Internet uplink',
                   ns(client, sys.executable, '-c', udp_probe).strip() == '198.51.100.43:hg1')
             if gateway_dhcp:
-                vm.run("ifdown hg1_iptv; for i in $(seq 1 25); do "
-                       "grep -q 'br-hg1-iptv' /proc/net/ip_mr_vif || break; sleep 1; done; "
-                       "! grep -q 'br-hg1-iptv' /proc/net/ip_mr_vif && "
-                       "! tc filter show dev gpon0.70 ingress | grep -Fq 'br-hg1-iptv'", timeout=42)
+                # The proxy can remove its VIF before netifd finishes
+                # unregistering the bridge and its live tc redirect target.
+                stopped = ("! grep -q 'br-hg1-iptv' /proc/net/ip_mr_vif && "
+                           "tc filter show dev gpon0.70 ingress > /tmp/hg1-iptv-down && "
+                           "! grep -Fq 'br-hg1-iptv' /tmp/hg1-iptv-down")
+                vm.run(f"ifdown hg1_iptv; for i in $(seq 1 25); do "
+                       f"{stopped} && break; sleep 1; done; {stopped}", timeout=42)
                 check('Taking the IPTV membership interface down removes its proxy and data redirect', True)
                 for process in voice_dhcp, iptv_dhcp:
                     process.terminate()
