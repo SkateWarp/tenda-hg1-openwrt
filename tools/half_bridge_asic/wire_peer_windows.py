@@ -28,7 +28,7 @@ def downstream(label):
     return label.startswith("download") or label == "other_session"
 
 
-def fixture(label, source_mac=None):
+def fixture(label, source_mac=None, source_ip=None):
     seq = LABELS.index(label)
     down = downstream(label)
     if down:
@@ -38,7 +38,7 @@ def fixture(label, source_mac=None):
     else:
         eth = CPE_LAN + (source_mac or (OTHER if label == "other_owner" else CUSTOMER))
         eth += struct.pack("!HHH", 0x8100, 3901, 0x0800)
-        src, dst, sport, dport = CLIENT, SERVER, CLIENT_PORT, SERVER_PORT
+        src, dst, sport, dport = source_ip or CLIENT, SERVER, CLIENT_PORT, SERVER_PORT
     ip = struct.pack("!BBHHHBBH", 0x45, 0, 56, 0x4720 + seq, 0x4000, 64, 17, 0) + src + dst
     ip = ip[:10] + struct.pack("!H", checksum(ip)) + ip[12:]
     udp = struct.pack("!HHHH", sport, dport, 36, 0) + bytes((0x30 + seq,)) * 28
@@ -114,8 +114,8 @@ class Wire:
                 self.close_port(handle)
         self.library_directory.close()
 
-    def case(self, label, *, source_mac=None, count=4):
-        sent = fixture(label, source_mac)
+    def case(self, label, *, source_mac=None, source_ip=None, count=4):
+        sent = fixture(label, source_mac, source_ip)
         expected_mac = (CUSTOMER + CPE_LAN if downstream(label)
                         else ACCESS_CONCENTRATOR + CPE_WAN)
         pcap_header, packet_data = C.POINTER(Stamp)(), C.c_void_p()

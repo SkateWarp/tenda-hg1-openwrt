@@ -1,0 +1,87 @@
+{
+  "build": {
+    "image_bytes": 1855773,
+    "image_sha256": "15b80c2bd4bb119a088ed4b39fdacc74b58409b93ae36a9aa2783a75ac5a78d8",
+    "image_crc32": "2b8b8367",
+    "config_sha256": "a21d0aa8057cd2546192223293cee6c99ecefcc5753b5f8b1a1306389c2469f5",
+    "read_only_nor": true,
+    "ram_load": "0x81000000",
+    "scope": "Lab only. Fixed IPv4 UDP fixture over the physical copper port. Results require a physical HG1."
+  },
+  "cases": {
+    "upload_before": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "download_before": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "upload": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 4,
+      "egress_exact_tagged": 4
+    },
+    "download": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 4,
+      "egress_exact_tagged": 4
+    },
+    "other_owner": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "other_session": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "upload_retired": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "download_retired": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    }
+  },
+  "owner_tests": {
+    "owner_bit_controls": {
+      "total": 47,
+      "egress": {},
+      "tx_confirmed": 47
+    },
+    "owner_ipv4_controls": {
+      "total": 31,
+      "egress": {
+        "31": 1
+      },
+      "tx_confirmed": 31
+    }
+  },
+  "owner_recheck_exact": 4,
+  "cpu_forwarding": false,
+  "capture_sha256": "16f8ae91b68350c3ef3e234b4168bf200032f45a25751e84309ea0d2d4cbe062",
+  "protected_regions_equal_after_return": true,
+  "saved_wan_on_return": "none",
+  "states": {
+    "prepare": "half_asic setup=1 installed=0 out=0 in=0 udp=42000 guards=80\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 0\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "install": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000 guards=80\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "after_packets": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000 guards=80\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 1\r\nhits_seen 1",
+    "clear": "half_asic setup=1 installed=0 out=1140 in=2392 udp=42000 guards=80\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 2",
+    "stop": "half_asic setup=0 installed=0 out=1140 in=2392 udp=42000 guards=0\r\nengine_enabled 0\r\ngpon_inhibited 1\r\nowners neigh=0 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 2"
+  }
+}

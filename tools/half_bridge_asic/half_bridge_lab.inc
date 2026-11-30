@@ -25,17 +25,20 @@ static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 
 /*
  * A ternary rule has conjunction across all its fields.  Each disjoint
- * source prefix below traps one class of non-owner MAC addresses.  The
+ * source prefix below traps one class of non-owner MAC or IPv4 addresses. The
  * destination MAC, ingress port, and IPv4 EtherType scope every rule.
  */
 #include "luna_l2_access.h"
 
-#define HALF_GUARD_TEMPLATE	1
+#define HALF_GUARD_MAC_TEMPLATE	1
+#define HALF_GUARD_IPV4_TEMPLATE	2
 #define HALF_GUARD_TEMPLATE_REG	0x15010u
 #define HALF_GUARD_ACTION_REG	0x15048u
 #define HALF_GUARD_ACTION		BIT(4)
 #define HALF_GUARD_RULE		2
-#define HALF_GUARD_RULES		48
+#define HALF_GUARD_MAC_RULES	48
+#define HALF_GUARD_IP_RULES	32
+#define HALF_GUARD_RULES		(HALF_GUARD_MAC_RULES + HALF_GUARD_IP_RULES)
 #define HALF_GUARD_RULE_TABLE	2
 #define HALF_GUARD_ACT_TABLE	3
 #define HALF_GUARD_DATA_BASE	128
@@ -46,7 +49,7 @@ static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 
 static bool half_guard_claimed;
 static unsigned int half_guard_written;
-static u32 half_guard_template[2];
+static u32 half_guard_template[4];
 
 static int half_guard_remove(struct rtl9602c_l34 *l)
 {
@@ -75,8 +78,8 @@ static int half_guard_remove(struct rtl9602c_l34 *l)
 		if (ret)
 			return ret;
 	}
-	l34_wr(l, HALF_GUARD_TEMPLATE_REG, half_guard_template[0]);
-	l34_wr(l, HALF_GUARD_TEMPLATE_REG + 4, half_guard_template[1]);
+	for (i = 0; i < ARRAY_SIZE(half_guard_template); i++)
+		l34_wr(l, HALF_GUARD_TEMPLATE_REG + i * 4, half_guard_template[i]);
 	half_guard_claimed = false;
 	half_guard_written = 0;
 	return 0;
@@ -88,26 +91,37 @@ static void half_guard_rule(unsigned int different,
 {
 	u32 value[HALF_GUARD_RULE_WORDS] = {};
 	u32 care[HALF_GUARD_RULE_WORDS] = {};
-	unsigned int bit, chunk;
+	unsigned int offset, chunk;
+	bool ip = different >= HALF_GUARD_MAC_RULES;
+	unsigned int dmac_start = ip ? 48 : 64;
+	unsigned int ethertype = ip ? 96 : 112;
 
-	value[0] = HALF_GUARD_TEMPLATE | (BIT(HALF_COPPER) << 10);
+	value[0] = (ip ? HALF_GUARD_IPV4_TEMPLATE : HALF_GUARD_MAC_TEMPLATE) |
+		   (BIT(HALF_COPPER) << 10);
 	care[0] = 7 | HALF_GUARD_PORTS;
-	for (bit = 0; bit <= different; bit++) {
-		unsigned int byte = ETH_ALEN - 1 - bit / 8;
-		unsigned int owner = !!(half_client_mac[byte] & BIT(bit % 8));
+	if (ip)
+		different -= HALF_GUARD_MAC_RULES;
+	/* Start with the high MAC bit to keep its term independent. */
+	for (offset = 0; offset <= different; offset++) {
+		unsigned int bit = ip ? offset : (offset + 47) % HALF_GUARD_MAC_RULES;
+		unsigned int owner;
 
+		if (ip)
+			owner = !!(HALF_CLIENT_IP & BIT(bit));
+		else
+			owner = !!(half_client_mac[ETH_ALEN - 1 - bit / 8] & BIT(bit % 8));
 		l34_field_set(care, 16 + bit, 1, 1);
-		l34_field_set(value, 16 + bit, 1, owner ^ (bit == different));
+		l34_field_set(value, 16 + bit, 1, owner ^ (offset == different));
 	}
 	for (chunk = 0; chunk < 3; chunk++) {
 		unsigned int byte = 4 - 2 * chunk;
 		u16 address = (half_lan_mac[byte] << 8) | half_lan_mac[byte + 1];
 
-		l34_field_set(care, 64 + 16 * chunk, 16, 0xffff);
-		l34_field_set(value, 64 + 16 * chunk, 16, address);
+		l34_field_set(care, dmac_start + 16 * chunk, 16, 0xffff);
+		l34_field_set(value, dmac_start + 16 * chunk, 16, address);
 	}
-	l34_field_set(care, 112, 16, 0xffff);
-	l34_field_set(value, 112, 16, ETH_P_IP);
+	l34_field_set(care, ethertype, 16, 0xffff);
+	l34_field_set(value, ethertype, 16, ETH_P_IP);
 	for (chunk = 0; chunk < HALF_GUARD_RULE_WORDS; chunk++) {
 		data[chunk] = care[chunk] & value[chunk];
 		mask[chunk] = care[chunk] & ~value[chunk];
@@ -117,8 +131,12 @@ static void half_guard_rule(unsigned int different,
 
 static int half_guard_install(struct rtl9602c_l34 *l)
 {
-	const u32 field_0_to_3 = 4 | (5 << 7) | (6 << 14) | (1 << 21);
-	const u32 field_4_to_7 = 2 | (3 << 7) | (7 << 14);
+	static const u32 selectors[] = {
+		4 | (5 << 7) | (6 << 14) | (1 << 21),
+		2 | (3 << 7) | (7 << 14),
+		0x10 | (0x11 << 7) | (1 << 14) | (2 << 21),
+		3 | (7 << 7),
+	};
 	u32 data[HALF_GUARD_RULE_WORDS], mask[HALF_GUARD_RULE_WORDS];
 	u32 action[HALF_GUARD_ACT_WORDS] = {};
 	unsigned int i;
@@ -129,14 +147,14 @@ static int half_guard_install(struct rtl9602c_l34 *l)
 	for (i = 0; i < HALF_GUARD_RULES; i++)
 		if (l34_rd(l, HALF_GUARD_ACTION_REG + 4 * (HALF_GUARD_RULE + i)))
 			return -EBUSY;
-	half_guard_template[0] = l34_rd(l, HALF_GUARD_TEMPLATE_REG);
-	half_guard_template[1] = l34_rd(l, HALF_GUARD_TEMPLATE_REG + 4);
+	for (i = 0; i < ARRAY_SIZE(selectors); i++)
+		half_guard_template[i] = l34_rd(l, HALF_GUARD_TEMPLATE_REG + i * 4);
 	half_guard_claimed = true;
-	l34_wr(l, HALF_GUARD_TEMPLATE_REG, field_0_to_3);
-	l34_wr(l, HALF_GUARD_TEMPLATE_REG + 4, field_4_to_7);
-	if (l34_rd(l, HALF_GUARD_TEMPLATE_REG) != field_0_to_3 ||
-	    l34_rd(l, HALF_GUARD_TEMPLATE_REG + 4) != field_4_to_7)
-		return -EIO;
+	for (i = 0; i < ARRAY_SIZE(selectors); i++) {
+		l34_wr(l, HALF_GUARD_TEMPLATE_REG + i * 4, selectors[i]);
+		if (l34_rd(l, HALF_GUARD_TEMPLATE_REG + i * 4) != selectors[i])
+			return -EIO;
+	}
 	l34_field_set(action, 41, 2, 3); /* Ingress forwarding trap */
 	for (i = 0; i < HALF_GUARD_RULES; i++) {
 		u16 row = HALF_GUARD_RULE + i;

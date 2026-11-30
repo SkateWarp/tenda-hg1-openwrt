@@ -13,7 +13,7 @@ import time
 import serial
 
 from wire_peer_windows import Wire
-from analyze import CUSTOMER
+from analyze import CLIENT, CUSTOMER
 
 
 HERE = Path(__file__).resolve().parent
@@ -184,6 +184,14 @@ def exercise(conn, wire, proof):
             different[5 - bit // 8] ^= 1 << (bit % 8)
             sample = wire.case("other_owner", source_mac=bytes(different), count=1)
             proof["owner_bit_controls"][str(bit)] = sample
+        proof["owner_ipv4_controls"] = {}
+        for bit in range(32):
+            address = bytearray(CLIENT)
+            address[3 - bit // 8] ^= 1 << (bit % 8)
+            if address[0] >= 224:
+                continue
+            sample = wire.case("other_owner", source_mac=CUSTOMER, source_ip=bytes(address), count=1)
+            proof["owner_ipv4_controls"][str(bit)] = sample
         proof["states"]["after_packets"] = fixture_state(conn)
         proof["owner_recheck"] = wire.case("upload")
         switch("clear")
