@@ -1,0 +1,452 @@
+{
+  "source_baseline": "94904393a3c739eda83cf3d1fc0bfe03d73af5df",
+  "field_archive": {
+    "archive": {
+      "path": "service-vlan-observer-mips.tar.gz",
+      "sha256": "58f89859c56005a2469cd3bf8398d161a7d1c4a46690a8cc7a3e7b51abc8de45",
+      "bytes": 4823
+    },
+    "target_reader": {
+      "path": "vlan-delivery-mips",
+      "sha256": "b11da2331e16f836b7398d4eb5bc9ff3f2f3d4825fb17e1534b257f1a461b9eb",
+      "bytes": 6517
+    },
+    "wrapper": {
+      "path": "observe-service-vlans.sh",
+      "sha256": "91ce0e8d6e9cf22be1c577dcfd314f55a7236af13ba16d2ced8edd581f80bd38",
+      "bytes": 2421
+    }
+  },
+  "target_elf_rebuilt_identically": true,
+  "native_veth": {
+    "fixture_bytes": 96,
+    "frames": [
+      {
+        "position": "outer",
+        "vid": 69,
+        "rx_frames": 7,
+        "tx_frames": 2,
+        "rx_skb_bytes": 644,
+        "tx_skb_bytes": 192,
+        "rx_aux_outer": 7,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "outer",
+        "vid": 200,
+        "rx_frames": 3,
+        "tx_frames": 5,
+        "rx_skb_bytes": 276,
+        "tx_skb_bytes": 480,
+        "rx_aux_outer": 3,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "outer",
+        "vid": 300,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "outer",
+        "vid": 400,
+        "rx_frames": 2,
+        "tx_frames": 4,
+        "rx_skb_bytes": 184,
+        "tx_skb_bytes": 384,
+        "rx_aux_outer": 2,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "outer",
+        "vid": 401,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "untagged",
+        "vid": -1,
+        "rx_frames": 2,
+        "tx_frames": 3,
+        "rx_skb_bytes": 192,
+        "tx_skb_bytes": 288,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "inner",
+        "vid": 69,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "inner",
+        "vid": 200,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "inner",
+        "vid": 300,
+        "rx_frames": 2,
+        "tx_frames": 4,
+        "rx_skb_bytes": 184,
+        "tx_skb_bytes": 384,
+        "rx_aux_outer": 2,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "inner",
+        "vid": 400,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      },
+      {
+        "position": "inner",
+        "vid": 401,
+        "rx_frames": 0,
+        "tx_frames": 0,
+        "rx_skb_bytes": 0,
+        "tx_skb_bytes": 0,
+        "rx_aux_outer": 0,
+        "tx_aux_outer": 0
+      }
+    ],
+    "sockets": {
+      "outer": {
+        "matched": 28,
+        "sampled": 28,
+        "socket_drops": 0
+      },
+      "inner": {
+        "matched": 6,
+        "sampled": 6,
+        "socket_drops": 0
+      }
+    }
+  },
+  "mips": [
+    {
+      "status": "PASS",
+      "kernel": {
+        "bytes": 7572448,
+        "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+      },
+      "rootfs": {
+        "bytes": 4036862,
+        "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+      },
+      "vm_ram_mib": 32,
+      "kernel_ram_mib": 28,
+      "initial_overlay": {
+        "bytes": 1703936,
+        "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+      },
+      "full_hg1_firmware_boot_verified": false,
+      "hardware_tested": false,
+      "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+      "vlan69_rx_filter_membership": true,
+      "frames": [
+        {
+          "position": "outer",
+          "vid": 69,
+          "rx_frames": 7,
+          "tx_frames": 2,
+          "rx_skb_bytes": 644,
+          "tx_skb_bytes": 192,
+          "rx_aux_outer": 7,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 200,
+          "rx_frames": 3,
+          "tx_frames": 5,
+          "rx_skb_bytes": 276,
+          "tx_skb_bytes": 480,
+          "rx_aux_outer": 3,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 300,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 400,
+          "rx_frames": 2,
+          "tx_frames": 4,
+          "rx_skb_bytes": 184,
+          "tx_skb_bytes": 384,
+          "rx_aux_outer": 2,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 401,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "untagged",
+          "vid": -1,
+          "rx_frames": 2,
+          "tx_frames": 3,
+          "rx_skb_bytes": 192,
+          "tx_skb_bytes": 288,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 69,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 200,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 300,
+          "rx_frames": 2,
+          "tx_frames": 4,
+          "rx_skb_bytes": 184,
+          "tx_skb_bytes": 384,
+          "rx_aux_outer": 2,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 400,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 401,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        }
+      ],
+      "sockets": {
+        "outer": {
+          "matched": 28,
+          "sampled": 28,
+          "socket_drops": 0
+        },
+        "inner": {
+          "matched": 6,
+          "sampled": 6,
+          "socket_drops": 0
+        }
+      },
+      "absent_comparison_vid": 401,
+      "unselected_injected_vid": 333,
+      "unselected_frames_during_observation": 20,
+      "sender_frame_octets": 96,
+      "vlan200_logical_rx_delta": 3,
+      "physical_or_isp_access": false
+    },
+    {
+      "status": "PASS",
+      "kernel": {
+        "bytes": 7572448,
+        "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+      },
+      "rootfs": {
+        "bytes": 4036862,
+        "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+      },
+      "vm_ram_mib": 32,
+      "kernel_ram_mib": 28,
+      "initial_overlay": {
+        "bytes": 1703936,
+        "sha256": "547ffc85dc1b03ce4d90f2f8a75e10fcad56334b0dc1163d7c349ffbb68b1890"
+      },
+      "full_hg1_firmware_boot_verified": false,
+      "hardware_tested": false,
+      "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+      "vlan69_rx_filter_membership": false,
+      "frames": [
+        {
+          "position": "outer",
+          "vid": 69,
+          "rx_frames": 0,
+          "tx_frames": 2,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 192,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 200,
+          "rx_frames": 3,
+          "tx_frames": 5,
+          "rx_skb_bytes": 276,
+          "tx_skb_bytes": 480,
+          "rx_aux_outer": 3,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 300,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 400,
+          "rx_frames": 2,
+          "tx_frames": 4,
+          "rx_skb_bytes": 184,
+          "tx_skb_bytes": 384,
+          "rx_aux_outer": 2,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "outer",
+          "vid": 401,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "untagged",
+          "vid": -1,
+          "rx_frames": 2,
+          "tx_frames": 3,
+          "rx_skb_bytes": 192,
+          "tx_skb_bytes": 288,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 69,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 200,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 300,
+          "rx_frames": 2,
+          "tx_frames": 4,
+          "rx_skb_bytes": 184,
+          "tx_skb_bytes": 384,
+          "rx_aux_outer": 2,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 400,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        },
+        {
+          "position": "inner",
+          "vid": 401,
+          "rx_frames": 0,
+          "tx_frames": 0,
+          "rx_skb_bytes": 0,
+          "tx_skb_bytes": 0,
+          "rx_aux_outer": 0,
+          "tx_aux_outer": 0
+        }
+      ],
+      "sockets": {
+        "outer": {
+          "matched": 21,
+          "sampled": 21,
+          "socket_drops": 0
+        },
+        "inner": {
+          "matched": 6,
+          "sampled": 6,
+          "socket_drops": 0
+        }
+      },
+      "absent_comparison_vid": 401,
+      "unselected_injected_vid": 333,
+      "unselected_frames_during_observation": 20,
+      "sender_frame_octets": 96,
+      "vlan200_logical_rx_delta": 3,
+      "physical_or_isp_access": false
+    }
+  ]
+}
