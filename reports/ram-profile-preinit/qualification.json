@@ -1,0 +1,25 @@
+{
+  "source": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "machine": "Malta 4Kc with 32 MiB, 28 MiB kernel command-line cap",
+  "signed_hg1_full_squashfs_sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454",
+  "substitute_malta_kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+  "temporary_hook_sha256": "4a43e1a499dd784bb2e41fbcf2277c4ba0c26ed85064419f2b3b0b04ad7b0b10",
+  "initial_disposable_jffs2_sha256": "fb471763b24167835ba5ae379ddf20956444901ed1aab83c7a72f62c18179191",
+  "positive": {
+    "pid1_initial_shell": true,
+    "post_pivot_readback_before_procd": 134,
+    "readback_after_procd": 134,
+    "underlying_gpon_digest_restored_on_unmount": true,
+    "serial_log_sha256": "b9fdd09f27d88f58974e068e1c42bdb811e27e314b7321111f7333129fba9867"
+  },
+  "negative": {
+    "predicate": "first temporary UCI readback expected 135 after setting 134",
+    "guard_executed": true,
+    "no_procd_or_console_activation_for_observed_seconds": 6,
+    "serial_log_sha256": "e54fc75fb98dc616209034a320c1bc46f8337e742606d06e99be0121ebe7e60c"
+  },
+  "prior_r18_physical_script_sha256": "b33cae3f2c9dd8bf5fb6ecd5a42b81621053e81d2c43f489fdb1e3c0f854493e",
+  "r21_physical_boot_tested": false,
+  "physical_nor_touched": false,
+  "optical_results_from_emulator": false
+}
