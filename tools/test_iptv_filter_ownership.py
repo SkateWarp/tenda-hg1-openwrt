@@ -37,7 +37,7 @@ class FilterOwnership(unittest.TestCase):
         tc.write_text('''#!/bin/sh
 echo "$*" >> tc.log
 case "$*" in
-    "-j qdisc show"*) echo '[{"kind":"clsact","handle":"ffff:","parent":"ffff:fff1"}]' ;;
+    "-j qdisc show"*) if [ -f shared ]; then cat shared; exit; fi; echo '[{"kind":"clsact","handle":"ffff:","parent":"ffff:fff1"}]' ;;
     "-j filter show"*) if [ -f "$5-$6.json" ]; then cat "$5-$6.json"; else cat "$6.json"; fi ;;
     "filter add dev "*" ingress"*) [ ! -f fail-ingress ] ;;
 esac
@@ -97,6 +97,58 @@ esac
                 self.assertEqual(self.invoke(role, 'remove').returncode, 0)
                 self.assertEqual(self.writes(), [])
                 self.assertFalse(receipt.exists())
+
+    def test_detached_redirect_only_rebinds_the_recorded_v2_action(self):
+        control = self.device.parent / 'br-hg1-iptv'
+        (control / 'bridge').mkdir(parents=True)
+        (control / 'ifindex').write_text('18\n')
+        (control / 'bridge/stp_state').write_text('0\n')
+        action = self.redirect['options']['actions'][0]
+        action.update(to_dev='*', cookie='4950545603', bind=1)
+        self.drop['options']['actions'][0]['cookie'] = '4950545602'
+        egress = json.loads(json.dumps(self.drop))
+        egress['options']['actions'][0]['cookie'] = '4950545601'
+        self.tables([self.drop, self.redirect], [egress])
+        for record in [None, 'gpon0.70 7\n', 'gpon0.70 8 v2\n']:
+            if record:
+                self.receipt.write_text(record)
+            self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+            self.assertEqual(self.writes(), [])
+        self.receipt.write_text('gpon0.70 7 v2\n')
+        for attr, value in [('cookie', '123456'), ('to_dev', 'other'), ('bind', 2)]:
+            original = action[attr]
+            action[attr] = value
+            self.tables([self.drop, self.redirect], [egress])
+            self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+            self.assertEqual(self.writes(), [])
+            action[attr] = original
+        action['to_blockid'] = 93
+        self.tables([self.drop, self.redirect], [egress])
+        self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+        self.assertEqual(self.writes(), [])
+        del action['to_blockid']
+        self.tables([self.drop, self.redirect, self.redirect], [egress])
+        self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+        self.assertEqual(self.writes(), [])
+        self.tables([self.drop, self.redirect], [egress])
+        shared = self.root / 'shared'
+        shared.write_text(json.dumps([{'kind': 'clsact', 'handle': 'ffff:', 'parent': 'ffff:fff1',
+                                       'ingress_block': 93}]))
+        self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+        self.assertEqual(self.writes(), [])
+        shared.unlink()
+        (control / 'bridge/stp_state').unlink()
+        self.assertNotEqual(self.invoke('apply', 'gpon0.70').returncode, 0)
+        self.assertEqual(self.writes(), [])
+        (control / 'bridge/stp_state').write_text('0\n')
+        result = self.invoke('apply', 'gpon0.70')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.writes()), 2)
+        self.assertTrue(self.writes()[0].startswith('filter del dev gpon0.70 ingress pref 26100 '))
+        self.assertIn('action mirred ingress redirect dev br-hg1-iptv cookie 4950545603', self.writes()[1])
+        self.assertEqual(self.invoke('remove').returncode, 0)
+        self.assertEqual(len(self.writes()), 3)
+        self.assertIn('ingress pref 26100', self.writes()[0])
 
     def test_new_receipt_does_not_claim_an_untagged_filter_and_stop_leaves_it_intact(self):
         self.tables([self.drop], [self.drop])

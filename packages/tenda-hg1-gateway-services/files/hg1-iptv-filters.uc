@@ -43,15 +43,24 @@ function index_of(dev) {
     return raw == null ? null : trim(raw);
 }
 
+function bridge_index() {
+    let base = '/sys/class/net/' + control;
+    if (readfile(base + '/bridge/stp_state') == null) return null;
+    let raw = readfile(base + '/ifindex');
+    return raw == null ? null : trim(raw);
+}
+
 function has_clsact(dev) {
     for (let q in tc('qdisc show dev ' + dev, true))
-        if (q.kind == 'clsact' && q.handle == 'ffff:' && q.parent == 'ffff:fff1')
+        if (q.kind == 'clsact' && q.handle == 'ffff:' && q.parent == 'ffff:fff1') {
+            if (q.ingress_block || q.egress_block) fail('Shared data VLAN classifier block');
             return true;
+        }
     return false;
 }
 
 function filter_state(rule, rows, claim, legacy) {
-    let found = false;
+    let found = false, detached = false;
     for (let row in rows) {
         if (row.chain != 0 || row.pref != rule.pref) continue;
         if (row.kind != rule.kind || row.protocol != rule.proto) return 'foreign';
@@ -76,11 +85,18 @@ function filter_state(rule, rows, claim, legacy) {
             if (length(keys(o.keys || {})) != 2 || o.keys.eth_type != 'ipv4' ||
                 o.keys.dst_ip != '224.0.0.0/4' || a.kind != 'mirred' ||
                 a.mirred_action != 'redirect' || a.direction != 'ingress' ||
-                a.to_dev != control || a.control_action?.type != 'stolen') return 'foreign';
+                a.control_action?.type != 'stolen') return 'foreign';
+            if (a.to_dev != control) {
+                // Unregistering the target leaves the bound action and its
+                // private cookie in the data device, with a wildcard target.
+                if (a.to_dev != '*' || legacy || a.cookie != rule.cookie ||
+                    a.bind != 1 || a.to_blockid != null) return 'foreign';
+                detached = true;
+            }
         }
         found = true;
     }
-    return found ? 'owned' : 'missing';
+    return detached ? 'detached' : (found ? 'owned' : 'missing');
 }
 
 function inspect(dev, claim, legacy) {
@@ -103,8 +119,10 @@ function release(saved, path) {
         // Remove the redirect first, then the drop guards. Leave clsact in place
         // because the qdisc may contain filters installed by another service.
         for (let i = length(rules) - 1; i >= 0; i--) {
-            if (states[i] == 'owned') {
+            if (states[i] == 'owned' || states[i] == 'detached') {
                 if (index_of(dev) != saved[2]) break;
+                if (states[i] == 'detached' && inspect(dev, true, !saved[3])[i] != 'detached')
+                    fail('Detached redirect changed during removal');
                 tc('filter del ' + spec(dev, rules[i]));
             } else if (states[i] == 'foreign') {
                 warn('IPTV: Leaving foreign filter at ' + spec(dev, rules[i]) + '\n');
@@ -159,6 +177,15 @@ for (let i = 0; i < length(rules); i++) {
     if (states[i] == 'owned') continue;
     if (index_of(dev) != index) fail('Data VLAN changed during setup');
     let rule = rules[i];
+    let target;
+    if (states[i] == 'detached') {
+        target = bridge_index();
+        let live = inspect(dev, true, false);
+        if (!target || index_of(dev) != index || live[i] != 'detached' ||
+            live[0] != 'owned' || live[1] != 'owned')
+            fail('Multicast bridge or data guards changed during reattachment');
+        tc('filter del ' + spec(dev, rule));
+    }
     let action = ' skip_hw action drop';
     if (guard == 'membership')
         action = ' skip_hw ip_proto udp dst_ip 224.0.0.0/4 action drop';
@@ -169,6 +196,8 @@ for (let i = 0; i < length(rules); i++) {
     // Exclusive add cannot displace another writer. Keep installed guards if
     // a later operation fails; a subsequent apply can complete the same set.
     tc('filter add ' + spec(dev, rule) + action + ' cookie ' + rule.cookie);
+    if (target && (bridge_index() != target || index_of(dev) != index))
+        fail('Multicast bridge changed during reattachment');
 }
 
 
