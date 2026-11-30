@@ -1,0 +1,48 @@
+{
+  "board": "tenda,hg1",
+  "driver": "r21",
+  "time_utc": "2026-11-30T08:28:38.380322+00:00",
+  "optical_input": "loss of signal",
+  "script_commit": "37f7cdc2fffa4b68a202077d45cc601265cdde97",
+  "script_sha256": {
+    "router-rate-observe.sh": "36796d933a94bef38637dc9553c4ffd85f528a1c05734e9edaa088626f2e297d",
+    "router-rate-trigger.awk": "2923fa04d5403b88dbde3520bb658ed3fec6f4918d463de157af1efe70cf706f"
+  },
+  "inactive_ppp": [
+    "outcome=unavailable reason=interface_counters",
+    "rc=4"
+  ],
+  "loopback": [
+    "watch interface=lo wait_s=25 post_s=5 interval_s=1 threshold_kbps=1",
+    "conntrack arm total=8 sw_only=0 hw=0",
+    "asic arm provisioned=0",
+    "asic arm engine_enabled=0",
+    "asic arm gpon_inhibited=1",
+    "asic arm wan_retiring=0",
+    "asic arm hits_now=0",
+    "asic arm hits_seen=0",
+    "uptime_s ifindex rx_bytes tx_bytes cpu_total_ticks cpu_idle_iowait_ticks cpu_softirq_ticks",
+    "armed uptime_s=14939.07 ifindex=1",
+    "trigger=both onset_uptime_s=14943.24 confirmed_uptime_s=14945.32",
+    "14940.12 1 295956 295956 1494011 1417178 13235",
+    "14941.16 1 295956 295956 1494115 1417275 13235",
+    "14942.20 1 295956 295956 1494219 1417374 13235",
+    "14943.24 1 295956 295956 1494323 1417473 13235",
+    "14944.28 1 296396 296396 1494427 1417570 13235",
+    "14945.32 1 296836 296836 1494532 1417670 13235",
+    "14946.36 1 297276 297276 1494636 1417770 13235",
+    "14947.41 1 297716 297716 1494740 1417870 13235",
+    "14948.45 1 298156 298156 1494844 1417967 13235",
+    "14949.49 1 298596 298596 1494948 1418066 13235",
+    "14950.52 1 299036 299036 1495052 1418165 13235",
+    "outcome=complete last_valid_uptime_s=14950.52",
+    "conntrack finish total=9 sw_only=0 hw=0",
+    "asic finish provisioned=0",
+    "asic finish engine_enabled=0",
+    "asic finish gpon_inhibited=1",
+    "asic finish wan_retiring=0",
+    "asic finish hits_now=0",
+    "asic finish hits_seen=0"
+  ],
+  "scope": "Instrument self-test with delayed loopback ICMP in RAM. No physical WAN throughput or flow-specific ASIC activity is inferred."
+}
