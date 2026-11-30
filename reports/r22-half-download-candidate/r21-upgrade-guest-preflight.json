@@ -1,0 +1,34 @@
+{
+  "guest_kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "guest_rootfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "hardware_model": "Read-only media contains two exact archives and modeled HG1 DT-compatible/layout, per-partition attributes, /proc/mtd and seven full-length sentinel devices. Substitute MIPS Malta kernel and virtual block devices.",
+  "negative_control": "Making only the factory config partition writable in the modeled sysfs metadata caused the installed sysupgrade -T to reject the same full archive; all seven sentinels remained identical.",
+  "normal_installed_sysupgrade_entrypoint": "/sbin/sysupgrade -T",
+  "physical_hardware": false,
+  "source_firmware": "sealed r21/policy24/ui40 full",
+  "status": "PASS",
+  "tested_archives": {
+    "ethernet-base": {
+      "all_seven_sentinel_digests_unchanged": true,
+      "allow_backup": true,
+      "no_handoff_request": true,
+      "sha256": "a4a39343d06e9b3a73c6d549e3d748eea3319f1fbc7e1d9d74d35c9f33e3e2c3",
+      "stock_compatible_metadata_match": true,
+      "sysupgrade_T_exit": 0
+    },
+    "full": {
+      "all_seven_sentinel_digests_unchanged": true,
+      "allow_backup": true,
+      "no_handoff_request": true,
+      "sha256": "234ef3fb80e9d0d9ad159d53b29b811942e5c3c41f22f8452ec764296aeda03d",
+      "stock_compatible_metadata_match": true,
+      "sysupgrade_T_exit": 0
+    }
+  }
+}

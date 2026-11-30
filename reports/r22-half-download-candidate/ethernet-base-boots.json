@@ -1,0 +1,36 @@
+{
+  "profile": "ethernet-base",
+  "rootfs_sha256": "8ea82b51d41bd9c28dc58001177536320d6b5786871c4dbbef3ca213ddd06b63",
+  "ram_mib": 32,
+  "overlay_bytes": 1703936,
+  "substitute_kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+  "boots": [
+    {
+      "sequence": 1,
+      "management_https": true,
+      "installed_packages": 117,
+      "download_request": null,
+      "enabled": false,
+      "retained_after_normal_reboot": false,
+      "defaults_checked_after_reset": false
+    },
+    {
+      "sequence": 2,
+      "management_https": true,
+      "installed_packages": 117,
+      "download_request": "1",
+      "enabled": false,
+      "retained_after_normal_reboot": true,
+      "defaults_checked_after_reset": false
+    },
+    {
+      "sequence": 3,
+      "management_https": true,
+      "installed_packages": 117,
+      "download_request": null,
+      "enabled": false,
+      "retained_after_normal_reboot": false,
+      "defaults_checked_after_reset": true
+    }
+  ]
+}

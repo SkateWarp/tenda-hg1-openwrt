@@ -1,0 +1,21 @@
+{
+  "actual_target_scripts": "Candidate hg1-config.sh restored a backup from the r21 writer; verified exact synthetic network, firewall, system, optical and HG1 UCI bytes, user-added file, add-on world history and the three one-time preservation markers. This measures the writer/restore boundary.",
+  "archives": {
+    "ethernet-base": {
+      "bytes": 5069055,
+      "sha256": "a4a39343d06e9b3a73c6d549e3d748eea3319f1fbc7e1d9d74d35c9f33e3e2c3"
+    },
+    "full": {
+      "bytes": 5396735,
+      "sha256": "234ef3fb80e9d0d9ad159d53b29b811942e5c3c41f22f8452ec764296aeda03d"
+    }
+  },
+  "r21_firmware": "r21 optical / policy24 / UI40 full, matching its detached GPG-verified SHA256 manifest",
+  "r21_rootfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "real_entrypoint": "Installed MIPS /sbin/sysupgrade -T on both exact target archives; no force, no image handoff. Runtime fwtool device metadata plus HG1 archive geometry/content hashes. This installed image has no /usr/bin/ucert, so the preflight is not evidence of an embedded cryptographic image signature.",
+  "status": "PASS",
+  "storage_substitutes": "MIPS Malta, no physical NOR writes. HG1 DT, /proc/mtd, /sys/class/mtd and seven full-length sentinel files supplied on read-only media. Host writer fault tests ran production r21 upgrade scripts with an MTD write command backed by regular files. The config volume was a directory model; journaling intentionally alters rootfs_data contents."
+}
