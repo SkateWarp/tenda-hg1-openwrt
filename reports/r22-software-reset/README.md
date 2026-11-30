@@ -1,0 +1,9 @@
+# Factory reset after installing packages from Software
+
+On both r22/policy26 profiles, a factory reset retained every package installed after the first boot at its exact version and restored the project settings to their defaults. The test exercised the same package-manager backend as LuCI's Software page and the same rebooting reset command as its configuration page. It used the signed release feed, a 32 MiB big-endian MIPS guest and a 1,664 KiB JFFS2 overlay. A fresh guest reopened that overlay after the reset. [Profile receipts and hashes](qualification.json)
+
+The Ethernet image started with 117 packages. Installing IPTV, GPON LuCI, the OMCI MIB utility, optical emergency-state support and Mongoose pulled in four additional dependencies. All 126 packages were still installed after reset, including the optical r22 module. The full image started with 126 packages. It retained all 129 after installing SIP proxy and SIP NAT, including the new libpthread dependency. In both tests the package database and APK world file had identical SHA-256 hashes before and after reset.
+
+Before requesting the reset, the test changed the hostname, enabled voice, IPTV and administration, edited the telemetry configuration and OMCI MIB file, and removed the IPTV startup link. After reboot, the hostname and service configuration returned to their defaults, the two edited files matched the installed packages' default copies and the IPTV startup link returned. Optical startup was disabled. Installed executable and module hashes matched across the reset, including the optical module on both profiles and the SIP proxy payload on the full profile.
+
+These checks cover installing by name through the Software backend and triggering `/sbin/firstboot -r -y`. Both profiles shut down cleanly. The test exercised neither browser clicks nor physical NOR or optical behavior. [Candidate build and flash layout](../r22-policy26-firmware/README.md)

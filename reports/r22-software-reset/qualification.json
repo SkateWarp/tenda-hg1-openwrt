@@ -1,0 +1,118 @@
+{
+  "candidate_source": "94904393a3c739eda83cf3d1fc0bfe03d73af5df",
+  "flash_simulation": "1664 KiB JFFS2 and 32 MiB MIPS Malta. A new guest reopens the same persistent overlay.",
+  "production_reset_implementation": "8",
+  "profiles": {
+    "ethernet-base": {
+      "checks": [
+        "Baseline matches sealed package versions",
+        "Software backend refreshed the isolated signed repository",
+        "Software backend installed tenda-hg1-iptv",
+        "Software backend installed luci-app-hg1",
+        "Software backend installed omci-mib",
+        "Software backend installed gpon-emergency-state",
+        "Software backend installed ont-mongoose",
+        "All new versions match the release feed and factory packages remain installed",
+        "Explicitly changed project settings and disabled the IPTV startup link",
+        "The LuCI reset command rebooted the guest",
+        "Fresh native APK database lists every previous package at its installed version",
+        "APK database and world file hashes survived reset",
+        "All selected executable and module payload hashes survived reset",
+        "Optical, gateway and administration defaults restored, with IPTV service link restored",
+        "Orderly exit without kernel panic or OOM"
+      ],
+      "final_installed_count": 126,
+      "initial_packages": 117,
+      "installed_after_boot": {
+        "gpon-emergency-state": "1-r1",
+        "gpon-provision": "1-r20",
+        "kmod-hg1-gpon": "6.18.63-r22",
+        "luci-app-hg1": "41",
+        "omci-mib": "1-r3",
+        "ont-mongoose": "2026.11.12-r4",
+        "pppoe-discovery": "2.5.2-r3",
+        "tenda-hg1-gateway-services": "2026.03.07~3abb601a-r14",
+        "tenda-hg1-iptv": "2026.03.07~3abb601a-r14"
+      },
+      "kernel": {
+        "bytes": 7572448,
+        "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+      },
+      "profile": "ethernet-base",
+      "rootfs": {
+        "bytes": 3703940,
+        "sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c"
+      },
+      "selected": [
+        "tenda-hg1-iptv",
+        "luci-app-hg1",
+        "omci-mib",
+        "gpon-emergency-state",
+        "ont-mongoose"
+      ],
+      "status": "PASS",
+      "unchanged_before_and_after": {
+        "/etc/apk/world": "c72b7469366d7d92c0050d1cdcd6d81eacdaa5164aeba170cc2f85d0ed972013",
+        "/lib/apk/db/installed": "8f2ba3c41d510724fe744a94c506254c27029a4b2118cbfc63a89563c53663bf",
+        "/lib/modules/6.18.63/luna_gpon.ko": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a",
+        "/usr/sbin/hg1-half-bridge": "56f74a862e78e47ce361c8095c3fd7007e30f881a8ec0531658c8d50674d0e9d",
+        "/usr/sbin/ont-httpd": "39cb1fb0c0184c52a3f864ecf93d9afcfbbd25033be1922b569f6baba6921eb9"
+      }
+    },
+    "full": {
+      "checks": [
+        "Baseline matches sealed package versions",
+        "Software backend refreshed the isolated signed repository",
+        "Software backend installed tenda-hg1-sip-proxy",
+        "Software backend installed kmod-hg1-sip-nat",
+        "All new versions match the release feed and factory packages remain installed",
+        "Explicitly changed project settings and disabled the IPTV startup link",
+        "The LuCI reset command rebooted the guest",
+        "Fresh native APK database lists every previous package at its installed version",
+        "APK database and world file hashes survived reset",
+        "All selected executable and module payload hashes survived reset",
+        "Optical, gateway and administration defaults restored, with IPTV service link restored",
+        "Orderly exit without kernel panic or OOM"
+      ],
+      "final_installed_count": 129,
+      "initial_packages": 126,
+      "installed_after_boot": {
+        "kmod-hg1-sip-nat": "6.18.63-r1",
+        "libpthread": "1.2.5-r5",
+        "tenda-hg1-sip-proxy": "2025.07.24~0bb5dd4a-r5"
+      },
+      "kernel": {
+        "bytes": 7572448,
+        "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+      },
+      "profile": "full",
+      "rootfs": {
+        "bytes": 4036862,
+        "sha256": "42b1c670ab0ed2165ff3a0058561fbff9dd7e4ef8e30e56c40408b5f39f7288b"
+      },
+      "selected": [
+        "tenda-hg1-sip-proxy",
+        "kmod-hg1-sip-nat"
+      ],
+      "status": "PASS",
+      "unchanged_before_and_after": {
+        "/etc/apk/world": "50146753503a347b8c24750ada6d6f186998b314aca3e03344afd6a84cb341ad",
+        "/lib/apk/db/installed": "c3a249ac4794ba644cf2c4524bdd4bf80329efab396dffeec095272deb15d456",
+        "/lib/modules/6.18.63/luna_gpon.ko": "dd9de9de0276c344b3cd2003d5460817fde76f3009a8fa4cb72cb3facce5889a",
+        "/usr/libexec/hg1-siproxd.xz": "179b2eb7be5c330303e2cb56f1b04f1cf055c69790a131cc03e9e634494d1bdf",
+        "/usr/sbin/hg1-half-bridge": "56f74a862e78e47ce361c8095c3fd7007e30f881a8ec0531658c8d50674d0e9d",
+        "/usr/sbin/ont-httpd": "39cb1fb0c0184c52a3f864ecf93d9afcfbbd25033be1922b569f6baba6921eb9"
+      }
+    }
+  },
+  "sealed_manifest": "67811f669a56fdf372e911b124bd92adf632cf1806a1d31abc295ad3cf92101e",
+  "signed_packages_feed_sha256": "bedeb64d3d9cdaeb8034fb059622accf684e9bb91b860fbe78fef8f4075a2b3f",
+  "status": "PASS",
+  "transport": "Private HTTP server on the disposable guest loopback, serving the signed release repository from an additional read-only virtual drive.",
+  "ui_scope": "Exercised the actual LuCI Software backend and reset command on the guest. Browser interaction is outside the test.",
+  "user_paths_exercised": [
+    "/usr/libexec/package-manager-call update",
+    "/usr/libexec/package-manager-call install <package>",
+    "/sbin/firstboot -r -y"
+  ]
+}
