@@ -126,7 +126,7 @@ def main():
         receipt = {"image_bytes": len(data), "image_sha256": hashlib.sha256(data).hexdigest(),
                    "image_crc32": f"{zlib.crc32(data):08x}", "config_sha256": hashlib.sha256(config.encode()).hexdigest(),
                    "read_only_nor": True, "ram_load": "0x81000000",
-                   "scope": "Lab only. Synthetic IPv4 UDP using the virtual copper MAC. Results require a physical HG1."}
+                   "scope": "Lab only. Fixed IPv4 UDP fixture over the physical copper port. Results require a physical HG1."}
         (out / "build.json").write_text(json.dumps(receipt, indent=2) + "\n")
         print(receipt, flush=True)
     finally:

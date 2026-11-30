@@ -1,0 +1,56 @@
+{
+  "result": "identity forwarding observed, source MAC accepted without a guard",
+  "root_cpu_forwarding": false,
+  "build": {
+    "image_bytes": 1855280,
+    "image_sha256": "46f7fca0d94fdc3dadaf266e4444a8c3a01e01d6d617a2f1fd4e8261e1698193",
+    "image_crc32": "00e9e79a",
+    "config_sha256": "a21d0aa8057cd2546192223293cee6c99ecefcc5753b5f8b1a1306389c2469f5",
+    "read_only_nor": true,
+    "ram_load": "0x81000000",
+    "scope": "Lab only. Fixed IPv4 UDP fixture over the physical copper port. Results require a physical HG1."
+  },
+  "capture_sha256": "8c4d2995342e5904a1edae66c199a08fd8d09239aa4ba059aaa5a64c90da7419",
+  "cases": {
+    "upload_before": {
+      "sent": 4,
+      "received_exact_tagged": 0
+    },
+    "download_before": {
+      "sent": 4,
+      "received_exact_tagged": 0
+    },
+    "upload": {
+      "sent": 4,
+      "received_exact_tagged": 4
+    },
+    "download": {
+      "sent": 4,
+      "received_exact_tagged": 4
+    },
+    "other_owner": {
+      "sent": 4,
+      "received_exact_tagged": 4
+    },
+    "other_session": {
+      "sent": 4,
+      "received_exact_tagged": 0
+    },
+    "upload_retired": {
+      "sent": 4,
+      "received_exact_tagged": 0
+    },
+    "download_retired": {
+      "sent": 4,
+      "received_exact_tagged": 0
+    }
+  },
+  "states": {
+    "prepare": "half_asic setup=1 installed=0 out=0 in=0 udp=42000\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 0\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "install": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "after_packets": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 1\r\nhits_seen 1",
+    "clear": "half_asic setup=1 installed=0 out=1140 in=2392 udp=42000\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 1",
+    "stop": "half_asic setup=0 installed=0 out=1140 in=2392 udp=42000\r\nengine_enabled 0\r\ngpon_inhibited 1\r\nowners neigh=0 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 1"
+  },
+  "protected_regions_equal_in_ram": true
+}
