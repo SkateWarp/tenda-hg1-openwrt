@@ -20,6 +20,9 @@
 #define READ_ONCE(x) (x)
 #define WRITE_ONCE(x,v) ((x)=(v))
 static unsigned lock_depth, lock_acquisitions;
+static bool rng_ready = true;
+static bool rng_is_initialized(void) { return rng_ready; }
+static u64 get_random_u64(void) { return 0x12345678abcdef01ULL; }
 #define spin_lock_irqsave(lock,flags) do {(void)(lock);(flags)=0;lock_acquisitions++;CHECK(!lock_depth++);} while(0)
 #define spin_unlock_irqrestore(lock,flags) do {(void)(lock);(void)(flags);CHECK(lock_depth--==1);} while(0)
 struct kernel_param {void *arg;};
@@ -119,14 +122,17 @@ static void frame(u8 bytes[64],u16 vid)
 }
 static u8 first_route_state(const struct omci_service_policy *p)
 {
-    u8 installed[OMCI_POLICY_ROUTES];
-    luna_packet_route_snapshot(p, installed);
+    u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
+    u64 instance;
+    luna_packet_route_snapshot(p, installed, flow, &instance);
     return installed[0];
 }
 
 static void direction_snapshot(void)
 {
     u8 installed[OMCI_POLICY_ROUTES], expected[OMCI_POLICY_ROUTES];
+    u8 flow[OMCI_POLICY_ROUTES];
+    u64 instance, generation;
     unsigned i, before;
 
     fresh(true);
@@ -135,27 +141,36 @@ static void direction_snapshot(void)
     for (i = 0; i < OMCI_POLICY_ROUTES; i++) {
         expected[i] = i % 4;
         luna_packet_runtime.installed[i] = expected[i];
+        luna_packet_runtime.flow[i] = OMCI_POLICY_ROUTES - 1 - i;
     }
+    luna_packet_runtime.generation = 37;
+    rng_ready = false;
+    CHECK(luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance) == 37);
+    CHECK(!instance);
+    rng_ready = true;
     before = lock_acquisitions;
-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
     CHECK(lock_acquisitions == before + 1 && !lock_depth);
+    CHECK(generation == 37 && instance == 0x12345678abcdef01ULL);
+    for (i = 0; i < OMCI_POLICY_ROUTES; i++) CHECK(flow[i] == OMCI_POLICY_ROUTES - 1 - i);
     memset(luna_packet_runtime.installed, 0, sizeof(installed));
     CHECK(!memcmp(expected, installed, sizeof(installed)));
 
     memset(expected, 0, sizeof(expected));
     memset(luna_packet_runtime.installed, 3, sizeof(installed));
     luna_packet_candidate.route[0].path.gem_port++;
-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
     CHECK(!memcmp(expected, installed, sizeof(installed)));
+    CHECK(!generation && !instance && !flow[0]);
     luna_packet_candidate = luna_packet_runtime.policy;
     data_ready = false;
     memset(installed, 3, sizeof(installed));
-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
     CHECK(!memcmp(expected, installed, sizeof(installed)));
     data_ready = true;
     luna_packet_candidate.ready = false;
     before = lock_acquisitions;
-    luna_packet_route_snapshot(&luna_packet_candidate, installed);
+    generation = luna_packet_route_snapshot(&luna_packet_candidate, installed, flow, &instance);
     CHECK(lock_acquisitions == before && !memcmp(expected, installed, sizeof(installed)));
     cases++;
 }
@@ -797,9 +812,9 @@ static void mixed_endpoint_routed(void)
 
 int main(void)
 {
+    direction_snapshot();
     manual_receive_bounds();manual_receive_cases();mixed_endpoint_baseline();mixed_endpoint_wire();mixed_endpoint_routed();
     filter_profile_lifetime();
-    direction_snapshot();
     downstream_policy();owner_cases();endpoint_cases();ambiguous_resources();reserved_gems();allocation_authority();legacy_policy_owners();
     puts("Production OMCI packet adapter: PASS; assertions / scenarios:");
     number(checks);number(cases);return 0;

@@ -449,9 +449,12 @@ static void seq_printf(struct seq_file *s,const char *format,...)
 }
 static void seq_puts(struct seq_file *s,const char *text) {seq_printf(s,"%s",text);}
 static void seq_putc(struct seq_file *s,int ch) {seq_printf(s,"%c",ch);}
-static void luna_packet_route_snapshot(const struct omci_service_policy *p, u8 installed[OMCI_POLICY_ROUTES])
+static u64 luna_packet_route_snapshot(const struct omci_service_policy *p, u8 *installed, u8 *flow, u64 *instance)
 {
     memset(installed, diagnostic_live_mask, OMCI_POLICY_ROUTES);
+    memset(flow, 5, OMCI_POLICY_ROUTES);
+    *instance = 0x11223344;
+    return 11;
 }
 /* Exercise the real publisher and formatter under the test lock above. */
 #define DEFINE_SPINLOCK(name) int name
@@ -670,6 +673,13 @@ static void policy_packets(void)
     const char *snapshot = render_diagnostic();
     CHECK(strstr(snapshot, "\"packet_engine_active\":true"));
     CHECK(strstr(snapshot, "\"installed\":3"));
+    CHECK(strstr(snapshot, "\"policy_generation\":\"000000000000000b\""));
+    CHECK(strstr(snapshot, "\"installed_flow\":5"));
+    luna_rx_binding_set(5, 500, true);
+    diagnostic_live_mask = 3;
+    diagnostic();
+    luna_rx_binding_set(5, 389, true);
+
 #endif
     struct gpon_vlan_packet p=ethernet(3u<<13|100),input=p;
     CHECK(omci_policy_select(&policy,&q,&p,&choice)==OMCI_POLICY_FORWARD);

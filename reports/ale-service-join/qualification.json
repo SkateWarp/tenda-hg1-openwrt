@@ -1,0 +1,27 @@
+{
+  "source_base": "35b3351f72dcc69ede6a8f149ca23eeb5e55ee09",
+  "kernel": "6.18.63",
+  "paired_r21_service_proc_has_cam_or_policy_generation": false,
+  "native_asan_ubsan_and_big_endian_mips": [
+    "real packet adapter with synthetic hardware owner",
+    "real OMCI service graph; formatter on host"
+  ],
+  "host_join_tests": 12,
+  "existing_cam_lookup_tests": 4,
+  "synthetic_proc_sha256": "f2e1b445ac886e70deab3263b46b1c23cdf2f5e36ab879fa0068b94b4ebb90f5",
+  "prepared_overlay_inputs_verified": 445,
+  "modified_producer_or_regression_inputs": {
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc": "86c6460097e6fa40b931302fc9aa68861a0c45ba45a8db5b58a761f76c95dd03",
+    "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc": "99851228914ff2789c1ade18ac140472708d69d1a3311c67a7a5104acc75be02",
+    "tools/tenda-hg1/omci_service_test.c": "4cb48752d0b23b089bc3d9ca677b03814fee059b2cf1f9326b3979c398a449c0",
+    "tools/tenda-hg1/packet_adapter_test.c": "0229b9c42930adda25ec23b73212e20eb2ac07cce71b0c57d7f59c95a2e7f9b2",
+    "tools/tenda-hg1/test_omci_services.py": "b3de6520d7cdcde6f4b8fea1f1e1f1761ddba2697bc55df42181511e8d138023"
+  },
+  "development_module_unstripped": {
+    "sha256": "130943678eeda25b22944cb95c9ae5e7aa00a1ec27dcfd77ff6d79d16f773e72",
+    "bytes": 472284
+  },
+  "physical_loading": false,
+  "physical_service_attribution": false,
+  "routed_hardware_nat_enabled": false
+}

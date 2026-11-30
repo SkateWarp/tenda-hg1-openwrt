@@ -6,15 +6,10 @@ from pathlib import Path
 import re
 
 
-def resolve(document, routed, other):
+def cam_bindings(document):
     if (type(document) is not dict or type(document.get("schema")) is not int
             or document["schema"] != 1):
         raise ValueError("unrecognized service snapshot")
-    if any(type(gem) is not int or not 0 <= gem < 4096 for gem in (routed, other)):
-        raise ValueError("GEM identifiers must be integers in 0..4095")
-    if routed == other:
-        raise ValueError("two distinct assignments are required")
-
     cam = document.get("downstream_cam")
     if type(cam) is not dict or cam.get("ready") is not True:
         raise ValueError("downstream receive bindings unavailable")
@@ -26,8 +21,7 @@ def resolve(document, routed, other):
     if type(entries) is not list or len(entries) > 128:
         raise ValueError("invalid downstream binding list")
 
-    slots = set()
-    owners = {routed: [], other: []}
+    slots = {}
     for row in entries:
         if type(row) is not dict:
             raise ValueError("invalid downstream binding")
@@ -35,9 +29,19 @@ def resolve(document, routed, other):
         if (type(flow) is not int or not 0 <= flow < 128 or flow in slots
                 or type(gem) is not int or not 0 <= gem < 4096):
             raise ValueError("invalid or repeated downstream slot")
-        slots.add(flow)
-        if gem in owners:
-            owners[gem].append(flow)
+        slots[flow] = gem
+    return epoch, slots
+
+
+def resolve(document, routed, other):
+    if any(type(gem) is not int or not 0 <= gem < 4096 for gem in (routed, other)):
+        raise ValueError("GEM identifiers must be integers in 0..4095")
+    if routed == other:
+        raise ValueError("two distinct assignments are required")
+
+    epoch, slots = cam_bindings(document)
+    owners = {gem: [flow for flow, value in slots.items() if value == gem]
+              for gem in (routed, other)}
     if any(len(matches) != 1 for matches in owners.values()):
         raise ValueError("each selected GEM needs exactly one confirmed downstream slot")
     return {"epoch": epoch, "routed_cam_index": owners[routed][0],

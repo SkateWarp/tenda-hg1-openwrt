@@ -395,18 +395,30 @@ EXPORT_SYMBOL(luna_gpon_packet_validate);
 
 /* Snapshot direction masks together while the compiled and published policy
  * still agree. A later withdrawal must not alter half of a rendered report. */
-static void luna_packet_route_snapshot(const struct omci_service_policy *p,
-				       u8 installed[OMCI_POLICY_ROUTES])
+static u64 luna_packet_route_snapshot(const struct omci_service_policy *p,
+				      u8 *installed, u8 *flow, u64 *instance)
 {
+	static u64 observer_instance;
 	unsigned long flags;
+	u64 generation = 0;
 
 	memset(installed, 0, OMCI_POLICY_ROUTES);
+	memset(flow, 0, OMCI_POLICY_ROUTES);
+	*instance = 0;
 	if (!p->ready || !p->routes || p->routes > OMCI_POLICY_ROUTES)
-		return;
+		return 0;
 
 	spin_lock_irqsave(&luna_packet_lock, flags);
 	if (luna_packet_managed() && luna_gpon_data_ready() &&
-	    !memcmp(p, &luna_packet_runtime.policy, sizeof(*p)))
+	    !memcmp(p, &luna_packet_runtime.policy, sizeof(*p))) {
+		/* A new module may publish the same numeric generations after a reload. */
+		if (!observer_instance && rng_is_initialized())
+			observer_instance = get_random_u64();
+		*instance = observer_instance;
+		generation = luna_packet_runtime.generation;
 		memcpy(installed, luna_packet_runtime.installed, p->routes);
+		memcpy(flow, luna_packet_runtime.flow, p->routes);
+	}
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
+	return generation;
 }

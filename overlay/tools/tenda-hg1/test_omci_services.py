@@ -138,7 +138,14 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 self.assertEqual(records[0]['legacy'], [dict(inst=42, tci=0xb1f4, upstream_mode=2, downstream_mode=1)])
                 self.assertEqual(records[0]['routes'][0]['legacy'], [0,None,None,None,None])
             if filename == 'omci_service_test.c' and not os.environ.get('HG1_SERVICE_MODELS_ONLY'):
-                self.assertEqual(len(records), 3)
+                self.assertEqual(len(records), 4)
+                joined = records.pop(1)
+                self.assertEqual(joined['driver_instance'], '0000000011223344')
+                self.assertEqual(joined['policy_generation'], '000000000000000b')
+                self.assertEqual(joined['routes'][0]['installed_flow'], 5)
+                self.assertIn(dict(flow=5, gem=500), joined['downstream_cam']['bindings'])
+                if os.environ.get('HG1_SERVICE_JOIN_FIXTURE'):
+                    Path(os.environ['HG1_SERVICE_JOIN_FIXTURE']).write_text(json.dumps(joined) + '\n')
                 self.assertTrue(records[0]['compiled'])
                 self.assertFalse(records[0]['packet_engine_active'])
                 self.assertEqual(records[0]['routes'][0]['gem'], 500)
@@ -152,7 +159,7 @@ static inline u32 crc32_le(u32 crc, const u8 *p, size_t n) {
                 cam = [record['downstream_cam'] for record in records]
                 self.assertEqual(cam[0], dict(ready=True, epoch='0000000000000002',
                     bindings=[dict(flow=5, gem=389), dict(flow=77, gem=261)]))
-                self.assertEqual(cam[1], dict(ready=True, epoch='0000000000000003',
+                self.assertEqual(cam[1], dict(ready=True, epoch='0000000000000005',
                     bindings=[dict(flow=5, gem=389), dict(flow=31, gem=261),
                               dict(flow=77, gem=261)]))
                 self.assertEqual(cam[2], dict(ready=False, epoch=cam[1]['epoch'],

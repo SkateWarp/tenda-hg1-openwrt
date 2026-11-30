@@ -24,7 +24,8 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 {
 	struct omci_service_policy *p;
 	unsigned long flags;
-	u8 installed[OMCI_POLICY_ROUTES];
+	u8 installed[OMCI_POLICY_ROUTES], flow[OMCI_POLICY_ROUTES];
+	u64 generation, instance;
 	unsigned int i, j, k;
 	int rc;
 	bool available, active = false;
@@ -41,13 +42,15 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 		kfree(p);
 		return -EOVERFLOW;
 	}
-	luna_packet_route_snapshot(p, installed);
+	generation = luna_packet_route_snapshot(p, installed, flow, &instance);
 	for (i = 0; i < p->routes; i++)
 		active |= installed[i] != 0;
 	seq_printf(s, "{\"schema\":1,\"available\":%s,\"compiled\":%s,\"error\":%d,"
+		   "\"policy_generation\":\"%016llx\",\"driver_instance\":\"%016llx\","
 		   "\"packet_engine_active\":%s,\"graph\":{\"interworking_points\":%u,"
 		   "\"routes\":%u,\"unresolved\":%u,\"unsupported\":%u,\"conflicts\":%u,\"locked\":%u},\"routes\":[",
 		   available ? "true" : "false", p->ready ? "true" : "false", rc,
+		   (unsigned long long)generation, (unsigned long long)instance,
 		   active ? "true" : "false",
 		   p->graph.interworking_points, p->graph.routes, p->graph.unresolved,
 		   p->graph.unsupported, p->graph.conflicts, p->graph.locked);
@@ -56,10 +59,15 @@ static int luna_service_policy_show(struct seq_file *s, void *unused)
 		const struct omci_service_route *path = &r->path;
 
 		seq_printf(s, "%s{\"uni_class\":%u,\"uni\":%u,\"gem\":%u,\"ctp\":%u,"
-			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"alloc\":",
+			   "\"iw_class\":%u,\"iw\":%u,\"direction\":%u,\"flags\":%u,\"blocked\":%u,\"installed\":%u,\"installed_flow\":",
 			   i ? "," : "", path->uni_class, path->uni_inst, path->gem_port, path->ctp_inst,
 			   path->iw_class, path->iw_inst, path->direction, path->flags, r->blocked,
 			   installed[i]);
+		if (installed[i])
+			seq_printf(s, "%u", flow[i]);
+		else
+			seq_puts(s, "null");
+		seq_puts(s, ",\"alloc\":");
 		if (path->flags & OMCI_SERVICE_ALLOC_KNOWN)
 			seq_printf(s, "%u", path->alloc_id);
 		else
