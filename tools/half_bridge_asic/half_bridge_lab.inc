@@ -23,6 +23,145 @@ static const u8 half_client_mac[ETH_ALEN] = { 2, 0x48, 0x47, 1, 0, 2 };
 static const u8 half_wan_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 2 };
 static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 
+/*
+ * A ternary rule has conjunction across all its fields.  Each disjoint
+ * source prefix below traps one class of non-owner MAC addresses.  The
+ * destination MAC, ingress port, and IPv4 EtherType scope every rule.
+ */
+#include "luna_l2_access.h"
+
+#define HALF_GUARD_TEMPLATE	1
+#define HALF_GUARD_TEMPLATE_REG	0x15010u
+#define HALF_GUARD_ACTION_REG	0x15048u
+#define HALF_GUARD_ACTION		BIT(4)
+#define HALF_GUARD_RULE		2
+#define HALF_GUARD_RULES		48
+#define HALF_GUARD_RULE_TABLE	2
+#define HALF_GUARD_ACT_TABLE	3
+#define HALF_GUARD_DATA_BASE	128
+#define HALF_GUARD_ADDR_SHIFT	9
+#define HALF_GUARD_RULE_WORDS	5
+#define HALF_GUARD_ACT_WORDS	3
+#define HALF_GUARD_PORTS		GENMASK(15, 10)
+
+static bool half_guard_claimed;
+static unsigned int half_guard_written;
+static u32 half_guard_template[2];
+
+static int half_guard_remove(struct rtl9602c_l34 *l)
+{
+	const u32 zero[HALF_GUARD_RULE_WORDS] = {};
+	unsigned int i;
+	int ret;
+
+	if (!half_guard_claimed)
+		return 0;
+	if (READ_ONCE(l->engine_on))
+		return -EBUSY;
+	for (i = 0; i < half_guard_written; i++) {
+		u16 row = HALF_GUARD_RULE + i;
+
+		l34_wr(l, HALF_GUARD_ACTION_REG + row * 4, 0);
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_RULE_TABLE,
+				     HALF_GUARD_DATA_BASE + row, zero, HALF_GUARD_RULE_WORDS);
+		if (ret)
+			return ret;
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_RULE_TABLE,
+				     row, zero, HALF_GUARD_RULE_WORDS);
+		if (ret)
+			return ret;
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_ACT_TABLE,
+				     row, zero, HALF_GUARD_ACT_WORDS);
+		if (ret)
+			return ret;
+	}
+	l34_wr(l, HALF_GUARD_TEMPLATE_REG, half_guard_template[0]);
+	l34_wr(l, HALF_GUARD_TEMPLATE_REG + 4, half_guard_template[1]);
+	half_guard_claimed = false;
+	half_guard_written = 0;
+	return 0;
+}
+
+static void half_guard_rule(unsigned int different,
+			    u32 data[HALF_GUARD_RULE_WORDS],
+			    u32 mask[HALF_GUARD_RULE_WORDS])
+{
+	u32 value[HALF_GUARD_RULE_WORDS] = {};
+	u32 care[HALF_GUARD_RULE_WORDS] = {};
+	unsigned int bit, chunk;
+
+	value[0] = HALF_GUARD_TEMPLATE | (BIT(HALF_COPPER) << 10);
+	care[0] = 7 | HALF_GUARD_PORTS;
+	for (bit = 0; bit <= different; bit++) {
+		unsigned int byte = ETH_ALEN - 1 - bit / 8;
+		unsigned int owner = !!(half_client_mac[byte] & BIT(bit % 8));
+
+		l34_field_set(care, 16 + bit, 1, 1);
+		l34_field_set(value, 16 + bit, 1, owner ^ (bit == different));
+	}
+	for (chunk = 0; chunk < 3; chunk++) {
+		unsigned int byte = 4 - 2 * chunk;
+		u16 address = (half_lan_mac[byte] << 8) | half_lan_mac[byte + 1];
+
+		l34_field_set(care, 64 + 16 * chunk, 16, 0xffff);
+		l34_field_set(value, 64 + 16 * chunk, 16, address);
+	}
+	l34_field_set(care, 112, 16, 0xffff);
+	l34_field_set(value, 112, 16, ETH_P_IP);
+	for (chunk = 0; chunk < HALF_GUARD_RULE_WORDS; chunk++) {
+		data[chunk] = care[chunk] & value[chunk];
+		mask[chunk] = care[chunk] & ~value[chunk];
+	}
+	data[4] |= BIT(16);
+}
+
+static int half_guard_install(struct rtl9602c_l34 *l)
+{
+	const u32 field_0_to_3 = 4 | (5 << 7) | (6 << 14) | (1 << 21);
+	const u32 field_4_to_7 = 2 | (3 << 7) | (7 << 14);
+	u32 data[HALF_GUARD_RULE_WORDS], mask[HALF_GUARD_RULE_WORDS];
+	u32 action[HALF_GUARD_ACT_WORDS] = {};
+	unsigned int i;
+	int ret;
+
+	if (half_guard_claimed || READ_ONCE(l->engine_on))
+		return -EBUSY;
+	for (i = 0; i < HALF_GUARD_RULES; i++)
+		if (l34_rd(l, HALF_GUARD_ACTION_REG + 4 * (HALF_GUARD_RULE + i)))
+			return -EBUSY;
+	half_guard_template[0] = l34_rd(l, HALF_GUARD_TEMPLATE_REG);
+	half_guard_template[1] = l34_rd(l, HALF_GUARD_TEMPLATE_REG + 4);
+	half_guard_claimed = true;
+	l34_wr(l, HALF_GUARD_TEMPLATE_REG, field_0_to_3);
+	l34_wr(l, HALF_GUARD_TEMPLATE_REG + 4, field_4_to_7);
+	if (l34_rd(l, HALF_GUARD_TEMPLATE_REG) != field_0_to_3 ||
+	    l34_rd(l, HALF_GUARD_TEMPLATE_REG + 4) != field_4_to_7)
+		return -EIO;
+	l34_field_set(action, 41, 2, 3); /* Ingress forwarding trap */
+	for (i = 0; i < HALF_GUARD_RULES; i++) {
+		u16 row = HALF_GUARD_RULE + i;
+
+		half_guard_rule(i, data, mask);
+		half_guard_written = i + 1;
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_ACT_TABLE,
+				     row, action, HALF_GUARD_ACT_WORDS);
+		if (ret)
+			return ret;
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_RULE_TABLE,
+				     row, mask, HALF_GUARD_RULE_WORDS);
+		if (ret)
+			return ret;
+		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_RULE_TABLE,
+				     HALF_GUARD_DATA_BASE + row, data, HALF_GUARD_RULE_WORDS);
+		if (ret)
+			return ret;
+		l34_wr(l, HALF_GUARD_ACTION_REG + row * 4, HALF_GUARD_ACTION);
+		if (l34_rd(l, HALF_GUARD_ACTION_REG + row * 4) != HALF_GUARD_ACTION)
+			return -EIO;
+	}
+	return 0;
+}
+
 static DEFINE_MUTEX(half_wire_lock);
 static struct rtl9602c_l34 *half_wire_owner;
 static struct l34_flow half_wire_flow;
@@ -39,6 +178,8 @@ static int half_wire_stop(struct rtl9602c_l34 *l)
 		return ret;
 	if (half_wire_neigh.neigh_owned)
 		ret = l34_neigh_del(l, &half_wire_neigh);
+	if (!ret)
+		ret = half_guard_remove(l);
 	if (!ret)
 		half_wire_owner = NULL;
 	return ret;
@@ -60,6 +201,9 @@ static int half_wire_prepare(struct rtl9602c_l34 *l)
 	if (half_wire_owner || l->provisioned || l34_has_owners(l))
 		return -EBUSY;
 	half_wire_owner = l;
+	ret = half_guard_install(l);
+	if (ret)
+		goto rollback;
 
 	rtl9602c_l34_allow(l);
 	ret = rtl9602c_l34_wan_setup(l, L34_NETIF_WAN, HALF_CLIENT_IP,
@@ -142,8 +286,8 @@ static int half_lab_test(struct rtl9602c_l34 *l, const char *command)
 static void half_lab_show(struct seq_file *sf)
 {
 	mutex_lock(&half_wire_lock);
-	seq_printf(sf, "half_asic setup=%u installed=%u out=%u in=%u udp=%u\n",
+	seq_printf(sf, "half_asic setup=%u installed=%u out=%u in=%u udp=%u guards=%u\n",
 		   !!half_wire_owner, half_wire_flow.installed,
-		   half_wire_flow.hw_index, half_wire_flow.naptr_index, HALF_CLIENT_PORT);
+		   half_wire_flow.hw_index, half_wire_flow.naptr_index, HALF_CLIENT_PORT, half_guard_written);
 	mutex_unlock(&half_wire_lock);
 }

@@ -13,6 +13,7 @@ import time
 import serial
 
 from wire_peer_windows import Wire
+from analyze import CUSTOMER
 
 
 HERE = Path(__file__).resolve().parent
@@ -68,8 +69,15 @@ class Console:
         return out
 
     def login(self, password):
-        self.line("")
-        _, mark = self.receive([NORMAL_PROMPT, ROOT_PROMPT], 45)
+        until = time.monotonic() + 90
+        while True:
+            self.line("")
+            try:
+                _, mark = self.receive([NORMAL_PROMPT, ROOT_PROMPT], 5)
+                break
+            except TimeoutError:
+                if time.monotonic() >= until:
+                    raise
         if mark == ROOT_PROMPT:
             return
         self.line("root", delay=0.035)
@@ -168,7 +176,16 @@ def exercise(conn, wire, proof):
         replay("upload_before", "download_before")
         switch("install")
         replay("upload", "download", "other_owner", "other_session")
+        proof["owner_bit_controls"] = {}
+        for bit in range(48):
+            if bit == 40:
+                continue  # the group bit would not be a valid unicast source
+            different = bytearray(CUSTOMER)
+            different[5 - bit // 8] ^= 1 << (bit % 8)
+            sample = wire.case("other_owner", source_mac=bytes(different), count=1)
+            proof["owner_bit_controls"][str(bit)] = sample
         proof["states"]["after_packets"] = fixture_state(conn)
+        proof["owner_recheck"] = wire.case("upload")
         switch("clear")
         replay("upload_retired", "download_retired")
     finally:
@@ -202,6 +219,8 @@ def main():
         if "los: 1" not in optical or "onu_state: 1" not in optical:
             raise RuntimeError("The HG1 must be offline with fiber disconnected")
         before = flash_hashes(conn)
+        proof["preflight_wan"] = conn.shell("uci -q get network.wan.proto")
+        (HERE / "nor-before.sha256").write_text("\n".join(before) + "\n")
         print("HG1 identified on COM8. Optical signal absent. Starting the read-only RAM bench.", flush=True)
         phase = "restarting"
         conn.line("/bin/busybox reboot")
@@ -225,11 +244,13 @@ def main():
                 conn.line("/bin/busybox reboot -f -n")
                 conn.receive([LOADER_BANNER], 45)
                 # Do not submit any console input while U-Boot can still be stopped.
-                time.sleep(55)
+                time.sleep(18)
                 conn.login(password)
                 back = conn.shell("test \"$(cat /tmp/sysinfo/board_name)\" = tenda,hg1; uci -q get network.wan.proto")
                 proof["saved_wan_on_return"] = back
                 proof["protected_regions_equal_after_return"] = before == flash_hashes(conn)
+                if not proof["protected_regions_equal_after_return"]:
+                    raise RuntimeError("The final protected NOR readback differs")
                 print("Returned to installed firmware. Saved WAN protocol " + back, flush=True)
             elif phase == "loader":
                 # At the original prompt a reset restores the saved environment.

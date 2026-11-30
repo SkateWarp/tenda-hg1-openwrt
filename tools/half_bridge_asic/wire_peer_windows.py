@@ -28,7 +28,7 @@ def downstream(label):
     return label.startswith("download") or label == "other_session"
 
 
-def fixture(label):
+def fixture(label, source_mac=None):
     seq = LABELS.index(label)
     down = downstream(label)
     if down:
@@ -36,7 +36,7 @@ def fixture(label):
         eth += struct.pack("!BBHHH", 0x11, 0, SID + (label == "other_session"), 58, 0x21)
         src, dst, sport, dport = SERVER, CLIENT, SERVER_PORT, CLIENT_PORT
     else:
-        eth = CPE_LAN + (OTHER if label == "other_owner" else CUSTOMER)
+        eth = CPE_LAN + (source_mac or (OTHER if label == "other_owner" else CUSTOMER))
         eth += struct.pack("!HHH", 0x8100, 3901, 0x0800)
         src, dst, sport, dport = CLIENT, SERVER, CLIENT_PORT, SERVER_PORT
     ip = struct.pack("!BBHHHBBH", 0x45, 0, 56, 0x4720 + seq, 0x4000, 64, 17, 0) + src + dst
@@ -114,13 +114,13 @@ class Wire:
                 self.close_port(handle)
         self.library_directory.close()
 
-    def case(self, label):
-        sent = fixture(label)
+    def case(self, label, *, source_mac=None, count=4):
+        sent = fixture(label, source_mac)
         expected_mac = (CUSTOMER + CPE_LAN if downstream(label)
                         else ACCESS_CONCENTRATOR + CPE_WAN)
         pcap_header, packet_data = C.POINTER(Stamp)(), C.c_void_p()
         observed = {"transmitted": 0, "local_tx_captures": 0, "egress": []}
-        for _ in range(4):
+        for _ in range(count):
             if self.send(self.tx, sent, len(sent)) != 0:
                 raise OSError("Npcap send")
             observed["transmitted"] += 1
