@@ -1,0 +1,295 @@
+{
+  "result": "PASS",
+  "sealed_base": "96d3173765c362253822507bb8da458125ba6df6",
+  "hotfix_source": "ea2f22c13f60174d3a595ea8c46206ea6bbc9d9c",
+  "fixture_commit": "9a1ad9661696c851426ddda8c0c8ca70a4cbeb65",
+  "apk_installation": "The guest installed the signed service APK from separate archive bytes appended after the sealed read-only SquashFS, checked its SHA-256 and package signature, and reopened the database. The installed helper and service package were then exercised.",
+  "fixture_adjustment": "Original 25-second stop test now polls for both the absent proxy VIF and absent redirect target, with successful tc readback.",
+  "upgrade": {
+    "signed_apk_sha256": "cd252d9633a9cdbae59139117f1d77a6907f1215371053a45dc660282224c7fa",
+    "signed_upgrade": true,
+    "fresh_apk_query": true,
+    "iptv_release": 15,
+    "gateway_services_release": 14,
+    "port_policy_release": 27
+  },
+  "r14_control": {
+    "result": "FAIL",
+    "checks_before_failure": 17,
+    "check": "Proxy VIF and data redirect were not restored after the replacement membership DHCP lease had already been accepted."
+  },
+  "ownership_controls": {
+    "old_package_declined_its_detached_action_after_target_bridge_recreation": true,
+    "owned_redirect_and_both_drop_guards_restored_idempotently": true,
+    "foreign_action_unchanged_after_apply_and_remove_on_recreated_data_device_with_identical_ifindex": true
+  },
+  "per_group_redirect_observations": [
+    {
+      "group": "239.76.54.31",
+      "membership_source": "198.18.60.2",
+      "redirect_to": "br-hg1-iptv",
+      "action_index": 1,
+      "redirect_packets": 16,
+      "redirect_bytes": 640,
+      "action_drops": 0,
+      "lan_payload_matched": true
+    },
+    {
+      "group": "239.255.54.31",
+      "membership_source": "198.18.60.3",
+      "redirect_to": "br-hg1-iptv",
+      "action_index": 1,
+      "redirect_packets": 16,
+      "redirect_bytes": 640,
+      "action_drops": 0,
+      "lan_payload_matched": true
+    },
+    {
+      "group": "239.192.54.32",
+      "membership_source": "198.18.60.3",
+      "redirect_to": "br-hg1-iptv",
+      "action_index": 1,
+      "redirect_packets": 32,
+      "redirect_bytes": 1280,
+      "action_drops": 0,
+      "lan_payload_matched": true
+    },
+    {
+      "group": "239.255.54.33",
+      "membership_source": "198.18.60.3",
+      "redirect_to": "br-hg1-iptv",
+      "action_index": 5,
+      "redirect_packets": 16,
+      "redirect_bytes": 640,
+      "action_drops": 0,
+      "lan_payload_matched": true
+    }
+  ],
+  "image": {
+    "bytes": 4040002,
+    "sha256": "ff03971249b43890934c66586298bf296a7c68acce179df00f9771dbf69f1f22"
+  },
+  "substitute_mips_kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "comparison_kernel": {
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+    "ipv4_multicast_routing_compiled": false,
+    "scope": "PPPoE NAT and voice delivered before the fixture stopped waiting for IPv4 multicast routing."
+  },
+  "release_kernel": {
+    "sha256": "e5008b1545441ce3b0a0f4cd2fe46c1771a70fc6fc88320497e91780c0dbf90d",
+    "decompressed_payload_sha256": "f29a1835beb236259748244dcf4d63d3e0826e1f7e9b24ab38e91e1a5a3ce1ff",
+    "contains_ipv4_multicast_proc_names": [
+      "ip_mr_vif",
+      "ip_mr_cache"
+    ]
+  },
+  "mips_guest_ram_mib": 32,
+  "installed_packages": 126,
+  "package_releases": {
+    "luci-app-hg1": "43",
+    "luci-proto-pppoe-half": "2",
+    "tenda-hg1-port-policy": "27"
+  },
+  "run_mode": "--gateway-dhcp",
+  "synthetic_traffic_only": true,
+  "hardware_tested": false,
+  "fixture_sources": {
+    "qemu_network_lab.py": "67f1826bc99b4930845be7eff6ff6305774ab3605ad6355d2fd5c3f8ec65e9b4",
+    "qemu_control.py": "8b22b960a3a7dd1e1bb059155b02e28f365b531b988f20aeacd0da86892f2067",
+    "vlan_packet_lab.py": "7bff50f3305cc576672b9be929ba83ac3285ea33cd38c44f532a6dae4e6e727b",
+    "network_lab.py": "80ca474adbba839037a5e6d86157b98554d914f0a59f69b98790db0330c13629"
+  },
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true
+    },
+    {
+      "name": "LAN ICMP routes through the target WAN",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IPv4 packet crosses the routed WAN",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the WAN address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "PPPoE and the voice service route concurrent LAN traffic on separate VLANs",
+      "passed": true
+    },
+    {
+      "name": "Netifd starts the real proxy and binds the multicast ingress filter",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.76.54.31",
+      "upstream": "198.18.60.2"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.76.54.31"
+    },
+    {
+      "name": "Voice withdrawal keeps those destinations off the Internet uplink",
+      "passed": true
+    },
+    {
+      "name": "Taking the IPTV membership interface down removes its proxy and data redirect",
+      "passed": true
+    },
+    {
+      "name": "A new voice lease changes its source and gateway with PPPoE still up",
+      "passed": true
+    },
+    {
+      "name": "A new IPTV lease restores the proxy and multicast data redirect",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.255.54.31",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.255.54.31"
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.192.54.32",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.192.54.32"
+    },
+    {
+      "name": "direct-bridge-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "direct-bridge-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "PPPoE and routed voice still forward while the selected VLAN is bridged",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.255.54.33",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.255.54.33"
+    },
+    {
+      "name": "A routed Internet, voice, membership or multicast data VLAN cannot also bridge",
+      "passed": true
+    },
+    {
+      "name": "translated-bridge-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "translated-bridge-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "bridge-only-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "bridge-only-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "Direct bridging works with Internet, voice and IPTV termination disabled",
+      "passed": true
+    },
+    {
+      "name": "bridge-removed-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 0,
+      "received": 0,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "bridge-removed-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 0,
+      "received": 0,
+      "missing": 0,
+      "modified": 0
+    },
+    {
+      "name": "No guest panic or OOM",
+      "passed": true
+    }
+  ]
+}

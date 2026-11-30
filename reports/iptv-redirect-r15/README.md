@@ -1,0 +1,19 @@
+# Split-VLAN IPTV recovery after a DHCP lease change
+
+Upgrading only the IPTV package to release 15 restored multicast after the IPTV membership interface was stopped, recreated and given a new DHCP lease. The gateway, port policy and LuCI packages remained at releases 14, 27 and 43. The same full r22 SquashFS carried routed Internet, DHCP-addressed voice, split-VLAN IPTV and a fourth independently bridged VLAN. The test ran the installed planner, netifd, firewall4, traffic control and multicast proxy on a big-endian MIPS guest. The provider, LAN client and DHCP servers ran in isolated network namespaces. The DHCP gateway scenario passed 36 checks.
+
+| Service | Synthetic provider VLAN | Receiver observation |
+| --- | ---: | --- |
+| Internet | 20 | The LAN client's TCP transfer delivered 128 KiB each way through PPPoE NAT. A new connection used the new WAN address after loss and restoration of the access concentrator. |
+| Voice routing | 40 | A UDP echo from a dedicated voice destination returned the voice address while a separate Internet echo returned the PPP address. Changing the DHCP lease changed both the voice source address and its next hop while PPP stayed up. |
+| IPTV membership | 60 | The provider saw the proxy’s IGMP reports from the DHCP address on the designated membership VLAN. Bringing the membership interface down removed the proxy and data redirect. A lease with a new address restored them. |
+| IPTV multicast | 70 | The subscribed untagged LAN client received the payload sent on the separate multicast data VLAN for four groups across the test. The membership reports stayed off this VLAN. |
+| Independent bridge | 400 | Tagged frames crossed in both directions while Internet, voice and IPTV were active. A later rule translated single-tagged frames between provider VID 801 and LAN VID 400 while preserving the priority and drop-eligibility bits. |
+
+The original IPTV release 14 carried the first group and failed after the membership bridge was recreated. The provider acknowledged the new lease and netifd assigned it to the new bridge. The Linux mirred action on the surviving data VLAN still had the package cookie, but its destination became a wildcard when the old bridge was unregistered. The old helper then classified its own detached redirect as foreign.
+
+Release 15 recognized that detached action, preserved both drop guards and directed multicast into the new bridge. Two fresh subscriptions on the renewed lease advanced the same redirect’s packet counter from 16 to 32. For both subscriptions, the provider saw the membership report on VLAN 60, the LAN received the expected payload from VLAN 70, and the redirect reported zero drops. Another MIPS check recreated the data device with the same numeric interface index and installed a foreign action at the identical classifier priority and handle. Its cookie and filter remained intact during apply and removal.
+
+The direct, translated and bridge-only stages each received 32 expected distinct test frames per direction, including double-tagged traffic. The receivers found no missing or modified frames. Once the bridge was removed they observed zero test frames in either direction. Conflicting requests to bridge an independently routed Internet, voice, membership or multicast data VLAN were rejected.
+
+The voice probe measured routing and NAT to a UDP echo endpoint. SIP registration, RTP quality, GPON provisioning, ASIC forwarding and physical throughput require separate measurements. Both runs used the same candidate SquashFS. The usual Malta control kernel delivered PPPoE and voice but lacked IPv4 multicast routing. The completed run used the project’s multicast-capable Linux 6.18.63 Malta kernel with virtual Ethernet. Both IPv4 multicast-route procfs names are also present in the decompressed HG1 kernel inside the signed sysupgrade image. [Machine-readable checks and SHA-256 hashes](qualification.json)
