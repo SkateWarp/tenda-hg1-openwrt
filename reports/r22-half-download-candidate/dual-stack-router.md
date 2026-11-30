@@ -1,0 +1,7 @@
+# Dual-stack PPPoE with a separate bridged VLAN
+
+The full r22 candidate passed 34 checks with PPPoE on VLAN 20 and Ethernet bridging on VLAN 400. A wired client in the test network sent traffic through the router over both IP versions. The simulated provider saw the translated IPv4 address and the client's delegated IPv6 source address. A new inbound IPv6 connection to the client succeeded only while its explicit firewall allowance was installed.
+
+We stopped the PPP concentrator and started it with a different IPv4 address and delegated /56. The router removed the old PPP interface and IPv6 default route. After redial, new IPv4 connections used the new PPP address and the LAN client sent and received packets on the new prefix. The provider captures contain both DHCPv6 prefix grants and the client traffic for each prefix. Selected VLAN 400 frames retained their bytes in both directions before the outage, during the outage and after renumbering. The other test VLANs remained isolated.
+
+This run booted the released full SquashFS on a 32 MiB big-endian MIPS Malta guest with a substitute kernel and two virtual Ethernet ports. The client and concentrator ran in isolated network namespaces. The result covers software forwarding, firewall policy and recovery. Physical GPON, ASIC acceleration and sustained hardware throughput require measurements on the HG1. [Checks and capture digests](dual-stack-router.json)

@@ -1,0 +1,220 @@
+{
+  "result": "PASS",
+  "tested_rootfs_sha256": "ff03971249b43890934c66586298bf296a7c68acce179df00f9771dbf69f1f22",
+  "sysupgrade_sha256": "234ef3fb80e9d0d9ad159d53b29b811942e5c3c41f22f8452ec764296aeda03d",
+  "test_kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+  "test_runner_sha256": "ddf31d667253af65df956b5a7693169eb02dba770fff76549879a9273a47475b",
+  "mode": "--pppoe-ipv6-bridge",
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through the target WAN",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IPv4 packet crosses the routed WAN",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the WAN address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target odhcp6c obtains the delegated prefix",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "LAN client obtains a delegated SLAAC address and RA default route",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56",
+      "addresses": [
+        "2001:db8:4200:0:b063:c5ff:fee5:9827"
+      ],
+      "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1797sec mtu 1492 hoplimit 64 pref medium"
+    },
+    {
+      "name": "IPv6 UDP round trip preserves the delegated LAN source",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56",
+      "source": "2001:db8:4200:0:b063:c5ff:fee5:9827"
+    },
+    {
+      "name": "1492-byte IPv6 packet crosses the routed WAN",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "pppoe-initial-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-initial-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "A new inbound IPv6 TCP flow on the delegated LAN address is blocked by default",
+      "passed": true,
+      "target": "2001:db8:4200:0:b063:c5ff:fee5:9827",
+      "result": "refused"
+    },
+    {
+      "name": "A narrow WAN-to-LAN rule reaches the delegated host and preserves the provider source",
+      "passed": true,
+      "target": "2001:db8:4200:0:b063:c5ff:fee5:9827",
+      "response": "2001:db8:feed::8|ipv6-inbound-probe"
+    },
+    {
+      "name": "Removing the IPv6 allowance blocks a fresh inbound flow",
+      "passed": true,
+      "target": "2001:db8:4200:0:b063:c5ff:fee5:9827",
+      "result": "refused"
+    },
+    {
+      "name": "Provider capture contains the DHCPv6 Reply granting the initial prefix",
+      "passed": true,
+      "prefix": "2001:db8:4200::/56"
+    },
+    {
+      "name": "Provider capture sees both directions of the initial delegated client flow",
+      "passed": true,
+      "upstream_packets": 1,
+      "downstream_packets": 1,
+      "client": "2001:db8:4200:0:b063:c5ff:fee5:9827"
+    },
+    {
+      "name": "A concentrator outage removes the PPP interface and its IPv6 default route",
+      "passed": true
+    },
+    {
+      "name": "pppoe-outage-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-outage-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "Target odhcp6c obtains the delegated prefix",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "LAN client obtains a delegated SLAAC address and RA default route",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56",
+      "addresses": [
+        "2001:db8:4300:0:b063:c5ff:fee5:9827"
+      ],
+      "default_route": "default via fe80::5054:ff:fe12:3401 metric 1024 expires 1795sec hoplimit 64 pref medium"
+    },
+    {
+      "name": "IPv6 UDP round trip preserves the delegated LAN source",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56",
+      "source": "2001:db8:4300:0:b063:c5ff:fee5:9827"
+    },
+    {
+      "name": "1492-byte IPv6 packet crosses the routed WAN",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "pppoe-renumbered-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "pppoe-renumbered-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Provider capture contains the DHCPv6 Reply granting the redial prefix",
+      "passed": true,
+      "prefix": "2001:db8:4300::/56"
+    },
+    {
+      "name": "Provider capture sees both directions of the redial delegated client flow",
+      "passed": true,
+      "upstream_packets": 1,
+      "downstream_packets": 1,
+      "client": "2001:db8:4300:0:b063:c5ff:fee5:9827"
+    },
+    {
+      "name": "IPv6 preference restores custom LAN policy after repeated disable",
+      "passed": true
+    },
+    {
+      "name": "No guest panic or OOM during dual-stack PPPoE test",
+      "passed": true
+    }
+  ],
+  "capture_sha256": {
+    "ipv6-initial.pcap": "92005a5efd9f6b4dc56c135e69559b4393ccfae7649b453571b0f2ef7e9630db",
+    "ipv6-redial.pcap": "8b064498a51d2dc0a2743330c9969ce157875759a8d9d6f83adae9fa04df4a71",
+    "pppoe-discovery.pcap": "d055a4c0138bb608898df7a61d8862c9ceffd8745b90e519bcba01074e51ac88"
+  }
+}
