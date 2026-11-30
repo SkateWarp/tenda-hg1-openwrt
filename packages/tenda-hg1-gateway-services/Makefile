@@ -23,6 +23,7 @@ define Package/tenda-hg1-gateway-services
 endef
 
 define Package/tenda-hg1-iptv
+  VERSION:=$(PKG_VERSION)-r15
   SECTION:=net
   CATEGORY:=Network
   TITLE:=IPTV multicast and IGMP proxy
