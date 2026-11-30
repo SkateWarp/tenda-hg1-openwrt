@@ -178,7 +178,11 @@ function snapshot(data) {
         node('LAN', _('Ethernet'), eth.carrier === true ? (eth.speed ? eth.speed + ' Mbit/s' : _('Link detected')) : eth.carrier === false ? _('No link') : _('Link state unknown'), eth.carrier === true ? 'hg1-good' : '')
     ]);
     var policyText = policy.mode === st.mode ? _('Last applied mode: %s.').format(mode) : _('The selected mode has not been confirmed as applied.');
-    var acceleration = accelerationText(policy, st.acceleration_requested);
+    var acceleration = st.mode === 'half_bridge'
+        ? (st.half_bridge_download_requested
+            ? _('Software flow offload is requested for established IPv4 TCP downloads to the selected client.')
+            : _('Standard IP forwarding is selected for the half bridge.'))
+        : accelerationText(policy, st.acceleration_requested);
     if (acceleration) policyText += ' ' + acceleration;
     var rows = rules.map(function(rule, i) {
         var model = ruleModel(rule), upstream = rule.direction === 'upstream', disabled = rule.enabled === '0';

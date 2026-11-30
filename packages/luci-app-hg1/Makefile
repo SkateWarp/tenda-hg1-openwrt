@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-hg1
-PKG_RELEASE:=41
+PKG_RELEASE:=42
 PKG_LICENSE:=GPL-2.0-only
 include $(INCLUDE_DIR)/package.mk
 include $(TOPDIR)/package/utils/tenda-hg1-factory-reset/factory-settings.mk
@@ -12,7 +12,7 @@ define Package/luci-app-hg1
   SUBMENU:=3. Applications
   TITLE:=PON network and optical configuration
   DEPENDS:=+luci-proto-pppoe-half +luci-ledtrig-switch-panel +luci-base +luci-mod-network +luci-mod-system +luci-app-firewall +luci-proto-ppp +gpon-provision +tenda-hg1-port-policy +rpcd-mod-ucode
-  EXTRA_DEPENDS:=gpon-provision (>=1-r19), tenda-hg1-port-policy (>=24)
+  EXTRA_DEPENDS:=gpon-provision (>=1-r19), tenda-hg1-port-policy (>=27)
   PKGARCH:=all
 endef
 
@@ -60,7 +60,8 @@ define Package/luci-proto-pppoe-half
   SUBMENU:=6. Protocols
   TITLE:=PPPoE half bridge protocol form
   DEPENDS:=+luci-mod-network +luci-proto-ppp +tenda-hg1-port-policy
-  VERSION:=1
+  EXTRA_DEPENDS:=tenda-hg1-port-policy (>=27)
+  VERSION:=2
   PKGARCH:=all
 endef
 

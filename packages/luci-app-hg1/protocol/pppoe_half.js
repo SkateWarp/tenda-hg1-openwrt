@@ -57,6 +57,8 @@ return network.registerProtocol('pppoe_half', {
 			return /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/i.test(value) &&
 				value !== '00:00:00:00:00:00' || _('Enter a unicast MAC address.');
 		};
+		s.taboption('advanced', form.Flag, 'half_bridge_download_offload', _('Software flow offload for downloads'),
+			_('Use the Linux fast path for established IPv4 TCP downloads to this client. Uploads keep the Ethernet client MAC check.'));
 		preserveOnSwitch(s.children.slice(first), 'pppoe');
 	}
 });
