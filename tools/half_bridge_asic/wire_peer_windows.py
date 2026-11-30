@@ -77,8 +77,9 @@ class Wire:
                 raise OSError("Npcap nonblocking capture")
             if setmin(self.rx, 1) != 0:
                 raise OSError("Npcap setmintocopy")
-            expression = " or ".join(f"ether host {a.hex(':')}" for a in
-                                     (CPE_LAN, CPE_WAN, CUSTOMER, ACCESS_CONCENTRATOR, OTHER))
+            endpoints = " or ".join(f"ether host {a.hex(':')}" for a in
+                                      (CPE_LAN, CPE_WAN, CUSTOMER, ACCESS_CONCENTRATOR, OTHER))
+            expression = f"len <= 128 and ({endpoints})"
             filt = Program()
             if bpf(self.rx, C.byref(filt), expression.encode("ascii"), 1, 0xffffffff) != 0:
                 raise OSError("Npcap compile filter")

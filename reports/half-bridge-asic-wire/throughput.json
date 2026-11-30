@@ -1,0 +1,303 @@
+{
+  "build": {
+    "image_bytes": 1855949,
+    "image_sha256": "6de06160ab276bd597d47e032d3c7b2d3412f0cc7e655dd3c316f7238a5c5f31",
+    "image_crc32": "0c1cd4d2",
+    "config_sha256": "a21d0aa8057cd2546192223293cee6c99ecefcc5753b5f8b1a1306389c2469f5",
+    "read_only_nor": true,
+    "ram_load": "0x81000000",
+    "scope": "Lab only. Fixed IPv4 UDP fixture over the physical copper port. Results require a physical HG1."
+  },
+  "cases": {
+    "upload_before": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "download_before": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "upload": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 4,
+      "egress_exact_tagged": 4
+    },
+    "download": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 4,
+      "egress_exact_tagged": 4
+    },
+    "other_owner": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "other_session": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "upload_retired": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    },
+    "download_retired": {
+      "sent": 4,
+      "captured_on_transmit": 4,
+      "egress_frames": 0,
+      "egress_exact_tagged": 0
+    }
+  },
+  "owner_tests": {
+    "owner_bit_controls": {
+      "total": 47,
+      "egress": {},
+      "tx_confirmed": 47
+    },
+    "owner_ipv4_controls": {
+      "total": 31,
+      "egress": {},
+      "tx_confirmed": 31
+    },
+    "late_repeats": {
+      "total": 3,
+      "egress": {},
+      "tx_confirmed": 3
+    }
+  },
+  "owner_recheck_exact": 4,
+  "cpu_forwarding": false,
+  "capture_sha256": "a2e3cc45d44a6c43aca908fdde191bc02a6cab15d1e9775f18bcfa6e8556734f",
+  "protected_regions_equal_after_return": true,
+  "saved_wan_on_return": "none",
+  "states": {
+    "prepare": "half_asic setup=1 installed=0 out=0 in=0 udp=42000 guards=81\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 0\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "install": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000 guards=81\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 0\r\nhits_seen 0",
+    "after_packets": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000 guards=81\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 1\r\nhits_seen 1",
+    "after_rate": "half_asic setup=1 installed=1 out=1140 in=2392 udp=42000 guards=81\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=1 in_reserved=1\r\ninstalls 1\r\nremovals 0\r\nhits_now 1\r\nhits_seen 2",
+    "clear": "half_asic setup=1 installed=0 out=1140 in=2392 udp=42000 guards=81\r\nengine_enabled 1\r\ngpon_inhibited 0\r\nowners neigh=1 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 2",
+    "stop": "half_asic setup=0 installed=0 out=1140 in=2392 udp=42000 guards=0\r\nengine_enabled 0\r\ngpon_inhibited 1\r\nowners neigh=0 out_reserved=0 in_reserved=0\r\ninstalls 1\r\nremovals 1\r\nhits_now 1\r\nhits_seen 2"
+  },
+  "throughput": [
+    {
+      "direction": "up",
+      "target_mbps": 250,
+      "sent": 64036,
+      "received_unique": 64036,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 252,
+      "payload_size": 1464,
+      "elapsed_s": 2.999615,
+      "offered_mbps": 250.029,
+      "received_mbps": 250.029,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "up",
+      "target_mbps": 500,
+      "sent": 128073,
+      "received_unique": 128073,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 502,
+      "payload_size": 1464,
+      "elapsed_s": 2.999605,
+      "offered_mbps": 500.063,
+      "received_mbps": 500.063,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "up",
+      "target_mbps": 700,
+      "sent": 179303,
+      "received_unique": 179303,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 702,
+      "payload_size": 1464,
+      "elapsed_s": 3.000248,
+      "offered_mbps": 699.981,
+      "received_mbps": 699.941,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "up",
+      "target_mbps": 850,
+      "sent": 217725,
+      "received_unique": 217725,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 852,
+      "payload_size": 1464,
+      "elapsed_s": 3.404093,
+      "offered_mbps": 749.136,
+      "received_mbps": 749.097,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "up",
+      "target_mbps": 935,
+      "sent": 239497,
+      "received_unique": 239497,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 937,
+      "payload_size": 1464,
+      "elapsed_s": 3.738529,
+      "offered_mbps": 750.292,
+      "received_mbps": 750.292,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 250,
+      "sent": 64036,
+      "received_unique": 64036,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 252,
+      "payload_size": 1464,
+      "elapsed_s": 2.999053,
+      "offered_mbps": 250.084,
+      "received_mbps": 250.075,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 500,
+      "sent": 128073,
+      "received_unique": 128073,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 502,
+      "payload_size": 1464,
+      "elapsed_s": 2.99964,
+      "offered_mbps": 500.057,
+      "received_mbps": 500.057,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 700,
+      "sent": 179303,
+      "received_unique": 179303,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 702,
+      "payload_size": 1464,
+      "elapsed_s": 3.00024,
+      "offered_mbps": 699.943,
+      "received_mbps": 699.943,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 850,
+      "sent": 217725,
+      "received_unique": 217725,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 852,
+      "payload_size": 1464,
+      "elapsed_s": 3.351244,
+      "offered_mbps": 760.934,
+      "received_mbps": 760.91,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 935,
+      "sent": 239497,
+      "received_unique": 239497,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 937,
+      "payload_size": 1464,
+      "elapsed_s": 3.686213,
+      "offered_mbps": 760.945,
+      "received_mbps": 760.94,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "active",
+      "exit": 0
+    },
+    {
+      "direction": "up",
+      "target_mbps": 100,
+      "sent": 25614,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 0,
+      "payload_size": 1464,
+      "elapsed_s": 2.998931,
+      "offered_mbps": 100.033,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "retired",
+      "exit": 0
+    },
+    {
+      "direction": "down",
+      "target_mbps": 100,
+      "sent": 25614,
+      "received_unique": 0,
+      "duplicates": 0,
+      "invalid": 0,
+      "checked_udp_checksums": 0,
+      "payload_size": 1464,
+      "elapsed_s": 2.998528,
+      "offered_mbps": 100.046,
+      "received_mbps": 0.0,
+      "capture_drops": 0,
+      "reader_ok": true,
+      "entry": "retired",
+      "exit": 0
+    }
+  ],
+  "nominal_burst_seconds": 3,
+  "payload_bytes": 1464,
+  "highest_verified_received_mbps": {
+    "up": 750.292,
+    "down": 760.94
+  }
+}

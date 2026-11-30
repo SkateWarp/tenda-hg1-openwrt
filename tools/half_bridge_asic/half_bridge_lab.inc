@@ -24,9 +24,9 @@ static const u8 half_wan_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 2 };
 static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 
 /*
- * Each MAC rule traps one differing source bit. The IPv4 rule traps
- * a miss from an exact source range. Destination MAC, ingress port
- * and EtherType scope both guards to the test LAN.
+ * A ternary rule has conjunction across all its fields.  Each disjoint
+ * source bit rule below traps packets that differ from an approved address. The
+ * destination MAC, ingress port, and IPv4 EtherType scope every rule.
  */
 #include "luna_l2_access.h"
 
@@ -37,7 +37,7 @@ static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 #define HALF_GUARD_ACTION		BIT(4)
 #define HALF_GUARD_RULE		2
 #define HALF_GUARD_MAC_RULES	48
-#define HALF_GUARD_IP_RULES	1
+#define HALF_GUARD_IP_RULES	32
 #define HALF_GUARD_RULES		(HALF_GUARD_MAC_RULES + HALF_GUARD_IP_RULES + 1)
 #define HALF_GUARD_RULE_TABLE	2
 #define HALF_GUARD_ACT_TABLE	3
@@ -46,33 +46,10 @@ static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 #define HALF_GUARD_RULE_WORDS	5
 #define HALF_GUARD_ACT_WORDS	3
 #define HALF_GUARD_PORTS		GENMASK(15, 10)
-#define HALF_IP_RANGE		0x151ecu
-#define HALF_IP_RANGE_TYPE	GENMASK(2, 0)
-#define HALF_IP_RANGE_SIP	1
-#define HALF_IP_RANGE_FIELD	0x36
 
 static bool half_guard_claimed;
 static unsigned int half_guard_written;
 static u32 half_guard_template[4];
-static u32 half_guard_range[5];
-
-static int half_guard_set_range(struct rtl9602c_l34 *l)
-{
-	/* The register block is ordered from the type to the low bounds. */
-	u32 words[] = {
-		(half_guard_range[0] & ~HALF_IP_RANGE_TYPE) | HALF_IP_RANGE_SIP,
-		0, HALF_CLIENT_IP, 0, HALF_CLIENT_IP,
-	};
-	unsigned int i;
-
-	for (i = 1; i < ARRAY_SIZE(words); i++) {
-		l34_wr(l, HALF_IP_RANGE + i * 4, words[i]);
-		if (l34_rd(l, HALF_IP_RANGE + i * 4) != words[i])
-			return -EIO;
-	}
-	l34_wr(l, HALF_IP_RANGE, words[0]);
-	return l34_rd(l, HALF_IP_RANGE) == words[0] ? 0 : -EIO;
-}
 
 static int half_guard_remove(struct rtl9602c_l34 *l)
 {
@@ -103,9 +80,6 @@ static int half_guard_remove(struct rtl9602c_l34 *l)
 	}
 	for (i = 0; i < ARRAY_SIZE(half_guard_template); i++)
 		l34_wr(l, HALF_GUARD_TEMPLATE_REG + i * 4, half_guard_template[i]);
-	l34_wr(l, HALF_IP_RANGE, half_guard_range[0]);
-	for (i = 1; i < ARRAY_SIZE(half_guard_range); i++)
-		l34_wr(l, HALF_IP_RANGE + i * 4, half_guard_range[i]);
 	half_guard_claimed = false;
 	half_guard_written = 0;
 	return 0;
@@ -119,19 +93,21 @@ static void half_guard_rule(unsigned int different,
 	u32 care[HALF_GUARD_RULE_WORDS] = {};
 	unsigned int chunk;
 	bool ip = different >= HALF_GUARD_MAC_RULES;
-	unsigned int dmac_start = ip ? 32 : 64;
-	unsigned int ethertype = ip ? 80 : 112;
+	unsigned int dmac_start = ip ? 48 : 64;
+	unsigned int ethertype = ip ? 96 : 112;
 
 	value[0] = (ip ? HALF_GUARD_IPV4_TEMPLATE : HALF_GUARD_MAC_TEMPLATE) |
 		   (BIT(HALF_COPPER) << 10);
 	care[0] = 7 | HALF_GUARD_PORTS;
+	if (ip)
+		different -= HALF_GUARD_MAC_RULES;
+	l34_field_set(care, 16 + different, 1, 1);
 	if (ip) {
-		/* The first field contains range-hit bits 0 through 15. */
-		l34_field_set(care, 16, 1, 1);
+		l34_field_set(value, 16 + different, 1,
+			      !(HALF_CLIENT_IP & BIT(different)));
 	} else {
 		unsigned int byte = ETH_ALEN - 1 - different / 8;
 
-		l34_field_set(care, 16 + different, 1, 1);
 		l34_field_set(value, 16 + different, 1,
 			      !(half_client_mac[byte] & BIT(different % 8)));
 	}
@@ -156,8 +132,8 @@ static int half_guard_install(struct rtl9602c_l34 *l)
 	static const u32 selectors[] = {
 		4 | (5 << 7) | (6 << 14) | (1 << 21),
 		2 | (3 << 7) | (7 << 14),
-		HALF_IP_RANGE_FIELD | (1 << 7) | (2 << 14) | (3 << 21),
-		7,
+		0x10 | (0x11 << 7) | (1 << 14) | (2 << 21),
+		3 | (7 << 7),
 	};
 	u32 data[HALF_GUARD_RULE_WORDS], mask[HALF_GUARD_RULE_WORDS];
 	u32 action[HALF_GUARD_ACT_WORDS] = {};
@@ -169,16 +145,9 @@ static int half_guard_install(struct rtl9602c_l34 *l)
 	for (i = 0; i < HALF_GUARD_RULES; i++)
 		if (l34_rd(l, HALF_GUARD_ACTION_REG + 4 * (HALF_GUARD_RULE + i)))
 			return -EBUSY;
-	for (i = 0; i < ARRAY_SIZE(half_guard_range); i++)
-		half_guard_range[i] = l34_rd(l, HALF_IP_RANGE + i * 4);
-	if (half_guard_range[0] & HALF_IP_RANGE_TYPE)
-		return -EBUSY;
 	for (i = 0; i < ARRAY_SIZE(selectors); i++)
 		half_guard_template[i] = l34_rd(l, HALF_GUARD_TEMPLATE_REG + i * 4);
 	half_guard_claimed = true;
-	ret = half_guard_set_range(l);
-	if (ret)
-		return ret;
 	for (i = 0; i < ARRAY_SIZE(selectors); i++) {
 		l34_wr(l, HALF_GUARD_TEMPLATE_REG + i * 4, selectors[i]);
 		if (l34_rd(l, HALF_GUARD_TEMPLATE_REG + i * 4) != selectors[i])
@@ -188,11 +157,18 @@ static int half_guard_install(struct rtl9602c_l34 *l)
 	for (i = 0; i < HALF_GUARD_RULES; i++) {
 		u16 row = HALF_GUARD_RULE + i;
 
-		/* Bookend the MAC rows with the same range-miss rule. */
-		if (!i || i == HALF_GUARD_RULES - 1)
-			half_guard_rule(HALF_GUARD_MAC_RULES, data, mask);
-		else
+		/*
+		 * Exercise both address high bits near the start of the table.
+		 * Repeat the first MAC check in the final row to test whether
+		 * admission depends on the last row written.
+		 */
+		if (!i)
+			half_guard_rule(HALF_GUARD_MAC_RULES + HALF_GUARD_IP_RULES - 1,
+					data, mask);
+		else if (i < HALF_GUARD_RULES - 1)
 			half_guard_rule(i - 1, data, mask);
+		else
+			half_guard_rule(0, data, mask);
 		half_guard_written = i + 1;
 		ret = luna_tbl_write(l->sw, HALF_GUARD_ADDR_SHIFT, HALF_GUARD_ACT_TABLE,
 				     row, action, HALF_GUARD_ACT_WORDS);

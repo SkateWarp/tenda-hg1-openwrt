@@ -157,7 +157,21 @@ def fixture_state(conn):
     return conn.shell("/bin/busybox grep -E '^(half_asic|engine_enabled|gpon_inhibited|owners|installs|removals|hits_now|hits_seen)' /proc/flowdump")
 
 
-def exercise(conn, wire, proof):
+def measure_wire_rate(adapter, direction, rate, entry):
+    command = [str(HERE / "HalfBridgeWireRate.exe"), direction, str(rate), adapter, entry]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    sample = json.loads(result.stdout)
+    sample["entry"] = entry
+    sample["exit"] = result.returncode
+    if result.stderr:
+        sample["capture_error"] = result.stderr.strip()
+    print(f"{sample['direction']} {entry} {rate} Mbit/s target, "
+          f"{sample['received_unique']}/{sample['sent']} packets, "
+          f"{sample['received_mbps']:.1f} Mbit/s received", flush=True)
+    return sample
+
+
+def exercise(conn, wire, proof, rate_adapter=None):
     def switch(action):
         conn.shell(f"echo 'z wire {action}' > /proc/flowdump")
         proof["states"][action] = fixture_state(conn)
@@ -201,8 +215,17 @@ def exercise(conn, wire, proof):
         }
         proof["states"]["after_packets"] = fixture_state(conn)
         proof["owner_recheck"] = wire.case("upload")
+        if rate_adapter:
+            proof["throughput"] = []
+            for direction in ("up", "down"):
+                for rate in (250, 500, 700, 850, 935):
+                    proof["throughput"].append(measure_wire_rate(rate_adapter, direction, rate, "active"))
+            proof["states"]["after_rate"] = fixture_state(conn)
         switch("clear")
         replay("upload_retired", "download_retired")
+        if rate_adapter:
+            for direction in ("up", "down"):
+                proof["throughput"].append(measure_wire_rate(rate_adapter, direction, 100, "retired"))
     finally:
         switch("stop")
 
@@ -212,6 +235,7 @@ def main():
     parser.add_argument("--adapter-guid", required=True)
     parser.add_argument("--serial", default="COM8")
     parser.add_argument("--capture-check", action="store_true")
+    parser.add_argument("--throughput", action="store_true")
     args = parser.parse_args()
     wire = Wire(args.adapter_guid, HERE)
     if args.capture_check:
@@ -245,7 +269,7 @@ def main():
         phase = "lab"
         conn.line("")
         conn.receive([b"~ # ", b"# "], 12)
-        exercise(conn, wire, proof)
+        exercise(conn, wire, proof, args.adapter_guid if args.throughput else None)
         for label, case in proof["cases"].items():
             valid = sum(1 for f in case["egress"] if not f["check_errors"])
             print(f"{label}: {valid}/{case['transmitted']} exact egress frames", flush=True)
