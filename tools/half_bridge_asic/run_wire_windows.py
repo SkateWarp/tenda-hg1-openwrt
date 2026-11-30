@@ -177,7 +177,7 @@ def exercise(conn, wire, proof):
         switch("install")
         replay("upload", "download", "other_owner", "other_session")
         proof["owner_bit_controls"] = {}
-        for bit in range(48):
+        for bit in [47] + list(range(47)):
             if bit == 40:
                 continue  # the group bit would not be a valid unicast source
             different = bytearray(CUSTOMER)
@@ -185,13 +185,20 @@ def exercise(conn, wire, proof):
             sample = wire.case("other_owner", source_mac=bytes(different), count=1)
             proof["owner_bit_controls"][str(bit)] = sample
         proof["owner_ipv4_controls"] = {}
-        for bit in range(32):
+        for bit in [31] + list(range(31)):
             address = bytearray(CLIENT)
             address[3 - bit // 8] ^= 1 << (bit % 8)
             if address[0] >= 224:
                 continue
             sample = wire.case("other_owner", source_mac=CUSTOMER, source_ip=bytes(address), count=1)
             proof["owner_ipv4_controls"][str(bit)] = sample
+        mac_high = bytes([CUSTOMER[0] ^ 0x80]) + CUSTOMER[1:]
+        ip_high = bytes([CLIENT[0] ^ 0x80]) + CLIENT[1:]
+        proof["late_repeats"] = {
+            "mac_high": wire.case("other_owner", source_mac=mac_high),
+            "ipv4_high": wire.case("other_owner", source_mac=CUSTOMER, source_ip=ip_high),
+            "both_changed": wire.case("other_owner", source_mac=mac_high, source_ip=ip_high),
+        }
         proof["states"]["after_packets"] = fixture_state(conn)
         proof["owner_recheck"] = wire.case("upload")
         switch("clear")

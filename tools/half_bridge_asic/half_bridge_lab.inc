@@ -25,7 +25,7 @@ static const u8 half_ac_mac[ETH_ALEN] = { 2, 0x48, 0x47, 2, 0, 1 };
 
 /*
  * A ternary rule has conjunction across all its fields.  Each disjoint
- * source prefix below traps one class of non-owner MAC or IPv4 addresses. The
+ * source bit rule below traps packets that differ from an approved address. The
  * destination MAC, ingress port, and IPv4 EtherType scope every rule.
  */
 #include "luna_l2_access.h"
@@ -91,7 +91,7 @@ static void half_guard_rule(unsigned int different,
 {
 	u32 value[HALF_GUARD_RULE_WORDS] = {};
 	u32 care[HALF_GUARD_RULE_WORDS] = {};
-	unsigned int offset, chunk;
+	unsigned int chunk;
 	bool ip = different >= HALF_GUARD_MAC_RULES;
 	unsigned int dmac_start = ip ? 48 : 64;
 	unsigned int ethertype = ip ? 96 : 112;
@@ -101,17 +101,15 @@ static void half_guard_rule(unsigned int different,
 	care[0] = 7 | HALF_GUARD_PORTS;
 	if (ip)
 		different -= HALF_GUARD_MAC_RULES;
-	/* Start with the high MAC bit to keep its term independent. */
-	for (offset = 0; offset <= different; offset++) {
-		unsigned int bit = ip ? offset : (offset + 47) % HALF_GUARD_MAC_RULES;
-		unsigned int owner;
+	l34_field_set(care, 16 + different, 1, 1);
+	if (ip) {
+		l34_field_set(value, 16 + different, 1,
+			      !(HALF_CLIENT_IP & BIT(different)));
+	} else {
+		unsigned int byte = ETH_ALEN - 1 - different / 8;
 
-		if (ip)
-			owner = !!(HALF_CLIENT_IP & BIT(bit));
-		else
-			owner = !!(half_client_mac[ETH_ALEN - 1 - bit / 8] & BIT(bit % 8));
-		l34_field_set(care, 16 + bit, 1, 1);
-		l34_field_set(value, 16 + bit, 1, owner ^ (offset == different));
+		l34_field_set(value, 16 + different, 1,
+			      !(half_client_mac[byte] & BIT(different % 8)));
 	}
 	for (chunk = 0; chunk < 3; chunk++) {
 		unsigned int byte = 4 - 2 * chunk;
