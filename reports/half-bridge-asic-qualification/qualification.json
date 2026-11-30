@@ -1,0 +1,429 @@
+{
+  "result": "forwarding_unverified",
+  "platform": "physical Tenda HG1 RTL9602C",
+  "nor": {
+    "protected_partitions_checked": 6,
+    "unchanged_after_ram_trials": true,
+    "running_driver": "r21",
+    "optics": "O1/LOS"
+  },
+  "images": {
+    "virtual_mac": {
+      "build": {
+        "image_bytes": 1855783,
+        "image_sha256": "afc01485223e122e5289102b996900af0f173485eb48c89eec27650406e299f6",
+        "image_crc32": "4f9ac991",
+        "config_sha256": "a21d0aa8057cd2546192223293cee6c99ecefcc5753b5f8b1a1306389c2469f5",
+        "read_only_nor": true,
+        "ram_load": "0x81000000",
+        "scope": "Lab only. Synthetic IPv4 UDP using the virtual copper MAC. Results require a physical HG1."
+      },
+      "booted_verified_crc": true,
+      "wire_log_sha256": "da1b69fd78e3bcf96001ccc40a07bc06bf1b0fa0e4979e1fe521004d50f9759e",
+      "result": {
+        "probe_exit": 0,
+        "setup_and_retire_ok": true,
+        "identity_forwarding_observed_both_directions": false,
+        "unauthorized_source_identity_forwarding_observed": false,
+        "wrong_session_identity_forwarding_observed": false,
+        "scope": "Copper virtual MAC. Absence of output does not qualify GPON isolation or prove receipt of a negative input.",
+        "rows": {
+          "upload_before": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download_before": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "upload": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "other_owner": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "other_session": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "upload_retired": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download_retired": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          }
+        },
+        "direct_l34": {}
+      }
+    },
+    "direct_lookup": {
+      "build": {
+        "image_bytes": 1856726,
+        "image_sha256": "4a1fd6e1dbd405c31bf7a0402ce0c1e454bbc15351446213894fa359a827a9ec",
+        "image_crc32": "f44576a4",
+        "config_sha256": "a21d0aa8057cd2546192223293cee6c99ecefcc5753b5f8b1a1306389c2469f5",
+        "read_only_nor": true,
+        "ram_load": "0x81000000",
+        "scope": "Lab only. Synthetic IPv4 UDP using the virtual copper MAC. Results require a physical HG1."
+      },
+      "booted_verified_crc": true,
+      "wire_log_sha256": "aa7044de5154e56338a1d530db3755475aecb4eed51d2054580d741be1002355",
+      "result": {
+        "probe_exit": 0,
+        "setup_and_retire_ok": true,
+        "identity_forwarding_observed_both_directions": false,
+        "unauthorized_source_identity_forwarding_observed": false,
+        "wrong_session_identity_forwarding_observed": false,
+        "scope": "Copper virtual MAC. Absence of output does not qualify GPON isolation or prove receipt of a negative input.",
+        "rows": {
+          "upload_before": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download_before": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "upload": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "other_owner": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "other_session": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "upload_retired": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          },
+          "download_retired": {
+            "frame_bytes": -35,
+            "matching_identity_forward": false,
+            "frame_checks_failed": [],
+            "capture_valid": false,
+            "capture_control_before": "00001fe0",
+            "capture_control_after": "00001fe0",
+            "l34_rewrite_indicated": false,
+            "reason": 0,
+            "destination_mask": 0,
+            "egress_pppoe_action": 0
+          }
+        },
+        "direct_l34": {
+          "upload_before": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "download_before": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "upload": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "download": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "other_owner": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "other_session": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "upload_retired": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          },
+          "download_retired": {
+            "fresh_result": false,
+            "status": -5,
+            "control": "00000000",
+            "action_code": 0,
+            "reason_code": 0,
+            "l2_translated": false,
+            "l3l4_translated": false,
+            "ipv4_hex": "00000000",
+            "port": 0,
+            "pppoe_action": 0,
+            "pppoe_index": 0,
+            "netif": 0,
+            "egress_vlan": 0,
+            "raw_words_low_to_high": [
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000",
+              "00000000"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
