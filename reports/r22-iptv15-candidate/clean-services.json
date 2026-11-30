@@ -1,0 +1,214 @@
+{
+  "rootfs_sha256": "b93a89633da935a89f1b9eb189d29102c99733702e5260c4b84adb23be1f0448",
+  "kernel_sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef",
+  "mode": "--gateway-dhcp",
+  "isolated": true,
+  "substitute_malta_kernel": true,
+  "checks": [
+    {
+      "name": "Target firewall selects the LAN zone before the bridge exists",
+      "passed": true
+    },
+    {
+      "name": "Zone default preserves extra devices and is stable on repeated execution",
+      "passed": true
+    },
+    {
+      "name": "Target netifd and pppd establish PPPoE over VLAN 20",
+      "passed": true
+    },
+    {
+      "name": "Target dnsmasq supplies LAN DHCP address and gateway",
+      "passed": true,
+      "lease": "192.0.2.100 255.255.255.0 192.0.2.1"
+    },
+    {
+      "name": "LAN ICMP routes through the target WAN",
+      "passed": true
+    },
+    {
+      "name": "1492-byte IPv4 packet crosses the routed WAN",
+      "passed": true
+    },
+    {
+      "name": "UDP reply proves target NAT uses the WAN address",
+      "passed": true
+    },
+    {
+      "name": "TCP transfers 128 KiB each way through target NAT",
+      "passed": true
+    },
+    {
+      "name": "Target PPPoE reconnects after server loss with a new address",
+      "passed": true
+    },
+    {
+      "name": "New sessions use the new NAT address after reconnect",
+      "passed": true
+    },
+    {
+      "name": "PPPoE and the voice service route concurrent LAN traffic on separate VLANs",
+      "passed": true
+    },
+    {
+      "name": "Netifd starts the real proxy and binds the multicast ingress filter",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.76.54.31",
+      "upstream": "198.18.60.2"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.76.54.31"
+    },
+    {
+      "name": "Voice withdrawal keeps those destinations off the Internet uplink",
+      "passed": true
+    },
+    {
+      "name": "Taking the IPTV membership interface down removes its proxy and data redirect",
+      "passed": true
+    },
+    {
+      "name": "A new voice lease changes its source and gateway with PPPoE still up",
+      "passed": true
+    },
+    {
+      "name": "A new IPTV lease restores the proxy and multicast data redirect",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.255.54.31",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.255.54.31"
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.192.54.32",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.192.54.32"
+    },
+    {
+      "name": "direct-bridge-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "direct-bridge-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "PPPoE and routed voice still forward while the selected VLAN is bridged",
+      "passed": true
+    },
+    {
+      "name": "Upstream IGMP report appears on membership VLAN 60 and stays off data VLAN 70",
+      "passed": true,
+      "group": "239.255.54.33",
+      "upstream": "198.18.60.3"
+    },
+    {
+      "name": "Multicast from data VLAN 70 is routed to the subscribed untagged LAN client",
+      "passed": true,
+      "group": "239.255.54.33"
+    },
+    {
+      "name": "A routed Internet, voice, membership or multicast data VLAN cannot also bridge",
+      "passed": true
+    },
+    {
+      "name": "translated-bridge-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "translated-bridge-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "bridge-only-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "bridge-only-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 32,
+      "received": 32,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "Direct bridging works with Internet, voice and IPTV termination disabled",
+      "passed": true
+    },
+    {
+      "name": "bridge-removed-downstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 0,
+      "received": 0,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "bridge-removed-upstream preserves selected frame bytes and keeps the other VLANs local",
+      "passed": true,
+      "expected": 0,
+      "received": 0,
+      "missing": 0,
+      "modified": 0,
+      "missing_examples": [],
+      "unexpected_examples": []
+    },
+    {
+      "name": "No guest panic or OOM",
+      "passed": true
+    }
+  ]
+}
