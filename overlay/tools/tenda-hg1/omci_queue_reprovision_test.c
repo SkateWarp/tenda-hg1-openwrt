@@ -65,6 +65,9 @@ static int record_dispatch(struct omci_onu *o, const u8 *data, unsigned len,
     return n;
 }
 #define omci_onu_input_ex record_dispatch
+static bool luna_lease_read(void *out) { (void)out; return false; }
+static bool luna_lease_model_write(u8 type) { (void)type; return false; }
+static int luna_data_offload_quiesce(bool wait) { (void)wait; return 0; }
 #include "queue_functions.inc"
 #undef omci_onu_input_ex
 

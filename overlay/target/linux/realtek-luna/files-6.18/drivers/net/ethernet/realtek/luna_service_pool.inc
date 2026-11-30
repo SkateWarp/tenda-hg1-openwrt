@@ -105,7 +105,13 @@ static bool luna_data_queue_geometry_ok(void)
 
 static void luna_svc_unpublish(unsigned int i)
 {
+	struct luna_upstream_lease lease;
 	unsigned int k;
+
+	/* Revocation closes the use callback first. Teardown separately waits
+	 * for complete producer cleanup before freeing any physical resource. */
+	if (luna_lease_read(&lease) && lease.flow == luna_svc_flow(i))
+		luna_data_offload_quiesce(false);
 
 	luna_packet_withdraw_flow(luna_svc_flow(i));
 	luna_svc_ready[i] = false;
@@ -119,7 +125,8 @@ static void luna_svc_unpublish(unsigned int i)
 			WRITE_ONCE(luna_svc_vid_flow[k], BIT(31));
 }
 
-static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
+static unsigned int luna_svc_projection(const struct omci_vlan_service *svc, unsigned int n,
+					u32 *map)
 {
 	unsigned int i, k, m = 0;
 
@@ -130,11 +137,43 @@ static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n
 			if (luna_svc_owned[i] && luna_svc_ready[i] && a >= 0 &&
 			    luna_idle_owned[a] && luna_idle_ready[a] && svc[k].alloc_known &&
 			    luna_idle_alloc[a] == svc[k].alloc_id && luna_svc_gem[i] == svc[k].gem_port)
-				WRITE_ONCE(luna_svc_vid_flow[m++], (u32)svc[k].vid << 8 | luna_svc_flow(i));
+				map[m++] = (u32)svc[k].vid << 8 | luna_svc_flow(i);
 		}
+	return m;
+}
+
+static bool luna_lease_projection_matches(const struct luna_upstream_lease *s,
+					  const u32 *map, unsigned int entries)
+{
+	bool present = false;
+	unsigned int i;
+
+	for (i = 0; i < entries; i++) {
+		if (map[i] >> 8 != s->vid)
+			continue;
+		if ((map[i] & 0xff) != s->flow)
+			return false;
+		present = true;
+	}
+	/* Only auxiliary flows have entries in the software selector. */
+	return s->flow == GPON_DATA_FLOW ? !present : present;
+}
+
+static void luna_svc_publish(const struct omci_vlan_service *svc, unsigned int n)
+{
+	/* FSM-owned scratch; no 256-byte growth on the MIPS timer stack. */
+	static u32 projected[LUNA_SVC_VIDS];
+	struct luna_upstream_lease lease;
+	unsigned int k, entries = luna_svc_projection(svc, n, projected);
+
+	if (luna_lease_read(&lease) && !luna_lease_projection_matches(&lease, projected, entries) &&
+	    luna_data_offload_quiesce(false))
+		return;
+	for (k = 0; k < entries; k++)
+		WRITE_ONCE(luna_svc_vid_flow[k], projected[k]);
 	/* Grow from the front and shrink from the back. Zero marks the end;
 	 * an individually withdrawn mapping remains a nonzero hole. */
-	for (k = LUNA_SVC_VIDS; k > m; k--)
+	for (k = LUNA_SVC_VIDS; k > entries; k--)
 		WRITE_ONCE(luna_svc_vid_flow[k - 1], 0);
 }
 
@@ -430,7 +469,7 @@ static void luna_data_offload_reconcile(void)
 
 	if (!luna_omci.offload)
 		return;
-	if (luna_omci.offload_vid_hold)
+	if (luna_omci.offload_vid_hold || READ_ONCE(luna_lease_retiring))
 		goto close;
 	/* The software packet policy must also see accelerated traffic. The
 	 * current L34 rules do not encode its filters, mapper and tag treatments. */

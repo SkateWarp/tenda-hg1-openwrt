@@ -28,6 +28,16 @@ static ssize_t luna_mib_write(struct file *file, const char __user *buf,
 		ret = -EINVAL;
 		goto free;
 	}
+	mutex_lock(&bosa_lock);
+	spin_lock_bh(&luna_fsm_lock);
+	if (luna_lease_read(NULL)) {
+		ret = luna_data_offload_quiesce(false);
+		if (ret) {
+			spin_unlock_bh(&luna_fsm_lock);
+			mutex_unlock(&bosa_lock);
+			goto free;
+		}
+	}
 	spin_lock_irqsave(&luna_omci_lock, flags);
 	old = luna_mib_profile;
 	luna_mib_profile = profile;
@@ -36,6 +46,8 @@ static ssize_t luna_mib_write(struct file *file, const char __user *buf,
 		luna_omci.onu->mib_epoch = omci_mib_generation_next(luna_omci.onu->mib_epoch);
 	}
 	spin_unlock_irqrestore(&luna_omci_lock, flags);
+	spin_unlock_bh(&luna_fsm_lock);
+	mutex_unlock(&bosa_lock);
 	profile = old;
 free:
 	kvfree(profile);

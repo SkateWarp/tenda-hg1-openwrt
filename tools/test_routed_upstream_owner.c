@@ -18,11 +18,16 @@
 static struct { unsigned int tcont_group, tcont_queue_max, sch_qmap_bits, classify_sid_num, scratch_phys_qid; }
 	chip = { 4, 16, 16, 128, 127 }, *swc = &chip;
 static struct omci_onu onu;
-static struct {struct omci_onu *onu; struct omci_data_binding binding; bool offload_vid_hold, offload_retry;} luna_omci;
+struct lease_adapter {
+	int (*quiesce)(void *, bool);
+	int (*block_atomic)(void *);
+};
+static struct {void *cookie; const struct lease_adapter *offload; struct omci_onu *onu; struct omci_data_binding binding; bool offload_vid_hold, offload_retry;} luna_omci;
 static struct {
 	struct {bool installed, alloc_bound, rides_omcc; u16 alloc, gem;} armed;
 	bool alloc_dirty, queue_dirty, sid_dirty, stamp_dirty, gem_dirty;
 	int error;
+	struct { bool seen; } settle;
 	u8 tcont;
 } luna_data;
 static u8 luna_data_qid = 32, luna_svc_queue[LUNA_SVC_N], luna_svc_tcont[LUNA_SVC_N];

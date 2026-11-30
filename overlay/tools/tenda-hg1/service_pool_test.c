@@ -261,6 +261,11 @@ static int luna_data_offload_block(void) { return 0; }
 /* The ingress suite executes the real NIC callback against both RX rings. */
 static void luna_nic_retire_completed(u8 flow) { assert(flow < 128); }
 #include "luna_ds_crypto.inc"
+#include "luna_upstream_lease.h"
+static bool luna_lease_retiring;
+static bool luna_lease_read(struct luna_upstream_lease *s) { (void)s; return false; }
+static u64 luna_lease_revoke(void *cookie) { (void)cookie; return 0; }
+static void luna_lease_ack(void *cookie, u64 version) { (void)cookie; (void)version; }
 #include "luna_service_pool.inc"
 #include "luna_downstream_pool.inc"
 /* Sysfs staging uses the production ownership and retirement functions below.

@@ -1,0 +1,42 @@
+{
+  "base_source": "8997883f445d1348fd9da38ed86b124018a2bcbb",
+  "downstream_silicon_ordering_proven": false,
+  "existing_suites": {
+    "test_kernel_shutdown.py": 3,
+    "test_offload_retire.py": 5,
+    "test_omci_mib_device.py": 9,
+    "test_omci_packets.py": 1,
+    "test_omci_queue.py": 1,
+    "test_omci_services.py": 7,
+    "test_service_pool.py": 1
+  },
+  "host_lock_interleaving": "pthread mutex model under ASan and UBSan",
+  "kbuild_observation": "modpost reports missing MODULE_DESCRIPTION in luna_gpon.o",
+  "kernel": "6.18.63",
+  "mips": "big-endian 4Kc using the freestanding fixture and the MIPS OpenWrt compiler",
+  "omci_queue_assertions": 2341697,
+  "omci_queue_scenarios": 65609,
+  "outputs": {
+    "luna_gpon.ko": {
+      "bytes": 412696,
+      "sha256": "1b2c6a11279e18e2c7684d4b038b64bb481df5c5bfa43a445c0dc81c1ae79da9"
+    },
+    "rtl9602c_eth.o": {
+      "bytes": 170496,
+      "sha256": "bb9d424a67cbea98224bbb8e1a0d7d67e5d08e65d5d903f30dc0afec22e78209"
+    }
+  },
+  "physical_test": false,
+  "prepared_manifest_entries": 451,
+  "production_pon_nat_enabled": false,
+  "release": false,
+  "upstream": "17e9e8348e529798e09430a290796ec37ebb1290",
+  "upstream_owner_and_lease": {
+    "final-lease-mips": true,
+    "final-lease-native": true,
+    "final-owner-mips": true,
+    "final-owner-native": true,
+    "test_downstream_gem_keys.py": true,
+    "test_routed_upstream_route.py": true
+  }
+}

@@ -83,6 +83,19 @@ static int luna_svc_teardown(unsigned i)
     if(ds_error)return ds_error;
     luna_svc_owned[i]=luna_svc_downstream[i]=false;luna_ds_crypto.state[4+i]=LUNA_DS_UNUSED;return 0;
 }
+static int bosa_lock, luna_fsm_lock, retire_error;
+static bool leased;
+static void mutex_lock(int *l) { CHECK(l == &bosa_lock && !bosa_lock && !luna_fsm_lock); *l=1; }
+static void mutex_unlock(int *l) { CHECK(*l && !luna_fsm_lock); *l=0; }
+static void spin_lock_bh(int *l) { CHECK(bosa_lock && l == &luna_fsm_lock && !*l); *l=1; }
+static void spin_unlock_bh(int *l) { CHECK(*l && bosa_lock); *l=0; }
+static bool luna_lease_read(void *token) { (void)token; return leased; }
+static int luna_data_offload_quiesce(bool wait)
+{
+    CHECK(!wait && bosa_lock && luna_fsm_lock && !lock_depth);
+    if (!retire_error) leased=false;
+    return retire_error;
+}
 #include "luna_packet_policy.inc"
 
 static struct omci_vlan_service requested[64];
@@ -207,7 +220,13 @@ static void owner_cases(void)
 static void endpoint_cases(void)
 {
     struct kernel_param parameter={&hg1_packet_uni};
-    fresh(true);CHECK(!hg1_packet_uni_set("11",&parameter));
+    fresh(true);
+    leased=true; retire_error=-EAGAIN;
+    CHECK(hg1_packet_uni_set("11",&parameter)==-EAGAIN && hg1_packet_uni!=11);
+    retire_error=-EIO;
+    CHECK(hg1_packet_uni_set("11",&parameter)==-EIO && hg1_packet_uni!=11);
+    retire_error=0;
+    CHECK(!hg1_packet_uni_set("11",&parameter) && !leased);
     CHECK(!luna_packet_compile(requested,64) && luna_packet_error==-ENOENT);
     CHECK(!luna_packet_publish());CHECK(!hg1_packet_uni_set("329",&parameter));
     CHECK(luna_packet_compile(requested,64)==1);

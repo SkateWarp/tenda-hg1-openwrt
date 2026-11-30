@@ -122,6 +122,19 @@ static void o5loss_note(void) {}
 static void o5loss_arm(void) {}
 static void gpon_led_pon_set(u8 st) {}
 static void hg1_huawei_cancel_clock_locked(void) { CHECK(locks==1); }
+static bool lease_borrowed;
+static unsigned retire_calls;
+static int retire_result;
+static bool luna_lease_read(void *out) { (void)out; return lease_borrowed; }
+static bool luna_lease_model_write(u8 type) { return (type & 0x1f) == 8; }
+static int luna_data_offload_quiesce(bool wait)
+{
+    CHECK(!locks && !wait);
+    retire_calls++;
+    if (!retire_result)
+        lease_borrowed = false;
+    return retire_result;
+}
 #include "queue_functions.inc"
 #include "queue_fsm.inc"
 
@@ -131,7 +144,7 @@ static void reset(void)
     memset(&luna_omci,0,sizeof(luna_omci));
     luna_omci.onu=&onu; luna_omci.cookie=&onu; luna_activation_ready=true;
     work_calls=read_calls=monitors=0; pending_kind=kicks=snapshots=sends=turnarounds=0;
-    withdrawals=0;
+    withdrawals=0; lease_borrowed=false; retire_result=0; retire_calls=0;
     luna_hg1=true; luna_loss_held=false; gpon_fsm_state=GPON_O5_OPERATION;
     luna_marks.omci_ms=0;
     for (unsigned i=0;i<OMCI_LEN;i++) input[i]=(u8)(i^0xa5);
@@ -192,6 +205,24 @@ static void queue_cases(void)
     CHECK(!luna_omci.count && luna_omci.resets==1 && luna_omci.accepted==2);
     CHECK(monitors==2 && kicks==2 && snapshots==2 && sends==2); scenarios++;
 }
+#ifndef HG1_OMCI_QUEUE_BEFORE
+static void mutation_waits_for_retirement(void)
+{
+    reset(); input[2] = 0x48; expect(OMCI_LEN);
+    lease_borrowed=true; pending_kind=OMCI_ACCEPT_MUTATION;
+    CHECK(!luna_omci_enqueue(&onu,input,OMCI_LEN));
+    retire_result=-EAGAIN; luna_omci_poll();
+    CHECK(retire_calls==1 && luna_omci.count==1 && !luna_omci.head);
+    CHECK(!luna_omci.accepted && !monitors && !sends && !read_calls);
+    retire_result=-EIO; luna_omci_poll();
+    CHECK(retire_calls==2 && luna_omci.count==1 && !luna_omci.head);
+    CHECK(!luna_omci.accepted && !monitors && !sends && !read_calls);
+    retire_result=0; luna_omci_poll();
+    CHECK(retire_calls==3 && !luna_omci.count && luna_omci.head==1);
+    CHECK(luna_omci.accepted==1 && monitors==1 && sends==1);
+    scenarios++;
+}
+#endif
 static void loss_with_pending_requests(void)
 {
     reset();
@@ -248,6 +279,9 @@ static void result(unsigned n, const char *label)
 int main(void)
 {
     length_cases(); queue_cases(); rejection_cases(); loss_with_pending_requests();
+#ifndef HG1_OMCI_QUEUE_BEFORE
+    mutation_waits_for_retirement();
+#endif
     result(assertions,"OMCI queue assertions: ");
     result(scenarios,"OMCI queue scenarios: "); return 0;
 }

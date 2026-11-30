@@ -1,0 +1,75 @@
+--- a/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
++++ b/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c
+@@ -6885,7 +6885,14 @@
+ EXPORT_SYMBOL(luna_gpon_receive_ready);
+ 
++#include "luna_upstream_lease.h"
++#include "luna_upstream_lifetime.inc"
++
+ static int luna_data_offload_quiesce(bool wait)
+ {
++	u64 retiring = luna_lease_revoke(luna_omci.cookie);
+ 	int rc = luna_omci.offload ? luna_omci.offload->quiesce(luna_omci.cookie, wait) : 0;
++
++	if (!rc && retiring && luna_omci.offload)
++		luna_lease_ack(luna_omci.cookie, retiring);
+ 
+ 	if (!wait && rc)
+@@ -6896,4 +6903,5 @@
+ static int luna_data_offload_block(void)
+ {
++	luna_lease_revoke(luna_omci.cookie);
+ 	if (!luna_omci.offload)
+ 		return 0;
+@@ -7318,4 +7326,5 @@
+ 	spin_lock_irqsave(&luna_omci_lock, flags);
+ 	if (luna_omci.cookie == cookie) {
++		luna_lease_detach(cookie);
+ 		WRITE_ONCE(luna_data_admitted, false);
+ 		WRITE_ONCE(luna_receive_admitted, false);
+@@ -7363,4 +7372,6 @@
+ 		luna_omci_poll();
+ 		luna_data_reconcile();
++		if (READ_ONCE(luna_lease_retiring))
++			break;
+ 	}
+ 	spin_unlock(&luna_fsm_lock);
+@@ -7775,4 +7786,11 @@
+ 		}
+ 		frame = luna_omci.queue[luna_omci.head];
++		if (luna_lease_read(NULL) && luna_lease_model_write(frame.msg[2])) {
++			spin_unlock_irqrestore(&luna_omci_lock, flags);
++			if (luna_data_offload_quiesce(false))
++				break;
++			/* head is unchanged; reacquire the model lock normally. */
++			continue;
++		}
+ 		rx_ns = luna_omci.rx_ns[luna_omci.head];
+ 		luna_omci.head = (luna_omci.head + 1) % LUNA_OMCI_QUEUE_LEN;
+@@ -8058,5 +8076,5 @@
+ 	struct omci_identity next;
+ 	unsigned long flags;
+-	bool changed;
++	bool changed, borrowed;
+ 	int ret = 0;
+ 
+@@ -8077,6 +8095,11 @@
+ 	changed = memcmp(previous->wan_vlan, next.wan_vlan, sizeof(next.wan_vlan));
+ 	spin_unlock_irqrestore(&luna_omci_lock, flags);
+-	if (changed && luna_omci.onu && READ_ONCE(luna_activation_ready)) {
+-		ret = luna_data_offload_block();
++	borrowed = luna_lease_read(NULL);
++	if (changed && (borrowed || (luna_omci.onu && READ_ONCE(luna_activation_ready)))) {
++		/* A leased WAN identity cannot change until the previous NIC
++		 * producers have acknowledged retirement. A lookup inhibit alone
++		 * is sufficient only for the historical, unborrowed path. */
++		ret = borrowed ? luna_data_offload_quiesce(false) :
++					     luna_data_offload_block();
+ 		if (ret == -EAGAIN) {
+ 			/* Some adapters must also retire multicast LUT entries.
+@@ -8720,4 +8743,5 @@
+ 
+ #include "luna_upstream_owner.inc"
++#include "luna_upstream_borrow.inc"
+ #include "luna_upstream_query.inc"
+ #include "luna_service_policy.inc"

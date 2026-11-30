@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser(description="Exercise the prepared HG1 owner an
 parser.add_argument("tree", type=pathlib.Path)
 parser.add_argument("--cc", default="cc")
 parser.add_argument("--qemu")
+parser.add_argument("--lease", action="store_true")
 args = parser.parse_args()
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 core = args.tree / "target/linux/gpon-common/files-6.18/drivers/net/gpon"
@@ -21,6 +22,12 @@ helpers = {
     eth / "luna_service_pool.inc": ["static int luna_alloc_slot(", "static bool luna_queue_geometry(",
                                    "static bool luna_svc_geometry_ok(", "static bool luna_data_queue_geometry_ok("],
 }
+if args.lease:
+    glue = {eth / "luna_gpon.c": ["static int luna_data_offload_quiesce(bool wait)",
+                                 "static int luna_data_offload_block(void)\n{", "static int hg1_wan_vlan_set("],
+            eth / "luna_service_pool.inc": ["static unsigned int luna_svc_projection(",
+                                            "static bool luna_lease_projection_matches(",
+                                            "static void luna_svc_publish("]}
 with tempfile.TemporaryDirectory() as tmp:
     tmp = pathlib.Path(tmp)
     (tmp / "linux").mkdir()
@@ -38,6 +45,15 @@ typedef int8_t s8; typedef int16_t s16; typedef int32_t s32; typedef int64_t s64
             start = source.index(signature)
             code.append(source[start:source.index("\n}\n", start) + 3])
     (tmp / "readers.inc").write_text("\n".join(code))
+    if args.lease:
+        code = []
+        for file, signatures in glue.items():
+            source = file.read_text()
+            for signature in signatures:
+                start = source.index(signature)
+                code.append(source[start:source.index("\n}\n", start) + 3])
+        (tmp / "lease_glue.inc").write_text("\n".join(code))
+    fixture = pathlib.Path(__file__).with_name("test_upstream_lease.c") if args.lease else pathlib.Path(__file__).with_suffix(".c")
     flags = []
     runtime = []
     if args.qemu:
@@ -46,8 +62,8 @@ typedef int8_t s8; typedef int16_t s16; typedef int32_t s32; typedef int64_t s64
                  "-mips32", "-msoft-float", "-mfix-rlx", "-mno-branch-likely", "-fno-schedule-insns2"]
         runtime = [str(args.tree / "tools/tenda-hg1/mips_test_runtime.c"), "-lgcc"]
     else:
-        flags = ["-no-pie", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+        flags = ["-pthread", "-no-pie", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
     binary = tmp / "test"
     subprocess.run([args.cc, "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", *flags, "-I", str(tmp),
-                    "-I", str(core), "-I", str(eth), str(pathlib.Path(__file__).with_suffix(".c")), *runtime, "-o", str(binary)], check=True)
+                    "-I", str(core), "-I", str(eth), str(fixture), *runtime, "-o", str(binary)], check=True)
     subprocess.run(([args.qemu, "-cpu", "4Kc"] if args.qemu else []) + [str(binary)], check=True)

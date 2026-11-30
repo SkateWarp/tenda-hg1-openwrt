@@ -23,6 +23,7 @@ static unsigned spin_depth, table_depth, tc_depth;
 static unsigned lookup_depth;
 #endif
 typedef uint32_t u32;
+typedef uint64_t u64;
 typedef uint8_t u8;
 typedef uint16_t u16;
 #define BIT(n) (1u << (n))
@@ -299,6 +300,8 @@ static int l34_tbl_write(struct rtl9602c_l34 *l, enum l34_tbl tbl, u16 idx,
     } \
     fail_reset ? -ETIMEDOUT : ((condition) ? 0 : -ETIMEDOUT); \
 })
+/* No service classifier is reserved by this legacy NIC lifecycle fixture. */
+static int l34_cf_wan_release(struct rtl9602c_l34 *l) { (void)l; return 0; }
 #include "offload_engine.inc"
 
 static int rtl9602c_ipmc_quiesce(struct rtl9602c_eth *e)
@@ -528,6 +531,10 @@ static int luna_data_retire_stage(const char **phase, const char **wait)
     luna_data.queue_dirty = false;
     return 0;
 }
+/* The leased case runs the same quiesce code in test_upstream_lease.c. */
+static bool luna_lease_read(void *out) { (void)out; return false; }
+static u64 luna_lease_revoke(void *cookie) { (void)cookie; return 0; }
+static void luna_lease_ack(void *cookie, u64 version) { (void)cookie; assert(!version); }
 #include "offload_reset.inc"
 #include "wan_vid_param.inc"
 

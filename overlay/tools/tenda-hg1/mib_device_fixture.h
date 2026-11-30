@@ -127,6 +127,16 @@ static void misc_deregister(struct miscdevice *d) { assert(d->mode==0600); }
 static struct { struct omci_onu *onu; } luna_omci;
 static u32 luna_mib_incarnation = 1;
 static struct gpon_mib_profile *luna_mib_profile;
+#ifdef __mips__
+static struct mutex bosa_lock, luna_fsm_lock;
+#else
+static struct mutex bosa_lock = { PTHREAD_MUTEX_INITIALIZER };
+static struct mutex luna_fsm_lock = { PTHREAD_MUTEX_INITIALIZER };
+#endif
+#define spin_lock_bh(lock) mutex_lock(lock)
+#define spin_unlock_bh(lock) mutex_unlock(lock)
+static bool luna_lease_read(void *out) { (void)out; return false; }
+static int luna_data_offload_quiesce(bool wait) { (void)wait; return 0; }
 #include "luna_omci_mib.inc"
 
 static struct omci_onu fixture_onu;

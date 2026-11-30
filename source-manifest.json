@@ -1520,11 +1520,11 @@
       "sha256": "29024cf5883e060957cdfd00ae5f67215c2d61b15249aa264e82287464dfb9c7"
     },
     {
-      "bytes": 477317,
+      "bytes": 478250,
       "mode": 420,
-      "patch": "patches/060-upstream-service-owner.patch",
+      "patch": "patches/070-upstream-lease-retirement.patch",
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
-      "sha256": "93ec8383a53522c1a6ec68a094e741868bf23b1faffbb58c1a79c8f324de6df2"
+      "sha256": "1d7bd3d622f5b7cf961c5959011e89c8c2237826a4644c962c4300f6a36ba7f7"
     },
     {
       "bytes": 188,
@@ -1625,17 +1625,17 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_dump.inc"
     },
     {
-      "bytes": 3748,
+      "bytes": 4034,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc",
-      "sha256": "816e73951b95d01abd055151aa5ea9b1d8cd98ae4f9dc65b782844f893a7e0e1",
+      "sha256": "02736d4aa52d366d89636798284568381808a37ba8556dbbb3473a578167e81a",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_omci_mib.inc"
     },
     {
-      "bytes": 14149,
+      "bytes": 14421,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc",
-      "sha256": "75c0ae630d494d96e40888910a02e1e6cf8176e25ff488bd1fb3d2bdbef264f9",
+      "sha256": "c0060708f4c3aa3a229fab7132ffbd7e3881a57b9adfc08801565abf63c6888c",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_packet_policy.inc"
     },
     {
@@ -1667,10 +1667,10 @@
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_policy.inc"
     },
     {
-      "bytes": 21165,
+      "bytes": 22462,
       "mode": 420,
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc",
-      "sha256": "cfd56e4b03732decc182d2d9f173460b65745c70db2c3c4d1eed0cdc00063c18",
+      "sha256": "f4fd7c11c8411ffd4a89ae1f38398ef43b3b46d75099278ded997abbef532257",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_service_pool.inc"
     },
     {
@@ -1686,6 +1686,27 @@
       "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc",
       "sha256": "22a7123cfdef28bb06888ec6a50228cc06aa46745f26153f448fffec4517f8f6",
       "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_switch_led.inc"
+    },
+    {
+      "bytes": 1718,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_borrow.inc",
+      "sha256": "e5133ca73194b74e442283a60caf8ddc956906774da25ed232fd816e7c13cbc8",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_borrow.inc"
+    },
+    {
+      "bytes": 1074,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_lease.h",
+      "sha256": "470782de724631a45a3eb1d79d47d99077757f8caf3eb111e7a8f24ba57e321d",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_lease.h"
+    },
+    {
+      "bytes": 4017,
+      "mode": 420,
+      "path": "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_lifetime.inc",
+      "sha256": "45b9b6d30d4edc6e4f834d8d9a0c992ad06d5dc64d5e51ad1f4d884ca489972c",
+      "source": "overlay/target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_upstream_lifetime.inc"
     },
     {
       "bytes": 2465,
@@ -2283,10 +2304,10 @@
       "source": "overlay/tools/tenda-hg1/mib_abi_test.c"
     },
     {
-      "bytes": 7392,
+      "bytes": 7831,
       "mode": 420,
       "path": "tools/tenda-hg1/mib_device_fixture.h",
-      "sha256": "87f8dbd2aba39012a6155922f24c365e4662213b31a1ad341c257294e8f30a1b",
+      "sha256": "605cdca6d3057d2ba85c523d1c3becaee03cd253f4a17dd1637ecc8834560be5",
       "source": "overlay/tools/tenda-hg1/mib_device_fixture.h"
     },
     {
@@ -2360,10 +2381,10 @@
       "source": "overlay/tools/tenda-hg1/nor_test.c"
     },
     {
-      "bytes": 49686,
+      "bytes": 50167,
       "mode": 420,
       "path": "tools/tenda-hg1/offload_retire_test.c",
-      "sha256": "e74a65fe655798f8c430ee2527b0dc78187a1e8772b3b718c21ed8a1f572422a",
+      "sha256": "76a154738b6440559aea571dfbb31a9253d7c52807e29d01f128061a8d9cf00a",
       "source": "overlay/tools/tenda-hg1/offload_retire_test.c"
     },
     {
@@ -2402,17 +2423,17 @@
       "source": "overlay/tools/tenda-hg1/omci_packet_test.c"
     },
     {
-      "bytes": 10506,
+      "bytes": 10722,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_queue_reprovision_test.c",
-      "sha256": "561d46251cd356e7f920b569b3d886ba4c928df5cbf7c8d0ebc0af732df291c8",
+      "sha256": "db29948a6bf7637782262896c22f2c62398540d74845ef6ea8fb29d8b3bd4a8c",
       "source": "overlay/tools/tenda-hg1/omci_queue_reprovision_test.c"
     },
     {
-      "bytes": 11138,
+      "bytes": 12485,
       "mode": 420,
       "path": "tools/tenda-hg1/omci_queue_test.c",
-      "sha256": "53ab54bb89f7dbcc48224836dc4fd9dc62da284dc47f04e07ea4f7003838537a",
+      "sha256": "68a5980a1c419010211f028fe505c611a8181597c3f2b97bafe126a54df0bec3",
       "source": "overlay/tools/tenda-hg1/omci_queue_test.c"
     },
     {
@@ -2458,10 +2479,10 @@
       "source": "overlay/tools/tenda-hg1/package_image.py"
     },
     {
-      "bytes": 39267,
+      "bytes": 40170,
       "mode": 420,
       "path": "tools/tenda-hg1/packet_adapter_test.c",
-      "sha256": "cae0cd0cbcc3578c435d8accedef6b6b217d0fe10831aab732784e96f5a8ffa2",
+      "sha256": "95c603215dc519c08ac77d4750b1b06621a0bc9067f9c01ab0aea2eabab02ff9",
       "source": "overlay/tools/tenda-hg1/packet_adapter_test.c"
     },
     {
@@ -2710,10 +2731,10 @@
       "source": "overlay/tools/tenda-hg1/rx_ingress_test.c"
     },
     {
-      "bytes": 65777,
+      "bytes": 66087,
       "mode": 420,
       "path": "tools/tenda-hg1/service_pool_test.c",
-      "sha256": "4bcb97a6d583d74ad5a159188274d4ef34bfb791e8e367be3d28d7c0d2596419",
+      "sha256": "b5c3a025fdd170982578c4b879b4ddb40948c21b46170ca14f82e7fd2cffcb0c",
       "source": "overlay/tools/tenda-hg1/service_pool_test.c"
     },
     {
@@ -3274,6 +3295,14 @@
         "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_omci_me.h",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c",
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/rtl9602c_l34.c"
+      ]
+    },
+    {
+      "bytes": 2635,
+      "path": "patches/070-upstream-lease-retirement.patch",
+      "sha256": "f86c02979ddf0bb0d765f6a2aa2dd988d9a99e5923dd9304afcd21d26172e327",
+      "targets": [
+        "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c"
       ]
     }
   ],

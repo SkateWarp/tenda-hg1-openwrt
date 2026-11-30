@@ -71,13 +71,23 @@ static int hg1_packet_uni_set(const char *value, const struct kernel_param *kp)
 	if (selected != 0 && selected != 11 && selected != 329 &&
 	    selected != LUNA_PACKET_BOTH_UNIS)
 		return -EINVAL;
+	mutex_lock(&bosa_lock);
+	spin_lock_bh(&luna_fsm_lock);
+	if (selected != READ_ONCE(*(unsigned short *)kp->arg) && luna_lease_read(NULL)) {
+		rc = luna_data_offload_quiesce(false);
+		if (rc)
+			goto out;
+	}
 	spin_lock_irqsave(&luna_packet_lock, flags);
 	if (*(unsigned short *)kp->arg != selected) {
 		omci_runtime_withdraw(&luna_packet_runtime);
 		WRITE_ONCE(*(unsigned short *)kp->arg, selected);
 	}
 	spin_unlock_irqrestore(&luna_packet_lock, flags);
-	return 0;
+out:
+	spin_unlock_bh(&luna_fsm_lock);
+	mutex_unlock(&bosa_lock);
+	return rc;
 }
 static const struct kernel_param_ops hg1_packet_uni_ops = {
 	.set = hg1_packet_uni_set,
