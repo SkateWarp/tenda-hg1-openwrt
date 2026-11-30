@@ -1,0 +1,115 @@
+{
+  "checks": [
+    "The signed APK starts the managed proxy as nobody with a scoped voice rule",
+    "The installed proxy registers across the LAN and configured voice VLAN",
+    "The call offer and answer advertise the correct interfaces and relay ports",
+    "The provider receives the in-dialog ACK from the proxy",
+    "RTP crosses the configured voice VLAN in both directions",
+    "RTP from an unconfigured voice-side address is blocked",
+    "The LAN client receives the provider response to BYE on the same dialog",
+    "The registrar verified a challenged REGISTER through the proxy using SHA-256 Digest and qop=auth",
+    "Reloading the service withdraws and restores the proxy with the selected mode",
+    "Removing the SIP APK withdraws the proxy and keeps its profile and LuCI"
+  ],
+  "rootfs": {
+    "bytes": 4040254,
+    "sha256": "b93a89633da935a89f1b9eb189d29102c99733702e5260c4b84adb23be1f0448"
+  },
+  "kernel": {
+    "bytes": 7631924,
+    "sha256": "3bdc46f5812cf52cbca395549b61202ad89cc60b28dbd7dee67ae9b459170eef"
+  },
+  "packages": {
+    "tenda-hg1-gateway-services-2026.03.07~3abb601a-r14.apk": {
+      "sha256": "bd32fee974342ee7508feaf8c1edff910aa9e7605af4fb87bc93d0154ba061fb",
+      "bytes": 4795
+    },
+    "tenda-hg1-sip-proxy-2025.07.24~0bb5dd4a-r5.apk": {
+      "sha256": "2850e8f844a7a628380f124dc121affd82627e7a5af3429d6081e04a2588acb8",
+      "bytes": 2610
+    },
+    "libpthread-1.2.5-r5.apk": {
+      "sha256": "696f357248c0c55e9238439d1fcc7deb51e2d291b1375fb5d250239ae6e1e857",
+      "bytes": 773
+    }
+  },
+  "live_siproxd_sha256": "651625535f7f435c28afb952165cd04e5781c3ae55c66b1f5dfff029418109b8",
+  "media": {
+    "lan_to_provider": {
+      "rtp_packets": 24,
+      "unique_packets": 24,
+      "pcmu_payload_bytes": 3840,
+      "received_rtp_sha256": "369c68de8bb68cf918342b263adc117dfb89dd30e7ceec3d325cea0c04828e0f"
+    },
+    "provider_to_lan": {
+      "rtp_packets": 24,
+      "unique_packets": 24,
+      "pcmu_payload_bytes": 3840,
+      "received_rtp_sha256": "20a42b1c2982bbb79906828c8cf0a858b4df758ed56f06bc96a71739f7739488"
+    }
+  },
+  "digest": {
+    "statuses": [
+      401,
+      200
+    ],
+    "cseq": [
+      1,
+      2
+    ],
+    "algorithm": "SHA-256",
+    "qop": "auth",
+    "same_call_id": true,
+    "registrar_validated_digest": true
+  },
+  "capture_summary": {
+    "test-lan": {
+      "tags": [],
+      "transactions": [
+        [
+          1,
+          "REGISTER"
+        ],
+        [
+          1,
+          "401"
+        ],
+        [
+          2,
+          "REGISTER"
+        ],
+        [
+          2,
+          "200"
+        ]
+      ],
+      "pcap_sha256": "da86a12fd78e93638fa860e71629847f714849cc4896163a0891f9dc4d82d4fc"
+    },
+    "test-voice": {
+      "tags": [
+        40
+      ],
+      "transactions": [
+        [
+          1,
+          "REGISTER"
+        ],
+        [
+          1,
+          "401"
+        ],
+        [
+          2,
+          "REGISTER"
+        ],
+        [
+          2,
+          "200"
+        ]
+      ],
+      "pcap_sha256": "c57a67eb16572eba4781ff0a27b81abc69579aca73696f6ce3669aa843ced9cf"
+    }
+  },
+  "vm_ram_mib": 32,
+  "physical_device_tested": false
+}

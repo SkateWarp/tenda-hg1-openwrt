@@ -293,6 +293,9 @@ def lab(args):
         packet_tests(report)
         if args.capture:
             report['packet_capture'] = summarize(args.output, report)
+        if args.register_digest:
+            from sip_register_challenge import challenge_tests
+            challenge_tests(report)
         vm.run('uci set hg1_services.voice.sip_mode=route && /etc/init.d/hg1-sip-proxy reload')
         vm.run(settled('! pidof siproxd', attempts=20), timeout=100)
         vm.run('uci revert hg1_services && /etc/init.d/hg1-sip-proxy reload')
@@ -325,6 +328,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('kernel', 'rootfs', 'feed', 'output'):
         parser.add_argument('--' + key, required=True, type=Path)
+    parser.add_argument('--register-digest', action='store_true',
+                        help='Exercise a fresh registrar challenge and authenticated retry')
     parser.add_argument('--capture', action='store_true',
                         help='Capture the call on both private TAPs and verify it against the endpoint hashes')
     parser.add_argument('--isolated', help=argparse.SUPPRESS)
