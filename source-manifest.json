@@ -1072,11 +1072,11 @@
       "sha256": "e82b571e993f1efdc2c24c38fba3ed4a4d3eeb2a754e1b93214cbb9c2ec753a4"
     },
     {
-      "bytes": 12026,
+      "bytes": 12511,
       "mode": 420,
-      "patch": "patches/030-gpon-and-network-drivers.patch",
+      "patch": "patches/080-routed-ipv4-admission.patch",
       "path": "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c",
-      "sha256": "53a6c8ca660c3f295948d8d5aac1befb4727b851fad83956255852b918312323"
+      "sha256": "6d23e3a6c4de3e8c0c64cce6ba0f58827f9283de291aac5e64f5aebbb9c9763e"
     },
     {
       "bytes": 3730,
@@ -2262,10 +2262,10 @@
       "source": "overlay/tools/tenda-hg1/l34_client_neighbour_test.c"
     },
     {
-      "bytes": 13342,
+      "bytes": 15394,
       "mode": 420,
       "path": "tools/tenda-hg1/l34_pppoe_test.c",
-      "sha256": "813057550fc1a3e8632f570b095815b5dc990ab0bfd093605569aa49b046f5a4",
+      "sha256": "2428db823743258f1a01afd1d22ec2600d475af7e409ae8430e6615f8b884727",
       "source": "overlay/tools/tenda-hg1/l34_pppoe_test.c"
     },
     {
@@ -3303,6 +3303,14 @@
       "sha256": "f86c02979ddf0bb0d765f6a2aa2dd988d9a99e5923dd9304afcd21d26172e327",
       "targets": [
         "target/linux/realtek-luna/files-6.18/drivers/net/ethernet/realtek/luna_gpon.c"
+      ]
+    },
+    {
+      "bytes": 964,
+      "path": "patches/080-routed-ipv4-admission.patch",
+      "sha256": "935466abcff8030b43748c0dc6128c60a186ea361e27c0e03c919b8416188308",
+      "targets": [
+        "target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c"
       ]
     }
   ],

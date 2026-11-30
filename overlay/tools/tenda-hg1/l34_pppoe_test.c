@@ -23,6 +23,7 @@ typedef u32 __be32;
 #define AF_UNSPEC 0
 #define AF_INET 2
 #define NUD_VALID 0x80
+enum { RTN_UNICAST=1, RTN_LOCAL=2, RTN_BROADCAST=3, RTN_MULTICAST=5 };
 #define __force
 #define READ_ONCE(x) (x)
 #define IS_ERR(x) ((x) == NULL)
@@ -61,9 +62,10 @@ struct net_device {
 };
 struct neighbour { unsigned int nud_state; u8 mac[ETH_ALEN]; };
 struct flowi4 { __be32 daddr; };
+struct dst_entry { struct net_device *dev; void *lwtstate; unsigned int forward_mtu; };
 struct rtable {
-    struct { struct net_device *dev; } dst;
-    unsigned int rt_gw_family;
+    struct dst_entry dst;
+    unsigned int rt_type, rt_gw_family;
     __be32 gateway;
 };
 enum { DEV_PATH_ETHERNET, DEV_PATH_VLAN, DEV_PATH_PPPOE, DEV_PATH_OTHER };
@@ -131,6 +133,11 @@ static struct rtable *ip_route_output_key(struct net_device *net, struct flowi4 
     refs++;
     return &route;
 }
+static inline unsigned int ip_dst_mtu_maybe_forward(const struct dst_entry *dst, bool forwarded)
+{
+    assert(dst == &route.dst && forwarded && rcu_depth && refs);
+    return dst->forward_mtu ? dst->forward_mtu : dst->dev->mtu;
+}
 static void ip_rt_put(struct rtable *rt) { assert(rt == &route && refs-- == 1); }
 static __be32 rt_nexthop(struct rtable *rt, __be32 dst)
 {
@@ -181,7 +188,7 @@ static void fixture(bool tagged)
     wan.running = vlan.running = lan.running = bridge.running = true;
     ppp.ifindex = 5;
     ppp.in = &wan_in;
-    route = (struct rtable) { .dst.dev = &ppp, .rt_gw_family = AF_UNSPEC };
+    route = (struct rtable) { .dst.dev = &ppp, .rt_type = RTN_UNICAST, .rt_gw_family = AF_UNSPEC };
     path = (struct net_device_path_stack) { .num_paths = tagged ? 3 : 2 };
     path.path[0] = (struct net_device_path) {
         .type = DEV_PATH_PPPOE, .dev = &ppp, .encap = { .id = 0xa1b2, .proto = htons(ETH_P_PPP_SES) },
@@ -327,13 +334,54 @@ static void ctag_routes(void)
     assert(gpon_edge_read_ctag(&lan, &wan, 0xcb007108, &lan, ac, 0, 0, &edge, &why) == -EOPNOTSUPP);
 }
 
+static void route_treatments(void)
+{
+    for (unsigned int pppoe = 0; pppoe <= 1; pppoe++) {
+        struct gpon_edge edge;
+        unsigned int sid = pppoe ? 0xa1b2 : 0;
+        struct net_device *redirect = pppoe ? &wan : &vlan;
+
+        fixture(true);
+        if (!pppoe) {
+            route.dst.dev = &vlan;
+            vlan.in = &wan_in;
+            neighbour.nud_state = NUD_VALID;
+            ether_addr_copy(neighbour.mac, ac);
+        }
+        for (unsigned int test = 0; test < 8; test++) {
+            bool plain = test < 2;
+            unsigned int path_before = path_reads, arp_before = neighbour_reads;
+            route.rt_type = RTN_UNICAST;
+            route.dst.lwtstate = NULL;
+            route.dst.forward_mtu = 0;
+            switch (test) {
+            case 1: route.dst.forward_mtu = route.dst.dev->mtu; break;
+            case 2: route.rt_type = RTN_LOCAL; break;
+            case 3: route.rt_type = RTN_BROADCAST; break;
+            case 4: route.rt_type = RTN_MULTICAST; break;
+            case 5: route.dst.lwtstate = &route; break;
+            case 6: route.dst.forward_mtu = 1280; break;
+            case 7: route.dst.forward_mtu = route.dst.dev->mtu + 1; break;
+            }
+            int rc = gpon_edge_read_ctag(&lan, &wan, 0xcb007108, redirect, ac,
+                                         sid, pppoe ? 20 : 0, &edge, &why);
+            assert(rc == (plain ? 0 : -EOPNOTSUPP));
+            if (!plain) {
+                assert(path_reads == path_before && neighbour_reads == arp_before);
+                assert(!refs && !rcu_depth);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     accepted_paths();
     refused_paths();
     ethernet_route();
     ctag_routes();
+    route_treatments();
     assert(!refs && !rcu_depth);
-    puts("PASS: live PPPoE edge, VLAN and source MAC, IPCP peer, redial, IPoE next hop, 802.1Q/802.1ad/QinQ/priority admission");
+    puts("PASS: live PPPoE edge, VLAN and source MAC, IPCP peer, redial, IPoE next hop, 802.1Q/802.1ad/QinQ/priority and route treatment admission");
     return 0;
 }

@@ -1,0 +1,27 @@
+--- a/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
++++ b/target/linux/gpon-common/files-6.18/drivers/net/gpon/gpon_edge.c
+@@ -13,4 +13,5 @@
+ #include <linux/rcupdate.h>
+ #include <net/arp.h>
++#include <net/ip.h>
+ #include <net/neighbour.h>
+ #include <net/route.h>
+@@ -215,4 +216,18 @@
+ 	e->wan_ifindex = wan_l3->ifindex;
+ 	e->wan_mtu = READ_ONCE(wan_l3->mtu);
++	if (ctag_only) {
++		if (rt->rt_type != RTN_UNICAST || rt->dst.lwtstate) {
++			*why = "the WAN route requires software forwarding";
++			ret = -EOPNOTSUPP;
++			goto out_put;
++		}
++		/* L34 carries a single MTU on its WAN interface. Linux may
++		 * use a different forwarding MTU for this destination. */
++		if (ip_dst_mtu_maybe_forward(&rt->dst, true) != e->wan_mtu) {
++			*why = "the WAN route uses a different forwarding MTU";
++			ret = -EOPNOTSUPP;
++			goto out_put;
++		}
++	}
+ 	if (pppoe_sid) {
+ 		if (odev != wan || !gpon_edge_pppoe(wan_l3, wan, pppoe_sid, dmac, e, ctag_only)) {

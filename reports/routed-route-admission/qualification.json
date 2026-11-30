@@ -1,0 +1,91 @@
+{
+  "base_source": "d151d8999112c1876a82e09de561af9aff6ee4b0",
+  "dynamic_route_invalidation_verified": false,
+  "hardware_pon_nat_enabled": false,
+  "kbuild": {
+    "gpon_edge.o": {
+      "bytes": 9380,
+      "sha256": "0401a2d5ab616398af23851673bbb8964cac0a935e9158f7c28de103ca5f45b2"
+    },
+    "rtl9602c_eth.o": {
+      "bytes": 170496,
+      "sha256": "bb9d424a67cbea98224bbb8e1a0d7d67e5d08e65d5d903f30dc0afec22e78209"
+    }
+  },
+  "linux_forwarding": {
+    "packets": [
+      {
+        "destination": "198.51.100.3",
+        "fragmentation_needed_mtu": null,
+        "ip_length": 1400,
+        "reply": true
+      },
+      {
+        "destination": "198.51.100.2",
+        "fragmentation_needed_mtu": 1280,
+        "ip_length": 1400,
+        "reply": false
+      },
+      {
+        "destination": "198.51.100.2",
+        "fragmentation_needed_mtu": null,
+        "ip_length": 1280,
+        "reply": true
+      }
+    ],
+    "release": "6.18.58.1-microsoft-standard-WSL2",
+    "routes": {
+      "198.51.100.2": {
+        "cache": [],
+        "dev": "wan0",
+        "dst": "198.51.100.2",
+        "flags": [],
+        "from": "192.0.2.2",
+        "iif": "lan0",
+        "metrics": [
+          {
+            "mtu": 1280
+          }
+        ]
+      },
+      "198.51.100.3": {
+        "cache": [],
+        "dev": "wan0",
+        "dst": "198.51.100.3",
+        "flags": [],
+        "from": "192.0.2.2",
+        "iif": "lan0"
+      }
+    },
+    "wan_mtu": 1500
+  },
+  "native_sanitized_and_big_endian_mips_suites": 5,
+  "physical_access": false,
+  "strict_route_cases": {
+    "after": {
+      "declined": 12,
+      "passed": 4
+    },
+    "before": {
+      "declined": 0,
+      "passed": 16
+    },
+    "controls": [
+      "ordinary route",
+      "explicit forwarding MTU equals device MTU"
+    ],
+    "declined": [
+      "local route",
+      "broadcast route",
+      "multicast route",
+      "lightweight tunnel",
+      "forwarding MTU below device MTU",
+      "forwarding MTU above device MTU"
+    ],
+    "transports": [
+      "IPv4 PPPoE C-tag",
+      "IPv4 IPoE C-tag"
+    ]
+  },
+  "target_kernel": "6.18.63"
+}
