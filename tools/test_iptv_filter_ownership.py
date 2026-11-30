@@ -150,6 +150,61 @@ esac
         self.assertEqual(len(self.writes()), 3)
         self.assertIn('ingress pref 26100', self.writes()[0])
 
+    def test_bridge_incarnation_changes_while_adding_redirect(self):
+        bridge = self.device.parent / 'br-hg1-iptv'
+        (bridge / 'bridge').mkdir(parents=True)
+        (bridge / 'bridge/stp_state').write_text('0\n')
+        self.receipt.write_text('gpon0.70 7 v2\n')
+        ingress_drop = self.drop
+        ingress_drop['options']['actions'][0]['cookie'] = '4950545602'
+        egress_drop = json.loads(json.dumps(ingress_drop))
+        egress_drop['options']['actions'][0]['cookie'] = '4950545601'
+        self.redirect['options']['actions'][0].update(to_dev='*', cookie='4950545603', bind=1)
+        # The tc stub changes the bridge identity within the exclusive add. Mutate
+        # the apparent live filter as well, so a nonzero exit cannot masquerade as cleanup.
+        tc = self.root / 'tc'
+        original = tc.read_text()
+        tc.write_text(original.replace('case "$*" in', '''case "$*" in
+    "filter del dev gpon0.70 ingress pref 26100 "*) cp guards.json ingress.json; exit $? ;;
+    "filter add dev gpon0.70 ingress pref 26100 "*)
+        cp raced.json ingress.json || exit 1
+        echo 19 > sys/br-hg1-iptv/ifindex
+        if [ -e source-replaced ]; then echo 8 > sys/gpon0.70/ifindex; fi
+        if [ -e share-after ]; then cp share-after shared; fi
+        exit 0 ;;
+'''))
+        (self.root / 'guards.json').write_text(json.dumps([ingress_drop]))
+        for case in ('owned', 'detached', 'foreign', 'source-replaced', 'shared-block', 'multi-bind'):
+            with self.subTest(case=case):
+                for name in ('source-replaced', 'share-after', 'shared'):
+                    path = self.root / name
+                    if path.exists():
+                        path.unlink()
+                (bridge / 'ifindex').write_text('18\n')
+                (self.device / 'ifindex').write_text('7\n')
+                self.tables([ingress_drop, self.redirect], [egress_drop])
+                live = json.loads(json.dumps(self.redirect))
+                action = live['options']['actions'][0]
+                action['to_dev'] = '*' if case == 'detached' else 'br-hg1-iptv'
+                if case == 'foreign':
+                    action['cookie'] = '112233'
+                if case == 'multi-bind':
+                    action['bind'] = 2
+                if case == 'source-replaced':
+                    (self.root / 'source-replaced').touch()
+                if case == 'shared-block':
+                    (self.root / 'share-after').write_text(json.dumps([
+                        dict(kind='clsact', handle='ffff:', parent='ffff:fff1', ingress_block=93)]))
+                (self.root / 'raced.json').write_text(json.dumps([ingress_drop, live]))
+                result = self.invoke('apply', 'gpon0.70')
+                self.assertNotEqual(result.returncode, 0)
+                should_remove = case in ('owned', 'detached')
+                remaining = json.loads((self.root / 'ingress.json').read_text())
+                self.assertEqual(remaining, [ingress_drop] if should_remove else [ingress_drop, live])
+                self.assertEqual(json.loads((self.root / 'egress.json').read_text()), [egress_drop])
+                self.assertEqual(len(self.writes()), 3 if should_remove else 2)
+                self.assertTrue(self.receipt.is_file())
+
     def test_new_receipt_does_not_claim_an_untagged_filter_and_stop_leaves_it_intact(self):
         self.tables([self.drop], [self.drop])
         self.receipt.write_text('gpon0.70 7 v2\n')

@@ -59,7 +59,7 @@ function has_clsact(dev) {
     return false;
 }
 
-function filter_state(rule, rows, claim, legacy) {
+function filter_state(rule, rows, claim, legacy, single_redirect) {
     let found = false, detached = false;
     for (let row in rows) {
         if (row.chain != 0 || row.pref != rule.pref) continue;
@@ -86,6 +86,7 @@ function filter_state(rule, rows, claim, legacy) {
                 o.keys.dst_ip != '224.0.0.0/4' || a.kind != 'mirred' ||
                 a.mirred_action != 'redirect' || a.direction != 'ingress' ||
                 a.control_action?.type != 'stolen') return 'foreign';
+            if (single_redirect && (a.bind != 1 || a.to_blockid != null)) return 'foreign';
             if (a.to_dev != control) {
                 // Unregistering the target leaves the bound action and its
                 // private cookie in the data device, with a wildcard target.
@@ -196,8 +197,17 @@ for (let i = 0; i < length(rules); i++) {
     // Exclusive add cannot displace another writer. Keep installed guards if
     // a later operation fails; a subsequent apply can complete the same set.
     tc('filter add ' + spec(dev, rule) + action + ' cookie ' + rule.cookie);
-    if (target && (bridge_index() != target || index_of(dev) != index))
+    if (target && (bridge_index() != target || index_of(dev) != index)) {
+        // The exclusive add may have resolved a replacement bridge by name.
+        // Keep the guards and the receipt so the next apply can retry.
+        if (index_of(dev) == index && has_clsact(dev)) {
+            let rows = tc('filter show dev ' + dev + ' ingress', true);
+            let state = filter_state(rule, rows, true, false, true);
+            if ((state == 'owned' || state == 'detached') && index_of(dev) == index)
+                tc('filter del ' + spec(dev, rule));
+        }
         fail('Multicast bridge changed during reattachment');
+    }
 }
 
 
