@@ -1,0 +1,52 @@
+{
+  "installed_base": {
+    "release": "r22/policy26 Ethernet SquashFS",
+    "rootfs_sha256": "43426ec467c55180d1f61700f453529524e37ae867fa9c8605b9cbf8ef73651c",
+    "kernel_sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f",
+    "modeled_ram_mib": 32
+  },
+  "source": "f327324f5a5d429e18387bf1d5b972f9fa646644",
+  "openwrt_native_build": true,
+  "native_apk_dependency_rejection_on_policy26": true,
+  "archives": {
+    "luci-app-hg1-42.apk": {
+      "bytes": 25758,
+      "sha256": "dea5f2537de53109e66aa80cd6f61839cb5c79cbb315c77134e26d663eb17b03"
+    },
+    "luci-proto-pppoe-half-2.apk": {
+      "bytes": 1918,
+      "sha256": "e08ca3cad1e478dd4c83af8bfe50c7e240b4a339eeff1f8e5226eb4f1a98f0e2"
+    }
+  },
+  "browser": {
+    "host": "Windows Chrome",
+    "loaded_protocol": "identical to the extracted signed protocol APK module; staged separately on the test guest",
+    "javascript_errors": [],
+    "opt_in_initially_clear": true,
+    "router_protocol_hides_control": true,
+    "readbacks": {
+      "enabled": {
+        "protocol": "pppoe_half",
+        "offload_value": "1",
+        "selected_test_client_retained": true,
+        "pending_uci_changes": 0
+      },
+      "regular": {
+        "protocol": "pppoe",
+        "offload_value": "1",
+        "selected_test_client_retained": true,
+        "pending_uci_changes": 0
+      },
+      "disabled": {
+        "protocol": "pppoe_half",
+        "offload_value": null,
+        "selected_test_client_retained": true,
+        "pending_uci_changes": 0
+      }
+    }
+  },
+  "host_regressions": {
+    "rpc": 27,
+    "diagram": 5
+  }
+}

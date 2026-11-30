@@ -1,0 +1,7 @@
+# Half-bridge download offload in Interfaces
+
+The WAN editor offers **Software flow offload for downloads** under **Advanced Settings** when the protocol is **PPPoE half bridge**. It requests accelerated forwarding for established IPv4 TCP downloads to the selected Ethernet client. The choice starts off and is independent of the router's firewall offload setting. The GPON overview reports the saved request. Runtime activation depends on the current PPP session and firewall configuration.
+
+Windows Chrome exercised the standard LuCI WAN editor against the r22 Ethernet image in a 32 MiB MIPS guest. Enabling the option and applying the change stored the request and preserved the client MAC. Switching to regular PPPoE hid the option and preserved the preference. Switching back and clearing it removed the request. Each step included an independent UCI read after Save & Apply. The last visit to the editor showed the option cleared. The browser recorded zero JavaScript errors.
+
+The OpenWrt package Makefile produced the standalone protocol package and the optional GPON dashboard package. Each archive passed the signed r22 package-key check. The package manager rejected the new protocol on the sealed image with policy 26, as intended. For the browser portion of this test the guest loaded the exact protocol module separately. This run covers configuration and packaging. The forwarding and release installation tests use their own environments. [Build hashes and test readbacks](qualification.json)
