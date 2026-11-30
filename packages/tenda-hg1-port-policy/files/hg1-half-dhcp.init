@@ -11,3 +11,7 @@ start_service() {
     procd_set_param respawn 3600 1 4
     procd_close_instance
 }
+
+service_triggers() {
+    procd_add_raw_trigger "hg1.half-download.reload" 0 /usr/sbin/hg1-half-bridge sync-download
+}

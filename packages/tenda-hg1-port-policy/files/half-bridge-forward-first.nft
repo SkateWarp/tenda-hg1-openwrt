@@ -1,0 +1,10 @@
+# firewall4 removes previous forwarding rules and rebuilds its standard
+# flowtable on reload. Retire the session's previous private cache too.
+include "/var/run/hg1-half-bridge/download-retire*.nft"
+
+# insert prepends, so add each terminal drop first. Both directions must
+# reach a final verdict before fw4's generic flow enrollment statement.
+insert rule inet fw4 forward iifname "br-lan" oifname "pppoe-wan" counter drop
+insert rule inet fw4 forward iifname "br-lan" oifname "pppoe-wan" jump hg1_half_bridge
+insert rule inet fw4 forward iifname "pppoe-wan" oifname "br-lan" counter drop
+insert rule inet fw4 forward iifname "pppoe-wan" oifname "br-lan" jump hg1_half_bridge

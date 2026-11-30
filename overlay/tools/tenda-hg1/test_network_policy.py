@@ -500,6 +500,30 @@ class PolicyTransaction(unittest.TestCase):
         self.assertFalse(any(event.startswith('network:') for event in self.state['events']))
         self.assert_restored()
 
+    def test_half_download_is_a_wan_opt_in_and_never_enables_generic_flow_offload(self):
+        self.state['uci'].update({'hg1.main.mode': 'router', 'network.wan.proto': 'pppoe_half',
+                                  'network.wan.half_bridge_mac': '02:00:00:00:00:12',
+                                  'hg1.main.acceleration': 'software',
+                                  'firewall.hg1_half_forward.chain': 'forward'})
+        for setting, enabled in [(None, False), ('0', False), ('1', True), ('true', True)]:
+            with self.subTest(setting=setting):
+                if setting is not None:
+                    self.state['uci']['network.wan.half_bridge_download_offload'] = setting
+                plan = self.run_policy('plan')
+                self.assertEqual(plan.returncode, 0, plan.stderr)
+                self.assertIn('set firewall.@defaults[0].flow_offloading=0', plan.stdout)
+                self.assertIn('set firewall.hg1_half_forward.position=ruleset-post', plan.stdout)
+                self.assertIn('delete firewall.hg1_half_forward.chain', plan.stdout)
+                self.assertEqual('set firewall.hg1_half_download_reload=include' in plan.stdout, enabled)
+        self.state['uci']['network.wan.half_bridge_download_offload'] = 'invalid'
+        self.assertNotEqual(self.run_policy('plan').returncode, 0)
+        self.state['uci'].update({'network.wan.proto': 'pppoe',
+                                  'firewall.hg1_half_download_reload': 'include'})
+        plan = self.run_policy('plan')
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertIn('delete firewall.hg1_half_download_reload', plan.stdout)
+        self.assertIn('set firewall.@defaults[0].flow_offloading=1', plan.stdout)
+
     def test_half_bridge_retains_router_settings_across_datapath_modes(self):
         self.state['uci'].update({'hg1.main.mode':'half_bridge','hg1.main.half_bridge_mac':'2A:AB:01:02:03:04',
                                   'hg1.main.ipv6':'auto','dhcp.lan.ra':'relay','dhcp.lan.dhcpv6':'hybrid',

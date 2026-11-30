@@ -161,7 +161,7 @@ wan_flag() {
     case "$value" in 0|1) printf '%s\n' "$value" ;; *) fail 'invalid WAN startup setting' ;; esac
 }
 half_bridge_firewall() {
-    local part section position
+    local part section position path
     for part in chain forward srcnat dstnat; do
         section=hg1_half_bridge
         position=table-pre
@@ -169,14 +169,25 @@ half_bridge_firewall() {
             section=hg1_half_$part
             position=chain-pre
         fi
+        path=/usr/share/hg1/half-bridge-$part.nft
+        if [ "$part" = forward ]; then
+            position=ruleset-post
+            path=/usr/share/hg1/half-bridge-forward-first.nft
+        fi
         if [ "$mode" = half_bridge ]; then
             cat <<EOF
 set firewall.$section=include
 set firewall.$section.type=nftables
-set firewall.$section.path=/usr/share/hg1/half-bridge-$part.nft
+set firewall.$section.path=$path
 set firewall.$section.position=$position
 EOF
-            [ "$part" = chain ] || printf 'set firewall.%s.chain=%s\n' "$section" "$part"
+            if [ "$part" = forward ]; then
+                if uci -q get firewall.hg1_half_forward.chain >/dev/null; then
+                    printf '%s\n' 'delete firewall.hg1_half_forward.chain'
+                fi
+            elif [ "$part" != chain ]; then
+                printf 'set firewall.%s.chain=%s\n' "$section" "$part"
+            fi
         elif uci -q get "firewall.$section" >/dev/null; then
             printf 'delete firewall.%s\n' "$section"
         fi
@@ -195,6 +206,18 @@ plan() {
         printf '%s\n' 'delete hg1.main.applied_half_bridge_mac'
     fi
     half_bridge_firewall
+    if [ "$mode" = half_bridge ] && hg1_half_download_requested; then
+        cat <<'EOF'
+set firewall.hg1_half_download_reload=include
+set firewall.hg1_half_download_reload.type=script
+set firewall.hg1_half_download_reload.path=/usr/share/hg1/half-download-reload.sh
+EOF
+    else
+        [ "$?" != 2 ] || fail 'invalid half-bridge download offload setting'
+        if uci -q get firewall.hg1_half_download_reload >/dev/null; then
+            printf '%s\n' 'delete firewall.hg1_half_download_reload'
+        fi
+    fi
     if [ "$sw" = 1 ] && [ "$(uci -q get network.wan.proto)" = pppoe ]; then
         cat <<'EOF'
 set firewall.hg1_pppoe_flowtable=include

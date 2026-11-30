@@ -146,15 +146,110 @@ wait_dhcp() {
     done
 }
 
+download_objects() (
+    local id
+    IFS= read -r id < "$run/download-id" || exit 1
+    case "$id" in *[!a-zA-Z0-9]*|'') exit 1 ;; esac
+    [ "${#id}" = 6 ] || exit 1
+    nft -a list flowtable inet fw4 "hg1_half_dl_$id" &&
+        nft -a list chain inet fw4 "hg1_half_admit_$id"
+)
+
+download_installed() {
+    [ -s "$run/download-installed" ] &&
+        download_objects 2>/dev/null | cmp -s - "$run/download-installed"
+}
+
+forget_download() {
+    rm -f "$run/download-owned" "$run/download-installed" "$run/download-retire.nft" "$run/download-id"
+}
+
+# Use names unique to this installation. fw4 can delete and recreate its table
+# on restart; numerical handles from the previous table can then be recycled.
+retire_download() {
+    [ -e "$run/download-owned" ] || return 0
+    local tables
+    tables=$(nft list tables) || return 1
+    if printf '%s\n' "$tables" | grep -Fxq 'table inet fw4'; then
+        nft -f "$run/download-retire.nft" || return 1
+    fi
+    forget_download
+}
+
+download_allowed() {
+    hg1_half_download_requested && [ "$(hg1_network_mode)" = half_bridge ] &&
+        [ "$(client_mac network.wan.half_bridge_mac)" = "$mac" ] &&
+        [ "$(uci -q get firewall.hg1_half_forward.path)" = /usr/share/hg1/half-bridge-forward-first.nft ] &&
+        [ "$(uci -q get firewall.@defaults[0].flow_offloading)" = 0 ] &&
+        [ "$(uci -q get firewall.@defaults[0].flow_offloading_hw)" = 0 ] &&
+        [ "$(hg1-vlan count)" = 0 ] &&
+        ! nft list flowtable inet fw4 ft >/dev/null 2>&1
+}
+
+# Only installed active ownership may add new bindings. The earlier fw4
+# filter must accept the upload before this later chain can enroll it. Every
+# LAN packet continues to traverse that filter even after enrollment.
+reconcile_download() {
+    local receipt ip gateway owner wi li mtu dns objects token id flow admit
+    if ! download_allowed; then retire_download; return; fi
+    receipt=$(cat "$run/session" 2>/dev/null) || { retire_download; return; }
+    if [ "$(snapshot)" != "$receipt" ] || ! dhcp_running; then retire_download; return; fi
+    read -r ip gateway owner wi li mtu dns < "$run/session" || return 1
+    if [ ! -s "$run/active.nft" ] || ! owned_neighbor "$ip" "$owner" ||
+       [ -z "$(owned_route "$ip")" ] || [ -n "$(local_route "$ip")" ]; then
+        retire_download; return
+    fi
+    if [ "$(cat "$run/download-owned" 2>/dev/null)" = "$receipt" ] && download_installed; then return 0; fi
+    retire_download || return 1
+    token=$(mktemp "$run/.download.XXXXXX") || return 0
+    id=${token##*.}
+    rm -f "$token"
+    flow=hg1_half_dl_$id
+    admit=hg1_half_admit_$id
+    # Leave foreign objects alone. Exclusive creation also covers a race
+    # with another writer between this check and the nft transaction.
+    objects=$(nft -t list table inet fw4) || return 0
+    if printf '%s\n' "$objects" | grep -Eq "^[[:space:]]*(chain $admit|flowtable $flow)[[:space:]]"; then return 0; fi
+    printf '%s\n' "destroy chain inet fw4 $admit" "destroy flowtable inet fw4 $flow" > "$run/retire.new" || return 1
+    if ! nft -c -f "$run/retire.new" >/dev/null 2>&1; then
+        rm -f "$run/retire.new"
+        return 0
+    fi
+    mv -f "$run/retire.new" "$run/download-retire.nft" &&
+        printf '%s\n' "$id" > "$run/download-id" &&
+        printf '%s\n' "$receipt" > "$run/download-owned" || return 1
+    if ! nft -f - <<EOF
+create flowtable inet fw4 $flow { hook ingress priority filter; devices = { "$wan" }; }
+create chain inet fw4 $admit { type filter hook forward priority 10; policy accept; }
+add rule inet fw4 $admit meta iif $li meta oif $wi ether saddr $owner ip saddr $ip ip protocol tcp ct direction original ct state established flow add @$flow
+EOF
+    then
+        # The failed batch installed no rule or hook; ordinary routing stays active.
+        forget_download
+        logger -t hg1-half-bridge 'Download flow offload unavailable; continuing ordinary forwarding'
+        return 0
+    fi
+    if download_objects > "$run/installed.new" && mv -f "$run/installed.new" "$run/download-installed"; then
+        return 0
+    fi
+    retire_download
+}
+
+sync_download() (
+    flock -x 7 || exit 1
+    reconcile_download
+) 7>/var/run/fw4.lock
+
 # Keep the live chain and its firewall4 reload include in step. The ordinary
 # firewall4 loader holds this lock while reading the include and applying it.
 forwarding() (
     flock -x 7 || exit 1
     if [ "$1" = clear ]; then
-        rm -f "$run/active.nft"
+        retire_download || exit 1
         if nft list chain inet fw4 hg1_half_bridge >/dev/null 2>&1; then
-            nft flush chain inet fw4 hg1_half_bridge
+            nft flush chain inet fw4 hg1_half_bridge || exit 1
         fi
+        rm -f "$run/active.nft"
     else
         {
             printf '%s\n' 'flush chain inet fw4 hg1_half_bridge'
@@ -168,7 +263,7 @@ forwarding() (
 
 withdraw() {
     local ip gateway owner wi li mtu dns failed=0
-    forwarding clear || failed=1
+    forwarding clear || return 1
     if [ -f "$run/dnsmasq.conf" ]; then
         /etc/init.d/hg1-half-dhcp stop 8>&- 9>&-
         wait_dhcp stop || failed=1
@@ -245,6 +340,13 @@ EOF
 
 action=${1:-status}
 case "$action" in
+    offload-status)
+        requested=false; enabled=false
+        hg1_half_download_requested && requested=true
+        [ -e "$run/download-owned" ] && download_installed && enabled=true
+        printf '{"requested":%s,"enabled":%s}\n' "$requested" "$enabled"
+        exit 0
+        ;;
     status) cat "$run/status.json" 2>/dev/null || printf '%s\n' '{"state":"inactive"}'; exit 0 ;;
     validate)
         case "$(uci -q get network.wan.proto)" in
@@ -255,11 +357,11 @@ case "$action" in
         client_mac "$mac" || fail 'a unicast Ethernet client MAC is required'
         exit 0
         ;;
-    sync|stop) ;;
-    *) fail 'use status, validate, sync or stop' ;;
+    sync|sync-download|stop) ;;
+    *) fail 'use status, offload-status, validate, sync or stop' ;;
 esac
 
-if [ "$action" = sync ]; then
+if [ "$action" = sync ] || [ "$action" = sync-download ]; then
     mkdir -p /var/lock
     exec 8>/var/lock/hg1-network.lock
     flock -s -n 8 || exit 0
@@ -268,6 +370,14 @@ umask 077
 mkdir -p "$run"
 exec 9>"$run/lock"
 flock -x 9 || fail 'cannot lock half bridge state'
+
+# A delayed fw4 event may arrive after the session has already stopped.
+# Reconcile only its optional table; never reactivate DHCP or the handoff.
+if [ "$action" = sync-download ]; then
+    mac=$(client_mac hg1.main.applied_half_bridge_mac) || mac=
+    sync_download
+    exit $?
+fi
 
 retire() {
     if ! withdraw; then
@@ -297,6 +407,7 @@ $key
 EOF
     if [ -n "$(owned_route "$address")" ] && [ -z "$(local_route "$address")" ] &&
        owned_neighbor "$address" "$mac" && enable_lan_rpf "$li"; then
+        sync_download || fail 'cannot reconcile the download flowtable'
         exit 0
     fi
 fi
@@ -305,3 +416,4 @@ if ! activate "$key"; then
     retire error
     fail 'cannot hand off the current PPPoE address'
 fi
+sync_download || fail 'cannot reconcile the download flowtable'
