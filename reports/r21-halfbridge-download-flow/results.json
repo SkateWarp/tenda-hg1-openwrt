@@ -1,0 +1,105 @@
+{
+  "source": "c0a83072c3875b321baac28e6f45683aec57c699",
+  "full_squashfs": {
+    "bytes": 4035622,
+    "sha256": "64239db01aed5bafad4c37b0d8ea73f0dc5225d6cd6ad253414b572f1213a454"
+  },
+  "malta_control_kernel": {
+    "bytes": 7572448,
+    "sha256": "0d49f42284ea655fa08395db9f6a59812b53c4f33b2f4bce41e6c2f9a5af8f5f"
+  },
+  "hardware_or_provider_network_access": false,
+  "scope": "Actual HG1 SquashFS userspace; substitute Malta kernel, VirtIO Ethernet with a read-only VirtIO root disk and a 1664 KiB block2mtd file. No GPON/RTL8290B/L34/NOR emulation.",
+  "mtu": 1492,
+  "access_vid": 100,
+  "client_address_source": "production DHCP half-bridge lease",
+  "first_cold_run": {
+    "results": [
+      {
+        "phase": "signed-default",
+        "received_bytes_each_direction": 98304,
+        "offloaded": false,
+        "ordinary_upload": 130,
+        "ordinary_download": 128
+      },
+      {
+        "phase": "download-only-ppp-ingress",
+        "received_bytes_each_direction": 98304,
+        "offloaded": true,
+        "ordinary_upload": 130,
+        "ordinary_download": 0
+      },
+      {
+        "phase": "same-connection-after-private-table-retirement",
+        "received_bytes_each_direction": 98304,
+        "offloaded": false,
+        "ordinary_upload": 130,
+        "ordinary_download": 128
+      },
+      {
+        "phase": "new-private-table-before-PPP-down",
+        "received_bytes_each_direction": 98304,
+        "offloaded": true,
+        "ordinary_upload": 130,
+        "ordinary_download": 0
+      }
+    ],
+    "ppp_device_down_cleared_flag": true
+  },
+  "independent_cold_run": {
+    "results": [
+      {
+        "phase": "signed-default",
+        "received_bytes_each_direction": 98304,
+        "offloaded": false,
+        "ordinary_upload": 130,
+        "ordinary_download": 128,
+        "ppp_ingress_early": 128,
+        "ppp_ingress_late": 128
+      },
+      {
+        "phase": "download-only-ppp-ingress",
+        "received_bytes_each_direction": 98304,
+        "offloaded": true,
+        "ordinary_upload": 130,
+        "ordinary_download": 0,
+        "ppp_ingress_early": 128,
+        "ppp_ingress_late": 0
+      },
+      {
+        "phase": "same-connection-after-private-table-retirement",
+        "received_bytes_each_direction": 98304,
+        "offloaded": false,
+        "ordinary_upload": 130,
+        "ordinary_download": 128,
+        "ppp_ingress_early": 128,
+        "ppp_ingress_late": 128
+      },
+      {
+        "phase": "new-private-table-before-PPP-down",
+        "received_bytes_each_direction": 98304,
+        "offloaded": true,
+        "ordinary_upload": 130,
+        "ordinary_download": 0,
+        "ppp_ingress_early": 128,
+        "ppp_ingress_late": 0
+      }
+    ],
+    "idle_state": {
+      "same_ifindex": true,
+      "flow_flag_after_helper_stop": true,
+      "flow_flag_after_same_interface_renumber": true,
+      "client_application_data_sent_after_retirement": 0,
+      "method": "End-to-end TCP stream deliberately held idle after the last verified block; inspect [OFFLOAD] without sending traffic under retired state."
+    },
+    "private_lan_gateway_reachable": true,
+    "private_lan_wan_reachable": false,
+    "ppp_device_down_cleared_flag": true
+  },
+  "limitations": [
+    "No timing or throughput measurement",
+    "The inactive and renumbered phases sampled the old conntrack flag only",
+    "Private LAN reachability checks used a distinct private source address",
+    "No packets were sent using a previous owner after revocation"
+  ]
+}
