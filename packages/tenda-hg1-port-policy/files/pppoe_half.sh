@@ -12,6 +12,7 @@ init_proto "$@"
 proto_pppoe_half_init_config() {
 	proto_pppoe_init_config
 	proto_config_add_string half_bridge_mac
+	proto_config_add_boolean half_bridge_download_offload
 }
 
 proto_pppoe_half_setup() {
@@ -35,6 +36,10 @@ proto_pppoe_half_setup() {
 }
 
 proto_pppoe_half_teardown() {
+	# Close the optional PPP ingress fast path before winding down the owned link.
+	if [ -e /var/run/hg1-half-bridge/download-owned ]; then
+		/usr/sbin/hg1-half-bridge stop || return 1
+	fi
 	proto_pppoe_teardown "$@"
 }
 
